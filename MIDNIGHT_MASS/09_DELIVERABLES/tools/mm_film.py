@@ -590,8 +590,8 @@ def sh_clock(t, T, g):
 def sh_end(t, T, g):
     img = Image.new("RGB", (W, H), (8, 8, 12))
     a = ease(t / .8) * (1 - ease((t - T + .8) / .8))
-    img = text_img(img, "SPECTARE", 270, 80, alpha=a, spacing=10)
-    img = text_img(img, "TRUE STORIES, ANIMATED", 380, 30, (200, 210, 230), alpha=a * .9, spacing=3)
+    img = text_img(img, "THE BLACK BOOK TALES", 270, 80, alpha=a, spacing=6)
+    img = text_img(img, "DARK LEGENDS, ANIMATED", 380, 30, (226, 182, 92), alpha=a * .9, spacing=3)
     return img
 
 
