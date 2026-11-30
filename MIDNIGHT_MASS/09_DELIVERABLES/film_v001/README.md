@@ -33,3 +33,13 @@ Spectare's first film in the new character-animation format. `MM_film_v001.mp4` 
 - About 3:17 long, against the 6 minutes estimated in the script. Lengthening it would mean more story content, not slower pacing.
 - No composed music; only a low drone.
 - Backgrounds are drawn in code. Painted backgrounds (about 2 credits each) would look richer.
+
+## v002 (30 Nov 2026): music
+- Five Higgsfield `elevenlabs_music_v2_5` cues (`../../07_AUDIO/music_v001/`, 158 s, about 23 credits):
+  - C1 opening, music box and strings (hook + title);
+  - C2 a Scandinavian folk fiddle (the farm);
+  - C3 a ticking night pulse (wake → road);
+  - C4 a dark church drone, looped (the church → the door);
+  - C5 celesta and music box, wintery (the ending).
+- The procedural drone now plays only under the morning. Music is ducked 8 dB under speech.
+- `MM_film_v002.mp4` = v001 picture + the new mix (`mm_film.py remix`).

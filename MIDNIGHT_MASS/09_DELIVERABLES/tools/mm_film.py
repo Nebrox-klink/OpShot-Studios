@@ -651,6 +651,16 @@ SFX = [
 ]
 
 
+# music cues: (start beat, file, gain dB, fade in s, fade out s, last beat it runs through)
+MUSIC = [
+    ("open", "C1_open", -13, .5, 1.5, "title"),
+    ("farm", "C2_farm", -15, 1.0, 2.0, "farm"),
+    ("wake", "C3_night", -14, 1.5, 1.5, "late"),
+    ("inside", "C4_church", -12, 1.5, 3.0, "door"),
+    ("ending", "C5_ending", -13, 1.0, 3.0, "end"),
+]
+
+
 def plan():
     out, t = [], 0.0
     for name, line, lead, tail, shots, *_ in [(*b,) for b in BEATS]:
@@ -742,17 +752,43 @@ def mix_audio(outdir, total):
             seg[:fl] *= np.linspace(0, 1, fl); seg[-fl:] *= np.linspace(1, 0, fl)
         i = int(st * SR)
         bed[i:i + len(seg)] += seg[:N - i] * 10 ** (gain / 20)
-    # music: a quiet procedural drone (low strings-like pad, minor) under the whole film; it swells at the reveals
+    # music: five Higgsfield cues per chapter (MUSIC); a quiet procedural drone only under the morning
+    MUS = os.path.join(os.path.dirname(VO), "music_v001")
+    music = np.zeros(N, np.float32)
+    for b, f, gain, fin, fout, until in MUSIC:
+        a = load(os.path.join(MUS, f + ".mp3"))
+        a = a / (np.abs(a).max() or 1)
+        st = beat_start[b][0]
+        en = beat_start[until][0] + (lengths[until] if until in lengths else 0)
+        n = int((en - st) * SR)
+        if n > len(a):      # loop with a 2 s crossfade
+            xf = 2 * SR
+            out = a.copy()
+            while len(out) < n:
+                ramp = np.linspace(0, 1, xf)
+                out[-xf:] = out[-xf:] * (1 - ramp) + a[:xf] * ramp
+                out = np.concatenate([out, a[xf:]])
+            a = out
+        seg = a[:n].copy()
+        fi, fo = int(fin * SR), int(fout * SR)
+        seg[:fi] *= np.linspace(0, 1, fi)
+        seg[-fo:] *= np.linspace(1, 0, fo)
+        i = int(st * SR)
+        music[i:i + len(seg)] += seg[:N - i] * 10 ** (gain / 20)
     tt = np.arange(N) / SR
     pad = np.zeros(N, np.float32)
     for f0, amp in ((55.0, .5), (82.4, .35), (130.8, .22), (164.8, .12)):
         pad += amp * np.sin(2 * np.pi * f0 * tt + .3 * np.sin(2 * np.pi * .07 * tt))
-    pad *= .5 + .5 * np.sin(2 * np.pi * .05 * tt) ** 2
-    pad = pad / np.abs(pad).max() * 10 ** (-27 / 20)
+    pad = pad / np.abs(pad).max() * 10 ** (-30 / 20)
+    m0, m1 = beat_start["morning"][0], beat_start["ending"][0]
+    gate = np.zeros(N, np.float32)
+    gate[int(m0 * SR):int(m1 * SR)] = 1
+    gate = np.convolve(gate, np.ones(SR) / SR, mode="same")
+    pad = pad * gate + music
     win = int(.05 * SR)
     env = np.sqrt(np.convolve(voice ** 2, np.ones(win) / win, mode="same"))
     speech = np.convolve((env > 10 ** (-40 / 20)).astype(np.float32), np.ones(int(.3 * SR)) / int(.3 * SR), mode="same")
-    duck = 1 - speech * (1 - 10 ** (-6 / 20))
+    duck = 1 - speech * (1 - 10 ** (-8 / 20))
     mixd = voice / (np.abs(voice).max() or 1) * .89 + (bed + pad) * duck
     mixd = mixd[:int(total * SR)]
     raw = os.path.join(outdir, "_mix.f32")
@@ -782,6 +818,14 @@ if __name__ == "__main__":
             for frac in (.15, .7):
                 gt = s["t0"] + (s["t1"] - s["t0"]) * frac
                 frame_at(s, gt, int(gt * FPS)).save(os.path.join(outdir, f"{k:02d}_{s['beat']}_{s['fn'].__name__}_{frac}.png"))
+    elif cmd == "remix":
+        outdir = sys.argv[2]
+        _, total = plan()
+        wav = mix_audio(outdir, total)
+        final = os.path.join(outdir, sys.argv[3])
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(outdir, "_silent.mp4"), "-i", wav, "-map", "0:v",
+                        "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", final], check=True)
+        print("WROTE", final)
     elif cmd == "render":
         outdir = sys.argv[2]
         jobs = int(sys.argv[3]) if len(sys.argv) > 3 else 4
