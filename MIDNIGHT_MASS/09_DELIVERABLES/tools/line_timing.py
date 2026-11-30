@@ -4,8 +4,8 @@ import os
 import re
 import subprocess
 
-VO = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../07_AUDIO/voice_v001"))
-PROMPTS = {p["id"]: p["text"] for p in json.load(open(os.path.join(VO, "voice_prompts_v001.json")))}
+VO = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../07_AUDIO", os.environ.get("MM_VO", "voice_v001")))
+PROMPTS = {p["id"]: p["text"] for p in json.load(open(os.path.join(VO, os.environ.get("MM_PROMPTS", "voice_prompts_v001.json"))))}
 
 
 def clean(t):
