@@ -1,0 +1,16 @@
+[
+ {"id": "N00", "voice": "narrator", "text": "[low, close] About two hundred and fifty years ago, a widow in the south of Norway went to church... and found every seat already taken. [pause] By the dead.\nAnd to get out alive, she had to do exactly what one of them told her.\n[beat] This is the story they wrote down."},
+ {"id": "N01", "voice": "narrator", "text": "On the farm Briseid, in Lister, the church stood so close you could see its door from the farmhouse.\nThe woman who lived there had lost her husband. Every Sunday she put on her church clothes, and walked the short way over to sit in her own pew.\n[beat] People in Lister believed the dead could walk again at night. Some of them, for hundreds of years.\nIn the old days, they said, only a priest who owned the Black Book could send them back."},
+ {"id": "N02", "voice": "narrator", "text": "One Saturday night, the widow woke up.\nIt seemed to her that it was already broad day. [beat] Church time."},
+ {"id": "W01", "voice": "widow", "text": "[startled] Oh! I've overslept!"},
+ {"id": "N03", "voice": "narrator", "text": "She dressed in a hurry. Her dark church dress, and over it, the half-cloak everyone wore in those days. Light blue."},
+ {"id": "N04", "voice": "narrator", "text": "It was only a short walk. [beat] But no one else was on the road."},
+ {"id": "W02", "voice": "widow", "text": "[worried, to herself] Where is everyone?"},
+ {"id": "N05", "voice": "narrator", "text": "She thought she must be so late that the whole parish was already inside."},
+ {"id": "N06", "voice": "narrator", "text": "She stepped in. The church was full. The priest stood in the pulpit.\nAnd that only made her surer. She was late.\nWithout a sound, she walked up the aisle, toward her own pew."},
+ {"id": "N07", "voice": "narrator", "text": "[quieter] As she walked, she looked around.\nMost of the people, she had never seen before.\n[beat] The few she did know... she knew from their funerals.\n[pause] And across the floor, in his old seat, sat her husband."},
+ {"id": "H01", "voice": "husband", "text": "It is still the middle of the night. Go out of here, and home, as fast as you can.\nBut before you go out through the church door, take off your cloak... and throw it loose over your shoulders.\n[pause] And do not look back."},
+ {"id": "N08", "voice": "narrator", "text": "She did exactly as he said.\n[pause] The moment she stepped through the door, something snatched the cloak from her shoulders.\n[beat] Outside, under the open sky, she saw it clearly. It was still dark night.\nShe walked home... and went back to bed."},
+ {"id": "N09", "voice": "narrator", "text": "In the morning, the parish came to church.\nThey found the widow's cloak, torn into countless pieces.\n[pause] And on every grave in the churchyard, lay one piece of it."},
+ {"id": "N10", "voice": "narrator", "text": "This story was written down in Lister, in eighteen eighty-one.\nBut it is not only told there. All across Europe, people tell of someone who mistook the hour, and walked into a service held by the dead. Most often, on Christmas night.\n[pause] So this Christmas, if you wake in the dark, and see light in the church windows...\n[whispering] check the clock."}
+]
