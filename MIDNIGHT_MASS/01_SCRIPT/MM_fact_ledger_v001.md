@@ -37,7 +37,7 @@ The film tells **a folk legend as it was written down**. It does not claim the e
 | E3 | A Norwegian version from Stausland, Vest-Agder: a woman sees light in the church in the middle of the night on Christmas morning; next morning only bits of her coat are left on the church steps. | 🔶 web summary |
 | E4 | A German variant from Hagenow: a woman arrives at midnight, mistaking it for the 5 a.m. Christmas service, and sees figures in clothes of long-ago times and familiar faces of dead acquaintances. | 🔶 web summary |
 
-## Dramatisation limits (✍)
+## Dramatisation limits (✍), relaxed by the producer on 30 Nov 2026: see the "Legend format rule" in BRANDING/spectare_retention_rules_v001.md
 - She has no name in the source. She is "the widow at Briseid" and is never given an invented name.
 - The husband speaks only the words in F10.
 - The widow may speak short reactions to herself ("I've overslept!", "Where is everyone?"). These only voice what S1 says she thought (F3, F5). Nothing that adds events.

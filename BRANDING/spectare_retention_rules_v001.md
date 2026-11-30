@@ -29,3 +29,11 @@ D.B. Cooper: 65 shots in 9:53, an **average of 9.1 seconds per shot**, with 8 mo
 - **Local motion** (`YUBA_COUNTY_FIVE/09_DELIVERABLES/tools/motion_fx.py`, free) on everything else.
 - **Motion graphics** made locally: the route map, string, counters, clue cards.
 - **Check after publishing:** YouTube Studio's audience-retention graph for each film. Every dip shows a place where viewers left, and that tells us which rule to tighten.
+
+## Legend format rule (The Black Book Tales, producer, 30 Nov 2026)
+For legends and folk tales, **we may tell things we cannot know are true, when they build suspense**: dialogue, thoughts, atmosphere, small actions, the sounds and the cold, what the characters feel and say.
+Guardrails:
+- The **core of the legend** (what happens, where, the ending) follows the source.
+- We never invent **fake proof**: no made-up documents, dates presented as records, police reports or "scientists confirmed".
+- Real, named people who lived recently are not given invented crimes or actions. (Old legend figures such as a widow in the 1700s or a priest in the 1690s are fine.)
+- The description keeps one honest line about the source.
