@@ -1,0 +1,129 @@
+// Kjør med: node PERFORMANCE_COACH/tests/api.test.js
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createServer } = require('../server/server.js');
+const PC = require('../app/model.js');
+
+async function run() {
+  const dataFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pc-test-')), 'db.json');
+  const server = createServer({ dataFile });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  async function call(method, p, body, token) {
+    const res = await fetch(base + p, {
+      method,
+      headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    return { status: res.status, data };
+  }
+
+  try {
+    // Registrering og validering
+    let r = await call('POST', '/api/register', { username: 'a', name: 'X', password: 'lang-nok-passord', role: 'utover' });
+    assert.equal(r.status, 400, 'for kort brukernavn');
+    r = await call('POST', '/api/register', { username: 'kari', name: 'Kari', password: 'kort', role: 'utover' });
+    assert.equal(r.status, 400, 'for kort passord');
+    r = await call('POST', '/api/register', { username: 'kari', name: 'Kari', password: 'lang-nok-passord', role: 'utover' });
+    assert.equal(r.status, 201);
+    const athleteToken = r.data.token;
+    assert.equal(r.data.user.role, 'utover');
+    r = await call('POST', '/api/register', { username: 'kari', name: 'Annen', password: 'lang-nok-passord', role: 'utover' });
+    assert.equal(r.status, 409, 'duplikat brukernavn');
+
+    // Følger-konto
+    r = await call('POST', '/api/register', { username: 'pappa', name: 'Pappa', password: 'lang-nok-passord', role: 'folger' });
+    const followerToken = r.data.token;
+
+    // Innlogging, feil passord og ikke-innlogget
+    r = await call('POST', '/api/login', { username: 'kari', password: 'feil-passord-her' });
+    assert.equal(r.status, 401);
+    r = await call('POST', '/api/login', { username: 'kari', password: 'lang-nok-passord' });
+    assert.equal(r.status, 200);
+    assert.equal((await call('GET', '/api/me')).status, 401);
+    const me = await call('GET', '/api/me', null, athleteToken);
+    assert.equal(me.data.user.username, 'kari');
+
+    // Synk av data
+    let d = await call('GET', '/api/data', null, athleteToken);
+    assert.equal(d.data.state, null, 'ingen data ennå');
+    const state = PC.makeDemo(PC.dayKey(new Date()));
+    r = await call('PUT', '/api/data', state, athleteToken);
+    assert.equal(r.status, 200);
+    d = await call('GET', '/api/data', null, athleteToken);
+    assert.equal(d.data.state.sessions.length, state.sessions.length);
+    r = await call('PUT', '/api/data', { version: 2 }, athleteToken);
+    assert.equal(r.status, 400, 'ugyldig struktur avvises');
+
+    // Følger kan ikke lage kode, og ser ikke data før godkjenning
+    r = await call('POST', '/api/invites', null, followerToken);
+    assert.equal(r.status, 403);
+    r = await call('POST', '/api/invites', null, athleteToken);
+    assert.equal(r.status, 201);
+    const code = r.data.code;
+    r = await call('POST', '/api/links/accept', { code: 'FEIL1234' }, followerToken);
+    assert.equal(r.status, 404, 'ugyldig kode');
+    r = await call('POST', '/api/links/accept', { code }, followerToken);
+    assert.equal(r.status, 201);
+    const linkId = r.data.link.id;
+    r = await call('POST', '/api/links/accept', { code }, followerToken);
+    assert.equal(r.status, 404, 'kode kan brukes en gang');
+
+    r = await call('GET', `/api/athletes/${athleteToken && me.data.user.id}/summary`, null, followerToken);
+    assert.equal(r.status, 403, 'pending gir ingen tilgang');
+
+    // Utøveren ser forespørselen og godkjenner
+    r = await call('GET', '/api/links', null, athleteToken);
+    assert.equal(r.data.asAthlete[0].status, 'pending');
+    assert.equal(r.data.asAthlete[0].person, 'Pappa');
+    r = await call('POST', `/api/links/${linkId}/approve`, null, followerToken);
+    assert.equal(r.status, 403, 'følger kan ikke godkjenne selv');
+    r = await call('POST', `/api/links/${linkId}/approve`, null, athleteToken);
+    assert.equal(r.status, 200);
+
+    // Nå har følgeren tilgang til sammendrag, men ikke til rådata
+    r = await call('GET', `/api/athletes/${me.data.user.id}/summary`, null, followerToken);
+    assert.equal(r.status, 200);
+    assert.ok(['rød', 'gul', 'grønn', 'ukjent'].includes(r.data.summary.traffic));
+    assert.equal(r.data.summary.name, 'Kari');
+    assert.equal(r.data.summary.checkins, undefined);
+    assert.ok(!('notes' in r.data.summary));
+    assert.equal((await call('GET', '/api/data', null, followerToken)).data.state, null);
+
+    // Utøveren kan fjerne tilgangen
+    r = await call('DELETE', `/api/links/${linkId}`, null, athleteToken);
+    assert.equal(r.status, 200);
+    r = await call('GET', `/api/athletes/${me.data.user.id}/summary`, null, followerToken);
+    assert.equal(r.status, 403, 'etter fjerning er tilgangen borte');
+
+    // Utloggning ugyldiggjør token
+    await call('POST', '/api/logout', null, athleteToken);
+    assert.equal((await call('GET', '/api/me', null, athleteToken)).status, 401);
+
+    // Statisk filserving og path-traversering
+    const idx = await fetch(base + '/');
+    assert.equal(idx.status, 200);
+    assert.match(await idx.text(), /Performance Coach/);
+    const trav = await fetch(base + '/..%2Fserver%2Fserver.js');
+    assert.notEqual(trav.status, 200);
+
+    // Persistens: ny server på samme fil finner brukerne
+    const again = createServer({ dataFile });
+    assert.equal(again.db.users.length, 2);
+
+    console.log('ok - API-flyt: registrering, innlogging, synk, invitasjon, godkjenning, tilgang, utlogging');
+    console.log('ok - statisk filserving og persistens');
+  } finally {
+    server.close();
+  }
+}
+
+run().then(() => console.log('\nAPI-tester bestått')).catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

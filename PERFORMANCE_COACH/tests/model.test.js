@@ -1,7 +1,7 @@
 // Kjør med: node PERFORMANCE_COACH/tests/model.test.js
 'use strict';
 const assert = require('node:assert/strict');
-const PC = require('../model.js');
+const PC = require('../app/model.js');
 
 let passed = 0;
 function test(name, fn) {
@@ -108,6 +108,14 @@ test('computeState med tom tilstand gir ukjent trafikklys og fallback-tekst', ()
   const S = PC.computeState({ athlete: {}, sessions: [], checkins: [], injuries: [] }, '2026-12-03');
   assert.equal(S.traffic, 'ukjent');
   assert.equal(S.recs[0], 'Ingen varsler. Gjennomfør planlagt økt og registrer RPE etterpå.');
+});
+
+test('ACWR vises først når første økt er minst 21 dager gammel', () => {
+  const today = '2026-12-03';
+  const fresh = { athlete: {}, injuries: [], checkins: [], sessions: [{ id: 'a', date: '2026-11-28', type: 'styrke', minutes: 60, rpe: 7 }] };
+  assert.equal(PC.computeState(fresh, today).load.ratio, null);
+  const old = { athlete: {}, injuries: [], checkins: [], sessions: [{ id: 'a', date: '2026-11-01', type: 'styrke', minutes: 60, rpe: 7 }] };
+  assert.notEqual(PC.computeState(old, today).load.ratio, null);
 });
 
 console.log(`\n${passed} tester bestått`);

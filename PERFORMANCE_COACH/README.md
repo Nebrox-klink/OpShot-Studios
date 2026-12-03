@@ -1,111 +1,118 @@
 # Performance Coach
 
-Personlig oppfølgingsapp for toppidrett og prestasjon. Dekker dagens beredskap, belastningsstyring,
-testing, mål, skader, vektkontroll (kampsport) og ukentlig trenerdialog.
+Mobilapp for oppfølging av utøvere: beredskap, belastning, økter, tester, mål, skader, vekt (kampsport)
+og ukentlig trenerdialog. Den som følger med (f.eks. en forelder eller eldre søsken) ser et sammendrag,
+etter at utøveren har godkjent tilgangen.
 
-Appen er laget for idretter med høy belastning og tett oppfølging: fotball, MMA, brasiliansk jiu-jitsu,
-boksing, judo og bryting.
+Appen er en progressiv web-app (PWA). Den kan legges til på hjemskjermen på iPhone og Android og
+fungerer uten nett for daglig registrering. Den krever ingen app-butikk.
 
-## Kjør appen
-
-Ingen installasjon. Åpne `index.html` i en nettleser, eller start en enkel server:
-
-```bash
-cd PERFORMANCE_COACH
-python3 -m http.server 8080
-```
-
-Gå deretter til `http://localhost:8080`. Velg **Data → Last inn demodata** for å prøve appen med fiktive data.
-
-Tester for beregningsmodellen:
+## Kjør lokalt
 
 ```bash
-node PERFORMANCE_COACH/tests/model.test.js
+node PERFORMANCE_COACH/server/server.js
+# http://localhost:8080 – åpne i nettleseren, eller legg til på hjemskjermen
 ```
 
-## Struktur
+Tester:
 
-| Fil | Innhold |
+```bash
+node PERFORMANCE_COACH/tests/model.test.js   # beregningsmodellen
+node PERFORMANCE_COACH/tests/api.test.js     # konto, synk, invitasjon, tilgang, filserving
+```
+
+## Hva som finnes
+
+| Fane | Innhold |
 |---|---|
-| `index.html` | Skall og navigasjon |
-| `app.css` | Stil |
-| `app.js` | Visninger, skjemaer, lagring (localStorage), grafer |
-| `model.js` | Ren beregningsmodell: belastning, beredskap, vekt, veiledning, demodata |
-| `tests/model.test.js` | Enhetstester for modellen (kjører i Node) |
+| **Hjem** | Beredskapsring, trafikklys, streak, belastningsforhold, dagens råd, 14-dagers graf, siste økter. Følgere ser kort per utøver. |
+| **Innsjekk** | Ett spørsmål om gangen: søvn, energi, ømhet, humør, stress, smerte i aktive skader. Valgfri HRV og vekt. |
+| **Logg** (+) | Økttype, varighet, RPE-slider med live belastning, sprinter (fotball) eller runder (kampsport). |
+| **Progresjon** | Tester per idrett med graf og endring. Ny måling via ark. |
+| **Mer** | Følgere og tilgang, mål og skader, vekt og vektkutt, ukeoppfølging, profil og plan, konto og data, kilder. |
 
-Modellen er uten avhengigheter og kan gjenbrukes i andre verktøy.
+## Følgere og tilgang
 
-## Oppfølgingssyklus
+1. Utøveren går til **Mer → Følgere og tilgang** og trykker **Lag kode**. Koden gjelder i 7 dager og kan brukes én gang.
+2. Følgeren lager konto med rollen **Følger en utøver** og skriver inn koden.
+3. Utøveren ser forespørselen og trykker **Godkjenn**. Først da ser følgeren noe.
+4. Følgeren ser bare sammendrag: trafikklys, beredskap, belastningsforhold, skader, råd og siste økter.
+   Notater, rådata og vekthistorikk vises ikke.
+5. Utøveren kan fjerne tilgangen når som helst.
 
-1. **Daglig innsjekk.** Søvn, søvnkvalitet, energi, muskelømhet, humør, stress, valgfri HRV og kroppsvekt,
-   samt smerte i aktive skader. Gir beredskapsskåre og trafikklys.
-2. **Etter hver økt.** Session-RPE (CR-10) og varighet. Belastning = RPE × minutter. Sprinter eller runder registreres.
-3. **Ukentlig.** Ukeoppfølging med trener: ukens data beregnes automatisk, og utøver og trener vurderer progresjon,
-   søvn, helse, motivasjon og kvalitet (1–10), med høydepunkter, utfordringer, fokus og tilbakemelding.
-4. **Hver 4.–6. uke.** Testbatteri med sammenligning mot forrige måling. Testene er idrettsspesifikke:
-   fotball bruker bl.a. Yo-Yo IR1 og sprint 30 m, kampsport bruker bl.a. grip, plank og Nordic hamstring.
-5. **Fasebevisst planlegging.** Velg aktiv fase (grunnlag, akkumulering, transmutering, realisering, taper, overgang).
-   Fasen gir et veiledende ACWR-område som vises i dashbordet.
+## Arkitektur
 
-## Modell og terskler
+```
+PERFORMANCE_COACH/
+├── app/                  Mobilappen (statisk, serveres av serveren)
+│   ├── index.html        Skall og viewport for mobil
+│   ├── app.css           Mørkt, mobil-først design
+│   ├── app.js            Visninger, innsjekk-wizard, skjemaer, synk, ark
+│   ├── model.js          Beregningsmodell (ren JS, deles med serveren)
+│   ├── manifest.webmanifest, sw.js, icon*.png/svg   PWA og offline-skall
+├── server/
+│   └── server.js         HTTP-server uten avhengigheter: konto, synk, invitasjon, sammendrag
+├── tests/
+│   ├── model.test.js
+│   └── api.test.js
+└── README.md
+```
 
-Alle terskler er veiledende og bør tilpasses utøver og fagmiljø.
+**Lagring:** serveren lagrer i `server/data/db.json` (ignorert av git). Passord lagres med scrypt.
+Innlogging gir en token som er lagret som SHA-256-hash. Appen lagrer også lokalt og synker i bakgrunnen,
+slik at den fungerer offline. Ved konflikt vinner den nyeste endringen.
 
-**Belastning**
-- Session-RPE-belastning: RPE × varighet (Foster et al., 2001).
-- Akutt og kronisk belastning: eksponentielt vektet glidende gjennomsnitt, 7 og 28 dager.
-- ACWR = akutt / kronisk. Soner: under 0,8 lav, 0,8–1,3 optimal, 1,3–1,5 forhøyet, over 1,5 høy.
-  ACWR-tolkning er omdiskutert (Impellizzeri et al., 2020), og den brukes derfor som ett signal blant flere.
-- Monotoni = gjennomsnitt / standardavvik for 7 dager. Strain = ukebelastning × monotoni. Monotoni over 2,0 gir varsel.
+**API (utdrag):**
+`POST /api/register`, `POST /api/login`, `GET /api/me`, `GET|PUT /api/data`,
+`POST /api/invites`, `POST /api/links/accept`, `GET /api/links`,
+`POST /api/links/:id/approve`, `DELETE /api/links/:id`, `GET /api/athletes/:id/summary`.
 
-**Beredskap (0–100)**
-- Søvn (timer), søvnkvalitet, energi, muskelømhet, humør og stress skåres 1–5 (5 = best) og gjøres om til 0–100.
-- HRV under 7-dagers baseline trekker poeng: −8 ved fall på 10–20 %, −15 ved over 20 %.
+## Hva er gjort for sikkerhet og personvern
 
-**Trafikklys**
-- Rød: smerte 7/10 eller høyere, eller beredskap under 40.
-- Gul: smerte 4–6/10, beredskap under 60, eller ACWR over 1,5.
-- Grønn: ellers.
+- Passord: minst 8 tegn, scrypt-hashet. Innlogging er begrenset til 10 forsøk per 15 minutter per brukernavn.
+- Tilgang til data er bare for eieren. Følgere får kun et sammendrag, og bare etter godkjenning.
+- Invitasjonskoder er engangs og utløper etter 7 dager.
+- Statisk filserving er sikret mot path-traversering (testet).
+- Ingen tredjepartstjenester, ingen sporing og ingen e-post.
 
-**Vektkontroll (kampsport)**
-- Veiledende terskler: over 0,5 % kroppsvekt per dag eller over 3 % totalt gir middels risiko.
-  Over 1 % per dag eller over 5 % totalt, eller passert veiedato uten måltall oppnådd, gir høy risiko.
-- Appen erstatter ikke medisinsk eller ernæringsfaglig vurdering.
+## Må gjøres før bruk utenfor eget nettverk
 
-**Periodisering**
-- Blokkmodell med akkumulering, transmutering og realisering (Issurin, 2010; Bompa & Haff, 2009).
-- Taper: reduksjon av volum med ca. 40–60 % og opprettholdt intensitet (Bosquet et al., 2007).
+- **HTTPS.** Installasjon som app og service worker krever HTTPS. Legg serveren bak Caddy, nginx eller en PaaS med TLS.
+- **Persistent disk.** Sett `PC_DATA` til en sti som ligger på varig lagring, og ta sikkerhetskopi av `db.json`.
+- **Glemt passord.** Det finnes ikke ennå. Hvis passordet glemmes, må kontoen slettes eller tilbakestilles manuelt.
+  Det bør bygges en løsning før bruk for flere familiemedlemmer.
+- **Rate limit og logging.** Login har enkel begrensning. For offentlig drift bør det legges til proxy-begrensning og logging.
+- **Mindreårige og samtykke.** Helsedata om barn og unge er sensitive. Foresatte bør være med på kontooppretting og samtykke.
+  Vurder behandlingsgrunnlag etter personvernregelverket, f.eks. GDPR artikkel 8 og 9, og dokumenter hvem som har tilgang.
+- **Ansvar.** Appen er beslutningsstøtte. Smerte, skade og vekt skal følges opp av lege, fysioterapeut og ernæringsfysiolog.
 
-## Kilder brukt som bakgrunn
+## Designgrunnlag
 
-- Issurin VB (2010). New horizons for the methodology and physiology of training periodization. *Sports Medicine*.
-- Bompa TO, Haff GG (2009). *Periodization: Theory and Methodology of Training*, 5. utg.
-- Haff GG, Triplett NT (red.) (2016). *Essentials of Strength Training and Conditioning*, 4. utg. NSCA.
-- Foster C et al. (2001). A new approach to monitoring exercise training. *J Strength Cond Res*.
-- Gabbett TJ (2016). The training–injury prevention paradox. *Br J Sports Med*.
-- Impellizzeri FM et al. (2020). Acute:chronic workload ratio: conceptual issues and fundamental pitfalls. *Int J Sports Physiol Perform*.
-- Hooper SL, Mackinnon LT (1995). Monitoring overtraining in athletes. *Sports Medicine*.
-- Kellmann M et al. (2018). Recovery and performance in sport: consensus statement. *Int J Sports Physiol Perform*.
-- Halson SL (2014). Sleep in elite athletes and nutritional interventions. *Sports Medicine*.
-- Bosquet L et al. (2007). Effects of tapering on performance: a meta-analysis. *Med Sci Sports Exerc*.
-- Bangsbo J, Mohr M, Krustrup P (2006). Physical and metabolic demands of training and match-play in the elite football player. *J Sports Sci*.
-- Reale R et al. (2017). Acute weight loss strategies for combat sports and applications to Olympic success. *Int J Sports Physiol Perform*.
+Designet er basert på mønstre som går igjen i de mest brukte trenings- og restitusjonsappene: beredskapsring
+(WHOOP, Oura), én-spørsmål-om-gangen-innsjekk, streaks og rolig mørkt tema (Strava, Nike Training Club),
+bunnmeny med sentral handling, og delt tilgang med godkjenning (TrainingPeaks-stil coaching).
 
-Referansene er brukt som bakgrunn for modell og terskler, og bør verifiseres før formell bruk.
-Appen er ikke et klinisk verktøy.
+Rangering på Trustpilot ble ikke brukt som grunnlag. Scorene er svært ulike fra app til app,
+antall anmeldelser varierer mye, og dataene er ikke sammenlignbare. For eksempel har Strava 1,5 av 5 på Trustpilot
+med klager om betaling og support, mens GPS og brukervennlighet får ros. WHOOP har 3,2 fra rundt 5 000 anmeldelser,
+og Nike Training Club har ingen Trustpilot-side.
 
-## Personvern og begrensninger
+## Modell og kilder
 
-- Helsedata er sensitive. Appen lagrer alt i nettleserens localStorage og sender ingenting til eksterne tjenester.
-  Eksporter og lagre filer med varsomhet, og slett data når utøveren avslutter oppfølgingen.
-- Ved bruk for flere utøvere i en organisasjon bør det vurderes behandlingsgrunnlag og rutiner etter personvernregelverket,
-  for eksempel GDPR artikkel 9 for helseopplysninger.
-- Appen er beslutningsstøtte. Smerte, skade og vekt skal følges opp av trener, lege, fysioterapeut og ernæringsfysiolog.
-- Modellen er bygget for oversiktlig oppfølging, ikke for å erstatte fagfolk.
+Beregningene er dokumentert i koden og følger samme prinsipper som tidligere versjon:
+
+- **Belastning:** session-RPE × minutter (Foster et al., 2001).
+- **Belastningsforhold (ACWR):** akutt 7 dager / kronisk 28 dager, med EWMA. Vises først etter 21 dager med data.
+  ACWR-tolkning er omdiskutert (Gabbett, 2016; Impellizzeri et al., 2020).
+- **Beredskap:** søvn, energi, ømhet, humør og stress, med trekk for HRV-fall under baseline (Hooper & Mackinnon, 1995).
+- **Periodisering:** blokkmodell (Issurin, 2010; Bompa & Haff, 2009), taper (Bosquet et al., 2007).
+- **Vektkutt:** veiledende terskler, se Reale et al. (2017) og Haff & Triplett (2016).
+
+Referansene er bakgrunn for modellen. De bør verifiseres før formell bruk.
 
 ## Mulige neste steg
 
-- Import av GPS- og pulsdata (CSV) for ytre og indre belastning.
-- Flere utøvere med egne profiler og trenervisning.
-- Automatisk generering av uke- og øktplaner ut fra fase og beredskap.
-- Synkronisering mot en backend med innlogging, hvis appen skal brukes i team.
+- Glemt-passord-flyt og e-postbekreftelse for voksne brukere.
+- Import av GPS- og pulsdata.
+- Native app via PWA-wrapper for App Store og Google Play, hvis det blir aktuelt.
+- Trenervisning for flere utøvere i ett team.

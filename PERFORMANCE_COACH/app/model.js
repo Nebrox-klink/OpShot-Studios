@@ -55,6 +55,8 @@
     { id: 'overgang', label: 'Overgang / aktiv hvile', focus: 'Restitusjon, varierte aktiviteter og lav belastning.', acwr: [0.5, 0.9], intensity: 'Lav', volume: 'Lav' },
   ];
 
+  const MIN_ACWR_HISTORY_DAYS = 21;
+
   // ---------- Datohjelpere ----------
 
   const pad = (n) => String(n).padStart(2, '0');
@@ -264,7 +266,11 @@
 
     const keys = dayRange(todayK, 56);
     const loads = dailyLoads(sessions, keys);
-    const load = acwr(loads);
+    // ACWR gir misvisende tall før det finnes nok historikk (kronisk verdi nær null).
+    // Vises først når første økt er minst 21 dager gammel.
+    const firstSession = sessions.reduce((min, s) => (!min || s.date < min ? s.date : min), null);
+    const enoughHistory = firstSession != null && daysBetween(firstSession, todayK) >= MIN_ACWR_HISTORY_DAYS;
+    const load = enoughHistory ? acwr(loads) : { acute: null, chronic: null, ratio: null, zone: 'ukjent' };
     const mono = monotony(loads.slice(-7));
 
     const byDate = new Map(checkins.map((c) => [c.date, c]));
