@@ -1,0 +1,416 @@
+/*
+ * Performance Coach – beregningsmodell.
+ * Ren JavaScript uten avhengigheter. Fungerer i nettleser (window.PC) og i Node (module.exports).
+ * Alle terskler er veiledende og er dokumentert i README.md.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.PC = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // ---------- Konfigurasjon ----------
+
+  const TYPES = {
+    styrke: 'Styrke',
+    kraft: 'Eksplosiv / kraft',
+    kondisjon: 'Kondisjon',
+    teknikk: 'Teknikk / taktikk',
+    sparring: 'Sparring / spillform',
+    kamp: 'Kamp / konkurranse',
+    restitusjon: 'Restitusjon / mobilitet',
+  };
+
+  const COMBAT_TESTS = ['cmj', 'sprint10', 'trapbar1rm', 'nordic', 'plank', 'grip'];
+
+  const SPORTS = {
+    fotball: { label: 'Fotball', combat: false, tests: ['cmj', 'sprint10', 'sprint30', 'yoyo', 'trapbar1rm', 'nordic'] },
+    mma: { label: 'MMA', combat: true, tests: COMBAT_TESTS },
+    bjj: { label: 'Brasiliansk jiu-jitsu', combat: true, tests: COMBAT_TESTS },
+    boksing: { label: 'Boksing', combat: true, tests: COMBAT_TESTS },
+    judo: { label: 'Judo', combat: true, tests: COMBAT_TESTS },
+    bryting: { label: 'Bryting', combat: true, tests: COMBAT_TESTS },
+  };
+
+  const TESTS = {
+    cmj: { label: 'Countermovement jump (CMJ)', unit: 'cm', higher: true },
+    sprint10: { label: 'Sprint 10 m', unit: 's', higher: false },
+    sprint30: { label: 'Sprint 30 m', unit: 's', higher: false },
+    yoyo: { label: 'Yo-Yo IR1', unit: 'm', higher: true },
+    trapbar1rm: { label: 'Trap bar 1RM', unit: 'kg', higher: true },
+    nordic: { label: 'Nordic hamstring', unit: 'repetisjoner', higher: true },
+    plank: { label: 'Plankeholdetid', unit: 's', higher: true },
+    grip: { label: 'Gripstyrke (dynamometer)', unit: 'kg', higher: true },
+  };
+
+  // Periodiseringsfaser (blokkmodell, jf. Issurin 2010 og Bompa & Haff 2009).
+  // acwr = veiledende område for akutt:kronisk belastningsforhold i fasen (egen tolkning, ikke standard).
+  const PHASES = [
+    { id: 'grunnlag', label: 'Grunnlag (GPP)', focus: 'Generell styrke, aerob base, mobilitet og teknisk volum.', acwr: [0.9, 1.2], intensity: 'Lav–moderat', volume: 'Høy' },
+    { id: 'akkumulering', label: 'Akkumulering (styrke)', focus: 'Høyt styrkevolum, ca. 70–85 % av 1RM, 2–4 styrkeøkter per uke.', acwr: [0.9, 1.3], intensity: 'Moderat–høy', volume: 'Høy' },
+    { id: 'transmutering', label: 'Transmutering (kraft)', focus: 'Eksplosiv kraft, sprint, plyometri og retningsendring med lavere volum.', acwr: [0.9, 1.3], intensity: 'Høy hastighet', volume: 'Middels' },
+    { id: 'realisering', label: 'Realisering (konkurranse)', focus: 'Konkurransespesifikk trening og høy intensitet med lavt volum.', acwr: [0.8, 1.2], intensity: 'Høy', volume: 'Lav–middels' },
+    { id: 'taper', label: 'Taper (før konkurranse)', focus: 'Reduser volum med ca. 40–60 %, hold intensitet og frekvens (Bosquet et al., 2007).', acwr: [0.7, 1.0], intensity: 'Høy, kort', volume: 'Lav' },
+    { id: 'overgang', label: 'Overgang / aktiv hvile', focus: 'Restitusjon, varierte aktiviteter og lav belastning.', acwr: [0.5, 0.9], intensity: 'Lav', volume: 'Lav' },
+  ];
+
+  // ---------- Datohjelpere ----------
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+  function dayKey(d) {
+    if (d === undefined) d = new Date();
+    if (typeof d === 'string' && KEY_RE.test(d)) return d;
+    const x = d instanceof Date ? d : new Date(d);
+    return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
+  }
+
+  function addDays(key, n) {
+    const [y, m, d] = key.split('-').map(Number);
+    return dayKey(new Date(y, m - 1, d + n));
+  }
+
+  // n dager som slutter på endKey (inkludert), eldst først.
+  function dayRange(endKey, n) {
+    const out = [];
+    for (let i = n - 1; i >= 0; i--) out.push(addDays(endKey, -i));
+    return out;
+  }
+
+  // Antall dager fra a til b (b - a).
+  function daysBetween(a, b) {
+    const [ya, ma, da] = a.split('-').map(Number);
+    const [yb, mb, db] = b.split('-').map(Number);
+    return Math.round((Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / 864e5);
+  }
+
+  // ---------- Hjelpere ----------
+
+  const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const round1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
+  const round2 = (v) => (v == null ? null : Math.round(v * 100) / 100);
+
+  // ---------- Belastning ----------
+
+  // Session-RPE-belastning (Foster et al., 2001): RPE (CR-10) × varighet i minutter.
+  function sessionLoad(s) {
+    const rpe = num(Number(s.rpe));
+    const min = num(Number(s.minutes));
+    if (rpe == null || min == null) return 0;
+    return clamp(rpe, 0, 10) * Math.max(0, min);
+  }
+
+  function dailyLoads(sessions, keys) {
+    const idx = new Map(keys.map((k, i) => [k, i]));
+    const out = new Array(keys.length).fill(0);
+    for (const s of sessions || []) {
+      const i = idx.get(s.date);
+      if (i !== undefined) out[i] += sessionLoad(s);
+    }
+    return out;
+  }
+
+  // Eksponentielt vektet glidende gjennomsnitt, α = 2 / (span + 1).
+  function ewma(values, span) {
+    if (!values.length) return 0;
+    const a = 2 / (span + 1);
+    let s = values[0];
+    for (let i = 1; i < values.length; i++) s = a * values[i] + (1 - a) * s;
+    return s;
+  }
+
+  function zoneOf(ratio) {
+    if (ratio == null) return 'ukjent';
+    if (ratio < 0.8) return 'lav';
+    if (ratio <= 1.3) return 'optimal';
+    if (ratio <= 1.5) return 'forhøy';
+    return 'høy';
+  }
+
+  // Akutt:kronisk-forhold (ACWR) med EWMA 7 og 28 dager.
+  // Merk: ACWR-tolkning er omdiskutert (Impellizzeri et al., 2020). Brukes som ett signal blant flere.
+  function acwr(loads) {
+    const acute = ewma(loads, 7);
+    const chronic = ewma(loads, 28);
+    const ratio = chronic > 0 ? acute / chronic : null;
+    return { acute: round1(acute), chronic: round1(chronic), ratio: round2(ratio), zone: zoneOf(ratio) };
+  }
+
+  // Monotoni og strain (Foster et al., 2001) på 7 dagers belastning.
+  function monotony(loads) {
+    const n = loads.length;
+    if (!n) return { monotony: null, strain: null, weekLoad: 0 };
+    const sum = loads.reduce((a, b) => a + b, 0);
+    const mean = sum / n;
+    const sd = Math.sqrt(loads.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
+    if (sd === 0) return { monotony: null, strain: null, weekLoad: Math.round(sum) };
+    const m = mean / sd;
+    return { monotony: round2(m), strain: Math.round(sum * m), weekLoad: Math.round(sum) };
+  }
+
+  // ---------- Beredskap ----------
+
+  // Innsjekk: alle subjektive felt skåres 1–5 der 5 er best.
+  // Søvntimer gir egen skåre. HRV-fall mot 7-dagers baseline gir trekk i poeng.
+  function readiness(c, hrvBaseline) {
+    const hrs = num(c.sleepHours);
+    const hoursScore = hrs == null ? null : hrs >= 8 ? 5 : hrs >= 7 ? 4 : hrs >= 6 ? 3 : hrs >= 5 ? 2 : 1;
+    const items = [c.sleepQuality, c.fatigue, c.soreness, c.mood, c.stress, hoursScore]
+      .map(num)
+      .filter((v) => v != null && v > 0);
+    if (!items.length) return null;
+    let score = (items.reduce((a, b) => a + b, 0) / items.length / 5) * 100;
+    let adj = 0;
+    const hrv = num(c.hrv);
+    if (hrv != null && hrvBaseline > 0) {
+      const pct = (hrv - hrvBaseline) / hrvBaseline;
+      if (pct <= -0.2) adj = -15;
+      else if (pct <= -0.1) adj = -8;
+    }
+    return { score: Math.round(clamp(score + adj, 0, 100)), adj };
+  }
+
+  // Trafikklys: rød/gul/grønn. Smerte og beredskap har prioritet over ACWR.
+  function traffic({ readiness: r, maxPain, ratio }) {
+    if (r == null && maxPain == null && ratio == null) return 'ukjent';
+    const pain = maxPain ?? 0;
+    if (pain >= 7 || (r != null && r < 40)) return 'rød';
+    if (pain >= 4 || (r != null && r < 60) || (ratio != null && ratio > 1.5)) return 'gul';
+    return 'grønn';
+  }
+
+  // ---------- Vektkontroll (kampsport) ----------
+
+  // entries: [{date, kg}]. targetKg: måltall. daysLeft: dager til veiing.
+  // Terskler er veiledende: >0,5 %/dag eller >3 % totalt = middels, >1 %/dag eller >5 % totalt = høy.
+  function weightStatus(entries, targetKg, daysLeft) {
+    const pts = (entries || [])
+      .map((e) => ({ date: e.date, kg: num(e.kg) }))
+      .filter((p) => p.kg != null)
+      .sort((a, b) => a.date.localeCompare(b.date));
+    if (!pts.length || num(targetKg) == null) return null;
+    const start = pts[0].kg;
+    const now = pts[pts.length - 1].kg;
+    const toLoseKg = now - targetKg;
+    const toLosePct = (toLoseKg / now) * 100;
+    const totalCutPct = ((start - targetKg) / start) * 100;
+    const perDayPct = daysLeft > 0 ? toLosePct / daysLeft : null;
+    let risk = 'ok';
+    if (toLoseKg > 0) {
+      risk = 'lav';
+      if ((perDayPct != null && perDayPct > 0.5) || totalCutPct > 3) risk = 'middels';
+      if ((perDayPct != null && perDayPct > 1) || totalCutPct > 5 || daysLeft <= 0) risk = 'høy';
+    }
+    return {
+      startKg: round1(start),
+      nowKg: round1(now),
+      targetKg,
+      toLoseKg: round1(toLoseKg),
+      toLosePct: round2(toLosePct),
+      totalCutPct: round2(totalCutPct),
+      perDayPct: round2(perDayPct),
+      daysLeft,
+      risk,
+    };
+  }
+
+  // ---------- Veiledning ----------
+
+  function recommendations(s) {
+    const out = [];
+    const r = s.readiness ? s.readiness.score : null;
+    if (s.maxPain >= 7) {
+      out.push(`Smerte ${s.maxPain}/10 registrert: ingen belastning i området. Ved vedvarende eller økende smerte, oppsøk fysioterapeut eller lege.`);
+    } else if (s.maxPain >= 4) {
+      out.push(`Smerte ${s.maxPain}/10: velg smertefrie eller lav-smerte varianter og følg opp i morgen.`);
+    }
+    if (r != null && r < 40) {
+      out.push(`Lav beredskap (${r}/100): bytt til restitusjon, mobilitet eller teknikk med lav intensitet.`);
+    } else if (r != null && r < 60) {
+      out.push(`Moderat beredskap (${r}/100): reduser volum med ca. 20–30 % og unngå maksimale løft og sprinter.`);
+    }
+    const ratio = s.load.ratio;
+    if (ratio != null && ratio > 1.5) {
+      out.push(`ACWR ${String(ratio).replace('.', ',')} (over 1,5): belastningen har økt raskt. Reduser neste uke og bygg opp igjen gradvis.`);
+    } else if (ratio != null && ratio > 1.3) {
+      out.push(`ACWR ${String(ratio).replace('.', ',')} (1,3–1,5): hold økningen under kontroll. Tommelfingerregel: maks ca. 10 % økning per uke.`);
+    } else if (ratio != null && ratio < 0.8) {
+      out.push(`ACWR ${String(ratio).replace('.', ',')} (under 0,8): lav belastning sammenlignet med kronisk nivå. Øk forsiktig hvis utøveren er frisk.`);
+    }
+    if (s.monotony.monotony != null && s.monotony.monotony > 2) {
+      out.push(`Monotoni ${String(s.monotony.monotony).replace('.', ',')} (over 2,0): variér intensitet og øktinnhold gjennom uken.`);
+    }
+    if (s.weight && (s.weight.risk === 'høy' || s.weight.risk === 'middels')) {
+      const detail = s.weight.daysLeft <= 0
+        ? 'veiingen er passert eller i dag og vekten er over målet'
+        : `krever ca. ${String(s.weight.perDayPct).replace('.', ',')} % vekttap per dag`;
+      out.push(`Vektkutt, risiko ${s.weight.risk}: ${detail}. Diskuter plan med lege eller ernæringsfysiolog før videre kutt.`);
+    }
+    if (!out.length) out.push('Ingen varsler. Gjennomfør planlagt økt og registrer RPE etterpå.');
+    return out;
+  }
+
+  // ---------- Samlet tilstand ----------
+
+  function computeState(state, today) {
+    const todayK = dayKey(today);
+    const sessions = state.sessions || [];
+    const checkins = state.checkins || [];
+    const injuries = state.injuries || [];
+    const athlete = state.athlete || {};
+
+    const keys = dayRange(todayK, 56);
+    const loads = dailyLoads(sessions, keys);
+    const load = acwr(loads);
+    const mono = monotony(loads.slice(-7));
+
+    const byDate = new Map(checkins.map((c) => [c.date, c]));
+    const checkin = byDate.get(todayK) || null;
+
+    const hrvs = dayRange(addDays(todayK, -1), 7)
+      .map((k) => num(byDate.get(k) ? byDate.get(k).hrv : null))
+      .filter((v) => v != null);
+    const hrvBase = hrvs.length ? hrvs.reduce((a, b) => a + b, 0) / hrvs.length : null;
+
+    const r = checkin ? readiness(checkin, hrvBase) : null;
+    const painAreas = ((checkin && checkin.pain) || []).filter((p) => (num(p.score) || 0) > 0);
+    const maxPain = checkin ? (painAreas.length ? Math.max(...painAreas.map((p) => p.score)) : 0) : null;
+    const activeInjuries = injuries.filter((i) => i.status !== 'gjenopptatt');
+
+    const readinessTrend = dayRange(todayK, 14).map((k) => {
+      const c = byDate.get(k);
+      const rr = c ? readiness(c, hrvBase) : null;
+      return { date: k, y: rr ? rr.score : null };
+    });
+
+    const weighIn = athlete.weighInDate ? daysBetween(todayK, athlete.weighInDate) : null;
+    const weightEntries = checkins
+      .filter((c) => num(c.bodyMassKg) != null)
+      .map((c) => ({ date: c.date, kg: c.bodyMassKg }));
+    const weight = weightStatus(weightEntries, num(athlete.targetWeightKg), weighIn);
+
+    const phase = PHASES.find((p) => p.id === athlete.phase) || null;
+    const trafficLight = traffic({ readiness: r ? r.score : null, maxPain, ratio: load.ratio });
+    const recs = recommendations({ readiness: r, maxPain, load, monotony: mono, weight });
+
+    return {
+      today: todayK,
+      keys,
+      loads,
+      load,
+      monotony: mono,
+      checkin,
+      readiness: r,
+      maxPain,
+      painAreas,
+      activeInjuries,
+      readinessTrend,
+      weight,
+      phase,
+      traffic: trafficLight,
+      recs,
+    };
+  }
+
+  // ---------- Tester ----------
+
+  function testSeries(tests, testId) {
+    return (tests || []).filter((t) => t.test === testId).sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  // Endring siste mot nest siste måling, med retning tatt hensyn til testens "høyere er bedre".
+  function testDelta(series, higher) {
+    if (series.length < 2) return null;
+    const d = series[series.length - 1].value - series[series.length - 2].value;
+    return { delta: round2(d), better: d === 0 ? null : higher ? d > 0 : d < 0 };
+  }
+
+  // ---------- Demodata ----------
+
+  function rng(seed) {
+    let s = seed >>> 0 || 1;
+    return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+  }
+
+  function uid(i) {
+    return 'demo' + i.toString(36);
+  }
+
+  // 42 dager med fiktiv fotballutøver. Ukeplan: man styrke, tir kondisjon, ons kraft,
+  // tor restitusjon, fre teknikk, lør kamp, søn fri.
+  function makeDemo(todayKey) {
+    const r = rng(42);
+    const between = (a, b) => Math.round(a + (b - a) * r());
+    const plan = ['styrke', 'kondisjon', 'kraft', 'restitusjon', 'teknikk', 'kamp', null];
+    const minutes = { styrke: 65, kondisjon: 60, kraft: 50, restitusjon: 35, teknikk: 70, kamp: 90 };
+    const rpeRange = { styrke: [6, 8], kondisjon: [5, 7], kraft: [6, 8], restitusjon: [2, 3], teknikk: [4, 5], kamp: [7, 9] };
+    const keys = dayRange(dayKey(todayKey), 42);
+    const sessions = [];
+    const checkins = [];
+    let n = 0;
+
+    keys.forEach((k) => {
+      const [y, m, d] = k.split('-').map(Number);
+      const wd = (new Date(y, m - 1, d).getDay() + 6) % 7;
+      const type = plan[wd];
+      if (type) {
+        const [lo, hi] = rpeRange[type];
+        const s = { id: uid(n++), date: k, type, minutes: minutes[type] + between(-5, 5), rpe: between(lo, hi), note: '' };
+        if (type === 'kraft' || type === 'kamp') s.sprints = between(6, 22);
+        sessions.push(s);
+      }
+      checkins.push({
+        id: uid(n++),
+        date: k,
+        sleepHours: Math.round((6 + r() * 2.5) * 2) / 2,
+        sleepQuality: between(2, 5),
+        fatigue: between(2, 5),
+        soreness: between(2, 5),
+        mood: between(3, 5),
+        stress: between(2, 5),
+        hrv: between(55, 70),
+        bodyMassKg: null,
+        pain: [],
+        note: '',
+      });
+    });
+
+    const last = checkins[checkins.length - 1];
+    last.pain = [{ area: 'Kne (ømhet)', score: 3 }];
+
+    return {
+      version: 1,
+      athlete: { name: 'Demo-utøver', sport: 'fotball', phase: 'akkumulering', targetWeightKg: null, weighInDate: null },
+      sessions,
+      checkins,
+      tests: [
+        { id: uid(n++), date: keys[0], test: 'cmj', value: 36, note: '' },
+        { id: uid(n++), date: keys[20], test: 'cmj', value: 38, note: '' },
+        { id: uid(n++), date: keys[40], test: 'cmj', value: 40, note: '' },
+        { id: uid(n++), date: keys[0], test: 'sprint10', value: 1.82, note: '' },
+        { id: uid(n++), date: keys[40], test: 'sprint10', value: 1.76, note: '' },
+        { id: uid(n++), date: keys[0], test: 'yoyo', value: 1800, note: '' },
+        { id: uid(n++), date: keys[40], test: 'yoyo', value: 2160, note: '' },
+      ],
+      goals: [
+        { id: uid(n++), text: 'Løpe 10 m-sprint under 1,75 s', kind: 'prestasjon', due: addDays(dayKey(todayKey), 60), done: false },
+        { id: uid(n++), text: '3 styrkeøkter per uke i 6 uker uten hopp', kind: 'prosess', due: null, done: false },
+      ],
+      injuries: [
+        { id: uid(n++), area: 'Kne (ømhet)', severity: 3, startDate: keys[30], status: 'under behandling', note: 'Fiktiv demo' },
+      ],
+      reviews: [],
+    };
+  }
+
+  return {
+    TYPES, SPORTS, TESTS, PHASES,
+    dayKey, addDays, dayRange, daysBetween,
+    sessionLoad, dailyLoads, ewma, zoneOf, acwr, monotony,
+    readiness, traffic, weightStatus, recommendations,
+    computeState, testSeries, testDelta, makeDemo,
+  };
+});
