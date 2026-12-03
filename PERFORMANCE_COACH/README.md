@@ -92,10 +92,10 @@ Designet er basert på mønstre som går igjen i de mest brukte trenings- og res
 (WHOOP, Oura), én-spørsmål-om-gangen-innsjekk, streaks og rolig mørkt tema (Strava, Nike Training Club),
 bunnmeny med sentral handling, og delt tilgang med godkjenning (TrainingPeaks-stil coaching).
 
-Rangering på Trustpilot ble ikke brukt som grunnlag. Scorene er svært ulike fra app til app,
-antall anmeldelser varierer mye, og dataene er ikke sammenlignbare. For eksempel har Strava 1,5 av 5 på Trustpilot
-med klager om betaling og support, mens GPS og brukervennlighet får ros. WHOOP har 3,2 fra rundt 5 000 anmeldelser,
-og Nike Training Club har ingen Trustpilot-side.
+Rangering på Trustpilot ble ikke brukt som grunnlag. Scorene varierer mye fra app til app, antall anmeldelser
+er ulikt, og mange anmeldelser handler om betaling og support fremfor selve funksjonene. Derfor er ikke
+Trustpilot-tall sammenlignbare. Nike Training Club har ingen egen Trustpilot-side. Designvalgene er
+vurdert ut fra hva appene gjør i bruk, ikke ut fra score.
 
 ## Modell og kilder
 
