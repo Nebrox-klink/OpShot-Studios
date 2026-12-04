@@ -21,7 +21,7 @@ import mm_sets as S  # noqa: E402
 from mm_lib import DRESS, Cam, Pen, ease, lerp, man, post, smooth, text_img, widow, widow_head  # noqa: E402
 
 blink, canvas, ext_night, church_people = F.blink, F.canvas, F.ext_night, F.church_interior_people
-OUT_NAME = "MM_film_v006.mp4"
+OUT_NAME = "MM_film_v007.mp4"
 
 
 def mute(fn):
@@ -221,31 +221,70 @@ def sh_candle(t, T, g):
 
 
 def sh_her_pew(t, T, g):
-    """She sits. Hands shaking. Her eyes on her lap."""
-    cam = Cam(1440, lerp(540, 520, ease(t / T)), lerp(2.6, 3.0, ease(t / T)))
-    img, pn = F.sit_scene(cam, t, 0, 0, 1, None, 0, husband_seated=True, lit=0.0, w_expr="scared", w_look=1)
+    """Moves with the narration (line N15): she arrives and sits (0-2.6 s), her hands shake (3.4-5.7),
+    she shuts her eyes (5.7-10.1), then on 'But she does' her eyes open wide and the camera drifts to his seat."""
+    at = g.get("at", t)
+    sit = ease((at - 1.7) / .9)
+    arrive = ease((at + .4) / 1.9)
+    wx = lerp(1300, 1430, arrive)
+    gy = lerp(700, 760, sit)
+    hands_k = ease((at - 3.3) / .6) * (1 - ease((at - 5.6) / .6))
+    turn = ease((at - 10.0) / 1.2)
+    zc = lerp(2.2, 3.0, ease(at / 3.2)) + .6 * hands_k
+    cx = lerp(1440, 1460, hands_k) + 300 * turn
+    cy = lerp(510, 560, hands_k) - 20 * turn
+    jit = 2.2 * hands_k
+    cam = Cam(cx + jit * math.sin(t * 31), cy + jit * math.cos(t * 27), zc - .5 * turn)
+    img, pn = S.church_int(cam, t)
+    S.pulpit(pn)
+    F.church_interior_people(pn, t, lit_all=.25, husband_lit=.45 * turn)
+    if 5.7 < at < 10.1:
+        expr, bl = "shut", 1.0
+    else:
+        expr, bl = "scared", blink(t)
+    walking = at < 1.6
+    nx, ny = widow(pn, wx, gy, t, t * 2 if walking else None, 1, expr, bl, cloak="on", hands="clutch",
+                   shake=.6 + 1.6 * hands_k)
+    if hands_k > 0:          # the hands tremble in her lap
+        for k, hxo in enumerate((-8, 12)):
+            j = 3.5 * hands_k * math.sin(t * 47 + k * 2.1)
+            pn.E(nx + 3 + hxo + j, ny + 30 + .6 * j, 10, 9, (238, 214, 180))
+    S.pew_back(pn, 1300, 640, 420)
     return F.int_post(img, cam, g["i"], t)
 
 
-def walk_back(t, T, g, x0, x1, z=1.1, close=False):
+def watch_people(pn, t, wx, k=1.0, lit=.4, husband_lit=.7, delay=.35, dur=1.1):
+    """The seated dead; k>0 turns their heads one by one to follow the widow at world x = wx."""
+    for j, s in enumerate(S.SEATED):
+        target = max(-1.6, min(1.0, (wx - s["x"]) / 100.0))
+        kj = ease((k * (len(S.SEATED) * delay + dur) - (len(S.SEATED) - 1 - j) * delay) / dur) if k < 1 else 1.0
+        look = lerp(1.0, target, kj)
+        li = max(lit, husband_lit) if j == S.HUSBAND else lit
+        from mm_lib import seated as _seated
+        _seated(pn, s["x"], 520, t, li, s["hat"], 1.0, True, look=look)
+    for p in S.PEWS:
+        S.pew_back(pn, p)
+
+
+def walk_back(t, T, g, x0, x1, z=1.1, close=False, turned=0.0):
     x = lerp(x0, x1, t / T)
     cam = Cam(x - (40 if close else 160), 470 if close else 420, z)
     img, pn = S.church_int(cam, t)
     S.pulpit(pn)
-    church_people(pn, t, lit_all=.32, husband_lit=.7)
+    watch_people(pn, t, x, turned, lit=.36)
     widow(pn.mirror(x, -1), x, 700, t, t * 1.5, 1, "scared", blink(t), cloak="on", hands="clutch", shake=.6)
     return F.int_post(img, cam, g["i"], t)
 
 
 def sh_walk_away(t, T, g):
-    return walk_back(t, T, g, g.get("x0", 1400), g.get("x1", 1050), g.get("z", 1.1), g.get("close", False))
+    return walk_back(t, T, g, g.get("x0", 1400), g.get("x1", 1050), g.get("z", 1.1), g.get("close", False), g.get("turned", 0.0))
 
 
 def sh_watching(t, T, g):
-    """The dead in their pews as she goes. Nothing moves."""
-    cam = Cam(lerp(1900, 1200, ease(t / T)), 470, 1.9)
+    """The dead in their pews as she goes. With turn=1 their heads turn, one after another, toward the door (left)."""
+    cam = Cam(lerp(1900, 1300, ease(t / T)), 470, 1.9)
     img, pn = S.church_int(cam, t)
-    church_people(pn, t, lit_all=.55, husband_lit=.8)
+    watch_people(pn, t, 300, ease(t / max(T * .8, .1)) if g.get("turn") else 0.0, lit=.55, husband_lit=.85, delay=.28, dur=.9)
     return F.int_post(img, cam, g["i"], t)
 
 
@@ -254,7 +293,7 @@ def sh_at_door(t, T, g):
     x = 360
     cam = Cam(300, 470, lerp(1.9, 2.3, ease(t / T)))
     img, pn = S.church_int(cam, t, door_open=ease((t - g.get("open_at", 99)) / 1.2))
-    church_people(pn, t, lit_all=.3)
+    watch_people(pn, t, x, 1.0, lit=.34)
     loose = ease((t - .5) / 1.0)
     widow(pn.mirror(x, -1), x, 700, t, None, 1, "scared", blink(t), cloak="loose" if loose > .5 else "on",
           hands="push" if t > g.get("open_at", 99) else "clutch", shake=.5)
@@ -320,8 +359,9 @@ BEATS = [
     ("whisper", "H01", .6, 3.5, [(0, F.sh_whisper_two), (2, F.sh_whisper_her), (4, F.sh_whisper_him)]),
     ("stand", "N17", .6, .4, [(0, F.sh_whisper_her), (1, sh_walk_away, {"x0": 1430, "x1": 1300})]),
     ("aisleback", "N18", 1.5, 2.8, [(0, sh_walk_away, {"x0": 1300, "x1": 1120}), (2, sh_watching),
-                                   (4, sh_walk_away, {"x0": 1050, "x1": 950, "z": 2.4, "close": True}), (5, sh_watching),
-                                   (8, sh_walk_away, {"x0": 900, "x1": 560})]),
+                                   (4, sh_walk_away, {"x0": 1050, "x1": 950, "z": 2.4, "close": True}),
+                                   (5, sh_watching, {"turn": True}),
+                                   (8, sh_walk_away, {"x0": 900, "x1": 560, "turned": 1.0})]),
     ("door", "N19", .4, 1.0, [(0, sh_at_door), (3, sh_at_door, {"open_at": 0.2})]),
     ("snatch", "N20", 3.6, 1.0, [(0, sh_threshold_snatch, {"ts": 3.35}), (1, F.sh_night_sky)]),
     ("home", "N21", .8, 2.0, [(0, F.sh_night_sky), (4, F.sh_road_home), (5, F.sh_bed_awake)]),
