@@ -1,0 +1,21 @@
+SPECTARE ANIMATIONS: channel texts, draft v004
+(v004: scope widened from Claude-only to AI and technology in general. v003 kept for reference)
+
+=== CHANNEL DESCRIPTION (About section; under 1,000 characters) ===
+
+Spectare Animations explains AI and technology through animated videos you can follow and build yourself.
+
+Some episodes are hands-on: setting up Claude Code, connecting tools through MCP, working in Blender, and turning a script into an animation with a narrator. Others explain how the technology works, what it can and cannot do, and what to watch out for.
+
+No magic buttons and no hype. I show what each tool does, what it costs, and where it fails, so you can judge for yourself and make your own work.
+
+New episodes when each one is tested.
+
+=== TAGLINE OPTIONS (banner / short bio) ===
+
+1. AI and technology, explained and animated.
+2. Learn the tools. Understand the tech.
+3. Spectare: AI and tech, step by step.
+
+=== NOTE ===
+The v002 mystery-documentary text and v003 Claude-only text are kept for reference. The existing mystery films (THE_GLASS, DB_COOPER) stay in the archive.
