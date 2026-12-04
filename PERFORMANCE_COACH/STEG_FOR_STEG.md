@@ -71,6 +71,10 @@ RevenueCat er gratis til en viss månedlig omsetning. Sjekk gjeldende vilkår p�
 
 ## Steg 7 – Bygg Android-appen (1 time første gang)
 
+**Uten Android Studio:** se Android-delene i [IOS_UTEN_MAC.md](IOS_UTEN_MAC.md). GitHub bygger både test-APK og signert `.aab`.
+
+Med Android Studio:
+
 På din egen PC (Windows, Mac eller Linux):
 - [ ] Installer [Node.js 24 LTS](https://nodejs.org) og [Android Studio](https://developer.android.com/studio).
 - [ ] Hent koden og bygg:
@@ -90,9 +94,11 @@ npm run android
 - [ ] Nå kan du opprette abonnementet i steg 5.
 - [ ] Setup → License testing → legg til din Google-konto. Da kan du teste kjøp uten å betale.
 
-## Steg 8 – Bygg iOS-appen (krever Mac, 1–2 timer første gang)
+## Steg 8 – Bygg iOS-appen (1–2 timer første gang)
 
-Har du ikke Mac: lån en, lei en Mac i skyen, eller bruk en byggetjeneste som Codemagic eller Ionic Appflow.
+**Uten Mac:** følg [IOS_UTEN_MAC.md](IOS_UTEN_MAC.md). GitHub bygger, signerer og laster opp appen. Hopp da over resten av dette steget.
+
+Med Mac:
 - [ ] Installer Xcode fra App Store og Node.js 24.
 - [ ] Samme kommandoer som over, men til slutt `npm run ios`.
 - [ ] I Xcode: velg prosjektet App → Signing & Capabilities → velg Team (firmaet ditt).

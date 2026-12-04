@@ -7,7 +7,7 @@ etter at utøveren har godkjent tilgangen.
 Appen er en progressiv web-app (PWA). Den kan legges til på hjemskjermen på iPhone og Android og
 fungerer uten nett for daglig registrering. Den krever ingen app-butikk.
 
-> **Til App Store og Google Play:** følg [STEG_FOR_STEG.md](STEG_FOR_STEG.md). Bakgrunn og vurderinger i [STORE_PLAN.md](STORE_PLAN.md).
+> **Til App Store og Google Play:** følg [STEG_FOR_STEG.md](STEG_FOR_STEG.md). Uten Mac: [IOS_UTEN_MAC.md](IOS_UTEN_MAC.md). Bakgrunn og vurderinger i [STORE_PLAN.md](STORE_PLAN.md).
 
 ## Roller og abonnement
 
