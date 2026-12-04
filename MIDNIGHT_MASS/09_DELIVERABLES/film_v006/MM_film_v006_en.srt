@@ -1,0 +1,640 @@
+1
+00:00:01,671 --> 00:00:10,771
+One Sunday morning, about two hundred and fifty years ago, the people of a small parish in the south of Norway walked to church, as they always did.
+
+2
+00:00:11,279 --> 00:00:12,537
+The bell was ringing.
+
+3
+00:00:12,927 --> 00:00:15,869
+The road was full of families in their Sunday clothes.
+
+4
+00:00:16,289 --> 00:00:17,865
+And at the churchyard gate...
+
+5
+00:00:18,286 --> 00:00:19,133
+they stopped.
+
+6
+00:00:20,015 --> 00:00:25,393
+On every grave, every single one, lay a small piece of light blue cloth.
+
+7
+00:00:26,245 --> 00:00:28,546
+They were all pieces of the same cloak.
+
+8
+00:00:28,840 --> 00:00:31,996
+And everyone in the parish knew whose cloak it was.
+
+9
+00:00:33,364 --> 00:00:37,721
+To understand how it got there, we have to go back to the night before.
+
+10
+00:00:46,771 --> 00:00:48,807
+The farm was called Briseid.
+
+11
+00:00:49,146 --> 00:00:54,374
+It lay so close to Herad church that from the farmhouse, you could see the church door.
+
+12
+00:00:54,914 --> 00:00:56,671
+A widow lived there alone.
+
+13
+00:00:56,978 --> 00:00:59,442
+Her husband lay in that churchyard now.
+
+14
+00:00:59,878 --> 00:01:03,449
+On clear evenings, she could see his grave from her window.
+
+15
+00:01:04,074 --> 00:01:10,388
+Every Sunday she put on her church clothes, walked the short way across, and sat in her own pew...
+
+16
+00:01:10,754 --> 00:01:13,528
+across the floor from the seat that had been his.
+
+17
+00:01:13,859 --> 00:01:17,052
+And every Sunday, she looked at that empty seat.
+
+18
+00:01:18,147 --> 00:01:22,783
+In Lister, people said the dead did not always stay in their graves.
+
+19
+00:01:23,118 --> 00:01:25,376
+That some of them walked again at night...
+
+20
+00:01:25,734 --> 00:01:28,184
+some of them, for hundreds of years.
+
+21
+00:01:28,619 --> 00:01:33,024
+The old people told those stories by the fire, on long winter nights.
+
+22
+00:01:33,419 --> 00:01:35,664
+The widow had heard them all her life.
+
+23
+00:01:35,971 --> 00:01:37,626
+She had never seen anything.
+
+24
+00:01:38,467 --> 00:01:39,354
+Not yet.
+
+25
+00:01:44,567 --> 00:01:46,973
+One Saturday night, she woke up.
+
+26
+00:01:47,498 --> 00:01:49,441
+She did not know what had woken her.
+
+27
+00:01:49,896 --> 00:01:51,840
+The house was completely still.
+
+28
+00:01:52,138 --> 00:01:53,006
+No wind.
+
+29
+00:01:53,156 --> 00:01:54,627
+No creak in the walls.
+
+30
+00:01:54,920 --> 00:01:55,963
+Not a sound.
+
+31
+00:01:56,734 --> 00:01:57,734
+And the room...
+
+32
+00:01:58,113 --> 00:01:58,958
+was light.
+
+33
+00:01:59,708 --> 00:02:03,967
+Pale light lay across the floor, as if the sun were already up.
+
+34
+00:02:04,523 --> 00:02:05,476
+She sat up.
+
+35
+00:02:05,803 --> 00:02:07,106
+It was broad day.
+
+36
+00:02:07,171 --> 00:02:08,142
+It had to be.
+
+37
+00:02:08,448 --> 00:02:11,274
+And if it was day, then it was Sunday morning...
+
+38
+00:02:11,855 --> 00:02:13,652
+And she was late for church.
+
+39
+00:02:14,147 --> 00:02:14,667
+WIDOW: (reused from voice_v001) Oh!
+
+40
+00:02:14,828 --> 00:02:16,045
+I've overslept!
+
+41
+00:02:17,123 --> 00:02:18,659
+She dressed in a hurry.
+
+42
+00:02:18,942 --> 00:02:20,533
+Her dark church dress.
+
+43
+00:02:20,646 --> 00:02:21,530
+Her shawl.
+
+44
+00:02:21,750 --> 00:02:25,383
+And over it, the half-cloak that everyone wore in those days.
+
+45
+00:02:25,611 --> 00:02:26,506
+Light blue.
+
+46
+00:02:27,129 --> 00:02:29,812
+On the wall, the old clock was ticking.
+
+47
+00:02:30,658 --> 00:02:32,039
+She did not look at it.
+
+48
+00:02:32,639 --> 00:02:36,277
+She did not stop to wonder why the light looked so cold.
+
+49
+00:02:36,491 --> 00:02:41,676
+Or why, on a Sunday morning, there was not a single sound from the farms around her.
+
+50
+00:02:42,018 --> 00:02:43,297
+No dog barking.
+
+51
+00:02:43,410 --> 00:02:44,282
+No door.
+
+52
+00:02:44,485 --> 00:02:45,539
+No voices.
+
+53
+00:02:46,081 --> 00:02:49,070
+She pulled the door shut behind her, and went out.
+
+54
+00:02:50,070 --> 00:02:51,782
+It was only a short walk.
+
+55
+00:02:52,064 --> 00:02:53,489
+But the road was empty.
+
+56
+00:02:53,765 --> 00:02:54,834
+No neighbours.
+
+57
+00:02:54,796 --> 00:02:55,870
+No families.
+
+58
+00:02:56,035 --> 00:02:58,647
+No one walking ahead of her, or behind.
+
+59
+00:02:59,430 --> 00:03:01,104
+WIDOW: (reused from voice_v001) Where is everyone?
+
+60
+00:03:01,924 --> 00:03:03,417
+She walked faster.
+
+61
+00:03:03,693 --> 00:03:06,116
+Her own footsteps were the only sound.
+
+62
+00:03:06,445 --> 00:03:09,090
+She told herself she must be terribly late.
+
+63
+00:03:09,257 --> 00:03:12,605
+So late that the whole parish was already inside.
+
+64
+00:03:13,398 --> 00:03:16,485
+And ahead of her, the church windows were glowing.
+
+65
+00:03:17,748 --> 00:03:20,097
+She went in through the churchyard gate.
+
+66
+00:03:20,430 --> 00:03:21,694
+Past the stones.
+
+67
+00:03:22,042 --> 00:03:24,410
+Past the graves of people she had known.
+
+68
+00:03:24,828 --> 00:03:26,508
+Past her husband's grave.
+
+69
+00:03:26,905 --> 00:03:28,074
+She did not stop.
+
+70
+00:03:28,324 --> 00:03:29,459
+There was no time.
+
+71
+00:03:30,292 --> 00:03:31,844
+She did not look down.
+
+72
+00:03:36,469 --> 00:03:38,528
+She reaches the church door.
+
+73
+00:03:39,000 --> 00:03:40,013
+From inside...
+
+74
+00:03:40,327 --> 00:03:41,421
+not a sound.
+
+75
+00:03:41,686 --> 00:03:42,536
+No hymn.
+
+76
+00:03:42,761 --> 00:03:43,834
+No voices.
+
+77
+00:03:44,164 --> 00:03:46,726
+She opens it as quietly as she can.
+
+78
+00:03:47,171 --> 00:03:48,770
+And the church is full.
+
+79
+00:03:48,954 --> 00:03:50,006
+Every pew.
+
+80
+00:03:49,977 --> 00:03:50,973
+Every seat.
+
+81
+00:03:51,128 --> 00:03:53,424
+And the priest is already in the pulpit.
+
+82
+00:03:57,083 --> 00:04:03,354
+She lowers her head and walks up the aisle, in complete silence, toward her own pew.
+
+83
+00:04:03,859 --> 00:04:05,536
+No one turns to look at her.
+
+84
+00:04:05,786 --> 00:04:06,905
+No one coughs.
+
+85
+00:04:07,098 --> 00:04:08,260
+No one moves.
+
+86
+00:04:08,649 --> 00:04:10,863
+The candles burn without a flicker.
+
+87
+00:04:11,743 --> 00:04:14,459
+Up in the pulpit, the priest is preaching.
+
+88
+00:04:14,773 --> 00:04:16,581
+She can see his lips moving.
+
+89
+00:04:17,105 --> 00:04:19,378
+But she cannot hear a single word.
+
+90
+00:04:20,714 --> 00:04:22,088
+And as she walks...
+
+91
+00:04:22,394 --> 00:04:24,016
+she begins to look around.
+
+92
+00:04:24,624 --> 00:04:26,815
+The people in the pews are strangers.
+
+93
+00:04:27,118 --> 00:04:28,900
+Faces she has never seen.
+
+94
+00:04:29,189 --> 00:04:31,071
+In clothes from another time.
+
+95
+00:04:31,439 --> 00:04:35,439
+Old, heavy clothes, like the ones in her grandmother's chest.
+
+96
+00:04:36,296 --> 00:04:38,363
+Then she sees a face she knows.
+
+97
+00:04:38,697 --> 00:04:39,708
+And then another.
+
+98
+00:04:40,133 --> 00:04:42,353
+And she knows where she has seen them last.
+
+99
+00:04:42,932 --> 00:04:44,221
+At their funerals.
+
+100
+00:04:47,783 --> 00:04:50,372
+Every person she knows in this church...
+
+101
+00:04:50,549 --> 00:04:51,375
+is dead.
+
+102
+00:04:54,725 --> 00:04:56,174
+She reaches her pew.
+
+103
+00:04:56,565 --> 00:04:57,723
+She sits down.
+
+104
+00:04:58,052 --> 00:04:59,992
+Her hands are shaking in her lap.
+
+105
+00:05:00,300 --> 00:05:01,846
+She keeps her eyes down.
+
+106
+00:05:01,982 --> 00:05:04,075
+She does not want to look across the floor.
+
+107
+00:05:04,749 --> 00:05:05,752
+But she does.
+
+108
+00:05:06,001 --> 00:05:08,118
+And there, in his old seat...
+
+109
+00:05:09,387 --> 00:05:10,746
+sits her husband.
+
+110
+00:05:13,643 --> 00:05:14,728
+He stands up.
+
+111
+00:05:15,052 --> 00:05:16,370
+He crosses the floor.
+
+112
+00:05:16,528 --> 00:05:17,446
+Slowly.
+
+113
+00:05:17,773 --> 00:05:20,918
+His steps are the only sound in the whole church.
+
+114
+00:05:21,108 --> 00:05:22,904
+He bends down to her ear.
+
+115
+00:05:23,035 --> 00:05:24,222
+And he whispers.
+
+116
+00:05:25,063 --> 00:05:27,187
+HUSBAND: (reused from voice_v001) It is still the middle of the night.
+
+117
+00:05:27,440 --> 00:05:30,579
+Go out of here, and home, as fast as you can.
+
+118
+00:05:30,886 --> 00:05:34,722
+But before you go out through the church door, take off your cloak...
+
+119
+00:05:34,923 --> 00:05:37,227
+and throw it loose over your shoulders.
+
+120
+00:05:37,904 --> 00:05:39,923
+And do not look back.
+
+121
+00:05:44,291 --> 00:05:45,693
+She stands up.
+
+122
+00:05:46,298 --> 00:05:48,378
+She turns her back on the dead.
+
+123
+00:05:48,752 --> 00:05:50,427
+And she begins to walk.
+
+124
+00:05:52,540 --> 00:05:57,543
+The aisle is the same aisle she has walked every Sunday of her life.
+
+125
+00:05:58,005 --> 00:06:00,550
+Tonight it is endlessly long.
+
+126
+00:06:01,011 --> 00:06:02,044
+Ten steps.
+
+127
+00:06:02,302 --> 00:06:03,054
+Twenty.
+
+128
+00:06:03,535 --> 00:06:05,607
+Behind her, nothing moves.
+
+129
+00:06:05,875 --> 00:06:07,182
+But she can feel them.
+
+130
+00:06:07,407 --> 00:06:08,628
+Every one of them.
+
+131
+00:06:08,857 --> 00:06:10,031
+Watching her go.
+
+132
+00:06:10,394 --> 00:06:11,567
+She does not run.
+
+133
+00:06:11,742 --> 00:06:13,231
+She does not look back.
+
+134
+00:06:16,616 --> 00:06:19,866
+At the door, she does exactly what he told her.
+
+135
+00:06:20,168 --> 00:06:21,540
+She takes off the cloak...
+
+136
+00:06:21,705 --> 00:06:23,838
+and lays it loose over her shoulders.
+
+137
+00:06:24,193 --> 00:06:25,805
+Her hand is on the door.
+
+138
+00:06:26,293 --> 00:06:28,789
+The cold night air touches her face.
+
+139
+00:06:29,094 --> 00:06:30,980
+She steps over the threshold.
+
+140
+00:06:35,497 --> 00:06:38,251
+And something tears the cloak from her shoulders.
+
+141
+00:06:38,744 --> 00:06:40,332
+She does not turn around.
+
+142
+00:06:42,208 --> 00:06:46,578
+Outside, under the open sky, she sees it clearly now.
+
+143
+00:06:46,963 --> 00:06:48,170
+There is no sun.
+
+144
+00:06:48,455 --> 00:06:49,377
+No morning.
+
+145
+00:06:49,769 --> 00:06:51,700
+It is still the middle of the night.
+
+146
+00:06:52,597 --> 00:06:53,741
+She walks home.
+
+147
+00:06:54,120 --> 00:06:57,918
+She lies down in her bed, and pulls the covers up to her chin.
+
+148
+00:06:58,279 --> 00:07:00,499
+And she does not close her eyes again.
+
+149
+00:07:04,094 --> 00:07:08,036
+In the morning, the bell rang, and the parish came to church.
+
+150
+00:07:08,374 --> 00:07:09,878
+And they found her cloak.
+
+151
+00:07:10,006 --> 00:07:12,171
+Torn into countless pieces.
+
+152
+00:07:13,011 --> 00:07:15,904
+One piece on every grave in the churchyard.
+
+153
+00:07:18,065 --> 00:07:21,526
+No one knows what would have happened if she had kept her cloak on.
+
+154
+00:07:22,111 --> 00:07:23,995
+Or if she had looked back.
+
+155
+00:07:27,935 --> 00:07:31,179
+Stories like this one are told all across Europe.
+
+156
+00:07:31,550 --> 00:07:36,403
+Of someone who mistook the hour, and walked in on a service held by the dead.
+
+157
+00:07:36,821 --> 00:07:37,792
+Most often...
+
+158
+00:07:38,155 --> 00:07:39,482
+on Christmas night.
+
+159
+00:07:40,425 --> 00:07:45,493
+So this Christmas, if you wake in the dark, and see light in the church windows...
+
+160
+00:07:45,838 --> 00:07:47,094
+check the clock.
+
