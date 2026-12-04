@@ -9,7 +9,7 @@ const PC = require('../app/model.js');
 
 async function run() {
   const dataFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pc-test-')), 'db.json');
-  const server = createServer({ dataFile });
+  const server = createServer({ dataFile, signupCode: '', admins: '' });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
 

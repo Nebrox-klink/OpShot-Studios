@@ -17,9 +17,44 @@ node PERFORMANCE_COACH/server/server.js
 Tester:
 
 ```bash
-node PERFORMANCE_COACH/tests/model.test.js   # beregningsmodellen
-node PERFORMANCE_COACH/tests/api.test.js     # konto, synk, invitasjon, tilgang, filserving
+cd PERFORMANCE_COACH && npm test   # modell, API og det som trengs på nett
 ```
+
+## Legg den ut på nett (bruk hvor som helst)
+
+Appen må ligge på en server med HTTPS og varig disk. Oppsettet for [Render](https://render.com) ligger i
+`render.yaml` i rotmappen. En `Dockerfile` ligger i denne mappen for Railway, Fly.io eller egen server.
+
+**Render, steg for steg**
+
+1. Lag konto på render.com og koble til GitHub-kontoen som eier repoet.
+2. Velg **New → Blueprint**, velg repoet og grenen `main`.
+3. Render spør om to verdier:
+   - `PC_SIGNUP_CODE`: familiekoden. Den må oppgis for å lage konto. Velg noe som ikke er lett å gjette.
+   - `PC_ADMINS`: brukernavnet du selv skal registrere deg med i appen. Admin kan nullstille glemte passord.
+4. Godkjenn. Render bygger, kjører testene og starter appen på en adresse som `https://performance-coach-xxxx.onrender.com`.
+5. Åpne adressen, lag din egen konto først med brukernavnet du skrev i `PC_ADMINS`.
+6. Send adressen og familiekoden til søsknene. De lager konto og legger appen til på hjemskjermen.
+
+Varig disk krever betalt instans på Render (plan `starter`). Se render.com/pricing for gjeldende pris.
+Gratisnivået sletter dataene ved hver omstart og passer ikke.
+
+**Andre tjenester (Docker):** bygg med `docker build -t coach PERFORMANCE_COACH`, monter et varig volum på `/data`
+og sett `PC_SIGNUP_CODE` og `PC_ADMINS`. Tjenesten må gi HTTPS.
+
+| Miljøvariabel | Betydning |
+|---|---|
+| `PORT` | Port serveren lytter på (standard 8080). Settes av de fleste tjenester. |
+| `PC_DATA` | Sti til datafilen. Må ligge på varig disk. |
+| `PC_SIGNUP_CODE` | Familiekode for å lage konto. Uten den kan hvem som helst registrere seg. |
+| `PC_ADMINS` | Brukernavn (kommaseparert) som kan nullstille passord. |
+
+**Glemt passord:** admin går til **Mer → Admin: brukere og passord** og trykker **Nullstill passord**.
+Appen viser et midlertidig passord som gis videre. Personen blir bedt om å velge nytt passord etter innlogging.
+Alle kan bytte eget passord under **Mer → Konto og data**.
+
+**Sikkerhetskopi:** hver utøver kan eksportere egne data under Konto og data. Ta i tillegg vare på `db.json`
+jevnlig (Render tar også øyeblikksbilder av disken).
 
 ## Hva som finnes
 
@@ -54,8 +89,10 @@ PERFORMANCE_COACH/
 │   └── server.js         HTTP-server uten avhengigheter: konto, synk, invitasjon, sammendrag
 ├── tests/
 │   ├── model.test.js
-│   └── api.test.js
-└── README.md
+│   ├── api.test.js
+│   └── deploy.test.js    Familiekode, admin-nullstilling, passordbytte, sikkerhetshoder
+├── package.json, Dockerfile
+└── README.md             (render.yaml ligger i rotmappen til repoet)
 ```
 
 **Lagring:** serveren lagrer i `server/data/db.json` (ignorert av git). Passord lagres med scrypt.
@@ -63,25 +100,27 @@ Innlogging gir en token som er lagret som SHA-256-hash. Appen lagrer også lokal
 slik at den fungerer offline. Ved konflikt vinner den nyeste endringen.
 
 **API (utdrag):**
-`POST /api/register`, `POST /api/login`, `GET /api/me`, `GET|PUT /api/data`,
+`GET /api/health`, `POST /api/register`, `POST /api/login`, `GET /api/me`, `POST /api/password`, `GET|PUT /api/data`,
 `POST /api/invites`, `POST /api/links/accept`, `GET /api/links`,
-`POST /api/links/:id/approve`, `DELETE /api/links/:id`, `GET /api/athletes/:id/summary`.
+`POST /api/links/:id/approve`, `DELETE /api/links/:id`, `GET /api/athletes/:id/summary`,
+`GET /api/admin/users`, `POST /api/admin/users/:id/reset`.
 
 ## Hva er gjort for sikkerhet og personvern
 
 - Passord: minst 8 tegn, scrypt-hashet. Innlogging er begrenset til 10 forsøk per 15 minutter per brukernavn.
+- Familiekode for å lage konto, med begrensning på feilforsøk per IP.
+- Admin kan nullstille passord. Midlertidig passord avslutter alle innlogginger og må byttes.
+- Sikkerhetshoder (CSP, nosniff, HSTS bak HTTPS). En ødelagt datafil stopper oppstart i stedet for å bli overskrevet.
 - Tilgang til data er bare for eieren. Følgere får kun et sammendrag, og bare etter godkjenning.
 - Invitasjonskoder er engangs og utløper etter 7 dager.
 - Statisk filserving er sikret mot path-traversering (testet).
 - Ingen tredjepartstjenester, ingen sporing og ingen e-post.
 
-## Må gjøres før bruk utenfor eget nettverk
+## Verdt å vite ved drift
 
-- **HTTPS.** Installasjon som app og service worker krever HTTPS. Legg serveren bak Caddy, nginx eller en PaaS med TLS.
-- **Persistent disk.** Sett `PC_DATA` til en sti som ligger på varig lagring, og ta sikkerhetskopi av `db.json`.
-- **Glemt passord.** Det finnes ikke ennå. Hvis passordet glemmes, må kontoen slettes eller tilbakestilles manuelt.
-  Det bør bygges en løsning før bruk for flere familiemedlemmer.
-- **Rate limit og logging.** Login har enkel begrensning. For offentlig drift bør det legges til proxy-begrensning og logging.
+- **HTTPS og varig disk** er påkrevd, se «Legg den ut på nett».
+- **Én serverinstans.** Dataene ligger i én fil. Ikke skaler til flere instanser.
+- **Rate limit** ligger i minnet og nullstilles ved omstart. Det holder for en familie, ikke for en åpen tjeneste.
 - **Mindreårige og samtykke.** Helsedata om barn og unge er sensitive. Foresatte bør være med på kontooppretting og samtykke.
   Vurder behandlingsgrunnlag etter personvernregelverket, f.eks. GDPR artikkel 8 og 9, og dokumenter hvem som har tilgang.
 - **Ansvar.** Appen er beslutningsstøtte. Smerte, skade og vekt skal følges opp av lege, fysioterapeut og ernæringsfysiolog.
@@ -112,7 +151,7 @@ Referansene er bakgrunn for modellen. De bør verifiseres før formell bruk.
 
 ## Mulige neste steg
 
-- Glemt-passord-flyt og e-postbekreftelse for voksne brukere.
+- Glemt passord via e-post, så admin ikke trenger å gjøre det.
 - Import av GPS- og pulsdata.
 - Native app via PWA-wrapper for App Store og Google Play, hvis det blir aktuelt.
 - Trenervisning for flere utøvere i ett team.

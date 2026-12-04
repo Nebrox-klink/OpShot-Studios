@@ -68,6 +68,9 @@
   let invite = null;
   let authMode = 'login';
   let authRole = 'utover';
+  let signupRequired = false;
+  let adminUsers = null;
+  let adminReset = null;
   let syncTimer = null;
   let pendingTimer = null;
 
@@ -279,6 +282,8 @@
           <input type="text" name="name" autocomplete="name" required maxlength="40"></label>` : ''}
         <label class="field"><span>Passord</span>
           <input type="password" name="password" autocomplete="${isReg ? 'new-password' : 'current-password'}" required minlength="8"></label>
+        ${isReg && signupRequired ? `<label class="field"><span>Familiekode</span>
+          <input type="text" name="signupCode" autocomplete="off" autocapitalize="none" required placeholder="Får du av den som satte opp appen"></label>` : ''}
         ${isReg ? `<div class="field"><span>Jeg er</span>
           <div class="chips">
             <button type="button" class="chip" data-auth-role="utover" aria-pressed="${authRole === 'utover'}">Utøver</button>
@@ -497,7 +502,8 @@
         ${isFollower() ? '' : row('uke', 'Ukeoppfølging')}
         ${isFollower() ? '' : row('vekt', 'Vekt og vektkutt')}
         ${isFollower() ? '' : row('plan', 'Profil og plan')}
-        ${row('data', 'Konto og data')}
+        ${row('data', 'Konto og data', me && me.mustChangePassword ? '<span class="pill warn">Bytt passord</span>' : '›')}
+        ${me && me.admin ? row('admin', 'Admin: brukere og passord') : ''}
         ${row('om', 'Om modellen og kilder')}
       </section>`;
   }
@@ -626,7 +632,14 @@
       const acct = me
         ? `<section class="card"><h3>Konto</h3><p>${esc(me.name)} · @${esc(me.username)} · ${isFollower() ? 'følger' : 'utøver'}</p>
              <p class="muted small">Synk: <span id="sync-text">${esc(syncText)}</span></p>
-             <button class="btn block ghost" data-action="logout">Logg ut</button></section>`
+             <button class="btn block ghost" data-action="logout">Logg ut</button></section>
+           <section class="card"><h3>Bytt passord</h3>
+             ${me.mustChangePassword ? '<p class="small" style="color:var(--yellow)">Du har fått et midlertidig passord. Velg et nytt nå.</p>' : ''}
+             <form data-form="password" novalidate>
+               <label class="field"><span>Nåværende passord</span><input type="password" name="oldPassword" autocomplete="current-password" required></label>
+               <label class="field"><span>Nytt passord (minst 8 tegn)</span><input type="password" name="newPassword" autocomplete="new-password" required minlength="8"></label>
+               <button class="btn block" type="submit">Lagre nytt passord</button>
+             </form></section>`
         : `<section class="card"><h3>Lokal modus</h3><p class="muted small">Dataene ligger bare på denne enheten. Lag konto for å synke og for å la andre følge deg.</p>
              <button class="btn block" data-action="auth-open">Logg inn eller lag konto</button></section>`;
       return `${subHead('Konto og data')}
@@ -639,6 +652,23 @@
             <button class="setting" data-action="demo"><span>Last inn demodata</span><span>›</span></button>
             <button class="setting" data-action="reset" style="color:var(--red)"><span>Slett alle data på denne enheten</span><span></span></button>
           </div></section>`;
+    },
+    admin() {
+      if (!me || !me.admin) return viewMerList();
+      const shown = adminReset
+        ? `<section class="card" style="border-color:var(--accent)"><h3>Nytt midlertidig passord</h3>
+            <p>Brukernavn: <b>${esc(adminReset.username)}</b><br>Passord: <b style="font-size:20px;letter-spacing:1px;user-select:all">${esc(adminReset.password)}</b></p>
+            <p class="muted small">Gi dette til personen. Det vises bare nå. De blir bedt om å bytte det etter innlogging.</p>
+            <button class="btn block ghost" data-action="admin-hide">Ferdig</button></section>`
+        : '';
+      const rows = adminUsers == null ? '<p class="muted">Laster…</p>'
+        : adminUsers.map((u) => `<div class="item"><div style="flex:1"><div class="t">${esc(u.name)}</div>
+            <div class="muted small">@${esc(u.username)} · ${u.role === 'folger' ? 'følger' : 'utøver'}</div></div>
+            ${u.id === me.id ? '<span class="pill">Deg</span>' : `<button class="btn small ghost" data-action="admin-reset" data-id="${esc(u.id)}" data-name="${esc(u.name)}">Nullstill passord</button>`}</div>`).join('');
+      return `${subHead('Brukere og passord')}
+        ${shown}
+        <p class="muted small">Har noen glemt passordet, trykk Nullstill. Da får du et midlertidig passord som du gir videre. Alle innlogginger for den brukeren avsluttes.</p>
+        <div class="list" style="margin-top:10px">${rows}</div>`;
     },
     om() {
       return `${subHead('Om modellen og kilder')}
@@ -788,13 +818,24 @@
       void r;
       return ['Forespørsel sendt. Utøveren må godkjenne.'];
     },
+    async password(fd) {
+      const oldPassword = String(fd.get('oldPassword') || '');
+      const newPassword = String(fd.get('newPassword') || '');
+      if (newPassword.length < 8) return ['Nytt passord må ha minst 8 tegn', true];
+      const r = await api('POST', '/api/password', { oldPassword, newPassword });
+      me = r.user;
+      localStorage.setItem(ME_KEY, JSON.stringify(me));
+      return ['Passordet er byttet'];
+    },
     async auth(fd) {
       const username = String(fd.get('username') || '').trim().toLowerCase();
       const password = String(fd.get('password') || '');
       if (authMode === 'register') {
         const name = String(fd.get('name') || '').trim();
         if (!name) return ['Skriv navnet ditt', true];
-        const data = await api('POST', '/api/register', { username, password, name, role: authRole });
+        const signupCode = String(fd.get('signupCode') || '').trim();
+        if (signupRequired && !signupCode) return ['Skriv inn familiekoden', true];
+        const data = await api('POST', '/api/register', { username, password, name, role: authRole, signupCode });
         await afterAuth(data);
       } else {
         const data = await api('POST', '/api/login', { username, password });
@@ -916,6 +957,7 @@
       e.preventDefault();
       sub = subBtn.dataset.sub || null;
       if (sub === 'folgere') loadLinks().then(render);
+      if (sub === 'admin') { adminReset = null; loadAdminUsers().then(render); }
       render();
       return;
     }
@@ -1037,6 +1079,17 @@
       if (!confirm('Fjerne denne tilgangen?')) return;
       await linkCall('DELETE', `/api/links/${id}`, 'Tilgang fjernet');
       return;
+    } else if (action === 'admin-reset') {
+      if (!confirm(`Nullstille passordet til ${btn.dataset.name}? Personen logges ut på alle enheter.`)) return;
+      try {
+        adminReset = await api('POST', `/api/admin/users/${id}/reset`);
+      } catch (err) { toast(err.message, true); }
+      render();
+      return;
+    } else if (action === 'admin-hide') {
+      adminReset = null;
+      render();
+      return;
     } else if (action === 'logout') {
       if (!confirm('Logge ut?')) return;
       try { await api('POST', '/api/logout'); } catch (err) { /* offline: logg ut lokalt likevel */ }
@@ -1050,6 +1103,12 @@
     }
     saveLocal();
     render();
+  }
+
+  async function loadAdminUsers() {
+    try {
+      adminUsers = (await api('GET', '/api/admin/users')).users;
+    } catch (err) { adminUsers = []; toast(err.message, true); }
   }
 
   async function linkCall(method, path, msg) {
@@ -1106,6 +1165,7 @@
       }
       if (name === 'auth') { return; }
       if (name === 'accept-code') { await loadLinks(); toast(msg); render(); return; }
+      if (name === 'password') { e.target.reset(); toast(msg); render(); return; }
       toast(msg);
       closeSheet();
       if (name === 'session') { tab = 'hjem'; }
@@ -1140,14 +1200,25 @@
     const app = $('#app');
     if (!authed) {
       $('#tabbar').hidden = true;
+      // Behold det som er skrevet når skjermen tegnes på nytt (rollevalg, familiekodefelt).
+      const typed = {};
+      app.querySelectorAll('form[data-form="auth"] input[name]').forEach((i) => { typed[i.name] = i.value; });
+      const focused = document.activeElement && document.activeElement.name;
       app.innerHTML = viewAuth();
+      app.querySelectorAll('form[data-form="auth"] input[name]').forEach((i) => {
+        if (typed[i.name] != null) i.value = typed[i.name];
+        if (i.name === focused) i.focus();
+      });
       return;
     }
     if (isFollower() && tab === 'innsjekk') tab = 'hjem';
     renderTabbar();
     const fn = VIEWS[tab] || viewHjem;
     const keep = document.activeElement && document.activeElement.id;
-    app.innerHTML = fn();
+    const mustChange = me && me.mustChangePassword && !(tab === 'mer' && sub === 'data')
+      ? `<button class="card tap" data-go="mer" data-sub="data" style="border-color:var(--yellow);width:100%;text-align:left"><b>Velg nytt passord</b><div class="muted small">Du logget inn med et midlertidig passord. Trykk her for å bytte det.</div></button>`
+      : '';
+    app.innerHTML = mustChange + fn();
     if (tab === 'hjem' && isFollower() && followed == null) loadFollowed().then(render);
     if (keep) { const el = document.getElementById(keep); if (el && el.focus) el.focus(); }
   }
@@ -1156,6 +1227,10 @@
 
   async function boot() {
     render();
+    api('GET', '/api/health').then((h) => {
+      signupRequired = !!h.signupCodeRequired;
+      if (!token) render();
+    }).catch(() => {});
     if (token) {
       try {
         const r = await api('GET', '/api/me');

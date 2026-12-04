@@ -38,10 +38,18 @@ function emptyDb() {
 }
 
 function loadDb(file) {
+  let raw;
   try {
-    return Object.assign(emptyDb(), JSON.parse(fs.readFileSync(file, 'utf8')));
+    raw = fs.readFileSync(file, 'utf8');
   } catch (e) {
-    return emptyDb();
+    if (e.code === 'ENOENT') return emptyDb();
+    throw e;
+  }
+  // En ødelagt fil skal stoppe serveren, ikke bli overskrevet med en tom database.
+  try {
+    return Object.assign(emptyDb(), JSON.parse(raw));
+  } catch (e) {
+    throw new Error(`Kan ikke lese ${file}: ${e.message}. Gjenopprett fra sikkerhetskopi.`);
   }
 }
 
@@ -71,7 +79,23 @@ function checkPassword(pw, user) {
 
 // ---------- Hjelpere ----------
 
-const publicUser = (u) => ({ id: u.id, username: u.username, name: u.name, role: u.role });
+const safeEqual = (a, b) => {
+  const x = Buffer.from(sha(String(a)));
+  const y = Buffer.from(sha(String(b)));
+  return crypto.timingSafeEqual(x, y);
+};
+
+function tempPassword() {
+  // Uten tegn som er lette å forveksle (0/O, 1/l/I).
+  const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
+  const bytes = crypto.randomBytes(10);
+  return Array.from(bytes, (b) => chars[b % chars.length]).join('');
+}
+
+function clientIp(req) {
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return fwd || req.socket.remoteAddress || '?';
+}
 const nameOf = (db, id) => {
   const u = db.users.find((x) => x.id === id);
   return u ? u.name : 'Ukjent';
@@ -141,6 +165,22 @@ function createServer(options = {}) {
   const file = options.dataFile || DATA_FILE;
   const db = loadDb(file);
   const loginTries = new Map();
+  const signupTries = new Map();
+  // Familiekode: når den er satt, må den oppgis for å lage konto.
+  const signupCode = String(options.signupCode != null ? options.signupCode : process.env.PC_SIGNUP_CODE || '').trim();
+  // Admin-brukere (brukernavn, kommaseparert) kan nullstille passord for andre.
+  const admins = new Set(String(options.admins != null ? options.admins : process.env.PC_ADMINS || '')
+    .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
+  const isAdmin = (u) => admins.has(u.username);
+  const publicUser = (u) => ({ id: u.id, username: u.username, name: u.name, role: u.role, admin: isAdmin(u), mustChangePassword: !!u.mustChangePassword });
+
+  function limited(map, key, max) {
+    const now = Date.now();
+    const tries = (map.get(key) || []).filter((t) => t > now - LOGIN_WINDOW_MS);
+    map.set(key, tries);
+    if (tries.length >= max) throw new HttpError(429, 'For mange forsøk. Vent 15 minutter.');
+    return tries;
+  }
 
   function save() {
     persist(db, file);
@@ -170,8 +210,19 @@ function createServer(options = {}) {
     const p = url.pathname;
     const m = req.method;
 
+    if (m === 'GET' && p === '/api/health') {
+      return send(res, 200, { ok: true, signupCodeRequired: !!signupCode });
+    }
+
     if (m === 'POST' && p === '/api/register') {
       const b = await readBody(req);
+      if (signupCode) {
+        const tries = limited(signupTries, clientIp(req), LOGIN_MAX_TRIES);
+        if (!safeEqual(String(b.signupCode || '').trim(), signupCode)) {
+          tries.push(Date.now());
+          throw new HttpError(403, 'Feil familiekode. Spør den som satte opp appen.');
+        }
+      }
       const username = String(b.username || '').toLowerCase().trim();
       const name = String(b.name || '').trim();
       const role = b.role === 'folger' ? 'folger' : 'utover';
@@ -190,13 +241,10 @@ function createServer(options = {}) {
     if (m === 'POST' && p === '/api/login') {
       const b = await readBody(req);
       const username = String(b.username || '').toLowerCase().trim();
-      const now = Date.now();
-      const tries = (loginTries.get(username) || []).filter((t) => t > now - LOGIN_WINDOW_MS);
-      if (tries.length >= LOGIN_MAX_TRIES) throw new HttpError(429, 'For mange forsøk. Vent 15 minutter.');
+      const tries = limited(loginTries, username, LOGIN_MAX_TRIES);
       const user = db.users.find((u) => u.username === username);
       if (!user || !checkPassword(String(b.password || ''), user)) {
-        tries.push(now);
-        loginTries.set(username, tries);
+        tries.push(Date.now());
         throw new HttpError(401, 'Feil brukernavn eller passord');
       }
       loginTries.delete(username);
@@ -214,6 +262,46 @@ function createServer(options = {}) {
 
     if (m === 'GET' && p === '/api/me') {
       return send(res, 200, { user: publicUser(requireUser(req)) });
+    }
+
+    if (m === 'POST' && p === '/api/password') {
+      const u = requireUser(req);
+      const b = await readBody(req);
+      const tries = limited(loginTries, u.username, LOGIN_MAX_TRIES);
+      if (!checkPassword(String(b.oldPassword || ''), u)) {
+        tries.push(Date.now());
+        throw new HttpError(401, 'Nåværende passord er feil');
+      }
+      if (typeof b.newPassword !== 'string' || b.newPassword.length < 8) throw new HttpError(400, 'Nytt passord må ha minst 8 tegn');
+      Object.assign(u, hashPassword(b.newPassword));
+      delete u.mustChangePassword;
+      // Logg ut alle andre enheter, behold denne.
+      const current = sha(/^Bearer (.+)$/.exec(req.headers.authorization)[1]);
+      db.sessions = db.sessions.filter((s) => s.userId !== u.id || s.hash === current);
+      save();
+      return send(res, 200, { ok: true, user: publicUser(u) });
+    }
+
+    if (m === 'GET' && p === '/api/admin/users') {
+      const u = requireUser(req);
+      if (!isAdmin(u)) throw new HttpError(403, 'Bare admin');
+      const users = db.users.map((x) => ({ id: x.id, username: x.username, name: x.name, role: x.role, createdAt: x.createdAt }));
+      return send(res, 200, { users });
+    }
+
+    const resetMatch = /^\/api\/admin\/users\/([\w-]+)\/reset$/.exec(p);
+    if (m === 'POST' && resetMatch) {
+      const u = requireUser(req);
+      if (!isAdmin(u)) throw new HttpError(403, 'Bare admin');
+      const target = db.users.find((x) => x.id === resetMatch[1]);
+      if (!target) throw new HttpError(404, 'Fant ikke brukeren');
+      if (target.id === u.id) throw new HttpError(400, 'Bytt ditt eget passord under Konto');
+      const password = tempPassword();
+      Object.assign(target, hashPassword(password), { mustChangePassword: true });
+      db.sessions = db.sessions.filter((s) => s.userId !== target.id);
+      loginTries.delete(target.username);
+      save();
+      return send(res, 200, { username: target.username, password });
     }
 
     if (p === '/api/data' && m === 'GET') {
@@ -316,12 +404,23 @@ function createServer(options = {}) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Ikke funnet');
         return;
       }
-      res.writeHead(200, {
+      res.writeHead(200, Object.assign(securityHeaders(req), {
         'Content-Type': MIME[path.extname(full)] || 'application/octet-stream',
         'Cache-Control': 'no-cache',
-      });
+      }));
       res.end(buf);
     });
+  }
+
+  function securityHeaders(req) {
+    const h = {
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+      'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+    };
+    if (req.headers['x-forwarded-proto'] === 'https') h['Strict-Transport-Security'] = 'max-age=15552000';
+    return h;
   }
 
   const server = http.createServer(async (req, res) => {
@@ -346,7 +445,12 @@ module.exports = { createServer, summaryOf };
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 8080;
-  createServer().listen(port, () => {
+  const server = createServer();
+  server.listen(port, () => {
     console.log(`Performance Coach kjører på http://localhost:${port}`);
+    console.log(`Data: ${DATA_FILE}`);
+    if (!process.env.PC_SIGNUP_CODE) console.warn('ADVARSEL: PC_SIGNUP_CODE er ikke satt. Hvem som helst kan lage konto.');
+    if (!process.env.PC_ADMINS) console.warn('ADVARSEL: PC_ADMINS er ikke satt. Ingen kan nullstille glemte passord.');
   });
+  process.on('SIGTERM', () => server.close(() => process.exit(0)));
 }

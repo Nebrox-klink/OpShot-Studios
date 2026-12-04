@@ -1,0 +1,25 @@
+# Render Blueprint for Performance Coach (mappen PERFORMANCE_COACH).
+# Render → New → Blueprint → velg dette repoet og grenen main.
+# Render spør om PC_SIGNUP_CODE og PC_ADMINS når du oppretter tjenesten.
+services:
+  - type: web
+    name: performance-coach
+    runtime: node
+    rootDir: PERFORMANCE_COACH
+    plan: starter            # varig disk krever betalt instans
+    buildCommand: npm test
+    startCommand: node server/server.js
+    healthCheckPath: /api/health
+    disk:
+      name: coach-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PC_DATA
+        value: /var/data/db.json
+      - key: PC_SIGNUP_CODE   # familiekoden som trengs for å lage konto
+        sync: false
+      - key: PC_ADMINS        # brukernavnet ditt i appen (kommaseparert ved flere)
+        sync: false

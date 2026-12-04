@@ -1,0 +1,11 @@
+{
+  "name": "performance-coach",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mobilapp for oppfølging av utøvere, med server for konto, synk og følgere.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node tests/model.test.js && node tests/api.test.js && node tests/deploy.test.js"
+  }
+}
