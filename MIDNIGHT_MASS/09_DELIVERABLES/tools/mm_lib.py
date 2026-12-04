@@ -11,11 +11,11 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H, FPS, SS = 1280, 720, 25, 2
 INK = (26, 20, 30)
-SKIN, SKIN_SH = (240, 204, 176), (214, 168, 146)
-DEAD, DEAD_SH = (184, 196, 186), (140, 154, 146)
+SKIN, SKIN_SH = (238, 214, 180), (214, 168, 146)
+DEAD, DEAD_SH = (186, 194, 182), (140, 154, 146)
 CLOAK, CLOAK_SH = (128, 176, 214), (92, 136, 178)
-DRESS, DRESS_SH = (40, 38, 50), (26, 24, 34)
-SCARF, SCARF_SH = (238, 234, 224), (196, 192, 184)
+DRESS, DRESS_SH = (34, 38, 66), (24, 26, 48)
+SCARF, SCARF_SH = (240, 228, 200), (204, 190, 160)
 NIGHTGOWN, NIGHTGOWN_SH = (226, 222, 210), (186, 182, 172)
 WOOD, WOOD_SH, WOOD_HI = (92, 58, 40), (62, 38, 28), (124, 82, 56)
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
@@ -103,62 +103,72 @@ class Pen:
 
 
 # =========================================== heads ===========================================================
+# Style "B+D" (producer, 4 Dec 2026): B's flat faces (thick outline, big white eyes, no shading, no blush, no nose
+# blobs) + D's Nordic-folk colours and the rosemaling-dotted shawl.
+HEAD_W = 5.0            # outline width of heads
+FOLK_RED = (190, 70, 50)
+BROW = (34, 30, 52)
+
+
 def eyes(pn, ex0, ey, look, expr, blink, dead=False, closed=False):
-    wide = {"calm": 1.0, "sad": .95, "uneasy": 1.12, "scared": 1.42, "shut": 1.0, "stare": 1.25}[expr]
-    pup = {"calm": 5.0, "sad": 5.0, "uneasy": 4.4, "scared": 2.8, "shut": 5, "stare": 3.2}[expr]
-    for dx in (-14, 14):
+    wide = {"calm": 1.0, "sad": .95, "uneasy": 1.1, "scared": 1.35, "shut": 1.0, "stare": 1.15}[expr]
+    pup = {"calm": 5.2, "sad": 5.2, "uneasy": 4.6, "scared": 3.2, "shut": 5, "stare": 3.6}[expr]
+    for dx in (-15, 15):
         ex = ex0 + dx
         if closed or expr == "shut" or blink < .5:
             k = -3 if expr == "shut" else 0
-            pn.LN(smooth([(ex - 9, ey + k), (ex, ey + 4 + k), (ex + 9, ey + k)], 4, False), INK, 3)
+            pn.LN(smooth([(ex - 10, ey + k), (ex, ey + 4 + k), (ex + 10, ey + k)], 4, False), INK, 4)
             continue
         if dead:
-            pn.E(ex, ey, 9, 11, (14, 10, 16), None)
-            pn.E(ex + 2 * look, ey, 1.8, 1.8, (226, 232, 216), None)
+            pn.E(ex, ey, 11, 11, (20, 18, 30), INK, 3.5)
+            pn.E(ex + 2 * look, ey, 2.6, 2.6, (236, 240, 230), None)
             continue
-        pn.E(ex, ey, 10 * wide, 12.5 * wide, (252, 250, 246), INK, 2.8)
-        pn.E(ex + 3.5 * look, ey + 1, pup, pup * 1.05, INK, None)
-        pn.E(ex + 3.5 * look + 1.6, ey - 1, 1.5, 1.5, (255, 255, 255), None)
-    tilt = {"calm": 0, "sad": 7, "uneasy": 5, "scared": 10, "shut": 8, "stare": 4}[expr]
-    for dx, sgn in ((-14, 1), (14, -1)):
+        r = 11.5 * wide
+        pn.E(ex, ey, r, r, (255, 255, 255), INK, 3.5)
+        pn.E(ex + 3.5 * look, ey + 1, pup, pup, INK, None)
+    tilt = {"calm": 0, "sad": 7, "uneasy": 5, "scared": 10, "shut": 8, "stare": 6}[expr]
+    for dx, sgn in ((-15, 1), (15, -1)):
         ex = ex0 + dx
-        pn.LN([(ex - 10, ey - 20 - (tilt if sgn < 0 else 0) * .3 - wide * 2),
-               (ex + 10, ey - 20 - (tilt if sgn > 0 else 0) - wide * 2)], (70, 50, 44) if not dead else (60, 60, 62), 4)
+        pn.LN([(ex - 11, ey - 19 - (tilt if sgn < 0 else 0) * .3 - wide * 3),
+               (ex + 11, ey - 19 - (tilt if sgn > 0 else 0) - wide * 3)], BROW, 5)
 
 
-def mouth(pn, mx, my, expr, talk, t, col=(90, 44, 44)):
+def mouth(pn, mx, my, expr, talk, t, col=INK):
     if talk > .08:
-        pn.E(mx, my + 1, 5 + 3 * talk, 2 + 8 * talk, (70, 24, 30), INK, 2)
+        pn.E(mx, my + 1, 5 + 3 * talk, 2 + 8 * talk, (60, 20, 28), INK, 3)
     elif expr == "scared":
-        pn.E(mx, my + 1, 6, 7 + 1.5 * math.sin(t * 7), (70, 24, 30), INK, 2)
-    elif expr in ("calm",):
-        pn.LN([(mx - 9, my - 2), (mx, my + 1), (mx + 9, my - 2)], col, 3)
+        pn.E(mx, my + 1, 6, 8 + 1.5 * math.sin(t * 7), (60, 20, 28), INK, 3)
+    elif expr == "calm":
+        pn.LN([(mx - 10, my - 2), (mx, my + 3), (mx + 10, my - 2)], INK, 4)
     elif expr == "sad":
-        pn.LN([(mx - 8, my + 2), (mx, my - 1), (mx + 8, my + 2)], col, 3)
+        pn.LN([(mx - 9, my + 3), (mx, my - 1), (mx + 9, my + 3)], INK, 4)
     else:
-        pn.LN([(mx - 8, my), (mx + 8, my - 1)], col, 3)
+        pn.LN([(mx - 9, my), (mx + 9, my - 1)], INK, 4)
 
 
 def widow_head(pn, hx, hy, look=1.0, expr="calm", blink=1.0, talk=0.0, t=0.0, closed=False, scarf=True):
     if scarf:
         pn.PL(smooth([(hx - 50, hy + 30), (hx - 54, hy - 14), (hx - 30, hy - 52), (hx + 18, hy - 56),
-                      (hx + 50, hy - 24), (hx + 50, hy + 26), (hx + 12, hy + 52), (hx - 26, hy + 52)]), SCARF)
-        pn.PL(smooth([(hx - 50, hy + 30), (hx - 54, hy - 14), (hx - 36, hy - 40), (hx - 36, hy + 36)]), SCARF_SH, None)
-    else:   # night: grey braid, no kerchief
-        pn.E(hx - 6, hy - 10, 46, 46, (150, 146, 140))
-    pn.E(hx + 4 * look, hy + 6, 37, 39, SKIN)
-    pn.E(hx - 22 * look, hy + 14, 12, 20, SKIN_SH, None)
-    if scarf:
-        pn.LN(smooth([(hx - 34, hy - 12), (hx - 10, hy - 30), (hx + 20, hy - 30), (hx + 40, hy - 10)], 6, False), SCARF_SH, 4)
-        pn.PL(smooth([(hx - 10, hy + 46), (hx + 10, hy + 46), (hx + 6, hy + 62), (hx - 8, hy + 60)]), SCARF)
+                      (hx + 50, hy - 24), (hx + 50, hy + 26), (hx + 12, hy + 52), (hx - 26, hy + 52)]), SCARF, INK, HEAD_W)
+    else:   # night: grey hair, no kerchief
+        pn.E(hx - 6, hy - 10, 46, 46, (150, 146, 140), INK, HEAD_W)
+    pn.E(hx + 4 * look, hy + 6, 37, 39, SKIN, INK, HEAD_W)
+    if scarf:       # the scarf's front edge as a band over the forehead, with rosemaling dots
+        cx = hx + 4 * look
+        band = smooth([(cx - 38, hy - 2), (cx - 32, hy - 28), (cx, hy - 40), (cx + 32, hy - 28), (cx + 38, hy - 2),
+                       (cx + 22, hy - 16), (cx, hy - 21), (cx - 22, hy - 16)], 6)
+        pn.PL(band, SCARF, INK, HEAD_W * .8)
+        for a in range(-150, 160, 30):
+            r = math.radians(a - 90)
+            dx, dy = 46 * math.cos(r), 46 * math.sin(r)
+            if dy < 20:
+                pn.E(hx + dx, hy + dy, 3.2, 3.2, FOLK_RED, None)
+        pn.PL(smooth([(hx - 10, hy + 46), (hx + 10, hy + 46), (hx + 6, hy + 62), (hx - 8, hy + 60)]), SCARF, INK, 3.5)
     else:
         pn.PL(smooth([(hx - 30, hy - 24), (hx + 10, hy - 36), (hx + 40, hy - 18), (hx + 4, hy - 26)]), (150, 146, 140), None)
-    ex0, ey = hx + 12 * look, hy + 6
+    ex0, ey = hx + 12 * look, hy + 8
     eyes(pn, ex0, ey, look, expr, blink, closed=closed)
-    pn.LN([(ex0 - 30, ey + 4), (ex0 - 26, ey + 8)], SKIN_SH, 2)
-    pn.E(ex0 + 3 * look, ey + 14, 5, 4.5, SKIN_SH, None)
-    mouth(pn, ex0, ey + 28, expr, talk, t)
-    pn.E(ex0 + 22 * look, ey + 16, 7, 4, (236, 160, 150), None)
+    mouth(pn, ex0, ey + 26, expr, talk, t)
 
 
 def man_head(pn, hx, hy, look=1.0, expr="calm", blink=1.0, talk=0.0, t=0.0, dead=False, lit=1.0, hat="brim",
@@ -166,35 +176,31 @@ def man_head(pn, hx, hy, look=1.0, expr="calm", blink=1.0, talk=0.0, t=0.0, dead
     skin = DEAD if dead else SKIN
     sil = (28, 26, 38)
     skin = mix(sil, skin, lit)
-    pn.E(hx, hy + 4, 38, 42, skin)
+    pn.E(hx, hy + 4, 38, 42, skin, INK, HEAD_W)
     if lit > .3:
-        pn.E(hx - 22 * look, hy + 14, 12, 20, mix(sil, DEAD_SH if dead else SKIN_SH, lit), None)
         if beard:
             pn.PL(smooth([(hx - 30, hy + 18), (hx + 30, hy + 18), (hx + 20, hy + 50), (hx - 18, hy + 50)]),
-                  mix(sil, (150, 150, 146) if dead else hair, lit), None)
+                  mix(sil, (150, 150, 146) if dead else hair, lit), INK, 3.5)
         ex0, ey = hx + 12 * look, hy + 2
         eyes(pn, ex0, ey, look, "stare" if dead else expr, blink, dead=dead, closed=closed)
-        pn.E(ex0 + 4 * look, ey + 16, 6, 5, mix(sil, DEAD_SH if dead else SKIN_SH, lit), None)
-        if dead:
-            pn.E(hx - 6 * look, hy + 16, 7, 11, mix(sil, DEAD_SH, lit), None)
-        mouth(pn, ex0, ey + 30, expr, talk, t, (40, 30, 34) if dead else (90, 44, 44))
-    hc = mix(sil, (32, 28, 36), lit)
+        mouth(pn, ex0, ey + 30, "uneasy" if (dead and expr == "calm") else expr, talk, t)
+    hc = mix(sil, (30, 32, 52), lit)
     top = hy - 30
     if hat == "brim":
-        pn.PL([(hx - 46, top + 8), (hx + 46, top + 8), (hx + 46, top + 15), (hx - 46, top + 15)], hc)
-        pn.PL([(hx - 24, top + 8), (hx + 24, top + 8), (hx + 20, top - 30), (hx - 20, top - 30)], hc)
+        pn.PL([(hx - 46, top + 8), (hx + 46, top + 8), (hx + 46, top + 15), (hx - 46, top + 15)], hc, INK, HEAD_W * .8)
+        pn.PL([(hx - 24, top + 8), (hx + 24, top + 8), (hx + 20, top - 30), (hx - 20, top - 30)], hc, INK, HEAD_W * .8)
     elif hat == "tricorn":
-        pn.PL([(hx - 44, top + 10), (hx + 44, top + 10), (hx + 22, top - 22), (hx - 22, top - 22)], hc)
+        pn.PL([(hx - 44, top + 10), (hx + 44, top + 10), (hx + 22, top - 22), (hx - 22, top - 22)], hc, INK, HEAD_W * .8)
     elif hat == "cap":
         pn.PL(smooth([(hx - 38, top + 14), (hx - 30, top - 8), (hx + 20, top - 12), (hx + 44, top + 10)]),
-              mix(sil, (80, 48, 44), lit))
+              mix(sil, (196, 150, 60), lit), INK, HEAD_W * .8)
     elif hat == "bald":
         pn.PL(smooth([(hx - 38, hy - 4), (hx - 30, hy - 30), (hx - 10, hy - 36)], 4, False) + [(hx - 20, hy)],
               mix(sil, hair, lit), None)
     elif hat == "bonnet":
         bc = mix(sil, (214, 208, 194), lit)
         pn.PL(smooth([(hx - 42, hy + 24), (hx - 46, hy - 20), (hx - 12, hy - 46), (hx + 26, hy - 40),
-                      (hx + 14, hy - 14), (hx - 12, hy + 28)]), bc)
+                      (hx + 14, hy - 14), (hx - 12, hy + 28)]), bc, INK, HEAD_W * .8)
 
 
 # ========================================= full figures ======================================================

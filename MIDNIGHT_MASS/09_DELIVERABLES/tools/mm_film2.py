@@ -89,7 +89,7 @@ def mound(pn, x, gy, w, h, glow=0.0, transparent=0.0, t=0.0, crowd=0, joy=0.0, w
 
 
 def youth(pn, x, gy, t, k, walk=None, expr="calm", look=1.0, talk_v=0.0, arm=None, lean=0.0):
-    coats = [(70, 60, 54), (60, 70, 96), (96, 60, 50), (50, 56, 50), (88, 76, 50), (60, 50, 70)]
+    coats = [(150, 70, 44), (66, 98, 150), (196, 150, 60), (40, 46, 70), (120, 56, 40), (90, 110, 80)]
     hats = ["cap", "brim", "cap", "tricorn", "cap", "brim"]
     man(pn, x, gy, t, walk, look, expr, blink(t, k), talk_v, hat=hats[k % 6], coat=coats[k % 6], scale=.92, arm=arm, lean=lean)
 
@@ -668,7 +668,7 @@ if __name__ == "__main__":
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", silent], check=True)
         _, total = F.plan()
         wav = F.mix_audio(outdir, total)
-        final = os.path.join(outdir, "MM_film_v004.mp4")
+        final = os.path.join(outdir, "MM_film_v005.mp4")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy",
                         "-c:a", "aac", "-b:a", "192k", "-shortest", final], check=True)
         print("WROTE", final, f"{total:.1f}s")

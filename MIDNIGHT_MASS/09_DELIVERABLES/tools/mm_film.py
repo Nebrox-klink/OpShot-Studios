@@ -512,7 +512,7 @@ def morning_yard(cam, t, scraps, people_x=None):
     S.stone_wall(pn, 700, 2300, 620, 30)
     S.graves(pn, 760, 2300, 690, 3, scraps=scraps, t=t)
     if people_x is not None:
-        cols = [(70, 60, 54), (60, 70, 96), (96, 60, 50), (50, 56, 50)]
+        cols = [(150, 70, 44), (66, 98, 150), (120, 56, 40), (40, 46, 70)]
         for k, dx in enumerate((0, 90, 170, 260)):
             px = people_x - dx
             if k % 2:
