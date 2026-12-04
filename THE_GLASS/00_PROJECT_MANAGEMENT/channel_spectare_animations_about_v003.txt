@@ -1,0 +1,21 @@
+SPECTARE ANIMATIONS: channel texts, draft v003
+(v003: new focus, teaching people to make animated videos with Claude, MCP and Blender. v002 kept for reference)
+
+=== CHANNEL DESCRIPTION (About section; under 1,000 characters) ===
+
+Spectare Animations teaches you to make animated videos yourself.
+
+I show how I build my films: setting up Claude Code, connecting tools through MCP, working in Blender, and turning a script into a finished animation with a narrator. Every video is a step you can follow on your own computer.
+
+No magic buttons. I explain what each tool does, what it costs, and where things go wrong, so you can make your own work instead of copying mine.
+
+New episodes when each step is tested.
+
+=== TAGLINE OPTIONS (banner / short bio) ===
+
+1. Make animated videos, one step at a time.
+2. Claude, MCP, Blender: learn to animate.
+3. Spectare: learn to make it yourself.
+
+=== NOTE ===
+The v002 mystery-documentary channel text is kept for reference. The existing mystery films (THE_GLASS, DB_COOPER) stay in the archive; this channel now teaches the process.
