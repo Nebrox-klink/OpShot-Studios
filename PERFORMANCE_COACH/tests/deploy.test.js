@@ -72,6 +72,22 @@ async function run() {
     assert.equal((await call('GET', '/api/me', null, kid2)).status, 200, 'denne enheten forblir innlogget');
     assert.equal((await call('POST', '/api/login', { username: 'lillebror', password: 'nytt-passord-1' })).status, 200);
 
+    // Sletting av konto fjerner bruker, data, innlogginger og koblinger
+    const kidState = { version: 1, sessions: [], checkins: [], tests: [], injuries: [], goals: [] };
+    assert.equal((await call('PUT', '/api/data', kidState, kid2)).status, 200);
+    const inv = await call('POST', '/api/invites', null, kid2);
+    assert.equal((await call('POST', '/api/links/accept', { code: inv.data.code }, adminToken)).status, 201);
+    assert.equal((await call('DELETE', '/api/account', { password: 'feil' }, kid2)).status, 401);
+    assert.equal((await call('DELETE', '/api/account', { password: 'nytt-passord-1' }, kid2)).status, 200);
+    assert.equal((await call('GET', '/api/me', null, kid2)).status, 401);
+    assert.equal(server.db.users.some((u) => u.username === 'lillebror'), false);
+    assert.equal(server.db.data[kidId], undefined);
+    assert.equal(server.db.links.length, 0);
+    r = await call('GET', '/api/links', null, adminToken);
+    assert.equal(r.data.asFollower.length, 0, 'følgeren ser ikke lenger utøveren');
+    const onDisk = fs.readFileSync(dataFile, 'utf8');
+    assert.ok(!onDisk.includes('lillebror') && !onDisk.includes(kidId), 'borte fra filen også');
+
     // Sikkerhetshoder på statiske filer
     const page = await fetch(base + '/', { headers: { 'X-Forwarded-Proto': 'https' } });
     assert.equal(page.headers.get('x-content-type-options'), 'nosniff');

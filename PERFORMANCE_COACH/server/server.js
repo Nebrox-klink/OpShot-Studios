@@ -282,6 +282,25 @@ function createServer(options = {}) {
       return send(res, 200, { ok: true, user: publicUser(u) });
     }
 
+    if (m === 'DELETE' && p === '/api/account') {
+      // Sletter kontoen og alle data om brukeren (krav i App Store, Google Play og GDPR).
+      const u = requireUser(req);
+      const b = await readBody(req);
+      const tries = limited(loginTries, u.username, LOGIN_MAX_TRIES);
+      if (!checkPassword(String(b.password || ''), u)) {
+        tries.push(Date.now());
+        throw new HttpError(401, 'Feil passord');
+      }
+      db.users = db.users.filter((x) => x.id !== u.id);
+      db.sessions = db.sessions.filter((s) => s.userId !== u.id);
+      db.invites = db.invites.filter((i) => i.athleteId !== u.id);
+      db.links = db.links.filter((l) => l.athleteId !== u.id && l.followerId !== u.id);
+      delete db.data[u.id];
+      loginTries.delete(u.username);
+      save();
+      return send(res, 200, { ok: true });
+    }
+
     if (m === 'GET' && p === '/api/admin/users') {
       const u = requireUser(req);
       if (!isAdmin(u)) throw new HttpError(403, 'Bare admin');

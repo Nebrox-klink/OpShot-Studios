@@ -49,6 +49,8 @@ og sett `PC_SIGNUP_CODE` og `PC_ADMINS`. Tjenesten må gi HTTPS.
 | `PC_SIGNUP_CODE` | Familiekode for å lage konto. Uten den kan hvem som helst registrere seg. |
 | `PC_ADMINS` | Brukernavn (kommaseparert) som kan nullstille passord. |
 
+**Slett konto:** under **Mer → Konto og data**. Sletter bruker, data og alle koblinger.
+
 **Glemt passord:** admin går til **Mer → Admin: brukere og passord** og trykker **Nullstill passord**.
 Appen viser et midlertidig passord som gis videre. Personen blir bedt om å velge nytt passord etter innlogging.
 Alle kan bytte eget passord under **Mer → Konto og data**.
@@ -103,7 +105,7 @@ slik at den fungerer offline. Ved konflikt vinner den nyeste endringen.
 `GET /api/health`, `POST /api/register`, `POST /api/login`, `GET /api/me`, `POST /api/password`, `GET|PUT /api/data`,
 `POST /api/invites`, `POST /api/links/accept`, `GET /api/links`,
 `POST /api/links/:id/approve`, `DELETE /api/links/:id`, `GET /api/athletes/:id/summary`,
-`GET /api/admin/users`, `POST /api/admin/users/:id/reset`.
+`DELETE /api/account`, `GET /api/admin/users`, `POST /api/admin/users/:id/reset`.
 
 ## Hva er gjort for sikkerhet og personvern
 
@@ -153,5 +155,5 @@ Referansene er bakgrunn for modellen. De bør verifiseres før formell bruk.
 
 - Glemt passord via e-post, så admin ikke trenger å gjøre det.
 - Import av GPS- og pulsdata.
-- Native app via PWA-wrapper for App Store og Google Play, hvis det blir aktuelt.
+- App Store og Google Play med coach-abonnement: se [STORE_PLAN.md](STORE_PLAN.md).
 - Trenervisning for flere utøvere i ett team.

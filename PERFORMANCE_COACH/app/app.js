@@ -639,6 +639,12 @@
                <label class="field"><span>Nåværende passord</span><input type="password" name="oldPassword" autocomplete="current-password" required></label>
                <label class="field"><span>Nytt passord (minst 8 tegn)</span><input type="password" name="newPassword" autocomplete="new-password" required minlength="8"></label>
                <button class="btn block" type="submit">Lagre nytt passord</button>
+             </form></section>
+           <section class="card"><h3>Slett konto</h3>
+             <p class="muted small">Sletter kontoen, alle økter, innsjekker, tester og all tilgang for følgere. Kan ikke angres. Eksporter dataene først hvis du vil ta vare på dem.</p>
+             <form data-form="delete-account" novalidate>
+               <label class="field"><span>Bekreft med passord</span><input type="password" name="password" autocomplete="current-password" required></label>
+               <button class="btn block danger" type="submit">Slett kontoen min</button>
              </form></section>`
         : `<section class="card"><h3>Lokal modus</h3><p class="muted small">Dataene ligger bare på denne enheten. Lag konto for å synke og for å la andre følge deg.</p>
              <button class="btn block" data-action="auth-open">Logg inn eller lag konto</button></section>`;
@@ -826,6 +832,20 @@
       me = r.user;
       localStorage.setItem(ME_KEY, JSON.stringify(me));
       return ['Passordet er byttet'];
+    },
+    async 'delete-account'(fd) {
+      const password = String(fd.get('password') || '');
+      if (!password) return ['Skriv passordet ditt', true];
+      if (!confirm('Slette kontoen og alle data for godt?')) return ['Ikke slettet', true];
+      await api('DELETE', '/api/account', { password });
+      clearSession();
+      state = emptyState();
+      localStorage.removeItem(LOCAL_KEY);
+      localStorage.removeItem(OWNER_KEY);
+      saveLocal();
+      tab = 'hjem';
+      sub = null;
+      return ['Kontoen er slettet'];
     },
     async auth(fd) {
       const username = String(fd.get('username') || '').trim().toLowerCase();
@@ -1166,6 +1186,7 @@
       if (name === 'auth') { return; }
       if (name === 'accept-code') { await loadLinks(); toast(msg); render(); return; }
       if (name === 'password') { e.target.reset(); toast(msg); render(); return; }
+      if (name === 'delete-account') { toast(msg); render(); return; }
       toast(msg);
       closeSheet();
       if (name === 'session') { tab = 'hjem'; }
