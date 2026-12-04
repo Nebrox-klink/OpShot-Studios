@@ -21,7 +21,7 @@ import mm_sets as S  # noqa: E402
 from mm_lib import DRESS, Cam, Pen, ease, lerp, man, post, smooth, text_img, widow, widow_head  # noqa: E402
 
 blink, canvas, ext_night, church_people = F.blink, F.canvas, F.ext_night, F.church_interior_people
-OUT_NAME = "MM_film_v007.mp4"
+OUT_NAME = "MM_film_v008.mp4"
 
 
 def mute(fn):
@@ -330,6 +330,99 @@ def sh_title(t, T, g):
     return out
 
 
+
+# ---------------------------------------------- the hurry (producer note 4 Dec: she must look rushed) ----------
+def sh_situp_hurry(t, T, g):
+    """She shoots up in bed, throws off the covers and looks round in a panic (narrator speaks; mouth shut)."""
+    at = g.get("at", t)
+    cam = Cam(450 + 6 * math.sin(t * 9) * ease((at - 6) / .5), 420, 1.6)
+    img, pn = canvas()
+    pn = Pen(pn, cam)
+    S.bedroom(pn, t, 1.0)
+    k = ease(t / .3)
+    hx, hy = lerp(330, 400, k), lerp(440, 330, k)
+    pn.PL(smooth([(hx - 34, hy + 44), (hx + 30, hy + 44), (hx + 46, hy + 70), (470, 490), (350, 490), (hx - 44, hy + 70)]), (226, 222, 210))
+    S.pillow(pn)
+    # quick darting looks: window, clock side, window ... faster as she realises she is late
+    rate = 2.2 if at < 6 else 3.6
+    look = 1.0 if math.sin(at * rate * math.pi) > 0 else -1.0
+    expr = "stare" if at < 5.9 else "scared"
+    from mm_lib import widow_head as _wh
+    _wh(pn, hx + 3 * math.sin(t * 40) * ease((at - 11.9) / .3), hy, look, expr, blink(t), 0, t, scarf=False)
+    S.bed_covers(pn, k)
+    return post(img, cam, g["i"], t, [(980, 320, 300, (50, 60, 84))], [])
+
+
+def sh_dress_hurry(t, T, g):
+    """Line N05, sentences 0-4: she rushes about the room; dress and shawl on in jump-cuts, the cloak swung on fast,
+    then she hurries for the door."""
+    at = g.get("at", t)
+    cuts = [(-1, 640, 1.35, "night"), (1.7, 1060, 1.7, "church"), (3.4, 860, 2.0, "church"), (4.5, 760, 1.5, "church")]
+    c = [cc for cc in cuts if at >= cc[0]][-1]
+    cam = Cam(c[1] + 30 * math.sin(t * 2.5), 470, c[2])
+    img, pn = canvas()
+    pn = Pen(pn, cam)
+    S.bedroom(pn, t, 1.0)
+    outfit = "church" if c[3] == "church" else "night"
+    if at < 1.7:                       # from the bed to the chest, fast
+        x = lerp(560, 1160, ease((at + .4) / 1.9))
+        walk, look, q = t * 4.2, 1, pn
+    elif at < 3.4:                     # at the chest, turning back and forth
+        x = 1120 + 20 * math.sin(at * 9)
+        walk, look, q = None, 1 if math.sin(at * 7) > 0 else -1, pn
+    elif at < 4.5:                     # shawl on, darting across
+        x = lerp(1000, 760, ease((at - 3.4) / 1.0))
+        walk, look, q = t * 4.4, 1, pn.mirror(x, -1)
+    else:                              # cloak swung on fast, then off toward the door (right)
+        x = 760 + 420 * ease((at - 5.1) / 4.6)
+        walk = t * 4.4 if at > 5.1 else None
+        look, q = 1, pn
+    cloak = "off"
+    ck = 0.0
+    if at >= 4.5:
+        cloak, ck = "drop", ease((at - 4.6) / .35)
+    widow(q, x, 720, t, walk, look, "uneasy", blink(t), cloak=cloak, cloak_k=ck, hands="none" if walk is None else "swing",
+          outfit=outfit, speed=1.4)
+    return post(img, cam, g["i"], t, [(980, 320, 300, (50, 60, 84))], [(980, 320, -.6, 80, 460, (40, 50, 74))])
+
+
+def sh_past_clock(t, T, g):
+    """'She did not look at it.' She hurries past the clock, eyes front."""
+    x = 1250 + 330 * t
+    cam = Cam(1600, 430, 1.5)
+    img, pn = canvas()
+    pn = Pen(pn, cam)
+    S.bedroom(pn, t, .6, clock=False)
+    S.wall_clock(pn, 1560, 300, t, 1.0, hands=(11.93, .935))
+    widow(pn, x, 720, t, t * 4.6, 1, "uneasy", blink(t), cloak="on", hands="swing", speed=1.4)
+    return post(img, cam, g["i"], t, [(980, 320, 300, (40, 50, 74))], [])
+
+
+def sh_room_rush(t, T, g):
+    """'She did not stop to wonder why the light looked so cold': she crosses the cold-lit room in a rush."""
+    x = 300 + 360 * t
+    cam = Cam(900, 450, 1.25)
+    img, pn = canvas()
+    pn = Pen(pn, cam)
+    S.bedroom(pn, t, 1.0)
+    widow(pn, x, 720, t, t * 4.6, 1, "uneasy", blink(t), cloak="on", hands="swing", speed=1.4)
+    return post(img, cam, g["i"], t, [(980, 320, 340, (60, 74, 110))], [(980, 320, -.6, 90, 520, (50, 64, 96))])
+
+
+def sh_leave_hurry(t, T, g):
+    """She pulls the door shut behind her and hurries off."""
+    x = 560 + 300 * max(0.0, t - .35)
+    cam = Cam(700 + 140 * t, 480, 1.25)
+    img, pn = ext_night(cam, t)
+    S.moon(pn, 1200, 140, 38)
+    S.ground(pn, 560, (28, 34, 44))
+    S.farmhouse(pn, 380, 600, 1.0, day=False)
+    S.stone_wall(pn, -400, 3000, 650, 34, (80, 84, 100))
+    widow(pn, x, 712, t, t * 4.0 if t > .35 else None, 1, "uneasy", blink(t), cloak="on",
+          hands="swing" if t > .35 else "push", speed=1.4)
+    return post(img, cam, g["i"], t, [(1200, 140, 260, (30, 36, 60))], [])
+
+
 # ============================================== the timeline ================================================
 BEATS = [
     ("open", "N00", 1.5, 2.5, [(0, sh_parish_road), (3, F.sh_morning_people), (5, F.sh_scrap_close), (6, F.sh_yard_rise),
@@ -339,11 +432,10 @@ BEATS = [
                              (5, sh_empty_seat)]),
     ("belief", "N02", .5, 2.5, [(0, F.sh_churchyard_fog), (3, F.sh_ext_church_push), (4, sh_farm_night)]),
     ("wake", "N03", 2.5, .5, [(0, F.sh_bed_wake), (6, F.sh_bed_window)]),
-    ("situp", "N04", .3, .2, [(0, F.sh_bed_close), (1, mute(F.sh_bed_situp))]),
+    ("situp", "N04", .3, .2, [(0, F.sh_bed_close), (1, sh_situp_hurry)]),
     ("overslept", "W01", .15, .6, [(0, F.sh_bed_situp)]),
-    ("dress", "N05", .4, .3, [(0, F.sh_dress, {"phase": 1}), (5, sh_clock_tick),
-                              (6, lambda t, T, g: F.sh_dress(t, T, g, True), {"phase": 2})]),
-    ("cold", "N06", .3, .6, [(0, lambda t, T, g: F.sh_dress(t, T, g, True), {"phase": 2}), (1, sh_farm_night), (5, sh_leave_house)]),
+    ("dress", "N05", .4, .3, [(0, sh_dress_hurry), (5, sh_clock_tick), (6, sh_past_clock)]),
+    ("cold", "N06", .3, .6, [(0, sh_room_rush), (1, sh_farm_night), (5, sh_leave_hurry)]),
     ("road", "N07", .4, .3, [(0, F.sh_road_hurry), (1, F.sh_road_empty)]),
     ("where", "W02", .2, .5, [(0, F.sh_road_stop)]),
     ("faster", "N08", .3, .8, [(0, F.sh_road_hurry), (2, F.sh_church_approach), (4, F.sh_ext_church_push)]),

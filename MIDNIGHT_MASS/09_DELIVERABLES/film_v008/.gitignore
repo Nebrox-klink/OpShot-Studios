@@ -1,0 +1,4 @@
+*.mp4
+*.wav
+_*
+_render.log
