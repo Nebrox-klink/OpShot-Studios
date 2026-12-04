@@ -2,7 +2,12 @@
   "appId": "no.performancecoach.app",
   "appName": "Performance Coach",
   "webDir": "www",
-  "backgroundColor": "#0b0d10",
-  "ios": { "contentInset": "never" },
-  "android": { "allowMixedContent": false }
+  "backgroundColor": "#f2f2f7",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#f2f2f7"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
 }

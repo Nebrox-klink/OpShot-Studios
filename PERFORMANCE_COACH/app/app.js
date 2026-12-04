@@ -19,13 +19,20 @@
   const SESSION_TYPES = PC.TYPES;
   const TRAFFIC_TEXT = { grønn: 'Grønn', gul: 'Gul', rød: 'Rød', ukjent: 'Ingen data' };
   const TABS = ['hjem', 'innsjekk', 'okter', 'progresjon', 'mer'];
+  // Ikoner i SF Symbols-stil: kontur når fanen ikke er valgt, fylt når den er valgt.
   const ICONS = {
-    hjem: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
-    innsjekk: '<path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/>',
-    okter: '<path d="M12 5v14M5 12h14"/>',
-    progresjon: '<path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l4-5 3 3 5-6"/>',
-    mer: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+    hjem: ['<path d="M3.5 10.6 12 3.8l8.5 6.8V20a1 1 0 0 1-1 1H15v-6.2H9V21H4.5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+      '<path d="M3.5 10.6 12 3.8l8.5 6.8V20a1 1 0 0 1-1 1H15v-6.2H9V21H4.5a1 1 0 0 1-1-1z" fill="currentColor"/>'],
+    innsjekk: ['<path d="M12 20.3s-7.8-4.6-9.3-9.6C1.6 7 4 4 7.2 4c2 0 3.6 1.1 4.8 2.9C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7 21.3 10.7c-1.5 5-9.3 9.6-9.3 9.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+      '<path d="M12 20.3s-7.8-4.6-9.3-9.6C1.6 7 4 4 7.2 4c2 0 3.6 1.1 4.8 2.9C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7 21.3 10.7c-1.5 5-9.3 9.6-9.3 9.6z" fill="currentColor"/>'],
+    okter: ['<circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 7v10M7 12h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+      '<circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 7v10M7 12h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'],
+    progresjon: ['<rect x="3.5" y="12" width="4" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="10" y="7.5" width="4" height="12.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="16.5" y="3.5" width="4" height="16.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+      '<rect x="3" y="11.5" width="5" height="9" rx="1.4" fill="currentColor"/><rect x="9.5" y="7" width="5" height="13.5" rx="1.4" fill="currentColor"/><rect x="16" y="3" width="5" height="17.5" rx="1.4" fill="currentColor"/>'],
+    mer: ['<circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="7.8" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="16.2" cy="12" r="1.3" fill="currentColor"/>',
+      '<circle cx="12" cy="12" r="10" fill="currentColor"/><circle cx="7.8" cy="12" r="1.4" fill="#fff"/><circle cx="12" cy="12" r="1.4" fill="#fff"/><circle cx="16.2" cy="12" r="1.4" fill="#fff"/>'],
   };
+  const FLAME = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8.3 1c.4 2.2 3.9 4 3.9 8a4.2 4.2 0 0 1-8.4 0c0-1.6.8-2.8 1.7-3.6.1 1.2.6 2 1.4 2.4C6.6 5.6 7.4 3 8.3 1z"/></svg>';
   const TAB_LABEL = { hjem: 'Hjem', innsjekk: 'Innsjekk', okter: 'Logg', progresjon: 'Progresjon', mer: 'Mer' };
 
   // ---------- Tilstand ----------
@@ -235,14 +242,18 @@
   }
 
   function ringSvg(score, traffic) {
-    const r = 54, C = 2 * Math.PI * r;
+    const r = 52, C = 2 * Math.PI * r;
     const pct = score == null ? 0 : Math.max(0, Math.min(100, score));
     const off = C * (1 - pct / 100);
+    const gid = 'rg-' + String(traffic).replace(/[^a-z]/gi, '');
     return `<div class="ring t-${esc(traffic)}">
       <svg viewBox="0 0 128 128" aria-hidden="true">
-        <circle class="track" cx="64" cy="64" r="${r}" fill="none" stroke-width="10"></circle>
-        <circle class="bar" cx="64" cy="64" r="${r}" fill="none" stroke-width="10" stroke-linecap="round"
-          stroke="var(--tc, #5b6472)" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"></circle>
+        <defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" style="stop-color:var(--tc,#8e8e93);stop-opacity:.7"></stop>
+          <stop offset="1" style="stop-color:var(--tc,#8e8e93)"></stop></linearGradient></defs>
+        <circle class="track" cx="64" cy="64" r="${r}" fill="none" stroke-width="16"></circle>
+        <circle class="bar" cx="64" cy="64" r="${r}" fill="none" stroke-width="16" stroke-linecap="round"
+          stroke="url(#${gid})" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${pct ? off.toFixed(1) : C.toFixed(1)}"></circle>
       </svg>
       <div class="val"><div><b>${score == null ? '–' : score}</b><span>beredskap</span></div></div>
     </div>`;
@@ -261,7 +272,12 @@
     ]);
     const line = coords.map((c) => c[0].toFixed(1) + ',' + c[1].toFixed(1)).join(' ');
     const dots = coords.map((c) => `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="3.5"></circle>`).join('');
+    const area = `${coords[0][0].toFixed(1)},${H - P} ${line} ${coords[coords.length - 1][0].toFixed(1)},${H - P}`;
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Graf over tid">
+      <defs><linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" style="stop-color:var(--accent);stop-opacity:.28"></stop>
+        <stop offset="1" style="stop-color:var(--accent);stop-opacity:0"></stop></linearGradient></defs>
+      <polygon class="area" points="${area}"></polygon>
       <polyline points="${line}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"></polyline>${dots}
       <text x="${P}" y="12">${fmt(hi, 2)} ${esc(unit || '')}</text>
       <text x="${P}" y="${H - 2}">${fmt(lo, 2)} ${esc(unit || '')}</text>
@@ -324,7 +340,7 @@
       <div class="screen-head">
         <div><div class="greet">${esc(new Date().toLocaleDateString('no-NO', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
           <h1>Hei, ${esc(state.athlete.name || me?.name || 'der')}</h1></div>
-        ${streak > 0 ? `<span class="streak" aria-label="${streak} dager på rad">🔥 ${streak}</span>` : ''}
+        ${streak > 0 ? `<span class="streak" aria-label="${streak} dager på rad">${FLAME}${streak}</span>` : ''}
       </div>
       ${newUser ? `<div class="ok-note"><b>Velkommen!</b> Start med innsjekk, logg en økt, og legg inn en test når du er klar.</div>` : ''}
       <section class="card hero">
@@ -1359,14 +1375,14 @@
 
   function renderTabbar() {
     const bar = $('#tabbar');
-    const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
+    const icon = (k, on) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k][on ? 1 : 0]}</svg>`;
     bar.hidden = false;
     bar.innerHTML = TABS.map((k) => {
       const on = tab === k;
       if (k === 'okter') {
-        return `<button class="plus ${on ? 'on' : ''}" data-tab="okter" aria-label="Logg økt" aria-current="${on}">${icon('okter')}<span>Logg</span></button>`;
+        return `<button class="plus ${on ? 'on' : ''}" data-tab="okter" aria-label="Logg økt" aria-current="${on ? 'page' : 'false'}">${icon('okter', on)}<span>Logg</span></button>`;
       }
-      return `<button data-tab="${k}" class="${on ? 'on' : ''}" aria-current="${on ? 'page' : 'false'}">${icon(k)}<span>${esc(TAB_LABEL[k])}</span></button>`;
+      return `<button data-tab="${k}" class="${on ? 'on' : ''}" aria-current="${on ? 'page' : 'false'}">${icon(k, on)}<span>${esc(TAB_LABEL[k])}</span></button>`;
     }).join('');
   }
 
