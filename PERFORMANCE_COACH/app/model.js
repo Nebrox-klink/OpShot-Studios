@@ -282,7 +282,7 @@
     const hrvBase = hrvs.length ? hrvs.reduce((a, b) => a + b, 0) / hrvs.length : null;
 
     const r = checkin ? readiness(checkin, hrvBase) : null;
-    const painAreas = ((checkin && checkin.pain) || []).filter((p) => (num(p.score) || 0) > 0);
+    const painAreas = (checkin && Array.isArray(checkin.pain) ? checkin.pain : []).filter((p) => p && (num(p.score) || 0) > 0);
     const maxPain = checkin ? (painAreas.length ? Math.max(...painAreas.map((p) => p.score)) : 0) : null;
     const activeInjuries = injuries.filter((i) => i.status !== 'gjenopptatt');
 

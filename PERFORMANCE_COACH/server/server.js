@@ -20,6 +20,10 @@ const INVITE_TTL_MS = 7 * 24 * 3600 * 1000;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_TRIES = 10;
 const MAX_BODY = 2 * 1024 * 1024;
+// Hvor mange utøvere hver rolle kan følge. Coach Pro har ingen grense.
+const LIMITS = { folger: 3, coach: 1 };
+// Opprinnelser som mobilappen (Capacitor) bruker. Kan utvides med PC_CORS_ORIGINS.
+const DEFAULT_CORS = ['capacitor://localhost', 'https://localhost', 'http://localhost'];
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -140,7 +144,14 @@ function summaryOf(db, athleteId) {
   const athlete = db.users.find((u) => u.id === athleteId);
   const state = db.data[athleteId];
   if (!athlete || !state) return { name: athlete ? athlete.name : 'Ukjent', empty: true };
-  const S = PC.computeState(state, PC.dayKey(new Date()));
+  let S;
+  try {
+    S = PC.computeState(state, PC.dayKey(new Date()));
+  } catch (e) {
+    // Ødelagte data hos én utøver skal ikke stoppe coachens oversikt.
+    console.error(`summaryOf ${athleteId}:`, e.message);
+    return { name: athlete.name, empty: true, error: true };
+  }
   const lastCheckin = (state.checkins || []).slice().sort((a, b) => b.date.localeCompare(a.date))[0];
   return {
     name: athlete.name,
@@ -172,7 +183,20 @@ function createServer(options = {}) {
   const admins = new Set(String(options.admins != null ? options.admins : process.env.PC_ADMINS || '')
     .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
   const isAdmin = (u) => admins.has(u.username);
-  const publicUser = (u) => ({ id: u.id, username: u.username, name: u.name, role: u.role, admin: isAdmin(u), mustChangePassword: !!u.mustChangePassword });
+  // Betaling: RevenueCat sender webhook med denne verdien i Authorization-headeren.
+  const webhookAuth = String(options.webhookAuth != null ? options.webhookAuth : process.env.PC_RC_WEBHOOK_AUTH || '');
+  const corsOrigins = new Set(DEFAULT_CORS.concat(String(process.env.PC_CORS_ORIGINS || '').split(',').map((x) => x.trim()).filter(Boolean)));
+  const isPro = (u) => u.role === 'coach' && (u.proUntil || 0) > Date.now();
+  const limitOf = (u) => (isPro(u) ? Infinity : LIMITS[u.role] || 0);
+  const publicUser = (u) => ({
+    id: u.id, username: u.username, name: u.name, role: u.role, admin: isAdmin(u),
+    mustChangePassword: !!u.mustChangePassword,
+    pro: isPro(u), proUntil: u.proUntil || null,
+    limit: Number.isFinite(limitOf(u)) ? limitOf(u) : null,
+  });
+  // Koblingene en følger/coach har, eldste først. Bare de innenfor grensen gir tilgang.
+  const linksOf = (u) => db.links.filter((l) => l.followerId === u.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const withinLimit = (u, link) => linksOf(u).findIndex((l) => l.id === link.id) < limitOf(u);
 
   function limited(map, key, max) {
     const now = Date.now();
@@ -225,13 +249,14 @@ function createServer(options = {}) {
       }
       const username = String(b.username || '').toLowerCase().trim();
       const name = String(b.name || '').trim();
-      const role = b.role === 'folger' ? 'folger' : 'utover';
+      const role = ['folger', 'coach'].includes(b.role) ? b.role : 'utover';
+      if (b.consent !== true) throw new HttpError(400, 'Du må bekrefte alder og vilkår');
       if (!/^[a-z0-9_]{3,20}$/.test(username)) throw new HttpError(400, 'Brukernavn: 3–20 tegn, bare a–z, 0–9 og _');
       if (!name || name.length > 40) throw new HttpError(400, 'Skriv navnet ditt (maks 40 tegn)');
       if (typeof b.password !== 'string' || b.password.length < 8) throw new HttpError(400, 'Passordet må ha minst 8 tegn');
       if (db.users.some((u) => u.username === username)) throw new HttpError(409, 'Brukernavnet er tatt');
       const { salt, hash } = hashPassword(b.password);
-      const user = { id: crypto.randomUUID(), username, name, role, salt, hash, createdAt: new Date().toISOString() };
+      const user = { id: crypto.randomUUID(), username, name, role, salt, hash, createdAt: new Date().toISOString(), consentAt: new Date().toISOString() };
       db.users.push(user);
       const token = issueSession(user.id);
       save();
@@ -301,11 +326,44 @@ function createServer(options = {}) {
       return send(res, 200, { ok: true });
     }
 
+    if (m === 'POST' && p === '/api/billing/revenuecat') {
+      // RevenueCat-webhook. app_user_id er brukerens id (appen logger inn i RevenueCat med den).
+      if (!webhookAuth || !safeEqual(req.headers.authorization || '', webhookAuth)) throw new HttpError(401, 'Ugyldig webhook');
+      const b = await readBody(req);
+      const ev = b.event || {};
+      const ids = [ev.app_user_id, ev.original_app_user_id].concat(ev.aliases || []).filter(Boolean);
+      const target = db.users.find((x) => ids.includes(x.id));
+      if (!target) return send(res, 200, { ok: true, ignored: 'ukjent bruker' });
+      const exp = Number(ev.expiration_at_ms) || 0;
+      if (['INITIAL_PURCHASE', 'RENEWAL', 'PRODUCT_CHANGE', 'UNCANCELLATION', 'NON_RENEWING_PURCHASE', 'SUBSCRIPTION_EXTENDED', 'TEMPORARY_ENTITLEMENT_GRANT'].includes(ev.type)) {
+        if (exp > (target.proUntil || 0)) target.proUntil = exp;
+      } else if (ev.type === 'EXPIRATION') {
+        target.proUntil = Math.min(target.proUntil || 0, exp || Date.now());
+      } // CANCELLATION og BILLING_ISSUE: abonnementet gjelder til utløpsdato, som kommer som EXPIRATION.
+      target.billingEvent = { type: ev.type, at: Date.now() };
+      save();
+      return send(res, 200, { ok: true });
+    }
+
     if (m === 'GET' && p === '/api/admin/users') {
       const u = requireUser(req);
       if (!isAdmin(u)) throw new HttpError(403, 'Bare admin');
-      const users = db.users.map((x) => ({ id: x.id, username: x.username, name: x.name, role: x.role, createdAt: x.createdAt }));
+      const users = db.users.map((x) => ({ id: x.id, username: x.username, name: x.name, role: x.role, createdAt: x.createdAt, pro: isPro(x), proUntil: x.proUntil || null }));
       return send(res, 200, { users });
+    }
+
+    const proMatch = /^\/api\/admin\/users\/([\w-]+)\/pro$/.exec(p);
+    if (m === 'POST' && proMatch) {
+      // Gi Coach Pro manuelt (testing, gaver, samarbeid). days = 0 fjerner.
+      const u = requireUser(req);
+      if (!isAdmin(u)) throw new HttpError(403, 'Bare admin');
+      const target = db.users.find((x) => x.id === proMatch[1]);
+      if (!target || target.role !== 'coach') throw new HttpError(400, 'Bare coach-kontoer kan ha Coach Pro');
+      const b = await readBody(req);
+      const days = Math.max(0, Math.min(3650, Number(b.days) || 0));
+      target.proUntil = days ? Date.now() + days * 24 * 3600 * 1000 : 0;
+      save();
+      return send(res, 200, { proUntil: target.proUntil });
     }
 
     const resetMatch = /^\/api\/admin\/users\/([\w-]+)\/reset$/.exec(p);
@@ -352,7 +410,7 @@ function createServer(options = {}) {
 
     if (m === 'POST' && p === '/api/links/accept') {
       const u = requireUser(req);
-      if (u.role !== 'folger') throw new HttpError(403, 'Bare følgere kan bruke en invitasjonskode');
+      if (u.role !== 'folger' && u.role !== 'coach') throw new HttpError(403, 'Bare følgere og coacher kan bruke en invitasjonskode');
       const b = await readBody(req);
       const code = String(b.code || '').toUpperCase().trim();
       const invite = db.invites.find((i) => i.code === code && !i.used && i.expires > Date.now());
@@ -360,6 +418,12 @@ function createServer(options = {}) {
       if (invite.athleteId === u.id) throw new HttpError(400, 'Du kan ikke følge deg selv');
       if (db.links.some((l) => l.athleteId === invite.athleteId && l.followerId === u.id)) {
         throw new HttpError(409, 'Du har allerede en forespørsel til denne utøveren');
+      }
+      if (linksOf(u).length >= limitOf(u)) {
+        const msg = u.role === 'coach'
+          ? `Gratis coach kan følge ${LIMITS.coach} utøver. Oppgrader til Coach Pro for flere.`
+          : `Du kan følge opptil ${LIMITS.folger} utøvere. Coacher bruker en coach-konto.`;
+        return send(res, 402, { error: msg, code: 'upgrade_required' });
       }
       invite.used = true;
       const link = { id: crypto.randomUUID(), athleteId: invite.athleteId, followerId: u.id, status: 'pending', createdAt: new Date().toISOString() };
@@ -372,8 +436,8 @@ function createServer(options = {}) {
       const u = requireUser(req);
       const asAthlete = db.links.filter((l) => l.athleteId === u.id)
         .map((l) => ({ id: l.id, status: l.status, person: nameOf(db, l.followerId), createdAt: l.createdAt }));
-      const asFollower = db.links.filter((l) => l.followerId === u.id)
-        .map((l) => ({ id: l.id, status: l.status, person: nameOf(db, l.athleteId), athleteId: l.athleteId, createdAt: l.createdAt }));
+      const asFollower = linksOf(u)
+        .map((l) => ({ id: l.id, status: l.status, person: nameOf(db, l.athleteId), athleteId: l.athleteId, createdAt: l.createdAt, locked: !withinLimit(u, l) }));
       return send(res, 200, { asAthlete, asFollower });
     }
 
@@ -404,6 +468,7 @@ function createServer(options = {}) {
       const u = requireUser(req);
       const link = db.links.find((l) => l.athleteId === sumMatch[1] && l.followerId === u.id && l.status === 'approved');
       if (!link) throw new HttpError(403, 'Utøveren har ikke godkjent tilgang til deg');
+      if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Coach Pro for å se denne utøveren.');
       return send(res, 200, { summary: summaryOf(db, sumMatch[1]) });
     }
 
@@ -444,6 +509,16 @@ function createServer(options = {}) {
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    const origin = req.headers.origin;
+    if (url.pathname.startsWith('/api/') && origin && corsOrigins.has(origin)) {
+      // Mobilappen kjører fra en annen opprinnelse og bruker Bearer-token (ingen cookies).
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+      res.setHeader('Access-Control-Max-Age', '600');
+      if (req.method === 'OPTIONS') return res.writeHead(204).end();
+    }
     if (!url.pathname.startsWith('/api/')) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'Metode ikke støttet' });
       return serveStatic(req, res, url);
@@ -469,6 +544,7 @@ if (require.main === module) {
     console.log(`Performance Coach kjører på http://localhost:${port}`);
     console.log(`Data: ${DATA_FILE}`);
     if (!process.env.PC_SIGNUP_CODE) console.warn('ADVARSEL: PC_SIGNUP_CODE er ikke satt. Hvem som helst kan lage konto.');
+    if (!process.env.PC_RC_WEBHOOK_AUTH) console.warn('MERK: PC_RC_WEBHOOK_AUTH er ikke satt. Kjøp i appen oppdaterer ikke Coach Pro.');
     if (!process.env.PC_ADMINS) console.warn('ADVARSEL: PC_ADMINS er ikke satt. Ingen kan nullstille glemte passord.');
   });
   process.on('SIGTERM', () => server.close(() => process.exit(0)));

@@ -3,7 +3,9 @@
 Mål: Performance Coach i App Store og Google Play. Utøvere bruker appen gratis.
 Coacher betaler 79,90 kr per måned for å følge og styre flere utøvere.
 
-Status per desember 2026: appen er en PWA med egen server. Den er laget for én familie, ikke for åpen drift.
+Status 4. desember 2026: fase A (coach-modell), C (abonnement via RevenueCat) og D (Capacitor-prosjekt for iOS og Android)
+er bygget og testet. Fase B (database, e-post) er utsatt til det blir mange brukere. Det som gjenstår, er stegene i
+[STEG_FOR_STEG.md](STEG_FOR_STEG.md): kontoer, butikkoppsett, signering og innsending.
 
 ## 1. Regler som styrer valgene
 

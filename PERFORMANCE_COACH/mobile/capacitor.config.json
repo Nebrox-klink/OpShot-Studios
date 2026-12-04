@@ -1,0 +1,8 @@
+{
+  "appId": "no.performancecoach.app",
+  "appName": "Performance Coach",
+  "webDir": "www",
+  "backgroundColor": "#0b0d10",
+  "ios": { "contentInset": "never" },
+  "android": { "allowMixedContent": false }
+}

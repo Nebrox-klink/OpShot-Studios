@@ -24,7 +24,7 @@ async function run() {
     return { status: res.status, data: await res.json().catch(() => ({})), headers: res.headers };
   }
   const reg = (username, role, signupCode) =>
-    call('POST', '/api/register', { username, name: username, password: 'lang-nok-passord', role, signupCode });
+    call('POST', '/api/register', { username, name: username, password: 'lang-nok-passord', role, signupCode, consent: true });
 
   try {
     // Helsesjekk sier at familiekode kreves
@@ -105,7 +105,7 @@ async function run() {
     await new Promise((res) => open.listen(0, '127.0.0.1', res));
     const o = await fetch(`http://127.0.0.1:${open.address().port}/api/register`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'lokal', name: 'Lokal', password: 'lang-nok-passord' }),
+      body: JSON.stringify({ username: 'lokal', name: 'Lokal', password: 'lang-nok-passord', consent: true }),
     });
     assert.equal(o.status, 201);
     open.close();

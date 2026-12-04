@@ -7,6 +7,20 @@ etter at utøveren har godkjent tilgangen.
 Appen er en progressiv web-app (PWA). Den kan legges til på hjemskjermen på iPhone og Android og
 fungerer uten nett for daglig registrering. Den krever ingen app-butikk.
 
+> **Til App Store og Google Play:** følg [STEG_FOR_STEG.md](STEG_FOR_STEG.md). Bakgrunn og vurderinger i [STORE_PLAN.md](STORE_PLAN.md).
+
+## Roller og abonnement
+
+| Rolle | Hva | Pris |
+|---|---|---|
+| Utøver | Logger innsjekk, økter, tester. Velger hvem som får se. | Gratis |
+| Familie | Følger opptil 3 utøvere (sammendrag). | Gratis |
+| Coach | Teamoversikt sortert etter trafikklys. 1 utøver gratis. | Coach Pro 79,90 kr/mnd for ubegrenset |
+
+Coach Pro kjøpes i mobilappen via App Store / Google Play (RevenueCat). Serveren får beskjed via webhook
+og er den som bestemmer hvem som har Pro. Når abonnementet utløper, beholdes koblingene, men bare den eldste utøveren er synlig.
+Admin kan gi Pro manuelt under Mer → Admin.
+
 ## Kjør lokalt
 
 ```bash
@@ -47,7 +61,9 @@ og sett `PC_SIGNUP_CODE` og `PC_ADMINS`. Tjenesten må gi HTTPS.
 | `PORT` | Port serveren lytter på (standard 8080). Settes av de fleste tjenester. |
 | `PC_DATA` | Sti til datafilen. Må ligge på varig disk. |
 | `PC_SIGNUP_CODE` | Familiekode for å lage konto. Uten den kan hvem som helst registrere seg. |
-| `PC_ADMINS` | Brukernavn (kommaseparert) som kan nullstille passord. |
+| `PC_ADMINS` | Brukernavn (kommaseparert) som kan nullstille passord og gi Coach Pro. |
+| `PC_RC_WEBHOOK_AUTH` | Hemmelig verdi RevenueCat sender i Authorization-headeren. Uten den virker ikke kjøp. |
+| `PC_CORS_ORIGINS` | Ekstra opprinnelser som får kalle API-et (mobilappen er tillatt som standard). |
 
 **Slett konto:** under **Mer → Konto og data**. Sletter bruker, data og alle koblinger.
 
@@ -89,10 +105,12 @@ PERFORMANCE_COACH/
 │   ├── manifest.webmanifest, sw.js, icon*.png/svg   PWA og offline-skall
 ├── server/
 │   └── server.js         HTTP-server uten avhengigheter: konto, synk, invitasjon, sammendrag
+├── mobile/               Mobilappen (Capacitor): android/, ios/, app.config.json, assets/
 ├── tests/
 │   ├── model.test.js
 │   ├── api.test.js
-│   └── deploy.test.js    Familiekode, admin-nullstilling, passordbytte, sikkerhetshoder
+│   ├── deploy.test.js    Familiekode, admin-nullstilling, passordbytte, sikkerhetshoder
+│   └── coach.test.js     Coach-rolle, grenser, Coach Pro via webhook, CORS
 ├── package.json, Dockerfile
 └── README.md             (render.yaml ligger i rotmappen til repoet)
 ```
@@ -105,7 +123,8 @@ slik at den fungerer offline. Ved konflikt vinner den nyeste endringen.
 `GET /api/health`, `POST /api/register`, `POST /api/login`, `GET /api/me`, `POST /api/password`, `GET|PUT /api/data`,
 `POST /api/invites`, `POST /api/links/accept`, `GET /api/links`,
 `POST /api/links/:id/approve`, `DELETE /api/links/:id`, `GET /api/athletes/:id/summary`,
-`DELETE /api/account`, `GET /api/admin/users`, `POST /api/admin/users/:id/reset`.
+`DELETE /api/account`, `POST /api/password`, `POST /api/billing/revenuecat`,
+`GET /api/admin/users`, `POST /api/admin/users/:id/reset`, `POST /api/admin/users/:id/pro`.
 
 ## Hva er gjort for sikkerhet og personvern
 
@@ -155,5 +174,5 @@ Referansene er bakgrunn for modellen. De bør verifiseres før formell bruk.
 
 - Glemt passord via e-post, så admin ikke trenger å gjøre det.
 - Import av GPS- og pulsdata.
-- App Store og Google Play med coach-abonnement: se [STORE_PLAN.md](STORE_PLAN.md).
+- Push-varsler, e-post for glemt passord og database når det blir mange brukere.
 - Trenervisning for flere utøvere i ett team.

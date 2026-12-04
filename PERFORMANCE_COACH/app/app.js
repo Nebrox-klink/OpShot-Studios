@@ -87,7 +87,12 @@
   };
   const fmt = (n, d = 1) => (n == null ? '–' : Number(n).toLocaleString('no-NO', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
   const sportOf = () => PC.SPORTS[state.athlete.sport] || PC.SPORTS.fotball;
-  const isFollower = () => me && me.role === 'folger';
+  // Følger (familie) og coach ser andre utøvere. Coach kan i tillegg ha Coach Pro.
+  const isFollower = () => !!me && (me.role === 'folger' || me.role === 'coach');
+  const isCoach = () => !!me && me.role === 'coach';
+  const ROLE_TEXT = { utover: 'Utøver', folger: 'Familie', coach: 'Coach' };
+  const CFG = window.PC_CONFIG || { apiBase: '', revenuecat: {}, entitlement: 'coach_pro', price: '79,90 kr/mnd' };
+  const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const hasData = (s) => (s.sessions.length + s.checkins.length + s.tests.length + s.goals.length + s.injuries.length) > 0;
   const sortDesc = (arr, key) => [...arr].sort((a, b) => String(b[key]).localeCompare(String(a[key])));
 
@@ -116,7 +121,7 @@
   async function api(method, path, body) {
     let res;
     try {
-      res = await fetch(path, {
+      res = await fetch((CFG.apiBase || '') + path, {
         method,
         headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
         body: body ? JSON.stringify(body) : undefined,
@@ -130,6 +135,7 @@
     if (!res.ok) {
       const err = new Error(data.error || 'Noe gikk galt');
       err.status = res.status;
+      err.code = data.code;
       throw err;
     }
     return data;
@@ -287,14 +293,21 @@
         ${isReg ? `<div class="field"><span>Jeg er</span>
           <div class="chips">
             <button type="button" class="chip" data-auth-role="utover" aria-pressed="${authRole === 'utover'}">Utøver</button>
-            <button type="button" class="chip" data-auth-role="folger" aria-pressed="${authRole === 'folger'}">Følger en utøver</button>
-          </div></div>` : ''}
+            <button type="button" class="chip" data-auth-role="folger" aria-pressed="${authRole === 'folger'}">Familie</button>
+            <button type="button" class="chip" data-auth-role="coach" aria-pressed="${authRole === 'coach'}">Coach</button>
+          </div>
+          <p class="muted small" style="margin-top:6px">${esc({ utover: 'Du logger trening og helse, og velger selv hvem som får se.', folger: 'Følg opptil 3 utøvere i familien gratis.', coach: `Følg 1 utøver gratis. Coach Pro (${CFG.price}) gir ubegrenset antall.` }[authRole])}</p></div>
+          <label class="row" style="justify-content:flex-start;gap:10px;margin:6px 0 14px;align-items:flex-start;cursor:pointer">
+            <input type="checkbox" name="consent" value="1" style="width:22px;height:22px;flex:none;margin-top:2px">
+            <span class="small">Jeg er minst 13 år. Er jeg under 18, vet en foresatt om kontoen. Jeg godtar <a href="personvern.html" target="_blank" rel="noopener" style="color:var(--accent)">personvern og vilkår</a>.</span>
+          </label>` : ''}
         <p class="err-text" id="auth-err"></p>
         <button class="btn block" type="submit">${isReg ? 'Lag konto' : 'Logg inn'}</button>
       </form>
       <button class="btn ghost block" style="margin-top:10px" data-action="demo-start">Prøv uten konto</button>
       <p class="muted small" style="margin-top:18px">Passord: minst 8 tegn. Dataene lagres på serveren du bruker og synkes mellom enhetene dine.
-        Er du under 18 år, bør foresatt være med når dere lager konto og godkjenner tilgang.</p>
+        Er du under 18 år, bør foresatt være med når dere lager konto og godkjenner tilgang.
+        <a href="personvern.html" target="_blank" rel="noopener" style="color:var(--accent)">Personvern og vilkår</a></p>
     </div>`;
   }
 
@@ -348,8 +361,9 @@
   function viewFolgerHjem() {
     const cards = followed == null ? '<p class="muted">Laster…</p>'
       : followed.length === 0 ? `<div class="empty">Du følger ingen ennå.<br>Gå til <b>Mer → Følgere</b> og skriv inn koden du har fått av utøveren.</div>`
-      : followed.map((f) => {
+      : sortTeam(followed).map((f) => {
         const s = f.summary;
+        if (f.locked) return `<button class="card tap" data-go="mer" data-sub="pro"><div class="row"><h3>${esc(s.name)}</h3><span class="badge ukjent">Låst</span></div><p class="muted small">Krever Coach Pro. Trykk for å fornye.</p></button>`;
         if (!s || s.empty) return `<button class="card tap" data-open-summary="${esc(f.athleteId)}"><div class="row"><h3>${esc(s ? s.name : 'Utøver')}</h3><span class="badge ukjent">Ingen data</span></div><p class="muted small">Utøveren har ikke synket data ennå.</p></button>`;
         return `<button class="card tap" data-open-summary="${esc(f.athleteId)}">
           <div class="row"><h3>${esc(s.name)}</h3><span class="badge ${esc(s.traffic)}">${esc(TRAFFIC_TEXT[s.traffic])}</span></div>
@@ -358,10 +372,27 @@
         </button>`;
       }).join('');
     return `
-      <div class="screen-head"><div><div class="greet">Følger</div><h1>Utøvere</h1></div>
+      <div class="screen-head"><div><div class="greet">${isCoach() ? (me.pro ? 'Coach Pro' : 'Coach') : 'Familie'}</div><h1>${isCoach() ? 'Team' : 'Utøvere'}</h1></div>
         <button class="btn small ghost" data-action="refresh-follow">Oppdater</button></div>
+      ${teamCounts()}
       <p class="muted">Du ser bare sammendrag av utøvere som har godkjent tilgangen din. Notater og rådata vises ikke.</p>
-      ${cards}`;
+      ${cards}
+      ${isCoach() && !me.pro ? `<button class="card tap" data-go="mer" data-sub="pro" style="border-color:var(--accent);width:100%;text-align:left"><b>Flere utøvere?</b><div class="muted small">Coach Pro gir ubegrenset antall utøvere for ${esc(CFG.price)}.</div></button>` : ''}`;
+  }
+
+  const TRAFFIC_ORDER = { rød: 0, gul: 1, ukjent: 2, grønn: 3 };
+  // Den som trenger oppfølging først, øverst: rød, gul, ingen data, grønn. Låste nederst.
+  function sortTeam(list) {
+    const rank = (f) => (f.locked ? 9 : !f.summary || f.summary.empty ? 2 : TRAFFIC_ORDER[f.summary.traffic] ?? 2);
+    return list.slice().sort((a, b) => rank(a) - rank(b) || String(a.summary && a.summary.name).localeCompare(String(b.summary && b.summary.name)));
+  }
+
+  function teamCounts() {
+    if (!followed || followed.length < 2) return '';
+    const c = { rød: 0, gul: 0, grønn: 0 };
+    followed.forEach((f) => { const t = f.summary && !f.summary.empty && f.summary.traffic; if (t in c) c[t]++; });
+    return `<div class="chips" style="margin-bottom:10px">
+      <span class="badge rød">${c.rød} rød</span><span class="badge gul">${c.gul} gul</span><span class="badge grønn">${c.grønn} grønn</span></div>`;
   }
 
   function summarySheetHtml(s) {
@@ -496,7 +527,8 @@
     const row = (s, label, extra) => `<button class="setting" data-sub="${s}"><span>${esc(label)}</span><span>${extra || '›'}</span></button>`;
     return `<div class="screen-head"><h1>Mer</h1></div>
       <section class="card" style="padding:6px 16px">
-        <div class="setting" style="cursor:default"><span>${esc(me ? me.name : 'Lokal modus')}</span><span>${me ? (isFollower() ? 'Følger' : 'Utøver') : 'Ikke innlogget'}</span></div>
+        <div class="setting" style="cursor:default"><span>${esc(me ? me.name : 'Lokal modus')}</span><span>${me ? esc(ROLE_TEXT[me.role] || 'Utøver') + (me.pro ? ' · Pro' : '') : 'Ikke innlogget'}</span></div>
+        ${isCoach() ? row('pro', 'Coach Pro', me.pro ? '<span class="pill">Aktiv</span>' : `<span class="pill warn">Oppgrader</span>`) : ''}
         ${row('folgere', 'Følgere og tilgang', pending ? `<span class="pill warn">${pending} venter</span>` : '›')}
         ${isFollower() ? '' : row('mal', 'Mål og skader')}
         ${isFollower() ? '' : row('uke', 'Ukeoppfølging')}
@@ -505,6 +537,7 @@
         ${row('data', 'Konto og data', me && me.mustChangePassword ? '<span class="pill warn">Bytt passord</span>' : '›')}
         ${me && me.admin ? row('admin', 'Admin: brukere og passord') : ''}
         ${row('om', 'Om modellen og kilder')}
+        <a class="setting" href="personvern.html" target="_blank" rel="noopener"><span>Personvern og vilkår</span><span>›</span></a>
       </section>`;
   }
 
@@ -588,14 +621,15 @@
         return `${subHead('Følgere og tilgang')}
           <section class="card">
             <h3>Følg en utøver</h3>
-            <p class="muted small">Skriv inn koden du har fått. Utøveren må godkjenne forespørselen før du ser noe.</p>
+            <p class="muted small">Skriv inn koden du har fått. Utøveren må godkjenne forespørselen før du ser noe.
+              ${me.limit != null ? `Du kan følge ${me.limit} ${me.limit === 1 ? 'utøver' : 'utøvere'}${isCoach() ? ' gratis' : ''}.` : 'Coach Pro: ingen grense.'}</p>
             <form data-form="accept-code" novalidate class="field" style="margin-top:10px">
               <input type="text" name="code" autocapitalize="characters" placeholder="F.eks. 1A2B3C4D" maxlength="8" required>
               <button class="btn block" type="submit" style="margin-top:10px">Send forespørsel</button>
             </form>
           </section>
           <h2>Utøvere du følger</h2>
-          <div class="list">${mine.length ? mine.map((l) => `<div class="item"><div><div class="t">${esc(l.person)}</div><div class="s">${l.status === 'approved' ? 'Godkjent' : 'Venter på godkjenning'}</div></div>
+          <div class="list">${mine.length ? mine.map((l) => `<div class="item"><div><div class="t">${esc(l.person)}</div><div class="s">${l.locked ? 'Låst – krever Coach Pro' : l.status === 'approved' ? 'Godkjent' : 'Venter på godkjenning'}</div></div>
               <button class="btn small danger" data-action="unlink" data-id="${esc(l.id)}">${l.status === 'approved' ? 'Slutt å følge' : 'Trekk tilbake'}</button></div>`).join('') : '<div class="empty">Ingen ennå.</div>'}</div>`;
       }
       const asA = links ? links.asAthlete : [];
@@ -630,7 +664,7 @@
     },
     data() {
       const acct = me
-        ? `<section class="card"><h3>Konto</h3><p>${esc(me.name)} · @${esc(me.username)} · ${isFollower() ? 'følger' : 'utøver'}</p>
+        ? `<section class="card"><h3>Konto</h3><p>${esc(me.name)} · @${esc(me.username)} · ${esc((ROLE_TEXT[me.role] || 'Utøver').toLowerCase())}</p>
              <p class="muted small">Synk: <span id="sync-text">${esc(syncText)}</span></p>
              <button class="btn block ghost" data-action="logout">Logg ut</button></section>
            <section class="card"><h3>Bytt passord</h3>
@@ -659,6 +693,28 @@
             <button class="setting" data-action="reset" style="color:var(--red)"><span>Slett alle data på denne enheten</span><span></span></button>
           </div></section>`;
     },
+    pro() {
+      if (!isCoach()) return viewMerList();
+      const until = me.proUntil ? new Date(me.proUntil).toLocaleDateString('no-NO') : null;
+      const status = me.pro
+        ? `<section class="card" style="border-color:var(--green)"><h3>Coach Pro er aktiv</h3><p class="muted small">Gjelder til ${esc(until)}. Fornyes automatisk til du avslutter i ${isNative() ? 'butikken' : 'App Store eller Google Play'}.</p></section>`
+        : `<section class="card" style="border-color:var(--accent)"><h3>Coach Pro</h3><div style="font-size:30px;font-weight:800;margin:4px 0">${esc(CFG.price)}</div><p class="muted small">Avslutt når som helst. Betales gjennom App Store eller Google Play.</p></section>`;
+      const buy = me.pro ? '' : isNative()
+        ? `<button class="btn block" data-action="pro-buy">Start Coach Pro</button>`
+        : `<section class="card"><p class="small">Coach Pro kjøpes i mobilappen fra App Store eller Google Play. Logg inn med samme konto der, så gjelder abonnementet her også.</p></section>`;
+      return `${subHead('Coach Pro')}
+        ${status}
+        <section class="card"><h3>Dette får du</h3>
+          <ul class="tips">
+            <li>Følg så mange utøvere du vil (gratis: 1).</li>
+            <li>Teamoversikt sortert etter hvem som trenger oppfølging først.</li>
+            <li>Beredskap, belastning, skader og siste økter for hver utøver.</li>
+          </ul></section>
+        ${buy}
+        ${isNative() ? `<button class="btn block ghost" style="margin-top:10px" data-action="pro-restore">Gjenopprett kjøp</button>
+          <button class="btn block ghost" style="margin-top:10px" data-action="pro-manage">Administrer abonnement</button>` : ''}
+        <p class="muted small" style="margin-top:14px">Abonnementet fornyes hver måned til det avsluttes, senest 24 timer før ny periode. Se <a href="personvern.html" target="_blank" rel="noopener" style="color:var(--accent)">vilkår</a>.</p>`;
+    },
     admin() {
       if (!me || !me.admin) return viewMerList();
       const shown = adminReset
@@ -669,8 +725,11 @@
         : '';
       const rows = adminUsers == null ? '<p class="muted">Laster…</p>'
         : adminUsers.map((u) => `<div class="item"><div style="flex:1"><div class="t">${esc(u.name)}</div>
-            <div class="muted small">@${esc(u.username)} · ${u.role === 'folger' ? 'følger' : 'utøver'}</div></div>
-            ${u.id === me.id ? '<span class="pill">Deg</span>' : `<button class="btn small ghost" data-action="admin-reset" data-id="${esc(u.id)}" data-name="${esc(u.name)}">Nullstill passord</button>`}</div>`).join('');
+            <div class="muted small">@${esc(u.username)} · ${esc((ROLE_TEXT[u.role] || 'Utøver').toLowerCase())}${u.pro ? ' · Pro' : ''}</div></div>
+            <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+            ${u.id === me.id ? '<span class="pill">Deg</span>' : `<button class="btn small ghost" data-action="admin-reset" data-id="${esc(u.id)}" data-name="${esc(u.name)}">Nullstill passord</button>`}
+            ${u.role === 'coach' ? `<button class="btn small ghost" data-action="admin-pro" data-id="${esc(u.id)}" data-days="${u.pro ? 0 : 365}">${u.pro ? 'Fjern Pro' : 'Gi Pro 1 år'}</button>` : ''}
+            </div></div>`).join('');
       return `${subHead('Brukere og passord')}
         ${shown}
         <p class="muted small">Har noen glemt passordet, trykk Nullstill. Da får du et midlertidig passord som du gir videre. Alle innlogginger for den brukeren avsluttes.</p>
@@ -820,8 +879,12 @@
     async 'accept-code'(fd) {
       const code = String(fd.get('code') || '').toUpperCase().replace(/\s/g, '');
       if (code.length < 6) return ['Skriv inn koden du har fått', true];
-      const r = await api('POST', '/api/links/accept', { code });
-      void r;
+      try {
+        await api('POST', '/api/links/accept', { code });
+      } catch (err) {
+        if (err.code === 'upgrade_required' && isCoach()) { sub = 'pro'; render(); }
+        throw err;
+      }
       return ['Forespørsel sendt. Utøveren må godkjenne.'];
     },
     async password(fd) {
@@ -855,7 +918,8 @@
         if (!name) return ['Skriv navnet ditt', true];
         const signupCode = String(fd.get('signupCode') || '').trim();
         if (signupRequired && !signupCode) return ['Skriv inn familiekoden', true];
-        const data = await api('POST', '/api/register', { username, password, name, role: authRole, signupCode });
+        if (!fd.get('consent')) return ['Du må bekrefte alder og vilkår', true];
+        const data = await api('POST', '/api/register', { username, password, name, role: authRole, signupCode, consent: true });
         await afterAuth(data);
       } else {
         const data = await api('POST', '/api/login', { username, password });
@@ -880,6 +944,7 @@
     const approved = links.asFollower.filter((l) => l.status === 'approved');
     followed = [];
     for (const l of approved) {
+      if (l.locked) { followed.push({ athleteId: l.athleteId, locked: true, summary: { name: l.person, empty: true } }); continue; }
       try {
         const r = await api('GET', `/api/athletes/${l.athleteId}/summary`);
         followed.push({ athleteId: l.athleteId, summary: r.summary });
@@ -978,6 +1043,7 @@
       sub = subBtn.dataset.sub || null;
       if (sub === 'folgere') loadLinks().then(render);
       if (sub === 'admin') { adminReset = null; loadAdminUsers().then(render); }
+      if (sub === 'pro') refreshMe().then(render).catch(() => {});
       render();
       return;
     }
@@ -1106,6 +1172,26 @@
       } catch (err) { toast(err.message, true); }
       render();
       return;
+    } else if (action === 'admin-pro') {
+      try {
+        await api('POST', `/api/admin/users/${id}/pro`, { days: Number(btn.dataset.days) });
+        await loadAdminUsers();
+        toast(Number(btn.dataset.days) ? 'Coach Pro gitt' : 'Coach Pro fjernet');
+      } catch (err) { toast(err.message, true); }
+      render();
+      return;
+    } else if (action === 'pro-buy' || action === 'pro-restore') {
+      btn.disabled = true;
+      try {
+        const ok = action === 'pro-buy' ? await Billing.buy() : await Billing.restore();
+        if (ok) { await refreshMe(); toast(me.pro ? 'Coach Pro er aktiv' : 'Kjøpet er registrert. Det kan ta litt tid før det vises.'); }
+        else if (action === 'pro-restore') toast('Fant ingen aktive kjøp', true);
+      } catch (err) { toast(err.message, true); }
+      render();
+      return;
+    } else if (action === 'pro-manage') {
+      Billing.manage();
+      return;
     } else if (action === 'admin-hide') {
       adminReset = null;
       render();
@@ -1124,6 +1210,73 @@
     saveLocal();
     render();
   }
+
+  async function refreshMe() {
+    const r = await api('GET', '/api/me');
+    me = r.user;
+    localStorage.setItem(ME_KEY, JSON.stringify(me));
+  }
+
+  // ---------- Betaling (Coach Pro) ----------
+  // Bruker RevenueCat-pluginen i mobilappen. Serveren får beskjed via webhook og er den som
+  // bestemmer om brukeren har Pro. Appen spør serveren etter kjøp.
+  const Billing = {
+    ready: null,
+    plugin() {
+      const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Purchases;
+      if (!P) throw new Error('Kjøp er bare tilgjengelig i mobilappen');
+      return P;
+    },
+    async init() {
+      if (!isNative() || !me) return;
+      const P = this.plugin();
+      const platform = window.Capacitor.getPlatform();
+      const apiKey = (CFG.revenuecat || {})[platform];
+      if (!apiKey) throw new Error('Kjøp er ikke satt opp i denne versjonen');
+      if (!this.ready) this.ready = P.configure({ apiKey, appUserID: me.id });
+      await this.ready;
+      await P.logIn({ appUserID: me.id });
+    },
+    active(info) {
+      const ent = info && info.customerInfo ? info.customerInfo.entitlements : info && info.entitlements;
+      return !!(ent && ent.active && ent.active[CFG.entitlement]);
+    },
+    async buy() {
+      await this.init();
+      const P = this.plugin();
+      const offerings = await P.getOfferings();
+      const pkg = offerings.current && offerings.current.availablePackages && offerings.current.availablePackages[0];
+      if (!pkg) throw new Error('Fant ikke abonnementet i butikken. Prøv igjen senere.');
+      try {
+        const r = await P.purchasePackage({ aPackage: pkg });
+        await this.waitForServer();
+        return this.active(r);
+      } catch (e) {
+        if (e && (e.userCancelled || e.code === '1' || /cancel/i.test(e.message || ''))) return false;
+        throw e;
+      }
+    },
+    async restore() {
+      await this.init();
+      const r = await this.plugin().restorePurchases();
+      if (this.active(r)) await this.waitForServer();
+      return this.active(r);
+    },
+    async waitForServer() {
+      // Webhooken kommer vanligvis innen sekunder.
+      for (let i = 0; i < 10; i++) {
+        await refreshMe();
+        if (me.pro) return;
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    },
+    manage() {
+      const url = window.Capacitor && window.Capacitor.getPlatform() === 'ios'
+        ? 'https://apps.apple.com/account/subscriptions'
+        : 'https://play.google.com/store/account/subscriptions';
+      window.open(url, '_blank');
+    },
+  };
 
   async function loadAdminUsers() {
     try {
@@ -1183,9 +1336,10 @@
         else toast(msg, true);
         return;
       }
+      if (e.target.reset) e.target.reset(); // ellers holder paint() på det som ble skrevet
       if (name === 'auth') { return; }
       if (name === 'accept-code') { await loadLinks(); toast(msg); render(); return; }
-      if (name === 'password') { e.target.reset(); toast(msg); render(); return; }
+      if (name === 'password') { toast(msg); render(); return; }
       if (name === 'delete-account') { toast(msg); render(); return; }
       toast(msg);
       closeSheet();
@@ -1221,15 +1375,7 @@
     const app = $('#app');
     if (!authed) {
       $('#tabbar').hidden = true;
-      // Behold det som er skrevet når skjermen tegnes på nytt (rollevalg, familiekodefelt).
-      const typed = {};
-      app.querySelectorAll('form[data-form="auth"] input[name]').forEach((i) => { typed[i.name] = i.value; });
-      const focused = document.activeElement && document.activeElement.name;
-      app.innerHTML = viewAuth();
-      app.querySelectorAll('form[data-form="auth"] input[name]').forEach((i) => {
-        if (typed[i.name] != null) i.value = typed[i.name];
-        if (i.name === focused) i.focus();
-      });
+      paint(app, viewAuth());
       return;
     }
     if (isFollower() && tab === 'innsjekk') tab = 'hjem';
@@ -1239,9 +1385,33 @@
     const mustChange = me && me.mustChangePassword && !(tab === 'mer' && sub === 'data')
       ? `<button class="card tap" data-go="mer" data-sub="data" style="border-color:var(--yellow);width:100%;text-align:left"><b>Velg nytt passord</b><div class="muted small">Du logget inn med et midlertidig passord. Trykk her for å bytte det.</div></button>`
       : '';
-    app.innerHTML = mustChange + fn();
+    paint(app, mustChange + fn());
     if (tab === 'hjem' && isFollower() && followed == null) loadFollowed().then(render);
     if (keep) { const el = document.getElementById(keep); if (el && el.focus) el.focus(); }
+  }
+
+  // Tegner skjermen på nytt uten å miste det brukeren har skrevet i et skjema
+  // (f.eks. når data lastes ferdig i bakgrunnen mens man skriver inn en kode).
+  function paint(root, html) {
+    const typed = [];
+    root.querySelectorAll('form[data-form] input[name], form[data-form] textarea[name], form[data-form] select[name]').forEach((i) => {
+      if (i.type === 'file' || i.type === 'hidden') return;
+      const dirty = i.type === 'checkbox' || i.type === 'radio' ? i.checked !== i.defaultChecked
+        : i.tagName === 'SELECT' ? false : i.value !== i.defaultValue;
+      if (dirty) typed.push({ form: i.form.dataset.form, name: i.name, value: i.value, checked: i.checked });
+    });
+    const focused = document.activeElement && document.activeElement.form && document.activeElement.form.dataset.form
+      ? [document.activeElement.form.dataset.form, document.activeElement.name] : null;
+    root.innerHTML = html;
+    for (const t of typed) {
+      const el = root.querySelector(`form[data-form="${t.form}"] [name="${t.name}"]`);
+      if (!el) continue;
+      if (el.type === 'checkbox' || el.type === 'radio') el.checked = t.checked; else el.value = t.value;
+    }
+    if (focused) {
+      const el = root.querySelector(`form[data-form="${focused[0]}"] [name="${focused[1]}"]`);
+      if (el && el.focus) el.focus();
+    }
   }
 
   // ---------- Oppstart ----------
@@ -1266,7 +1436,7 @@
       }
       render();
     }
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    if (!isNative() && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
   }

@@ -118,4 +118,12 @@ test('ACWR vises først når første økt er minst 21 dager gammel', () => {
   assert.notEqual(PC.computeState(old, today).load.ratio, null);
 });
 
+test('computeState tåler smerte i feil format (fra eldre eller ødelagte data)', () => {
+  const today = '2026-12-03';
+  const bad = { athlete: {}, sessions: [], injuries: [], checkins: [{ date: today, sleepHours: 8, sleepQuality: 4, fatigue: 4, soreness: 4, mood: 4, stress: 4, pain: { kne: 8 } }] };
+  assert.doesNotThrow(() => PC.computeState(bad, today));
+  const ok = { athlete: {}, sessions: [], injuries: [], checkins: [{ date: today, sleepHours: 8, sleepQuality: 4, fatigue: 4, soreness: 4, mood: 4, stress: 4, pain: [{ area: 'kne', score: 8 }] }] };
+  assert.equal(PC.computeState(ok, today).traffic, 'rød');
+});
+
 console.log(`\n${passed} tester bestått`);

@@ -25,19 +25,19 @@ async function run() {
 
   try {
     // Registrering og validering
-    let r = await call('POST', '/api/register', { username: 'a', name: 'X', password: 'lang-nok-passord', role: 'utover' });
+    let r = await call('POST', '/api/register', { username: 'a', name: 'X', password: 'lang-nok-passord', role: 'utover', consent: true });
     assert.equal(r.status, 400, 'for kort brukernavn');
-    r = await call('POST', '/api/register', { username: 'kari', name: 'Kari', password: 'kort', role: 'utover' });
+    r = await call('POST', '/api/register', { username: 'kari', name: 'Kari', password: 'kort', role: 'utover', consent: true });
     assert.equal(r.status, 400, 'for kort passord');
-    r = await call('POST', '/api/register', { username: 'kari', name: 'Kari', password: 'lang-nok-passord', role: 'utover' });
+    r = await call('POST', '/api/register', { username: 'kari', name: 'Kari', password: 'lang-nok-passord', role: 'utover', consent: true });
     assert.equal(r.status, 201);
     const athleteToken = r.data.token;
     assert.equal(r.data.user.role, 'utover');
-    r = await call('POST', '/api/register', { username: 'kari', name: 'Annen', password: 'lang-nok-passord', role: 'utover' });
+    r = await call('POST', '/api/register', { username: 'kari', name: 'Annen', password: 'lang-nok-passord', role: 'utover', consent: true });
     assert.equal(r.status, 409, 'duplikat brukernavn');
 
     // Følger-konto
-    r = await call('POST', '/api/register', { username: 'pappa', name: 'Pappa', password: 'lang-nok-passord', role: 'folger' });
+    r = await call('POST', '/api/register', { username: 'pappa', name: 'Pappa', password: 'lang-nok-passord', role: 'folger', consent: true });
     const followerToken = r.data.token;
 
     // Innlogging, feil passord og ikke-innlogget
