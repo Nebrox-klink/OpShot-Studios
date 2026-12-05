@@ -91,6 +91,19 @@ jevnlig (Render tar også øyeblikksbilder av disken).
 | **Logg** (+) | Økttype, varighet, RPE-slider med live belastning, sprinter (fotball) eller runder (kampsport). |
 | **Mer** | Tester og progresjon (graf per test), følgere og tilgang, mål og skader, vekt og vektkutt, ukeoppfølging, profil og plan, konto og data, kilder. |
 
+## Varsler
+
+Bjellen øverst til høyre på Hjem viser uleste varsler. Nye varsler dukker også opp som et banner øverst på skjermen.
+Trykk på et varsel for å gå dit det gjelder. Appen henter varsler hvert 30. sekund mens den er åpen.
+
+| Hvem får varsel | Når |
+|---|---|
+| Utøver | En coach ber om å følge deg, eller legger inn eller endrer noe i planen din |
+| Coach | En utøver godkjenner deg, krysser av eller kommenterer et punkt du la inn, eller får rødt lys (én gang per dag) |
+| Alle | Pro eller Coaching blir aktiv eller utløper, eller admin gir deg et abonnement |
+
+Varslene vises mens appen er åpen. Push-varsler når appen er lukket krever Apple- og Google-kontoene og kommer senere.
+
 ## Følgere og tilgang
 
 1. Utøveren går til **Mer → Følgere og tilgang** og trykker **Lag kode**. Koden gjelder i 7 dager og kan brukes én gang.

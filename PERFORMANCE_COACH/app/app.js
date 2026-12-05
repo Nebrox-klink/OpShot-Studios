@@ -39,6 +39,7 @@
       '<circle cx="12" cy="12" r="10" fill="currentColor"/><circle cx="7.8" cy="12" r="1.4" fill="#fff"/><circle cx="12" cy="12" r="1.4" fill="#fff"/><circle cx="16.2" cy="12" r="1.4" fill="#fff"/>'],
   };
   const FLAME = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8.3 1c.4 2.2 3.9 4 3.9 8a4.2 4.2 0 0 1-8.4 0c0-1.6.8-2.8 1.7-3.6.1 1.2.6 2 1.4 2.4C6.6 5.6 7.4 3 8.3 1z"/></svg>';
+  const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6z"/><path d="M9.5 19a2.5 2.5 0 0 0 5 0"/></svg>';
   const HEART = '<svg class="hk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.6-9.3-9.6C1.6 7 4 4 7.2 4c2 0 3.6 1.1 4.8 2.9C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7 21.3 10.7c-1.5 5-9.3 9.6-9.3 9.6z"/></svg>';
   const TAB_LABEL = { hjem: 'Hjem', plan: 'Plan', innsjekk: 'Innsjekk', okter: 'Logg', mer: 'Mer' };
 
@@ -271,6 +272,7 @@
 
   function clearSession() {
     Plan.reset();
+    Notif.reset();
     token = null;
     me = null;
     localStorage.removeItem(TOKEN_KEY);
@@ -299,6 +301,7 @@
     await pullData();
     if (!isFollower() && state._pending) scheduleSync();
     render();
+    Notif.start();
   }
 
   // ---------- Beregninger ----------
@@ -735,6 +738,7 @@
       <div class="screen-head">
         <div><div class="greet">${esc(new Date().toLocaleDateString('no-NO', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
           <h1>Hei, ${esc(state.athlete.name || (me && me.name) || 'der')}</h1></div>
+        ${Notif.bell()}
       </div>
       ${freeBanner()}
       <section class="card">
@@ -765,7 +769,7 @@
       <div class="screen-head">
         <div><div class="greet">${esc(new Date().toLocaleDateString('no-NO', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
           <h1>Hei, ${esc(state.athlete.name || me?.name || 'der')}</h1></div>
-        ${streak > 0 ? `<span class="streak" aria-label="${streak} dager på rad">${FLAME}${streak}</span>` : ''}
+        <div class="head-right">${streak > 0 ? `<span class="streak" aria-label="${streak} dager på rad">${FLAME}${streak}</span>` : ''}${Notif.bell()}</div>
       </div>
       ${newUser ? `<div class="ok-note"><b>Velkommen!</b> Start med innsjekk, logg en økt, og legg inn en test når du er klar.</div>` : ''}
       <section class="card hero">
@@ -815,7 +819,7 @@
       }).join('');
     return `
       <div class="screen-head"><div><div class="greet">${isMod() ? 'Moderator' : me.coaching ? 'Coaching' : 'Coach'}</div><h1>Oppfølging</h1></div>
-        <button class="btn small ghost" data-action="refresh-follow">Oppdater</button></div>
+        <div class="head-right"><button class="btn small ghost" data-action="refresh-follow">Oppdater</button>${Notif.bell()}</div></div>
       ${teamCounts()}
       <p class="muted">Du ser bare sammendrag av utøvere som har godkjent tilgangen din. Notater vises ikke.</p>
       ${cards}
@@ -1352,6 +1356,10 @@
       if (!x) return;
       title = (PLAN_KINDS[x.kind] || PLAN_KINDS.notat).label;
       body = planItemSheet(x);
+    } else if (kind === 'varsler') {
+      title = 'Varsler';
+      body = Notif.listHtml();
+      Notif.markAllRead();
     } else if (kind === 'summary') {
       const f = followed && followed.find((x) => x.athleteId === extra);
       title = f && f.summary ? f.summary.name : 'Utøver';
@@ -1692,6 +1700,8 @@
     if (authModeBtn) { authMode = authModeBtn.dataset.authMode; render(); return; }
     const roleBtn = t.closest('[data-auth-role]');
     if (roleBtn) { authRole = roleBtn.dataset.authRole; render(); return; }
+    const notifBtn = t.closest('[data-notif]');
+    if (notifBtn) { e.preventDefault(); Notif.open(notifBtn.dataset.notif); return; }
     const modBtn = t.closest('[data-mod-view]');
     if (modBtn && isMod()) { switchModView(modBtn.dataset.modView); return; }
     const wizSetBtn = t.closest('[data-wiz-set]');
@@ -1922,6 +1932,130 @@
     me = r.user;
     localStorage.setItem(ME_KEY, JSON.stringify(me));
   }
+
+  // ---------- Varsler ----------
+  // Serveren lager varsler (forespørsler, godkjenninger, plan, rødt lys, abonnement). Appen henter dem hvert
+  // 30. sekund når den er åpen, viser et banner øverst for nye, og en liste bak bjelleikonet på Hjem.
+  const NOTIF_SEEN_KEY = 'pc.notifSeen';
+  const NOTIF_ICON = { request: '👋', approved: '✅', plan: '📅', 'plan-done': '✅', 'plan-note': '💬', red: '🔴', billing: '⭐' };
+  const Notif = {
+    items: [],
+    unread: 0,
+    timer: null,
+    reset() { this.items = []; this.unread = 0; this.hideBanner(); },
+    bell() {
+      if (!token) return '';
+      const n = this.unread;
+      return `<button class="bell" data-open-sheet="varsler" aria-label="Varsler${n ? `, ${n} uleste` : ''}">${BELL}<span class="bell-badge"${n ? '' : ' hidden'}>${n > 9 ? '9+' : n}</span></button>`;
+    },
+    paintBell() {
+      document.querySelectorAll('.bell').forEach((b) => {
+        const badge = b.querySelector('.bell-badge');
+        badge.textContent = this.unread > 9 ? '9+' : String(this.unread);
+        badge.hidden = !this.unread;
+        b.setAttribute('aria-label', `Varsler${this.unread ? `, ${this.unread} uleste` : ''}`);
+      });
+    },
+    async load() {
+      if (!token) return;
+      let r;
+      try { r = await api('GET', '/api/notifications'); } catch (e) { return; }
+      const seen = Number(localStorage.getItem(NOTIF_SEEN_KEY)) || 0;
+      const fresh = r.items.filter((x) => !x.read && x.createdAt > seen);
+      this.items = r.items;
+      this.unread = r.unread;
+      this.paintBell();
+      if (!fresh.length) return;
+      localStorage.setItem(NOTIF_SEEN_KEY, String(Math.max(...fresh.map((x) => x.createdAt))));
+      this.banner(fresh[0], fresh.length - 1);
+      this.refreshFor(fresh);
+    },
+    // Henter det som er endret, så skjermen viser det varselet handler om.
+    async refreshFor(list) {
+      const types = new Set(list.map((x) => x.type));
+      if (types.has('billing')) { try { await refreshMe(); } catch (e) { /* offline */ } }
+      if (types.has('request') || types.has('approved')) await loadLinks();
+      if (isFollower() && (types.has('approved') || types.has('red'))) await loadFollowed();
+      if (types.has('plan') || types.has('plan-done') || types.has('plan-note')) Plan.loadedKey = null;
+      if (!$('#sheet-root').innerHTML) render();
+    },
+    start() {
+      clearInterval(this.timer);
+      this.load();
+      this.timer = setInterval(() => { if (document.visibilityState === 'visible') this.load(); }, 30000);
+    },
+    listHtml() {
+      if (!this.items.length) return '<div class="empty">Ingen varsler ennå. Her dukker forespørsler, endringer i planen og annet viktig opp.</div>';
+      const ago = (ms) => {
+        const min = Math.round((Date.now() - ms) / 60000);
+        if (min < 1) return 'nå';
+        if (min < 60) return `${min} min siden`;
+        if (min < 1440) return `${Math.round(min / 60)} t siden`;
+        return new Date(ms).toLocaleDateString('no-NO', { day: 'numeric', month: 'short' });
+      };
+      return `<div class="list notif-list">${this.items.map((x) => `<button class="item notif ${x.read ? '' : 'unread'}" data-notif="${esc(x.id)}">
+          <span class="ni" aria-hidden="true">${NOTIF_ICON[x.type] || '🔔'}</span>
+          <div style="flex:1;min-width:0"><div class="t">${esc(x.title)}</div>${x.body ? `<div class="s">${esc(x.body)}</div>` : ''}</div>
+          <span class="muted small" style="white-space:nowrap">${esc(ago(x.createdAt))}</span></button>`).join('')}</div>`;
+    },
+    async markAllRead() {
+      if (!this.unread) return;
+      this.unread = 0;
+      this.paintBell();
+      try { await api('POST', '/api/notifications/read'); this.items.forEach((x) => { x.read = true; }); } catch (e) { /* prøver igjen neste gang */ }
+    },
+    banner(x, more) {
+      let el = $('#nbanner');
+      if (!el) {
+        el = document.createElement('button');
+        el.id = 'nbanner';
+        el.className = 'nbanner';
+        document.body.appendChild(el);
+      }
+      el.dataset.notif = x.id;
+      el.innerHTML = `<span class="ni" aria-hidden="true">${NOTIF_ICON[x.type] || '🔔'}</span>
+        <span class="nb-text"><b>${esc(x.title)}</b>${x.body ? `<span>${esc(x.body)}</span>` : ''}${more > 0 ? `<span class="muted">+${more} til</span>` : ''}</span>`;
+      el.setAttribute('aria-live', 'polite');
+      el.hidden = false;
+      el.classList.remove('show');
+      void el.offsetWidth;
+      el.classList.add('show');
+      clearTimeout(this.bannerTimer);
+      this.bannerTimer = setTimeout(() => this.hideBanner(), 6000);
+    },
+    hideBanner() {
+      const el = $('#nbanner');
+      if (el) el.hidden = true;
+      clearTimeout(this.bannerTimer);
+    },
+    // Trykk på et varsel: merk som lest og gå dit det handler om.
+    async open(id) {
+      const x = this.items.find((n) => n.id === id);
+      this.hideBanner();
+      closeSheet();
+      if (!x) return;
+      if (!x.read) {
+        x.read = true;
+        this.unread = Math.max(0, this.unread - 1);
+        api('POST', '/api/notifications/read', { ids: [id] }).catch(() => {});
+      }
+      const t = x.target || { tab: 'hjem' };
+      if (t.athleteId && !isFollower() && isMod()) await switchModView('coach');
+      tab = t.tab || 'hjem';
+      sub = t.sub || null;
+      if (tab === 'mer' && sub === 'folgere') await loadLinks();
+      if (tab === 'plan') {
+        if (t.athleteId && isFollower()) Plan.athleteId = t.athleteId;
+        if (t.date) Plan.week = weekStartOf(t.date);
+        Plan.loadedKey = null;
+      }
+      render();
+      if (tab === 'hjem' && t.athleteId && isFollower()) {
+        if (followed == null) await loadFollowed();
+        openSheet('summary', t.athleteId);
+      }
+    },
+  };
 
   // ---------- Apple Helse / Health Connect ----------
   // Leser søvn, HRV, hvilepuls, vekt og treningsøkter (også fra Apple Watch) når utøveren har gitt tilgang.
@@ -2238,6 +2372,7 @@
         await pullData();
         await loadLinks();
         if (isFollower()) await loadFollowed();
+        Notif.start();
       } catch (e) {
         if (e.status === 401) clearSession();
         else setSync('Offline – bruker lokale data');
@@ -2250,7 +2385,7 @@
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') { Health.fetchedAt = 0; Health.auto(); }
+    if (document.visibilityState === 'visible') { Health.fetchedAt = 0; Health.auto(); Notif.load(); }
   });
 
   boot();

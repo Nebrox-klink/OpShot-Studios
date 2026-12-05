@@ -41,7 +41,7 @@ const MIME = {
 // ---------- Lagring ----------
 
 function emptyDb() {
-  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {} };
+  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [] };
 }
 
 function loadDb(file) {
@@ -308,6 +308,29 @@ function createServer(options = {}) {
     proVia: !(u.proUntil > Date.now()) && !hasCoaching(u) && sponsorOf(u) ? sponsorOf(u).name : null,
     limit: Number.isFinite(limitOf(u)) ? limitOf(u) : null,
   });
+  // ---------- Varsler ----------
+  // Lagres per mottaker. Appen henter dem jevnlig, viser et banner for nye og en liste bak bjelleikonet.
+  // target sier hvor appen skal gå når varselet trykkes: { tab, sub?, athleteId?, date? }.
+  function notify(userId, type, title, body, target) {
+    if (!userId || !db.users.some((x) => x.id === userId)) return;
+    db.notifications.push({
+      id: crypto.randomBytes(9).toString('base64url'), userId, type,
+      title: str(title, 120), body: str(body || '', 300), target: target || null,
+      createdAt: Date.now(), read: false,
+    });
+    // Behold de siste 100 per bruker og ingenting eldre enn 60 dager.
+    const cutoff = Date.now() - 60 * DAY_MS;
+    const mine = db.notifications.filter((x) => x.userId === userId);
+    const drop = new Set(mine.slice(0, Math.max(0, mine.length - 100)).map((x) => x.id));
+    db.notifications = db.notifications.filter((x) => !drop.has(x.id) && x.createdAt > cutoff);
+  }
+  // Coacher med tilgang til utøveren akkurat nå (godkjent og innenfor grensen).
+  const followersOf = (athleteId) => db.links
+    .filter((l) => l.athleteId === athleteId && l.status === 'approved')
+    .map((l) => db.users.find((x) => x.id === l.followerId))
+    .filter((f) => f && withinLimit(f, db.links.find((l) => l.athleteId === athleteId && l.followerId === f.id)));
+  const shortDate = (d) => { const [, mo, da] = String(d).split('-'); return da && mo ? `${Number(da)}.${Number(mo)}` : ''; };
+
   // Koblingene en følger/coach har, eldste først. Bare de innenfor grensen gir tilgang.
   const linksOf = (u) => db.links.filter((l) => l.followerId === u.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const withinLimit = (u, link) => linksOf(u).findIndex((l) => l.id === link.id) < limitOf(u);
@@ -403,6 +426,25 @@ function createServer(options = {}) {
       return send(res, 200, { user: publicUser(requireUser(req)) });
     }
 
+    if (m === 'GET' && p === '/api/notifications') {
+      const u = requireUser(req);
+      const mine = db.notifications.filter((x) => x.userId === u.id);
+      const items = mine.slice(-50).reverse().map(({ userId, ...x }) => x);
+      return send(res, 200, { items, unread: mine.filter((x) => !x.read).length });
+    }
+
+    if (m === 'POST' && p === '/api/notifications/read') {
+      const u = requireUser(req);
+      const b = await readBody(req);
+      const ids = Array.isArray(b.ids) ? new Set(b.ids.map(String)) : null;
+      let changed = 0;
+      for (const x of db.notifications) {
+        if (x.userId === u.id && !x.read && (!ids || ids.has(x.id))) { x.read = true; changed++; }
+      }
+      if (changed) save();
+      return send(res, 200, { ok: true, unread: db.notifications.filter((x) => x.userId === u.id && !x.read).length });
+    }
+
     if (m === 'POST' && p === '/api/password') {
       const u = requireUser(req);
       const b = await readBody(req);
@@ -434,6 +476,7 @@ function createServer(options = {}) {
       db.sessions = db.sessions.filter((s) => s.userId !== u.id);
       db.invites = db.invites.filter((i) => i.athleteId !== u.id);
       db.links = db.links.filter((l) => l.athleteId !== u.id && l.followerId !== u.id);
+      db.notifications = db.notifications.filter((x) => x.userId !== u.id);
       delete db.data[u.id];
       delete db.plans[u.id];
       // Punkter en coach har lagt i andres planer beholdes, men uten navnet.
@@ -464,6 +507,12 @@ function createServer(options = {}) {
         target[field] = Math.min(target[field] || 0, exp || Date.now());
       } // CANCELLATION og BILLING_ISSUE: abonnementet gjelder til utløpsdato, som kommer som EXPIRATION.
       target.billingEvent = { type: ev.type, at: Date.now() };
+      const planName = field === 'coachingUntil' ? 'Coaching' : 'Pro';
+      if (ev.type === 'INITIAL_PURCHASE' || ev.type === 'PRODUCT_CHANGE') {
+        notify(target.id, 'billing', `${planName} er aktiv`, 'Takk! Alle funksjonene er låst opp.', { tab: 'mer', sub: 'pro' });
+      } else if (ev.type === 'EXPIRATION') {
+        notify(target.id, 'billing', `${planName} er utløpt`, 'Dataene dine er tatt vare på. Forny for å lagre nye data og se score igjen.', { tab: 'mer', sub: 'pro' });
+      }
       save();
       return send(res, 200, { ok: true });
     }
@@ -487,6 +536,9 @@ function createServer(options = {}) {
       const days = Math.max(0, Math.min(3650, Number(b.days) || 0));
       const field = plan === 'coaching' ? 'coachingUntil' : 'proUntil';
       target[field] = days ? Date.now() + days * DAY_MS : 0;
+      if (days && target.id !== u.id) {
+        notify(target.id, 'billing', `Du har fått ${plan === 'coaching' ? 'Coaching' : 'Pro'}`, `Gjelder til ${new Date(target[field]).toLocaleDateString('no-NO')}.`, { tab: 'mer', sub: 'pro' });
+      }
       save();
       return send(res, 200, { plan, until: target[field], tier: tierOf(target) });
     }
@@ -520,6 +572,17 @@ function createServer(options = {}) {
       }
       const updatedAt = Date.now();
       db.data[u.id] = Object.assign(b, { _updatedAt: updatedAt });
+      // Rødt lys: si fra til coachene, én gang per dag.
+      const day = PC.dayKey(new Date());
+      if (u.redNotified !== day && followersOf(u.id).length) {
+        const sum = summaryOf(db, u.id);
+        if (sum.traffic === 'rød') {
+          u.redNotified = day;
+          for (const f of followersOf(u.id)) {
+            notify(f.id, 'red', `${u.name} har rødt lys i dag`, (sum.recs && sum.recs[0]) || 'Sjekk dagsformen før neste økt.', { tab: 'hjem', athleteId: u.id });
+          }
+        }
+      }
       save();
       return send(res, 200, { updatedAt });
     }
@@ -551,6 +614,7 @@ function createServer(options = {}) {
       invite.used = true;
       const link = { id: crypto.randomUUID(), athleteId: invite.athleteId, followerId: u.id, status: 'pending', createdAt: new Date().toISOString() };
       db.links.push(link);
+      notify(invite.athleteId, 'request', 'Ny forespørsel', `${u.name} vil følge deg. Godkjenn eller avslå under Følgere og tilgang.`, { tab: 'mer', sub: 'folgere' });
       save();
       return send(res, 201, { link });
     }
@@ -575,6 +639,7 @@ function createServer(options = {}) {
       if (m === 'POST' && linkMatch[2]) {
         if (!isAthlete) throw new HttpError(403, 'Bare utøveren kan godkjenne');
         link.status = 'approved';
+        notify(link.followerId, 'approved', 'Forespørsel godkjent', `${u.name} har godkjent deg. Du ser nå dagsformen og ukeplanen.`, { tab: 'hjem' });
         save();
         return send(res, 200, { link });
       }
@@ -618,6 +683,12 @@ function createServer(options = {}) {
         if (list.length + input.length > PLAN_MAX) throw new HttpError(400, 'Planen er full. Slett gamle punkter først.');
         const items = input.map((x) => newPlanItem(x || {}, u));
         list.push(...items);
+        if (athleteId !== u.id) {
+          const first = items[0];
+          notify(athleteId, 'plan', `${u.name} la inn i planen din`,
+            items.length === 1 ? `${first.title} · ${shortDate(first.date)}` : `${items.length} punkter, fra ${shortDate(first.date)}`,
+            { tab: 'plan', date: first.date });
+        }
         save();
         return send(res, 201, Array.isArray(b.items) ? { items } : { item: items[0] });
       }
@@ -630,9 +701,19 @@ function createServer(options = {}) {
         const b = await readBody(req);
         const touchesContent = ['date', 'kind', 'time', 'title', 'details', 'minutes', 'rpe', 'sessionType'].some((k) => k in b);
         if (touchesContent && !owner) throw new HttpError(403, `Bare ${item.createdByName || 'den som la det inn'} kan endre dette punktet`);
+        const wasDone = item.done;
+        const oldNote = item.athleteNote;
         if (touchesContent) Object.assign(item, planFields(b));
         planProgress(b, item);
         item.updatedAt = Date.now();
+        if (athleteId === u.id && item.createdBy && item.createdBy !== u.id) {
+          // Utøveren krysser av eller kommenterer et punkt coachen la inn.
+          const to = { tab: 'plan', athleteId, date: item.date };
+          if (!wasDone && item.done) notify(item.createdBy, 'plan-done', `${u.name} fullførte`, `${item.title} · ${shortDate(item.date)}`, to);
+          if (item.athleteNote && item.athleteNote !== oldNote) notify(item.createdBy, 'plan-note', `${u.name} kommenterte ${item.title}`, item.athleteNote, to);
+        } else if (athleteId !== u.id && touchesContent) {
+          notify(athleteId, 'plan', `${u.name} endret planen din`, `${item.title} · ${shortDate(item.date)}`, { tab: 'plan', date: item.date });
+        }
         save();
         return send(res, 200, { item });
       }

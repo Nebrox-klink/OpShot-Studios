@@ -368,3 +368,24 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
 .card.tap.freebar { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-radius: var(--radius); padding: 11px 14px; font-size: 14px; margin-bottom: 12px; width: 100%; text-align: left; color: var(--ink); }
 .freebar b { font-weight: 600; }
 .lockcard > div { flex: 1; min-width: 0; } .lockcard .chev { color: var(--muted); font-size: 22px; }
+
+/* Varsler: bjelle på Hjem, liste og banner øverst */
+.head-right { display: flex; align-items: center; gap: 10px; }
+.bell { position: relative; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--surface); color: var(--ink);
+  display: grid; place-items: center; cursor: pointer; box-shadow: 0 0 0 .5px var(--line); flex: none; }
+.bell svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bell-badge { position: absolute; top: -3px; right: -3px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px;
+  background: var(--red); color: #fff; font-size: 12px; font-weight: 700; line-height: 19px; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
+.bell-badge[hidden] { display: none; }
+.notif-list .notif { width: 100%; text-align: left; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; gap: 12px; align-items: flex-start; }
+.notif .ni, .nbanner .ni { font-size: 22px; line-height: 1.2; flex: none; }
+.notif.unread .t { font-weight: 700; }
+.notif.unread .t::after { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: 8px; vertical-align: middle; }
+.nbanner { position: fixed; left: 50%; top: calc(var(--safe-t) + 8px); z-index: 30; width: min(94%, 440px); transform: translateX(-50%);
+  display: flex; gap: 12px; align-items: flex-start; text-align: left; border: 0; cursor: pointer; color: var(--ink); font: inherit;
+  background: var(--material); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px);
+  padding: 12px 16px; border-radius: 20px; box-shadow: 0 10px 34px rgba(0,0,0,.22), 0 0 0 .5px var(--line); }
+.nbanner[hidden] { display: none; }
+.nbanner.show { animation: drop .4s cubic-bezier(.2,.9,.2,1); }
+.nb-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 15px; }
+.nb-text span { color: var(--ink); opacity: .85; font-size: 14px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
