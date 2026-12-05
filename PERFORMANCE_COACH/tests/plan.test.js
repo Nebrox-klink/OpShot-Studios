@@ -45,6 +45,26 @@ async function run() {
     const own = r.data.item;
     assert.equal(own.createdBy, ath.user.id);
     assert.equal((await call('POST', '/api/plan', { date: '7.12', title: 'x' }, ath.token)).status, 400, 'ugyldig dato');
+
+    // Øvelser i økten blir renset: fra banken, egne, og søppel som fjernes
+    const exs = [
+      { ex: '4x4', p: 'run', rounds: 4, work: 240, workRest: 180, load: '90 % makspuls' },
+      { ex: 'knebøy', p: 'squatBar', eq: 'bar', sets: 99, reps: '5', load: '80 kg', rest: 180, tempo: '3-1-1' },
+      { name: 'Sandsekk', p: '<script>', cue: 'x'.repeat(900), sets: 3 },
+      { sets: 3 }, 'tull',
+    ].concat(Array.from({ length: 50 }, (_, i) => ({ name: 'Ø' + i })));
+    r = await call('POST', '/api/plan', { date: '2026-12-09', kind: 'trening', title: 'Intervall', exercises: exs }, ath.token);
+    assert.equal(r.status, 201);
+    const ex = r.data.item.exercises;
+    assert.equal(ex.length, 38, 'maks 40 inn, tomme fjernes');
+    assert.deepEqual([ex[0].ex, ex[0].rounds, ex[0].work, ex[0].workRest], ['4x4', 4, 240, 180]);
+    assert.equal(ex[1].sets, 20, 'sett begrenses');
+    assert.equal(ex[2].p, '', 'ugyldig mønster fjernes');
+    assert.equal(ex[2].cue.length, 600);
+    r = await call('PATCH', `/api/plan/${r.data.item.id}`, { exercises: [{ ex: 'planke', sets: 3, reps: '45 s' }] }, ath.token);
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.data.item.exercises.map((e) => e.ex), ['planke']);
+    await call('DELETE', `/api/plan/${r.data.item.id}`, null, ath.token);
     assert.equal((await call('POST', '/api/plan', { date: '2026-12-07', title: '' }, ath.token)).status, 400, 'tittel kreves');
     assert.equal((await call('POST', '/api/plan', { date: '2026-12-07', title: 'x', kind: 'fest' }, ath.token)).status, 400, 'ukjent type');
     assert.equal((await call('POST', '/api/plan', { date: '2026-12-07', title: 'x', time: '25:00' }, ath.token)).status, 400, 'ugyldig klokkeslett');

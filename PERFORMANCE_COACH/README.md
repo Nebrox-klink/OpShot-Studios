@@ -136,6 +136,18 @@ og retten lagres (Pro) med næringsinnhold per 100 g og per porsjon. Den vises u
 På Gratis kan man se vurderingen av en rett, men ikke lagre den. Tekst i bilder leses på telefonen med Tesseract
 (`app/vendor/ocr/`, Apache 2.0, norsk språkmodell, ca. 10 MB som lastes først når man velger «Fra bilde»).
 
+**Øvelser i planen:** en treningsøkt i ukeplanen kan ha en liste med øvelser. Øvelsesbanken (`app/exercises.js`) har 98 øvelser,
+intervaller og teknikker i åtte kategorier (bein, overkropp, kjerne, kraft, intervall, kondisjon, kamp og mobilitet), med navn på
+fem språk, instruksjon og forslag til dosering. Her er 4x4, 30/15, Tabata, terskel, pyramide, boksing (jab, cross, krok, uppercut),
+spark (front, rundspark, kne), sprawl og takedown. Man kan endre sett, reps, belastning, pause og tempo, eller arbeid, pause og drag
+for intervaller, og lage egne øvelser med navn, instruksjon og et bevegelsesmønster som animeres. Egne øvelser huskes på enheten.
+Serveren lagrer øvelsene i planpunktet (`exercises`, maks 40) og renser hvert felt.
+
+Hver øvelse kan vises i 3D med tidslinje: dra for å se fasene, spill av i 0,25–1,5× fart, velg forfra, side, bak eller ovenfra,
+og dra i figuren for å snu den. Musklene som jobber er markert i rødt. Visningen bruker three.js (`app/vendor/three/`, MIT) og en
+rigget figur (`app/vendor/body/body.glb`, Mixamo-figuren «Xbot» fra three.js-eksemplene, se `LICENSE.md` der). Alt lastes først
+når en øvelse åpnes (ca. 1 MB komprimert). Får ikke enheten lastet figuren, vises en enklere leddfigur.
+
 Skanneren bruker kameraet i nettleseren eller appen: `BarcodeDetector` der den finnes (Android), ellers ZXing
 (`app/vendor/zxing.min.js`, Apache 2.0, lastes først når skanneren åpnes). Den leser EAN-13, EAN-8, UPC og QR-koder.
 QR-koder med GS1 Digital Link (`…/01/<GTIN>`) gir strekkoden. Bildene lagres ikke og sendes ikke noe sted.

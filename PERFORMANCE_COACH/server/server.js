@@ -40,7 +40,18 @@ const MIME = {
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.glb': 'model/gltf-binary',
 };
+// Store filer (3D-modellen, three.js, ordlisten) sendes komprimert. Holdes i minnet så de bare pakkes én gang.
+const GZIP_EXT = new Set(['.js', '.css', '.html', '.glb', '.json', '.svg']);
+const gzCache = new Map();
+function gzipped(full, buf) {
+  const hit = gzCache.get(full);
+  if (hit && hit.size === buf.length) return hit.gz;
+  const gz = require('node:zlib').gzipSync(buf, { level: 9 });
+  gzCache.set(full, { size: buf.length, gz });
+  return gz;
+}
 
 // ---------- Lagring ----------
 
@@ -253,7 +264,22 @@ function planFields(b) {
   if ('minutes' in b) out.minutes = intIn(b.minutes, 0, 600);
   if ('rpe' in b) out.rpe = intIn(b.rpe, 0, 10);
   if ('sessionType' in b) out.sessionType = PC.TYPES[b.sessionType] ? b.sessionType : null;
+  if ('exercises' in b) out.exercises = planExercises(b.exercises);
   return out;
+}
+
+// Øvelser i en økt: fra øvelsesbanken (ex) eller egne (navn, bevegelsesmønster og instruksjon).
+function planExercises(list) {
+  if (!Array.isArray(list)) return [];
+  const word = (v, max) => { const s = str(v, max); return /^[A-Za-z]*$/.test(s) ? s : ''; };
+  return list.slice(0, 40).map((e) => {
+    e = e && typeof e === 'object' ? e : {};
+    return {
+      ex: str(e.ex, 40), name: str(e.name, 80), p: word(e.p, 30), eq: word(e.eq, 10), cue: str(e.cue, 600), note: str(e.note, 300),
+      sets: intIn(e.sets, 0, 20), reps: str(e.reps, 20), load: str(e.load, 30), rest: intIn(e.rest, 0, 900), tempo: str(e.tempo, 12),
+      work: intIn(e.work, 0, 3600), workRest: intIn(e.workRest, 0, 3600), rounds: intIn(e.rounds, 0, 100), minutes: intIn(e.minutes, 0, 600),
+    };
+  }).filter((e) => e.ex || e.name);
 }
 
 // Felt alle med skrivetilgang kan endre (utøveren krysser av og kommenterer også coachens punkter).
@@ -815,7 +841,7 @@ function createServer(options = {}) {
 
       if (m === 'PATCH') {
         const b = await readBody(req);
-        const touchesContent = ['date', 'kind', 'time', 'title', 'details', 'minutes', 'rpe', 'sessionType'].some((k) => k in b);
+        const touchesContent = ['date', 'kind', 'time', 'title', 'details', 'minutes', 'rpe', 'sessionType', 'exercises'].some((k) => k in b);
         if (touchesContent && !owner) throw new HttpError(403, `Bare ${item.createdByName || 'den som la det inn'} kan endre dette punktet`);
         const wasDone = item.done;
         const oldNote = item.athleteNote;
@@ -868,11 +894,15 @@ function createServer(options = {}) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Ikke funnet');
         return;
       }
+      const ext = path.extname(full);
+      const zip = buf.length > 1024 && GZIP_EXT.has(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+      const out = zip ? gzipped(full, buf) : buf;
       res.writeHead(200, Object.assign(securityHeaders(req), {
-        'Content-Type': MIME[path.extname(full)] || 'application/octet-stream',
+        'Content-Type': MIME[ext] || 'application/octet-stream',
         'Cache-Control': 'no-cache',
-      }));
-      res.end(buf);
+        Vary: 'Accept-Encoding',
+      }, zip ? { 'Content-Encoding': 'gzip' } : {}));
+      res.end(out);
     });
   }
 

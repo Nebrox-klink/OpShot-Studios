@@ -1,0 +1,643 @@
+// 3D-visning av øvelser. Lastes først når en øvelse åpnes (sammen med three.js i vendor/three).
+// En figur med ledd (hofte, kne, ankel, skulder, albue, rygg, nakke) styres av nøkkelposer fra exercises.js.
+// Vinkler er i grader og anatomiske: positiv bøy = fleksjon, abd = ut fra kroppen, rot = utadrotasjon.
+(function () {
+  'use strict';
+  var T = window.PCTHREE;
+  var D = Math.PI / 180;
+
+  // ---------- Mål på figuren (meter) ----------
+  var M = { thigh: 0.45, shin: 0.44, ankle: 0.08, hipW: 0.1, lumbar: 0.2, chest: 0.3, shW: 0.19, upper: 0.29, fore: 0.26 };
+  var STAND_Y = M.thigh + M.shin + M.ankle;
+
+  var KEYS = ['x', 'y', 'z', 'p', 'yw', 'r', 'tf', 'tl', 'tr', 'nf',
+    'sfL', 'saL', 'srL', 'eL', 'sfR', 'saR', 'srR', 'eR',
+    'hfL', 'haL', 'hrL', 'kL', 'aL', 'hfR', 'haR', 'hrR', 'kR', 'aR', 'e', 'air'];
+
+  // Nøkkelposer kan gi én verdi for begge sider: sf, sa, sr, e (albue heter el), hf, ha, hr, k, a.
+  function expand(p) {
+    var o = {};
+    for (var k in p) {
+      var v = p[k];
+      if (k === 'sf' || k === 'sa' || k === 'sr' || k === 'hf' || k === 'ha' || k === 'hr' || k === 'k' || k === 'a') { o[k + 'L'] = v; o[k + 'R'] = v; }
+      else if (k === 'el') { o.eL = v; o.eR = v; }
+      else if (k === 'ef') o.e = v;
+      else o[k] = v;
+    }
+    return o;
+  }
+  var ZERO = {}; for (var zi = 0; zi < KEYS.length; zi++) ZERO[KEYS[zi]] = 0;
+  var ease = function (t) { return t * t * (3 - 2 * t); };
+  // Pose ved tid t (0–1) i syklusen.
+  function poseAt(keys, t) {
+    var a = keys[0], b = keys[keys.length - 1];
+    for (var i = 0; i < keys.length - 1; i++) if (t >= keys[i].t && t <= keys[i + 1].t) { a = keys[i]; b = keys[i + 1]; break; }
+    var u = b.t > a.t ? ease((t - a.t) / (b.t - a.t)) : 0;
+    var o = {};
+    for (var j = 0; j < KEYS.length; j++) {
+      var k = KEYS[j];
+      var va = a.p[k] || 0, vb = b.p[k] || 0;
+      o[k] = va + (vb - va) * u;
+    }
+    return o;
+  }
+  function phaseAt(keys, t) {
+    var lab = keys[0].label;
+    for (var i = 0; i < keys.length; i++) if (keys[i].t <= t + 1e-6 && keys[i].label) lab = keys[i].label;
+    return lab;
+  }
+
+  // ---------- Figuren ----------
+  function Figure(scene) {
+    var skin = new T.MeshStandardMaterial({ color: 0xd9dde3, roughness: 0.55, metalness: 0.05 });
+    var joint = new T.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.5 });
+    var dark = new T.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.6 });
+    var mats = {};
+    function mat(name) { // egen farge per kroppsdel, så muskler kan markeres
+      if (!mats[name]) mats[name] = skin.clone();
+      return mats[name];
+    }
+    function cap(r, len, m) {
+      var g = new T.CapsuleGeometry(r, Math.max(0.001, len - 2 * r), 6, 14);
+      var mesh = new T.Mesh(g, m); mesh.castShadow = true; mesh.position.y = -len / 2; return mesh;
+    }
+    function sph(r, m) { var s = new T.Mesh(new T.SphereGeometry(r, 18, 14), m); s.castShadow = true; return s; }
+    var G = function () { return new T.Group(); };
+
+    var root = G(); scene.add(root);
+    var pelvis = G(); root.add(pelvis);
+    var pm = new T.Mesh(new T.SphereGeometry(0.15, 20, 14), mat('glutes')); pm.scale.set(1.05, 0.72, 0.78); pm.castShadow = true; pelvis.add(pm);
+    var spine = G(); spine.position.y = 0.05; pelvis.add(spine);
+    var lum = cap(0.115, M.lumbar + 0.06, mat('core')); lum.position.y = M.lumbar / 2; spine.add(lum);
+    var chest = G(); chest.position.y = M.lumbar; spine.add(chest);
+    var torso = new T.Mesh(new T.CapsuleGeometry(0.15, 0.16, 6, 18), mat('chest')); torso.scale.set(1.18, 1, 0.78);
+    torso.position.y = 0.17; torso.castShadow = true; chest.add(torso);
+    var back = new T.Mesh(new T.CapsuleGeometry(0.13, 0.14, 6, 14), mat('back')); back.scale.set(1.2, 1, 0.5);
+    back.position.set(0, 0.18, -0.06); back.castShadow = true; chest.add(back);
+    var neck = G(); neck.position.y = M.chest + 0.02; chest.add(neck);
+    var nm = cap(0.05, 0.1, joint); nm.position.y = 0.05; neck.add(nm);
+    var head = sph(0.105, skin); head.scale.set(0.92, 1.05, 1); head.position.y = 0.16; neck.add(head);
+    var visor = new T.Mesh(new T.SphereGeometry(0.07, 14, 10), dark); visor.scale.set(1.2, 0.5, 0.6); visor.position.set(0, 0.17, 0.07); neck.add(visor);
+
+    function arm(side) {
+      var s = side === 'L' ? 1 : -1;
+      var sh = G(); sh.position.set(s * M.shW, M.chest - 0.03, 0); sh.rotation.order = 'ZXY'; chest.add(sh);
+      var delt = sph(0.068, mat('shoulders')); sh.add(delt);
+      sh.add(cap(0.052, M.upper, mat('arms' + side)));
+      var el = G(); el.position.y = -M.upper; el.rotation.order = 'ZXY'; sh.add(el);
+      el.add(sph(0.045, joint));
+      el.add(cap(0.042, M.fore, mat('fore')));
+      var hand = G(); hand.position.y = -M.fore - 0.04; el.add(hand);
+      var hm = sph(0.045, skin); hm.scale.set(0.8, 1.1, 0.6); hand.add(hm);
+      return { sh: sh, el: el, hand: hand };
+    }
+    function leg(side) {
+      var s = side === 'L' ? 1 : -1;
+      var hip = G(); hip.position.set(s * M.hipW, -0.02, 0); hip.rotation.order = 'ZXY'; pelvis.add(hip);
+      hip.add(cap(0.075, M.thigh, mat('thigh' + side)));
+      var kn = G(); kn.position.y = -M.thigh; hip.add(kn);
+      kn.add(sph(0.06, joint));
+      kn.add(cap(0.055, M.shin, mat('calf' + side)));
+      var an = G(); an.position.y = -M.shin; kn.add(an);
+      var foot = new T.Mesh(new T.BoxGeometry(0.09, 0.06, 0.24), dark); foot.position.set(0, -M.ankle + 0.03, 0.06); foot.castShadow = true; an.add(foot);
+      return { hip: hip, kn: kn, an: an };
+    }
+    this.root = root; this.pelvis = pelvis; this.spine = spine; this.chest = chest; this.neck = neck;
+    this.L = { arm: arm('L'), leg: leg('L') }; this.R = { arm: arm('R'), leg: leg('R') };
+    this.mats = mats; this.skin = skin;
+    this.headMesh = head;
+  }
+  var tmp = new T.Vector3();
+  function world(obj, x, y, z) { tmp.set(x, y, z); return obj.localToWorld(tmp).clone(); }
+
+  Figure.prototype.apply = function (P) {
+    var r = this.root;
+    r.rotation.order = 'YXZ';
+    r.rotation.set(P.p * D, P.yw * D, P.r * D);
+    r.position.set(0, STAND_Y, 0);
+    this.spine.rotation.set(P.tf * 0.45 * D, P.tr * 0.4 * D, P.tl * 0.5 * D);
+    this.chest.rotation.set(P.tf * 0.55 * D, P.tr * 0.6 * D, P.tl * 0.5 * D);
+    this.neck.rotation.set(P.nf * D, 0, 0);
+    var sides = ['L', 'R'];
+    for (var i = 0; i < 2; i++) {
+      var s = sides[i], m = s === 'L' ? 1 : -1, A = this[s].arm, Lg = this[s].leg;
+      A.sh.rotation.set(-P['sf' + s] * D, m * P['sr' + s] * D, m * P['sa' + s] * D);
+      A.el.rotation.set(-P['e' + s] * D, 0, 0);
+      Lg.hip.rotation.set(-P['hf' + s] * D, m * P['hr' + s] * D, m * P['ha' + s] * D);
+      Lg.kn.rotation.set(P['k' + s] * D, 0, 0);
+      Lg.an.rotation.set(P['a' + s] * D, 0, 0);
+    }
+    r.updateMatrixWorld(true);
+  };
+  // Punkter i verden: brukes til å sette figuren på gulvet, til utstyr og til sporlinjer.
+  Figure.prototype.points = function () {
+    var o = {};
+    var self = this;
+    ['L', 'R'].forEach(function (s) {
+      var an = self[s].leg.an;
+      o['heel' + s] = world(an, 0, -M.ankle, -0.05);
+      o['toe' + s] = world(an, 0, -M.ankle, 0.18);
+      o['foot' + s] = world(an, 0, -M.ankle, 0.06);
+      o['knee' + s] = world(self[s].leg.kn, 0, 0, 0);
+      o['hand' + s] = world(self[s].arm.hand, 0, 0, 0);
+      o['elbow' + s] = world(self[s].arm.el, 0, 0, 0);
+      o['shoulder' + s] = world(self[s].arm.sh, 0, 0, 0);
+    });
+    o.hip = world(this.pelvis, 0, 0, 0);
+    o.chest = world(this.chest, 0, 0.17, 0);
+    o.head = world(this.neck, 0, 0.16, 0);
+    o.hands = o.handL.clone().add(o.handR).multiplyScalar(0.5);
+    o.feet = o.footL.clone().add(o.footR).multiplyScalar(0.5);
+    return o;
+  };
+  var RAD = { heelL: 0, heelR: 0, toeL: 0, toeR: 0, kneeL: 0.06, kneeR: 0.06, handL: 0.04, handR: 0.04, hip: 0.12, chest: 0.13, head: 0.11, elbowL: 0.045, elbowR: 0.045 };
+  var GROUPS = {
+    feet: ['heelL', 'heelR', 'toeL', 'toeR'],
+    all: ['heelL', 'heelR', 'toeL', 'toeR', 'kneeL', 'kneeR', 'handL', 'handR', 'hip', 'chest', 'head', 'elbowL', 'elbowR'],
+    back: ['hip', 'chest'],
+    hands: ['handL', 'handR'],
+  };
+  function minY(P, names) {
+    var m = Infinity;
+    for (var i = 0; i < names.length; i++) { var p = P[names[i]]; if (p) m = Math.min(m, p.y - (RAD[names[i]] || 0)); }
+    return m;
+  }
+
+  // Plasserer figuren: vertikalt på gulv/benk/stang, horisontalt så valgt fot eller hender står stille.
+  // Flate føtter: ankelen settes så foten står plant (a i posen er da et tillegg, f.eks. tåhev).
+  function flatFeet(P, lock) {
+    var fl = lock.flat == null ? ((lock.y || 'feet') === 'feet' ? 'LR' : '') : lock.flat || '';
+    if (!fl) return P;
+    P = Object.assign({}, P);
+    if (fl.indexOf('L') >= 0) P.aL += P.hfL - P.kL - P.p;
+    if (fl.indexOf('R') >= 0) P.aR += P.hfR - P.kR - P.p;
+    return P;
+  }
+  // Hvor mye kroppen må flyttes: vertikalt på gulv/benk/stang, horisontalt så valgt fot eller hender står stille.
+  function lockDelta(pts, P, lock, ref) {
+    var dy = 0, ly = lock.y || 'feet';
+    if (ly === 'hang') dy = (lock.at || 2.2) - (pts.handL.y + pts.handR.y) / 2;
+    else if (ly !== 'none') dy = (lock.at || 0) - minY(pts, GROUPS[ly] || GROUPS.feet);
+    dy += P.y + P.air;
+    var dx = P.x, dz = P.z;
+    if (lock.h && ref) { var a = anchor(pts, lock.h); dx += ref.x - a.x; dz += ref.z - a.z; }
+    return new T.Vector3(dx, dy, dz);
+  }
+  Figure.prototype.place = function (P, lock, ref) {
+    this.apply(flatFeet(P, lock));
+    var d = lockDelta(this.points(), P, lock, ref);
+    this.root.position.add(d);
+    this.root.updateMatrixWorld(true);
+  };
+  function anchor(pts, h) {
+    if (h === 'L') return pts.footL; if (h === 'R') return pts.footR;
+    if (h === 'hands') return pts.hands; if (h === 'hip') return pts.hip;
+    return pts.feet;
+  }
+
+  // ---------- Utstyr ----------
+  function equipment(scene, kind, opts) {
+    var steel = new T.MeshStandardMaterial({ color: 0x8b939c, metalness: 0.8, roughness: 0.3 });
+    var plate = new T.MeshStandardMaterial({ color: 0x1f2329, roughness: 0.7 });
+    var red = new T.MeshStandardMaterial({ color: 0xd62d2d, roughness: 0.5 });
+    var wood = new T.MeshStandardMaterial({ color: 0x3a3f47, roughness: 0.8 });
+    var g = new T.Group(); scene.add(g);
+    var fg = new T.Group(); scene.add(fg); // faste ting står stille i rommet
+    var out = { group: g, fixedGroup: fg, kind: kind, fixed: [] };
+    function add(mesh, parent) { mesh.castShadow = true; mesh.receiveShadow = true; (parent || g).add(mesh); return mesh; }
+    if (kind === 'bar') {
+      var b = add(new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 2.0, 12), steel)); b.rotation.z = Math.PI / 2;
+      // Skivene er halvgjennomsiktige så kroppen og musklene synes fra siden.
+      var glass = new T.MeshStandardMaterial({ color: 0x3a4250, roughness: 0.5, transparent: true, opacity: 0.42, depthWrite: false });
+      [-0.78, 0.78].forEach(function (x) { var pl = add(new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.06, 28), glass)); pl.castShadow = false; pl.rotation.z = Math.PI / 2; pl.position.x = x; });
+    } else if (kind === 'db') {
+      out.pair = [0, 1].map(function () {
+        var d = new T.Group(); g.add(d);
+        var h = add(new T.Mesh(new T.CylinderGeometry(0.016, 0.016, 0.22, 10), steel), d); h.rotation.z = Math.PI / 2;
+        [-0.1, 0.1].forEach(function (x) { var w = add(new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.05, 6), plate), d); w.rotation.z = Math.PI / 2; w.position.x = x; });
+        return d;
+      });
+    } else if (kind === 'kb') {
+      var bell = add(new T.Mesh(new T.SphereGeometry(0.11, 20, 16), plate)); bell.position.y = -0.14;
+      var hd = add(new T.Mesh(new T.TorusGeometry(0.07, 0.014, 8, 20, Math.PI), plate)); hd.position.y = -0.04;
+    } else if (kind === 'ball') {
+      add(new T.Mesh(new T.SphereGeometry(0.13, 22, 16), red));
+    } else if (kind === 'gloves') {
+      out.pair = [0, 1].map(function () { var s = add(new T.Mesh(new T.SphereGeometry(0.075, 18, 14), red)); s.scale.set(1, 1.15, 1.1); return s; });
+    }
+    // Faste ting i rommet
+    var g0 = g; g = fg;
+    (opts.fixed || []).forEach(function (f) {
+      var m;
+      if (f.t === 'bench') { m = add(new T.Mesh(new T.BoxGeometry(f.w || 0.3, f.h || 0.42, f.l || 1.2), wood)); m.position.set(f.x || 0, (f.h || 0.42) / 2, f.z || 0); m.rotation.x = (f.tilt || 0) * D; }
+      else if (f.t === 'box') { m = add(new T.Mesh(new T.BoxGeometry(0.6, f.h || 0.5, 0.5), wood)); m.position.set(f.x || 0, (f.h || 0.5) / 2, f.z || 0); }
+      else if (f.t === 'pullbar') {
+        m = add(new T.Mesh(new T.CylinderGeometry(0.016, 0.016, 1.4, 12), steel)); m.rotation.z = Math.PI / 2; m.position.set(0, f.h || 2.25, f.z || 0);
+        [-0.7, 0.7].forEach(function (x) { var post = add(new T.Mesh(new T.CylinderGeometry(0.025, 0.025, f.h || 2.25, 10), wood)); post.position.set(x, (f.h || 2.25) / 2, f.z || 0); });
+      } else if (f.t === 'mat') { m = new T.Mesh(new T.BoxGeometry(0.7, 0.012, 1.9), new T.MeshStandardMaterial({ color: 0x2d6d73, roughness: 0.9 })); m.position.set(0, 0.006, f.z || 0); m.receiveShadow = true; g.add(m); }
+      else if (f.t === 'seat') { m = add(new T.Mesh(new T.BoxGeometry(0.3, 0.06, 0.3), wood)); m.position.set(0, f.h, f.z || 0); out.seat = m; }
+      else if (f.t === 'rail') {
+        m = add(new T.Mesh(new T.BoxGeometry(0.12, 0.06, 2.2), steel)); m.position.set(0, f.h || 0.12, f.z || 0);
+        var fan = add(new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.22, 28), plate)); fan.rotation.z = Math.PI / 2; fan.position.set(0, 0.42, (f.z || 0) + 1.15);
+        out.slide = add(new T.Mesh(new T.BoxGeometry(0.28, 0.06, 0.3), plate));
+      }
+      else if (f.t === 'bike') {
+        // Spinningsykkel bygd rundt setet (0,0,0); flyttes under hoften når øvelsen lastes.
+        m = new T.Group(); g.add(m); out.seatGroup = m;
+        var sd = add(new T.Mesh(new T.BoxGeometry(0.16, 0.05, 0.26), plate), m); sd.position.set(0, -0.03, 0);
+        var sp = add(new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 0.5, 10), steel), m); sp.position.set(0, -0.3, -0.02);
+        var base = add(new T.Mesh(new T.BoxGeometry(0.5, 0.05, 1.1), wood), m); base.position.set(0, -0.92, 0.2);
+        var tube = add(new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 0.9, 10), steel), m); tube.position.set(0, -0.48, 0.28); tube.rotation.x = 0.9;
+        var fw = add(new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 0.06, 32), plate), m); fw.rotation.z = Math.PI / 2; fw.position.set(0, -0.62, 0.55);
+        var stem = add(new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 0.75, 10), steel), m); stem.position.set(0, -0.2, 0.6); stem.rotation.x = -0.25;
+        var hb = add(new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.46, 10), steel), m); hb.rotation.z = Math.PI / 2; hb.position.set(0, 0.16, 0.7);
+        var crank = add(new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 0.03, 20), steel), m); crank.rotation.z = Math.PI / 2; crank.position.set(0, -0.62, 0.22);
+      } else if (f.t === 'cone') {
+        m = add(new T.Mesh(new T.CylinderGeometry(0.02, 0.1, 0.25, 16), new T.MeshStandardMaterial({ color: 0xff7a1a }))); m.position.set(f.x || 0, 0.125, f.z || 0);
+      } else if (f.t === 'dipbars') {
+        [-0.27, 0.27].forEach(function (x) {
+          var bar = add(new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 0.9, 12), steel)); bar.rotation.x = Math.PI / 2; bar.position.set(x, f.h || 1.2, f.z || 0.05);
+          [-0.4, 0.4].forEach(function (z) { var post = add(new T.Mesh(new T.CylinderGeometry(0.025, 0.025, f.h || 1.2, 10), wood)); post.position.set(x, (f.h || 1.2) / 2, (f.z || 0.05) + z); });
+        });
+      } else if (f.t === 'hurdle') {
+        m = add(new T.Mesh(new T.BoxGeometry(0.7, 0.03, 0.03), red)); m.position.set(f.x || 0, f.h || 0.3, f.z || 0);
+      }
+    });
+    g = g0;
+    return out;
+  }
+  function placeEquipment(eq, pts, fig) {
+    if (!eq) return;
+    if (eq.slide) eq.slide.position.set(pts.hip.x, 0.18, pts.hip.z);
+    var g = eq.group;
+    if (eq.kind === 'bar') {
+      var a = eq.anchor === 'back' ? world(fig.chest, 0, 0.27, -0.1) : eq.anchor === 'front' ? world(fig.chest, 0, 0.29, 0.13) : pts.hands;
+      g.position.copy(a);
+      var dir = pts.handL.clone().sub(pts.handR);
+      if (eq.anchor === 'back' || eq.anchor === 'front') dir = pts.shoulderL.clone().sub(pts.shoulderR);
+      g.rotation.set(0, Math.atan2(-dir.z, dir.x), Math.atan2(dir.y, Math.hypot(dir.x, dir.z)));
+    } else if (eq.kind === 'db' || eq.kind === 'gloves') {
+      eq.pair[0].position.copy(pts.handL); eq.pair[1].position.copy(pts.handR);
+      if (eq.kind === 'db') {
+        var dl = pts.handL.clone().sub(pts.elbowL), dr = pts.handR.clone().sub(pts.elbowR);
+        eq.pair[0].rotation.set(0, Math.atan2(dl.x, dl.z) + (eq.neutral ? 0 : Math.PI / 2), 0);
+        eq.pair[1].rotation.set(0, Math.atan2(dr.x, dr.z) + (eq.neutral ? 0 : Math.PI / 2), 0);
+      }
+    } else if (eq.kind === 'kb' || eq.kind === 'ball') {
+      g.position.copy(pts.hands);
+    }
+  }
+
+
+  // ---------- Kroppen: ferdig rigget modell (vendor/body/body.glb) ----------
+  // Leddfiguren over er et usynlig skjelett. Hvert bein i modellen følger sitt segment:
+  // verdensrotasjon = segmentets rotasjon × (segmentets nøytrale rotasjon)⁻¹ × beinets nøytrale rotasjon,
+  // der nøytral er stående med armene ned. Bakken låses mot modellens egne føtter og hender.
+  var MAP = {
+    Hips: 'pelvis', Spine: 'spine', Spine1: 'spine1', Spine2: 'chest', Neck: 'neck', Head: 'neck',
+    LeftShoulder: 'chest', RightShoulder: 'chest',
+    LeftArm: 'L.arm.sh', LeftForeArm: 'L.arm.el', LeftHand: 'L.arm.el',
+    RightArm: 'R.arm.sh', RightForeArm: 'R.arm.el', RightHand: 'R.arm.el',
+    LeftUpLeg: 'L.leg.hip', LeftLeg: 'L.leg.kn', LeftFoot: 'L.leg.an',
+    RightUpLeg: 'R.leg.hip', RightLeg: 'R.leg.kn', RightFoot: 'R.leg.an',
+  };
+  var qa = new T.Quaternion(), qb = new T.Quaternion();
+  function segQuat(fig, key, out) {
+    if (key === 'spine1') { fig.spine.getWorldQuaternion(qa); fig.chest.getWorldQuaternion(qb); return out.copy(qa).slerp(qb, 0.5); }
+    var o = key === 'pelvis' ? fig.pelvis : key === 'spine' ? fig.spine : key === 'chest' ? fig.chest : key === 'neck' ? fig.neck : null;
+    if (!o) { var p = key.split('.'); o = fig[p[0]][p[1]][p[2]]; }
+    return o.getWorldQuaternion(out);
+  }
+  var bodyBuf = null, bodyWait = null;
+  function loadBody(url) {
+    if (bodyBuf) return Promise.resolve(bodyBuf);
+    if (!bodyWait) bodyWait = fetch(url).then(function (r) { if (!r.ok) throw new Error('body ' + r.status); return r.arrayBuffer(); }).then(function (b) { bodyBuf = b; return b; });
+    return bodyWait;
+  }
+  function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+  function Body(scene, gltf, fig) {
+    var self = this;
+    var model = gltf.scene; this.model = model; scene.add(model);
+    var bones = {}; var meshes = [];
+    model.traverse(function (o) {
+      if (o.isBone) bones[o.name.replace(/^mixamorig:?/, '')] = o;
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; meshes.push(o); }
+    });
+    this.bones = bones;
+    model.updateMatrixWorld(true);
+    var wp = function (b) { return bones[b].getWorldPosition(new T.Vector3()); };
+    // Høyde og retning: modellen skal stå mot +Z, ca. 1,80 m.
+    var h = wp('HeadTop_End').y - Math.min(wp('LeftToe_End').y, wp('LeftFoot').y);
+    model.scale.multiplyScalar(1.8 / h);
+    if (wp('LeftUpLeg').x * (1.8 / h) < 0) model.rotation.y = Math.PI;
+    model.updateMatrixWorld(true);
+    // Muskelkart fra hvilestillingen (T-stilling): hver hjørne får en vekt per muskelgruppe.
+    this.surface = null;
+    meshes.forEach(function (m) { if (/Surface|HighLimbs/i.test(m.name + ' ' + (m.material && m.material.name))) self.surface = m; });
+    if (!this.surface) this.surface = meshes[meshes.length - 1];
+    meshes.forEach(function (m) {
+      var isS = m === self.surface;
+      m.material = new T.MeshStandardMaterial({ color: isS ? 0xdfe2e6 : 0xaeb5be, roughness: isS ? 0.48 : 0.4, metalness: isS ? 0.02 : 0.15 });
+    });
+    this.uni = { uE: { value: 0.5 }, uHC: { value: new T.Color(0xe8432f) } };
+    var uni = this.uni;
+    var patch = function (sh) {
+      sh.uniforms.uE = uni.uE; sh.uniforms.uHC = uni.uHC;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aHi;\nvarying float vHi;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHi = aHi;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uE;\nuniform vec3 uHC;\nvarying float vHi;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat hk = clamp(vHi, 0.0, 1.0) * (0.55 + 0.45 * uE);\ndiffuseColor.rgb = mix(diffuseColor.rgb, uHC, hk);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uHC * clamp(vHi, 0.0, 1.0) * 0.22 * uE;');
+    };
+    // Muskelkart fra hvilestillingen: hver hjørne får en vekt per muskelgruppe. Leddkulene (magen, bekkenet) bare for kroppen.
+    this.hiMeshes = meshes.map(function (m) {
+      var allowed = m === self.surface ? null : ['core', 'glutes', 'back', 'chest'];
+      m.geometry.setAttribute('aHi', new T.BufferAttribute(new Float32Array(m.geometry.attributes.position.count), 1));
+      m.material.onBeforeCompile = patch;
+      return { mesh: m, groups: self.muscleMap(m, wp), allowed: allowed };
+    });
+    // Nøytral stilling: armer og bein rett ned.
+    var down = new T.Vector3(0, -1, 0);
+    var aim = function (b, child) {
+      var bw = bones[b].getWorldQuaternion(new T.Quaternion());
+      var dir = wp(child).sub(wp(b)).normalize();
+      var q = new T.Quaternion().setFromUnitVectors(dir, down).multiply(bw);
+      var pw = bones[b].parent.getWorldQuaternion(new T.Quaternion());
+      bones[b].quaternion.copy(pw.invert().multiply(q)); model.updateMatrixWorld(true);
+    };
+    aim('LeftArm', 'LeftForeArm'); aim('RightArm', 'RightForeArm'); aim('LeftForeArm', 'LeftHand'); aim('RightForeArm', 'RightHand');
+    aim('LeftUpLeg', 'LeftLeg'); aim('RightUpLeg', 'RightLeg'); aim('LeftLeg', 'LeftFoot'); aim('RightLeg', 'RightFoot');
+    // Lett krummede fingre, som et avslappet grep.
+    for (var fb in bones) {
+      var mm = /^(Left|Right)Hand(Index|Middle|Ring|Pinky)([123])$/.exec(fb);
+      if (mm) bones[fb].rotateX((mm[3] === '1' ? 0.5 : 0.7));
+      var th = /^(Left|Right)HandThumb([23])$/.exec(fb);
+      if (th) bones[fb].rotateX(0.3);
+    }
+    model.updateMatrixWorld(true);
+    this.rest = {}; for (var b in bones) this.rest[b] = bones[b].quaternion.clone();
+    // Punkter på kroppen, lagret i beinets eget rom.
+    var toeY = Math.min(wp('LeftToe_End').y, wp('LeftToeBase').y);
+    var loc = function (b, v) { return bones[b].worldToLocal(v.clone()); };
+    var fL = wp('LeftFoot'), fR = wp('RightFoot'), eL = wp('LeftToe_End'), eR = wp('RightToe_End');
+    this.pts = {
+      heelL: ['LeftFoot', loc('LeftFoot', new T.Vector3(fL.x, toeY, fL.z - 0.05))], heelR: ['RightFoot', loc('RightFoot', new T.Vector3(fR.x, toeY, fR.z - 0.05))],
+      toeL: ['LeftToeBase', loc('LeftToeBase', new T.Vector3(eL.x, toeY, eL.z))], toeR: ['RightToeBase', loc('RightToeBase', new T.Vector3(eR.x, toeY, eR.z))],
+      footL: ['LeftToeBase', new T.Vector3()], footR: ['RightToeBase', new T.Vector3()],
+      kneeL: ['LeftLeg', new T.Vector3()], kneeR: ['RightLeg', new T.Vector3()],
+      handL: ['LeftHandMiddle1', new T.Vector3()], handR: ['RightHandMiddle1', new T.Vector3()],
+      elbowL: ['LeftForeArm', new T.Vector3()], elbowR: ['RightForeArm', new T.Vector3()],
+      shoulderL: ['LeftArm', new T.Vector3()], shoulderR: ['RightArm', new T.Vector3()],
+      hip: ['Hips', new T.Vector3()], chest: ['Spine2', new T.Vector3()],
+      head: ['Head', loc('Head', wp('Head').add(new T.Vector3(0, 0.09, 0)))],
+    };
+    // Segmentenes nøytrale rotasjon fra leddfiguren.
+    fig.apply(ZERO); fig.root.position.set(0, 0, 0); fig.root.updateMatrixWorld(true);
+    this.C = {}; this.order = [];
+    var gq = new T.Quaternion();
+    for (var name in MAP) {
+      if (!bones[name]) continue;
+      segQuat(fig, MAP[name], gq);
+      this.C[name] = gq.clone().invert().multiply(bones[name].getWorldQuaternion(new T.Quaternion()));
+    }
+    // Rekkefølge fra roten og ut, så foreldrenes rotasjon alltid er satt først.
+    bones.Hips.traverse(function (o) { var n = o.name.replace(/^mixamorig:?/, ''); if (self.C[n]) self.order.push(n); });
+    this.hipOff = new T.Vector3();
+  }
+  Body.prototype.muscleMap = function (mesh, wp) {
+    var g = mesh.geometry, pos = g.attributes.position, nor = g.attributes.normal, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    var names = mesh.skeleton.bones.map(function (b) { return b.name.replace(/^mixamorig:?/, ''); });
+    var n = pos.count, M = mesh.matrixWorld;
+    mesh.skeleton.update();
+    var hipY = wp('Hips').y, shL = wp('LeftArm'), shR = wp('RightArm'), knY = wp('LeftLeg').y;
+    var out = {}; ['quads', 'hams', 'glutes', 'calves', 'adductors', 'core', 'chest', 'back', 'shoulders', 'arms', 'fore'].forEach(function (k) { out[k] = new Float32Array(n); });
+    var v = new T.Vector3(), nn = new T.Vector3();
+    for (var i = 0; i < n; i++) {
+      v.fromBufferAttribute(pos, i); nn.fromBufferAttribute(nor, i).multiplyScalar(0.02).add(v);
+      mesh.applyBoneTransform(i, v); mesh.applyBoneTransform(i, nn);
+      v.applyMatrix4(M); nn.applyMatrix4(M).sub(v).normalize();
+      var w = {};
+      for (var j = 0; j < 4; j++) { var bn = names[si.getComponent(i, j)]; var ww = sw.getComponent(i, j); if (ww > 0) w[bn] = (w[bn] || 0) + ww; }
+      var W = function (a, b) { return (w[a] || 0) + (b ? w[b] || 0 : 0); };
+      var front = smooth(-0.05, 0.45, nn.z), backS = smooth(-0.05, 0.45, -nn.z);
+      var side = v.x >= 0 ? 1 : -1; var inner = smooth(0.1, 0.6, -nn.x * side);
+      var up = W('LeftUpLeg', 'RightUpLeg'), low = W('LeftLeg', 'RightLeg');
+      var thighPos = smooth(knY + 0.06, knY + 0.14, v.y);
+      out.quads[i] = up * front * (1 - inner * 0.7) * thighPos;
+      out.hams[i] = up * backS * smooth(hipY - 0.06, hipY - 0.16, v.y) * thighPos;
+      out.adductors[i] = up * inner * smooth(knY + 0.1, knY + 0.25, v.y);
+      out.glutes[i] = Math.min(1, W('Hips') + up) * backS * smooth(hipY - 0.32, hipY - 0.18, v.y) * smooth(hipY + 0.12, hipY + 0.02, v.y);
+      out.calves[i] = low * backS * smooth(0.12, 0.2, v.y);
+      var trunk = Math.min(1, W('Hips') * smooth(hipY - 0.02, hipY + 0.06, v.y) + W('Spine', 'Spine1') + W('Spine2') + W('LeftShoulder', 'RightShoulder') * 0.5);
+      var notSide = smooth(0.05, 0.35, 1 - Math.abs(nn.y));
+      out.core[i] = trunk * smooth(-0.6, -0.1, nn.z) * smooth(hipY - 0.04, hipY + 0.04, v.y) * smooth(shL.y - 0.24, shL.y - 0.32, v.y) * notSide;
+      out.chest[i] = trunk * smooth(0.2, 0.6, nn.z) * smooth(shL.y - 0.3, shL.y - 0.22, v.y) * smooth(shL.y + 0.02, shL.y - 0.05, v.y) * smooth(0.01, 0.05, Math.abs(v.x));
+      out.back[i] = trunk * backS * smooth(hipY + 0.02, hipY + 0.1, v.y) * smooth(shL.y + 0.1, shL.y + 0.02, v.y);
+      var dS = Math.min(v.distanceTo(shL), v.distanceTo(shR));
+      var arm = W('LeftArm', 'RightArm');
+      out.shoulders[i] = Math.min(1, arm + W('LeftShoulder', 'RightShoulder')) * smooth(0.16, 0.07, dS);
+      out.arms[i] = arm * smooth(0.08, 0.14, dS);
+      out.fore[i] = W('LeftForeArm', 'RightForeArm') + W('LeftHand', 'RightHand') * 0.4;
+    }
+    return out;
+  };
+  Body.prototype.highlight = function (list) {
+    this.hiMeshes.forEach(function (h) {
+      var hi = h.mesh.geometry.attributes.aHi; var a = hi.array; a.fill(0);
+      (list || []).forEach(function (k) {
+        var g = h.groups[k]; if (!g || (h.allowed && h.allowed.indexOf(k) < 0)) return;
+        for (var i = 0; i < a.length; i++) a[i] = Math.max(a[i], g[i]);
+      });
+      hi.needsUpdate = true;
+    });
+  };
+  Body.prototype.pose = function (fig) {
+    var bones = this.bones, gq = new T.Quaternion(), pw = new T.Quaternion(), tw = new T.Quaternion();
+    for (var b in this.rest) bones[b].quaternion.copy(this.rest[b]);
+    this.model.updateMatrixWorld(true);
+    for (var i = 0; i < this.order.length; i++) {
+      var n = this.order[i], bone = bones[n];
+      segQuat(fig, MAP[n], gq);
+      tw.copy(gq).multiply(this.C[n]);
+      bone.parent.getWorldQuaternion(pw);
+      bone.quaternion.copy(pw.invert().multiply(tw));
+      bone.updateMatrixWorld(true);
+    }
+    // Hoftene der leddfigurens bekken er.
+    this.model.position.add(fig.pelvis.getWorldPosition(new T.Vector3()).sub(bones.Hips.getWorldPosition(new T.Vector3())));
+    this.model.updateMatrixWorld(true);
+  };
+  Body.prototype.points = function () {
+    var o = {};
+    for (var k in this.pts) { var p = this.pts[k]; o[k] = this.bones[p[0]].localToWorld(p[1].clone()); }
+    o.hands = o.handL.clone().add(o.handR).multiplyScalar(0.5);
+    o.feet = o.footL.clone().add(o.footR).multiplyScalar(0.5);
+    return o;
+  };
+  Body.prototype.shift = function (d) { this.model.position.add(d); this.model.updateMatrixWorld(true); };
+
+  // ---------- Visning ----------
+  var MUSCLE_PARTS = {
+    quads: ['thighL', 'thighR'], hams: ['thighL', 'thighR'], glutes: ['glutes'], calves: ['calfL', 'calfR'], core: ['core'],
+    chest: ['chest'], back: ['back'], shoulders: ['shoulders'], arms: ['armsL', 'armsR'], fore: ['fore'], adductors: ['thighL', 'thighR'],
+  };
+
+  function Viewer(canvas, opts) {
+    var self = this;
+    this.canvas = canvas; this.opts = opts || {};
+    var renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, preserveDrawingBuffer: !!this.opts.keep });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
+    renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+    this.renderer = renderer;
+    var scene = new T.Scene(); this.scene = scene;
+    var cam = new T.PerspectiveCamera(32, 1, 0.1, 50); this.cam = cam;
+    scene.add(new T.HemisphereLight(0xffffff, 0x445566, 1.4));
+    var key = new T.DirectionalLight(0xffffff, 2.2); key.position.set(2.5, 5, 3.5); key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024); key.shadow.camera.left = -2.5; key.shadow.camera.right = 2.5; key.shadow.camera.top = 3; key.shadow.camera.bottom = -1; key.shadow.radius = 4;
+    scene.add(key);
+    var rim = new T.DirectionalLight(0xffb27a, 0.8); rim.position.set(-3, 2.5, -3); scene.add(rim);
+    var floor = new T.Mesh(new T.CircleGeometry(2.6, 64), new T.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 1, transparent: true, opacity: 0.22 }));
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+    var shadowCatch = new T.Mesh(new T.CircleGeometry(2.6, 64), new T.MeshStandardMaterial({ color: 0x000000, transparent: true, opacity: 0.0 }));
+    shadowCatch.rotation.x = -Math.PI / 2; shadowCatch.position.y = 0.001; scene.add(shadowCatch);
+    [0.8, 1.6, 2.4].forEach(function (rr) {
+      var ring = new T.Mesh(new T.RingGeometry(rr - 0.004, rr + 0.004, 96), new T.MeshBasicMaterial({ color: 0x8e8e93, transparent: true, opacity: 0.35 }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.002; scene.add(ring);
+    });
+    this.fig = new Figure(scene);
+    if (this.opts.gltf) {
+      try { this.body = new Body(scene, this.opts.gltf, this.fig); this.fig.root.visible = false; }
+      catch (err) { this.body = null; scene.remove(this.opts.gltf.scene); if (window.console) console.warn('3D-modell', err); }
+    }
+    this.az = 35; this.el = 12; this.dist = 4.6; this.t = 0; this.playing = true; this.speed = 1; this.last = 0;
+    // Dra for å rotere
+    var drag = null;
+    canvas.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, az: self.az, el: self.el }; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      self.az = drag.az - (e.clientX - drag.x) * 0.5;
+      self.el = Math.max(-5, Math.min(70, drag.el + (e.clientY - drag.y) * 0.3));
+      self.draw();
+    });
+    var end = function () { drag = null; };
+    canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+    this.resize();
+  }
+  Viewer.prototype.resize = function () {
+    var w = this.canvas.clientWidth || 300, h = this.canvas.clientHeight || 300;
+    this.renderer.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
+  };
+  Viewer.prototype.load = function (anim) {
+    var self = this;
+    if (this.eq) { this.scene.remove(this.eq.group); this.scene.remove(this.eq.fixedGroup); this.eq = null; }
+    if (this.trail) { this.scene.remove(this.trail); this.trail = null; }
+    if (this.dot) { this.scene.remove(this.dot); this.dot = null; }
+    this.anim = anim;
+    this.keys = anim.keys.map(function (k) { return { t: k[0], p: expand(k[1]), label: k[2] || '' }; });
+    var lock = anim.lock || {};
+    this.lock = lock;
+    // Referansepunkt for horisontal låsing: første pose.
+    this.ref = null;
+    if (lock.h) { var P0 = flatFeet(poseAt(this.keys, 0), lock); this.fig.apply(P0); if (this.body) this.body.pose(this.fig); this.ref = anchor(this.posePoints(), lock.h).clone(); }
+    if (this.body) this.body.highlight(anim.muscles);
+    if (anim.eq || anim.fixed) {
+      this.eq = equipment(this.scene, anim.eq, { fixed: anim.fixed || [] });
+      this.eq.anchor = anim.eqAt; this.eq.neutral = anim.neutral;
+    }
+    // Muskler
+    for (var k in this.fig.mats) this.fig.mats[k].color.setHex(0xd9dde3);
+    this.hi = [];
+    (anim.muscles || []).forEach(function (m) { (MUSCLE_PARTS[m] || []).forEach(function (p) { if (self.fig.mats[p] && self.hi.indexOf(p) < 0) self.hi.push(p); }); });
+    // Sporlinje for et punkt gjennom hele syklusen (f.eks. stangbanen)
+    if (anim.track) {
+      var pts = [];
+      for (var i = 0; i <= 60; i++) { this.setT(i / 60, true); pts.push(this.posePoints()[anim.track].clone()); }
+      var geo = new T.BufferGeometry().setFromPoints(pts);
+      this.trail = new T.Line(geo, new T.LineDashedMaterial({ color: 0xff7a2e, dashSize: 0.03, gapSize: 0.02 }));
+      this.trail.computeLineDistances(); this.scene.add(this.trail);
+      this.dot = new T.Mesh(new T.SphereGeometry(0.03, 14, 10), new T.MeshBasicMaterial({ color: 0xff7a2e })); this.scene.add(this.dot);
+    }
+    if (this.eq && this.eq.seatGroup) { this.setT(0, true); var hp = this.posePoints().hip; this.eq.seatGroup.position.set(hp.x, hp.y - 0.11, hp.z); }
+    // Utsnitt: hele bevegelsen og utstyret skal få plass.
+    var box = new T.Box3();
+    for (var j = 0; j <= 16; j++) {
+      this.setT(j / 16, true); var pp = this.posePoints();
+      for (var key in pp) box.expandByPoint(pp[key]);
+      box.expandByPoint(pp.head.clone().add(new T.Vector3(0, 0.14, 0)));
+      if (this.eq && this.eq.kind) { var gb = new T.Box3().setFromObject(this.eq.group); if (!gb.isEmpty()) box.union(gb); }
+    }
+    if (this.eq) { var eb = new T.Box3().setFromObject(this.eq.fixedGroup); if (!eb.isEmpty()) box.union(eb); }
+    box.min.y = Math.min(box.min.y, 0);
+    var c = box.getCenter(new T.Vector3()), sz = box.getSize(new T.Vector3());
+    var halfH = sz.y / 2 + 0.12, halfW = Math.max(sz.x, sz.z) / 2 + 0.15;
+    var tan = Math.tan(this.cam.fov * D / 2), asp = this.cam.aspect || 1;
+    this.target = new T.Vector3(c.x, anim.camY != null ? anim.camY : c.y, c.z + (anim.camZ || 0));
+    this.dist = anim.dist || Math.max(2.2, Math.max(halfH / tan, halfW / (tan * asp)) + halfW * 0.6);
+    if (anim.view != null) this.az = anim.view;
+    this.setT(0);
+  };
+  Viewer.prototype.setT = function (t, silent) {
+    this.t = ((t % 1) + 1) % 1;
+    var P = poseAt(this.keys, this.t);
+    var pts;
+    if (this.body) {
+      this.fig.apply(flatFeet(P, this.lock)); this.body.pose(this.fig);
+      var d = lockDelta(this.body.points(), P, this.lock, this.ref);
+      this.body.shift(d); this.fig.root.position.add(d); this.fig.root.updateMatrixWorld(true);
+      pts = this.body.points();
+    } else { this.fig.place(P, this.lock, this.ref); pts = this.fig.points(); }
+    this._pts = pts;
+    placeEquipment(this.eq, pts, this.fig);
+    if (silent) return;
+    if (this.dot && this.anim.track) this.dot.position.copy(pts[this.anim.track]);
+    // Markér arbeidende muskler sterkere når innsatsen er høy.
+    var e = Math.max(0.25, Math.min(1, P.e || 0.5));
+    if (this.body) this.body.uni.uE.value = e;
+    for (var i = 0; i < this.hi.length; i++) {
+      var c = this.fig.mats[this.hi[i]].color;
+      c.setRGB(0.85 + 0.15 * e, 0.87 - 0.5 * e, 0.89 - 0.7 * e);
+    }
+    this.pose = P;
+    this.draw();
+  };
+  Viewer.prototype.posePoints = function () { return this.body ? this.body.points() : this.fig.points(); };
+  Viewer.prototype.draw = function () {
+    var a = this.az * D, e = this.el * D;
+    var tg = this.target || new T.Vector3(0, 0.95, 0);
+    this.cam.position.set(tg.x + Math.sin(a) * Math.cos(e) * this.dist, tg.y + Math.sin(e) * this.dist, tg.z + Math.cos(a) * Math.cos(e) * this.dist);
+    this.cam.lookAt(tg);
+    this.renderer.render(this.scene, this.cam);
+  };
+  Viewer.prototype.phase = function () { return phaseAt(this.keys, this.t); };
+  Viewer.prototype.angle = function () {
+    var a = this.anim.angle; if (!a || !this.pose) return null;
+    var v = this.pose[a[0]];
+    // Leddvinkel vist som vinkelen mellom segmentene (180° = rett).
+    if (/^[ke]/.test(a[0])) v = 180 - v;
+    return { label: a[1], deg: Math.round(v) };
+  };
+  Viewer.prototype.tick = function (now) {
+    if (!this.last) this.last = now;
+    var dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
+    if (this.playing) this.setT(this.t + dt * this.speed / (this.anim.dur || 3));
+  };
+  Viewer.prototype.dispose = function () {
+    this.renderer.dispose();
+    this.scene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  };
+
+  // Lager en visning med den riggede kroppen. Går det ikke å laste den, brukes leddfiguren.
+  function create(canvas, opts) {
+    opts = opts || {};
+    var url = opts.bodyUrl || 'vendor/body/body.glb';
+    return loadBody(url).then(function (buf) {
+      return new Promise(function (res) {
+        new T.GLTFLoader().parse(buf.slice(0), '', function (g) { res(new Viewer(canvas, Object.assign({ gltf: g }, opts))); },
+          function () { res(new Viewer(canvas, opts)); });
+      });
+    }).catch(function () { return new Viewer(canvas, opts); });
+  }
+  window.PCEx3D = { Viewer: Viewer, create: create, poseAt: poseAt, expand: expand };
+})();

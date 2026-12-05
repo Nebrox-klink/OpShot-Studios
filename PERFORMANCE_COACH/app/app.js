@@ -95,6 +95,7 @@
   // ---------- Hjelpere ----------
 
   const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const today = () => PC.dayKey(new Date());
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -514,7 +515,7 @@
     },
     clean(x) {
       const o = {};
-      for (const k of ['date', 'kind', 'time', 'title', 'details', 'minutes', 'rpe', 'sessionType']) if (x[k] != null) o[k] = x[k];
+      for (const k of ['date', 'kind', 'time', 'title', 'details', 'minutes', 'rpe', 'sessionType', 'exercises']) if (x[k] != null) o[k] = x[k];
       return o;
     },
     all() { return this.items; },
@@ -587,6 +588,7 @@
     if (x.kind === 'trening' && x.sessionType && SESSION_TYPES[x.sessionType]) parts.push(SESSION_TYPES[x.sessionType]);
     if (x.minutes) parts.push(`${x.minutes} min`);
     if (x.kind === 'trening' && x.rpe != null) parts.push(`RPE ${x.rpe}`);
+    if (Array.isArray(x.exercises) && x.exercises.length) parts.push(`${x.exercises.length} øvelser`);
     if (!Plan.local() && x.createdByRole === 'coach' && !(me && x.createdBy === me.id)) parts.push(`fra ${x.createdByName}`);
     return parts.join(' · ');
   }
@@ -782,6 +784,7 @@
         <div class="field"><span>Varighet (min)</span><input type="number" inputmode="numeric" min="0" max="600" name="minutes" value="${esc(x && x.minutes != null ? x.minutes : '')}"></div>
         <div class="field only-trening"><span>Mål-RPE (0–10)</span><input type="number" inputmode="numeric" min="0" max="10" name="rpe" value="${esc(x && x.rpe != null ? x.rpe : '')}"></div>
       </div>
+      ${exSection()}
       <div class="field"><span>Detaljer</span><textarea name="details" rows="4" maxlength="2000" placeholder="${esc(PLAN_DETAILS_HINT[kind])}">${esc(x ? x.details : '')}</textarea></div>
       ${x ? '' : `<div class="field"><span>Gjenta</span><select name="repeat">${optionHtml({ 0: 'Bare denne dagen', 1: 'Hver uke, 2 uker', 3: 'Hver uke, 4 uker', 7: 'Hver uke, 8 uker', 11: 'Hver uke, 12 uker' }, 0)}</select></div>`}
       <button class="btn block" type="submit">${x ? 'Lagre' : 'Legg til i planen'}</button>
@@ -799,6 +802,7 @@
           <div style="font-size:20px;font-weight:700">${esc(x.title)}</div></div></div>
         ${planMeta(x) ? `<p class="muted small" style="margin:10px 0 0">${esc(planMeta(x))}</p>` : ''}
         ${x.details ? `<div class="pdesc">${esc(x.details)}</div>` : ''}
+        ${Array.isArray(x.exercises) && x.exercises.length ? `<h3 style="margin:16px 0 8px">Øvelser</h3>${exRows(x.exercises, false).replace(/data-ex-view="/g, `data-plan-id="${esc(x.id)}" data-ex-view="`)}` : ''}
         ${x.done ? `<p class="small" style="color:var(--green);font-weight:600;margin-top:12px">✓ Gjort${x.doneAt ? ' ' + esc(new Date(x.doneAt).toLocaleDateString(LOC, { weekday: 'long', hour: '2-digit', minute: '2-digit' })) : ''}</p>` : ''}
       </div>
       ${isAthlete && Plan.canWrite ? `
@@ -2295,6 +2299,263 @@
       ${self ? '' : `<button type="button" class="btn block ghost" data-action="admin-reset" data-id="${esc(u.id)}" data-name="${esc(u.name)}">Nullstill passord</button>`}`;
   }
 
+
+  // ---------- Øvelser i planen ----------
+  // Biblioteket (exercises.js) og 3D-visningen (three.js + ex3d.js + modell) lastes først når de trengs.
+  const scriptCache = {};
+  function loadScript(src) {
+    if (!scriptCache[src]) scriptCache[src] = new Promise((ok, fail) => {
+      const sc = document.createElement('script');
+      sc.src = src; sc.onload = ok; sc.onerror = () => { delete scriptCache[src]; fail(new Error('Fikk ikke lastet ' + src)); };
+      document.head.appendChild(sc);
+    });
+    return scriptCache[src];
+  }
+  const Ex = {
+    draft: [],          // øvelsene i skjemaet som er åpent
+    open: -1,           // raden som redigeres
+    q: '', cat: '',
+    lib() { return window.PCExercises || null; },
+    load() { return loadScript('exercises.js'); },
+    async load3d() { await this.load(); await loadScript('vendor/three/three.pc.min.js'); await loadScript('ex3d.js'); },
+    name(x) { const L = this.lib(); if (x.ex && L && L.byId[x.ex]) return L.name(L.byId[x.ex], LANG); return x.name || ''; },
+    mine() { try { return JSON.parse(localStorage.getItem('pc.myex') || '[]'); } catch (e) { return []; } },
+    saveMine(x) {
+      const list = this.mine().filter((y) => y.name !== x.name);
+      list.unshift({ name: x.name, p: x.p, cue: x.cue || '' });
+      try { localStorage.setItem('pc.myex', JSON.stringify(list.slice(0, 60))); } catch (e) { /* */ }
+    },
+    fromLib(id) {
+      const L = this.lib(); const e = L.byId[id]; const d = e.dose || {};
+      return { ex: e.id, name: e.names[0], p: e.p, eq: e.eq || '', sets: d.sets || null, reps: d.reps != null ? String(d.reps) : (d.secs ? d.secs + ' s' : ''),
+        load: '', rest: d.reps || d.secs ? 90 : null, tempo: '', work: d.work || null, workRest: d.rest != null && d.work ? d.rest : null,
+        rounds: d.rounds || null, minutes: d.minutes || null, note: '', cue: '' };
+    },
+  };
+  const secTxt = (v) => (v == null || v === '' ? '' : v >= 60 && v % 60 === 0 ? `${v / 60} min` : v >= 60 ? `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')} min` : `${v} s`);
+  function exDose(x) {
+    const parts = [];
+    if (x.work) parts.push(`${x.sets && x.sets > 1 ? x.sets + ' × ' : ''}${x.rounds || 1} × ${secTxt(x.work)}${x.workRest ? ' / ' + secTxt(x.workRest) + ' pause' : ''}`);
+    else if (x.minutes) parts.push(`${x.minutes} min`);
+    else if (x.sets || x.reps) parts.push(`${x.sets || 1} × ${x.reps || '–'}`);
+    if (x.load) parts.push(x.load);
+    if (!x.work && x.rest) parts.push(`${secTxt(x.rest)} pause`);
+    if (x.tempo) parts.push(`tempo ${x.tempo}`);
+    return parts.join(' · ');
+  }
+  // Lite piktogram av mønsteret når 3D ikke er lastet: kategori-farge og forbokstav.
+  function exRows(list, editable) {
+    if (!list.length) return editable ? '<p class="muted small" style="margin:4px 2px 10px">Ingen øvelser ennå. Legg til fra banken eller lag din egen.</p>' : '';
+    return `<div class="exlist">${list.map((x, i) => `<div class="exrow${editable && Ex.open === i ? ' open' : ''}">
+      <button type="button" class="exmain" ${editable ? `data-ex-edit="${i}"` : `data-ex-view="${i}"`}>
+        <span class="exn">${i + 1}</span>
+        <span class="ext"><b>${esc(Ex.name(x))}</b><small>${esc(exDose(x))}</small></span>
+        <span class="explay" data-ex-view="${i}" aria-label="Vis øvelsen">▶</span></button>
+      ${editable && Ex.open === i ? exEditor(x, i) : ''}</div>`).join('')}</div>`;
+  }
+  function exEditor(x, i) {
+    const L = Ex.lib();
+    const isInt = !!x.work;
+    const custom = !x.ex;
+    const pat = L ? L.patternList().map((p) => `<option value="${p}" ${p === x.p ? 'selected' : ''}>${esc(p)}</option>`).join('') : '';
+    const f = (k, label, type, extra) => `<label class="field"><span>${esc(label)}</span><input type="${type}" data-ex-f="${k}" value="${esc(x[k] == null ? '' : x[k])}" ${extra || ''}></label>`;
+    return `<div class="exedit">
+      ${custom ? `${f('name', 'Navn', 'text', 'maxlength="80" placeholder="f.eks. Sandsekk, 3 min"')}
+        <label class="field"><span>Animasjon (bevegelsesmønster)</span><select data-ex-f="p">${pat}</select></label>` : ''}
+      <div class="seg seg2 exmode"><button type="button" data-ex-mode="sett" aria-pressed="${!isInt}">Sett og reps</button><button type="button" data-ex-mode="int" aria-pressed="${isInt}">Intervall</button></div>
+      ${isInt ? `<div class="grid3">${f('rounds', 'Drag', 'number', 'min="1" max="100" inputmode="numeric"')}${f('work', 'Arbeid (s)', 'number', 'min="1" max="3600" inputmode="numeric"')}${f('workRest', 'Pause (s)', 'number', 'min="0" max="3600" inputmode="numeric"')}</div>
+        <div class="grid3">${f('sets', 'Serier', 'number', 'min="1" max="20" inputmode="numeric"')}${f('load', 'Intensitet', 'text', 'maxlength="30" placeholder="90 % makspuls"')}${f('tempo', 'Fart/watt', 'text', 'maxlength="12"')}</div>`
+      : `<div class="grid3">${f('sets', 'Sett', 'number', 'min="1" max="20" inputmode="numeric"')}${f('reps', 'Reps', 'text', 'maxlength="20" placeholder="8–10"')}${f('load', 'Belastning', 'text', 'maxlength="30" placeholder="60 kg / RPE 8"')}</div>
+        <div class="grid3">${f('rest', 'Pause (s)', 'number', 'min="0" max="900" inputmode="numeric"')}${f('tempo', 'Tempo', 'text', 'maxlength="12" placeholder="3-1-1"')}${f('minutes', 'Minutter', 'number', 'min="0" max="600" inputmode="numeric"')}</div>`}
+      <label class="field"><span>Instruksjon</span><textarea data-ex-f="cue" rows="2" maxlength="600" placeholder="${esc(custom ? 'Hvordan øvelsen gjøres' : 'Egne punkter i tillegg til standardinstruksjonen')}">${esc(x.cue || '')}</textarea></label>
+      ${f('note', 'Notat', 'text', 'maxlength="300" placeholder="f.eks. øk vekten hvis lett"')}
+      <div class="row exbtns"><button type="button" class="btn small ghost" data-ex-move="-1" data-i="${i}" ${i ? '' : 'disabled'}>↑</button>
+        <button type="button" class="btn small ghost" data-ex-move="1" data-i="${i}" ${i < Ex.draft.length - 1 ? '' : 'disabled'}>↓</button>
+        <button type="button" class="btn small ghost" data-ex-view="${i}">Vis i 3D</button>
+        <button type="button" class="btn small ghost danger-t" data-ex-del="${i}">Fjern</button></div></div>`;
+  }
+  function exPicker() {
+    const L = Ex.lib();
+    if (!L) return '<p class="muted small">Laster øvelsesbanken…</p>';
+    const res = L.search(Ex.q, Ex.cat, LANG).slice(0, 60);
+    const mine = Ex.mine().filter((m) => !Ex.q || m.name.toLowerCase().includes(Ex.q.toLowerCase()));
+    return `<div class="expick">
+      <input type="search" class="exq" data-ex-q placeholder="Søk i ${L.list.length} øvelser, intervaller og teknikker" value="${esc(Ex.q)}">
+      <div class="chips excats"><button type="button" class="chip${Ex.cat ? '' : ' on'}" data-ex-cat="">Alle</button>${L.cats.map((c) => `<button type="button" class="chip${Ex.cat === c[0] ? ' on' : ''}" data-ex-cat="${c[0]}">${esc(c[1 + Math.max(0, L.langs.indexOf(LANG))])}</button>`).join('')}</div>
+      <div class="exres">${!Ex.cat && mine.length ? mine.slice(0, 8).map((m, i) => `<button type="button" class="exhit" data-ex-mine="${i}"><b>${esc(m.name)}</b><small>Egen øvelse</small><span>+</span></button>`).join('') : ''}
+        ${res.map((e) => `<button type="button" class="exhit" data-ex-add="${esc(e.id)}"><b>${esc(L.name(e, LANG))}</b><small>${esc(exDose(Ex.fromLib(e.id)))}</small><span>+</span></button>`).join('') || '<p class="muted small">Ingen treff. Lag en egen øvelse.</p>'}</div>
+      <button type="button" class="btn small ghost block" data-ex-custom>+ Lag egen øvelse eller oppgave</button></div>`;
+  }
+  function exSection() {
+    return `<div class="exsec only-trening">
+      <div class="row"><b>Øvelser</b><button type="button" class="back small" data-ex-pick>${Ex.picking ? 'Ferdig' : '+ Legg til'}</button></div>
+      <div id="ex-list">${exRows(Ex.draft, true)}</div>
+      <div id="ex-pick">${Ex.picking ? exPicker() : ''}</div></div>`;
+  }
+  function paintEx() {
+    const l = $('#ex-list'); if (l) l.innerHTML = exRows(Ex.draft, true);
+    const pk = $('#ex-pick'); if (pk) pk.innerHTML = Ex.picking ? exPicker() : '';
+    const b = $('[data-ex-pick]'); if (b) b.textContent = Ex.picking ? 'Ferdig' : '+ Legg til';
+  }
+  function paintExResults() {
+    const pk = $('#ex-pick .exres'); if (!pk) return paintEx();
+    const tmp = document.createElement('div'); tmp.innerHTML = exPicker();
+    pk.innerHTML = tmp.querySelector('.exres').innerHTML;
+    $$('#ex-pick [data-ex-cat]').forEach((b) => b.classList.toggle('on', b.dataset.exCat === Ex.cat));
+  }
+
+  // 3D-arket: øvelsen med tidslinje, avspilling, kameravinkler, muskler og instruksjon.
+  const View3D = { v: null, raf: 0, x: null };
+  function exSheet(x) {
+    const L = Ex.lib();
+    const lid = Math.max(0, L ? L.langs.indexOf(LANG) : 0);
+    const anim = L ? L.anim(x.p, x.eq || null) : null;
+    const muscles = anim ? (anim.muscles || []).map((m) => L.muscles[m] ? L.muscles[m][lid] : m) : [];
+    const cues = L ? L.cues(x.p, LANG) : [];
+    const own = String(x.cue || '').split('\n').map((c) => c.trim()).filter(Boolean);
+    const int = x.work ? protocolChart(x) : '';
+    return `<div class="ex3d">
+      <div class="ex3d-stage"><canvas id="ex3d-c" aria-label="3D-animasjon av øvelsen"></canvas>
+        <div class="ex3d-load" id="ex3d-load">Laster 3D…</div>
+        <div class="ex3d-phase" id="ex3d-phase"></div><div class="ex3d-angle" id="ex3d-angle"></div>
+        <div class="ex3d-cams" role="group" aria-label="Kameravinkel">
+          <button type="button" data-cam="0">Forfra</button><button type="button" data-cam="70">Side</button><button type="button" data-cam="180">Bak</button><button type="button" data-cam="top">Over</button></div></div>
+      <div class="ex3d-ctl">
+        <button type="button" class="iconbtn" id="ex3d-play" aria-label="Pause">❚❚</button>
+        <input type="range" id="ex3d-t" min="0" max="1000" value="0" aria-label="Tidslinje">
+        <select id="ex3d-speed" aria-label="Fart"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option></select></div>
+      <div class="ex3d-marks" id="ex3d-marks"></div>
+      <p class="muted small" style="margin:2px 0 10px">Dra i tidslinjen for å se hver fase, og dra i figuren for å snu den.</p>
+      ${exDose(x) ? `<div class="pill" style="margin-bottom:10px">${esc(exDose(x))}</div>` : ''}
+      ${int}
+      ${muscles.length ? `<div class="exmus"><span class="muted small">Muskler</span>${muscles.map((m) => `<span class="mchip">${esc(m)}</span>`).join('')}</div>` : ''}
+      ${own.length || cues.length ? `<h3 style="margin:14px 0 6px">Slik gjør du det</h3><ol class="excues">${own.map((c) => `<li><b>${esc(c)}</b></li>`).join('')}${(x.ex ? cues : own.length ? [] : cues).map((c) => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
+      ${x.note ? `<div class="pdesc"><b>Notat</b><br>${esc(x.note)}</div>` : ''}
+    </div>`;
+  }
+  // Arbeid og pause som stolper, så protokollen er lett å lese.
+  function protocolChart(x) {
+    const rounds = Math.min(40, x.rounds || 1), sets = Math.min(6, x.sets || 1);
+    const tot = sets * rounds * ((x.work || 0) + (x.workRest || 0));
+    const bars = [];
+    for (let s2 = 0; s2 < sets; s2++) for (let r = 0; r < rounds; r++) {
+      bars.push(`<i class="w" style="flex:${x.work}"></i>`);
+      if (x.workRest) bars.push(`<i class="r" style="flex:${x.workRest}"></i>`);
+    }
+    return `<div class="proto"><div class="proto-bars">${bars.join('')}</div>
+      <div class="row muted small"><span><i class="dot w"></i> Arbeid ${esc(secTxt(x.work))}</span><span><i class="dot r"></i> Pause ${esc(secTxt(x.workRest || 0))}</span><span>${esc(secTxt(Math.round(tot)))} totalt</span></div></div>`;
+  }
+  async function startView3D(x) {
+    View3D.x = x;
+    try { await Ex.load3d(); } catch (e) { const l = $('#ex3d-load'); if (l) l.textContent = 'Fikk ikke lastet 3D-visningen'; return; }
+    const cv = $('#ex3d-c'); if (!cv) return;
+    const v = await window.PCEx3D.create(cv, {});
+    if (!document.body.contains(cv)) { v.dispose(); return; }
+    stopView3D();
+    View3D.v = v;
+    const L = Ex.lib();
+    v.load(L.anim(x.p, x.eq || null));
+    const ld = $('#ex3d-load'); if (ld) ld.remove();
+    const marks = $('#ex3d-marks');
+    // Fasemerker under tidslinjen. Merker som står tett, vises som strek uten tekst.
+    if (marks) {
+      let prev = -1; let prevLab = '';
+      marks.innerHTML = v.keys.filter((k) => k.label && k.t < 1).map((k) => {
+        const room = k.t - prev > 0.3 && k.label !== prevLab;
+        if (room) { prev = k.t; prevLab = k.label; }
+        return `<button type="button" style="left:${(k.t * 100).toFixed(1)}%" data-ex-t="${k.t}" aria-label="${esc(k.label)}">${room ? esc(tr(k.label)) : ''}</button>`;
+      }).join('');
+    }
+    const slider = $('#ex3d-t'), ph = $('#ex3d-phase'), an = $('#ex3d-angle');
+    let lastPhase = '';
+    const loop = (now) => {
+      if (!document.body.contains(cv)) { stopView3D(); return; }
+      if (cv.clientWidth && (cv.width !== Math.round(cv.clientWidth * Math.min(2, devicePixelRatio || 1)))) v.resize();
+      v.tick(now);
+      if (v.playing && slider) slider.value = Math.round(v.t * 1000);
+      const p = v.phase(); if (ph && p !== lastPhase) { ph.textContent = p ? tr(p) : ''; lastPhase = p; }
+      const a = v.angle(); if (an) an.textContent = a ? `${tr(a.label)} ${a.deg}°` : '';
+      View3D.raf = requestAnimationFrame(loop);
+    };
+    View3D.raf = requestAnimationFrame(loop);
+  }
+  function stopView3D() {
+    if (View3D.raf) cancelAnimationFrame(View3D.raf);
+    View3D.raf = 0;
+    if (View3D.v) { try { View3D.v.dispose(); View3D.v.renderer.forceContextLoss(); } catch (e) { /* */ } View3D.v = null; }
+  }
+  // Vises i et eget lag over arket, så skjemaet under står urørt.
+  function openExercise(x) {
+    stopView3D();
+    Ex.load().then(() => {
+      let root = $('#ex-root');
+      if (!root) { root = document.createElement('div'); root.id = 'ex-root'; document.body.appendChild(root); }
+      root.innerHTML = `<div class="sheet-backdrop ex-layer" data-ex-close-backdrop>
+        <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(Ex.name(x))}">
+          <div class="grab"></div>
+          <div class="sheet-head"><h3>${esc(Ex.name(x) || 'Øvelse')}</h3><button class="iconbtn" data-ex-close aria-label="Lukk">✕</button></div>
+          ${exSheet(x)}</div></div>`;
+      startView3D(x);
+    }).catch(() => toast('Fikk ikke lastet øvelsesbanken', true));
+  }
+  function exViewClick(t) {
+    const v = View3D.v;
+    const cam = t.closest('[data-cam]');
+    if (cam && v) { if (cam.dataset.cam === 'top') { v.el = 70; } else { v.az = Number(cam.dataset.cam) + 0.0001; v.el = 10; } v.draw(); return; }
+    const mk = t.closest('[data-ex-t]');
+    if (mk && v) { v.playing = false; v.setT(Number(mk.dataset.exT)); const s2 = $('#ex3d-t'); if (s2) s2.value = Math.round(v.t * 1000); playBtn(); return; }
+    if (t.closest('#ex3d-play') && v) { v.playing = !v.playing; v.last = 0; playBtn(); }
+  }
+  function playBtn() { const b = $('#ex3d-play'); const v = View3D.v; if (b && v) { b.textContent = v.playing ? '❚❚' : '▶'; b.setAttribute('aria-label', v.playing ? 'Pause' : 'Spill av'); } }
+  // Klikk i øvelsesdelen av øktskjemaet og øvelseslisten i øktvisningen. Gir true når klikket er håndtert.
+  function exFormClick(t, e) {
+    const L = Ex.lib();
+    const view = t.closest('[data-ex-view]');
+    if (view) {
+      e.preventDefault(); e.stopPropagation();
+      const i = Number(view.dataset.exView);
+      const pid = view.dataset.planId;
+      const list = pid ? ((Plan.find(pid) || {}).exercises || []) : Ex.draft;
+      if (list[i]) openExercise(list[i]);
+      return true;
+    }
+    const b = t.closest('[data-ex-pick],[data-ex-edit],[data-ex-add],[data-ex-mine],[data-ex-custom],[data-ex-cat],[data-ex-del],[data-ex-move],[data-ex-mode]');
+    if (!b) return false;
+    e.preventDefault();
+    const d = b.dataset;
+    if (d.exPick != null) { Ex.picking = !Ex.picking; paintEx(); if (Ex.picking) { const q = $('[data-ex-q]'); if (q) q.focus(); } return true; }
+    if (d.exEdit != null) { const i = Number(d.exEdit); Ex.open = Ex.open === i ? -1 : i; paintEx(); return true; }
+    if (d.exAdd != null && L) { Ex.draft.push(Ex.fromLib(d.exAdd)); toast('La til ' + Ex.name(Ex.draft[Ex.draft.length - 1])); paintEx(); return true; }
+    if (d.exMine != null) {
+      const m = Ex.mine().filter((y) => !Ex.q || y.name.toLowerCase().includes(Ex.q.toLowerCase()))[Number(d.exMine)];
+      if (m) { Ex.draft.push(Object.assign(cleanEx({}), { name: m.name, p: m.p, cue: m.cue, sets: 3, reps: '10' })); paintEx(); }
+      return true;
+    }
+    if (d.exCustom != null) {
+      Ex.draft.push(Object.assign(cleanEx({}), { name: '', p: 'squat', sets: 3, reps: '10' }));
+      Ex.open = Ex.draft.length - 1; Ex.picking = false; paintEx();
+      const n = $('.exedit [data-ex-f="name"]'); if (n) n.focus();
+      return true;
+    }
+    if (d.exCat != null) { Ex.cat = d.exCat; paintExResults(); return true; }
+    if (d.exDel != null) { Ex.draft.splice(Number(d.exDel), 1); Ex.open = -1; paintEx(); return true; }
+    if (d.exMove != null) {
+      const i = Number(d.i), j = i + Number(d.exMove);
+      if (j >= 0 && j < Ex.draft.length) { const x = Ex.draft.splice(i, 1)[0]; Ex.draft.splice(j, 0, x); Ex.open = j; paintEx(); }
+      return true;
+    }
+    if (d.exMode != null && Ex.open >= 0) {
+      const x = Ex.draft[Ex.open];
+      if (d.exMode === 'int' && !x.work) { x.work = 240; x.workRest = 180; x.rounds = 4; x.sets = 1; x.reps = ''; x.rest = null; }
+      if (d.exMode === 'sett' && x.work) { x.work = null; x.workRest = null; x.rounds = null; x.sets = 3; x.reps = '10'; }
+      paintEx();
+      return true;
+    }
+    return false;
+  }
+  function closeExercise() { stopView3D(); const r = $('#ex-root'); if (r) r.innerHTML = ''; }
+
+
   function openSheet(kind, extra) {
     const root = $('#sheet-root');
     let title = '', body = '';
@@ -2324,6 +2585,9 @@
         <button class="btn block" type="submit">Lagre måling</button></form>`;
     } else if (kind === 'plan-new' || kind === 'plan-edit') {
       const x = kind === 'plan-edit' ? Plan.find(extra) : null;
+      if (!Ex.keep) { Ex.draft = x && Array.isArray(x.exercises) ? x.exercises.map((e) => Object.assign({}, e)) : []; Ex.open = -1; Ex.picking = false; Ex.q = ''; }
+      Ex.keep = false;
+      Ex.load().then(() => paintEx()).catch(() => {});
       title = x ? 'Rediger' : 'Legg til i planen';
       body = planFormHtml(x, extra && kind === 'plan-new' ? extra : today());
     } else if (kind === 'plan-item') {
@@ -2409,11 +2673,19 @@
   }
 
   function closeSheet() {
+    closeExercise();
     $('#sheet-root').innerHTML = '';
   }
 
   // ---------- Skjemahandlere ----------
 
+  function cleanEx(e) {
+    const n = (v, max) => { const x = Number(v); return v === '' || v == null || !Number.isFinite(x) ? null : Math.max(0, Math.min(max, Math.round(x))); };
+    const t = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+    return { ex: t(e.ex, 40), name: t(e.name, 80), p: t(e.p, 30), eq: t(e.eq, 10), cue: t(e.cue, 600), note: t(e.note, 300),
+      sets: n(e.sets, 20), reps: t(e.reps, 20), load: t(e.load, 30), rest: n(e.rest, 900), tempo: t(e.tempo, 12),
+      work: n(e.work, 3600), workRest: n(e.workRest, 3600), rounds: n(e.rounds, 100), minutes: n(e.minutes, 600) };
+  }
   const FORMS = {
     async plan(fd) {
       const id = String(fd.get('id') || '');
@@ -2425,6 +2697,8 @@
       item.minutes = kind === 'trening' || kind === 'restitusjon' ? numOrNull(fd.get('minutes')) : null;
       item.rpe = kind === 'trening' ? numOrNull(fd.get('rpe')) : null;
       item.sessionType = kind === 'trening' ? String(fd.get('sessionType') || 'styrke') : null;
+      item.exercises = kind === 'trening' ? Ex.draft.filter((e) => (e.name || e.ex)).map(cleanEx) : [];
+      item.exercises.filter((e) => !e.ex).forEach((e) => Ex.saveMine(e));
       if (id) { await Plan.update(id, item); Plan.loadedKey = null; return ['Lagret']; }
       const repeat = Number(fd.get('repeat') || 0);
       const list = [item];
@@ -2771,6 +3045,9 @@
 
   document.addEventListener('click', (e) => {
     const t = e.target;
+    if (t.closest('[data-ex-close]') || (t.matches('[data-ex-close-backdrop]') && e.target === t)) { closeExercise(); return; }
+    if (t.closest('#ex-root')) { exViewClick(t); return; }
+    if (t.closest('.exsec, [data-ex-view]') && exFormClick(t, e)) return;
     const go = t.closest('[data-go]');
     if (go) {
       e.preventDefault();
@@ -3494,6 +3771,14 @@
 
   document.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.id === 'ex3d-t' && View3D.v) { View3D.v.playing = false; View3D.v.setT(Number(t.value) / 1000); playBtn(); return; }
+    if (t.dataset && t.dataset.exQ != null) { Ex.q = t.value; paintExResults(); return; }
+    if (t.dataset && t.dataset.exF && Ex.open >= 0 && Ex.draft[Ex.open]) {
+      const x = Ex.draft[Ex.open]; const k = t.dataset.exF;
+      x[k] = t.type === 'number' ? (t.value === '' ? null : Number(t.value)) : t.value;
+      if (k === 'name' || k === 'p' || k !== 'cue') { const row = t.closest('.exrow'); const sm = row && row.querySelector('.ext'); if (sm) sm.innerHTML = `<b>${esc(Ex.name(x))}</b><small>${esc(exDose(x))}</small>`; }
+      return;
+    }
     if (t.id === 'admin-q') {
       adminQuery = t.value;
       render();
@@ -3545,6 +3830,8 @@
   });
 
   document.addEventListener('change', (e) => {
+    if (e.target.id === 'ex3d-speed' && View3D.v) { View3D.v.speed = Number(e.target.value) || 1; return; }
+    if (e.target.dataset && e.target.dataset.exF === 'p' && Ex.open >= 0) { Ex.draft[Ex.open].p = e.target.value; return; }
     const langSel = e.target.closest && e.target.closest('[data-lang-set]');
     if (langSel && window.PCI18N) { window.PCI18N.set(langSel.value); return; }
     const t = e.target;
