@@ -1134,3 +1134,39 @@ h2.grp.need { color: var(--red); }
 .intro-foot .btn { flex: 1 1 140px; min-height: 50px; }
 @media (prefers-reduced-motion: reduce) { .intro { animation: none; } .intro-dots span { transition: none; } }
 .intro-foot .btn.full { flex-basis: 100%; }
+
+/* Kartlegging */
+.pill.bad { color: color-mix(in srgb, var(--red) 80%, var(--ink)); background: color-mix(in srgb, var(--red) 15%, transparent); }
+.kart-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; margin: 0 -22px; padding: 0 22px; }
+.kart-scroll > .intro-body { flex: 1; }
+.kart-body { display: flex; flex-direction: column; gap: 14px; max-width: 520px; width: 100%; margin: 8px auto 12px; }
+.kart-body h2 { margin: 0; font-size: 26px; letter-spacing: -0.01em; }
+.kart-body > p { margin: 0; }
+.kart-area { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); }
+.kart-q { border: 0; margin: 0; padding: 14px; border-radius: 16px; background: var(--surface); }
+.kart-q legend { float: left; width: 100%; font-weight: 600; font-size: 16px; line-height: 1.35; margin-bottom: 10px; padding: 0; }
+.kart-opts { clear: both; display: flex; flex-wrap: wrap; gap: 8px; }
+.kart-opts button { flex: 1 1 auto; min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
+.kart-opts button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.kart-sex { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 360px; margin-top: 6px; }
+.intro-body .small { font-size: 14px; }
+.kart-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-right: 12px; }
+.kart-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .25s; }
+.kart-sum { background: var(--surface); border-radius: 16px; padding: 4px 14px; }
+.kart-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.kart-row:last-child { border-bottom: 0; }
+.kart-share { background: var(--surface); border-radius: 16px; padding: 14px; align-items: flex-start; }
+.kart-share span { display: flex; flex-direction: column; gap: 4px; }
+.kart-mini { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; }
+.kart-mini b { display: block; }
+.kart-dots { display: flex; gap: 5px; margin: 6px 0 4px; }
+.kart-dots i { width: 10px; height: 10px; border-radius: 5px; }
+.lv-ok { --lv: var(--green); } .lv-gul { --lv: var(--accent); } .lv-rod { --lv: var(--red); } .lv-na { --lv: var(--surface-2); }
+.kart-dots i { background: var(--lv); }
+.kart-dom { border-left: 0; box-shadow: inset 4px 0 0 var(--lv); }
+.kart-focus { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; text-align: left; }
+.kart-flags { background: color-mix(in srgb, var(--red) 10%, transparent); border-radius: 12px; padding: 4px 12px; margin-bottom: 8px; }
+.kart-flags p { margin: 8px 0; }
+.kart-crow { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.kart-crow:last-of-type { border-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { .kart-bar i { transition: none; } }

@@ -1437,6 +1437,136 @@
     luteal: { train: 'Tren som planlagt, men vær obs på at harde økter kan kjennes tyngre mot slutten. Prioriter søvn.', body: 'Høyere hvilepuls og kroppstemperatur er normalt. Noen blir oppblåste.', food: 'Mange er sultnere: litt mer energi, gjerne med protein og fiber. Magnesium kan hjelpe noen.', mood: 'Humøret kan svinge mer de siste dagene før mensen.' },
     sen: { train: 'Tren etter dagsformen. Lite energi over tid kan gi uteblitt mens.', body: 'Syklusen er lengre enn vanlig. Det kan skyldes stress, mye trening eller for lite energi.', food: 'Sørg for at du spiser nok i forhold til treningen.', mood: 'Snakk med lege hvis mensen uteblir ofte.' },
   };
+  // ---------- Kartlegging ----------
+  // Enkle spørsmål første gang utøveren logger inn, delt i seks områder. Språket skal kunne forstås av
+  // både en 12-åring og en 50-åring. Hvert svar gir 0 (bra), 1 (følg med) eller 2 (bør tas tak i);
+  // null betyr at svaret ikke teller (f.eks. «har ikke fått mens ennå»). Dette er ikke en diagnose.
+  const OFTEN = ['Sjelden', 'Noen ganger', 'Ofte'];
+  const PROFILE = [
+    { id: 'hode', label: 'Hode og hverdag', area: 'Psykososialt', intro: 'Hvordan du har det, og hvem som støtter deg.',
+      qs: [
+        { id: 'glede', q: 'Hvor ofte gleder du deg til å trene?', opts: ['Nesten alltid', 'Noen ganger', 'Sjelden'] },
+        { id: 'stress', q: 'Hvor ofte føler du deg stresset eller presset? (skole, jobb, hjemme eller idrett)', opts: OFTEN },
+        { id: 'nerver', q: 'Hvor ofte blir du lei deg eller veldig nervøs før konkurranser eller viktige økter?', opts: OFTEN },
+        { id: 'snakke', q: 'Har du noen å snakke med når noe er vanskelig?', opts: ['Ja', 'Litt', 'Nei'] },
+      ],
+      tips: {
+        ok: 'Du har det bra i hodet og hverdagen. Fortsett med det som funker.',
+        gul: 'Litt stress er vanlig. Ta pauser, gjør noe gøy utenom trening, og si fra til noen du stoler på.',
+        rod: 'Det høres ut som du har mye å bære på. Snakk med noen du stoler på, for eksempel en forelder, venn, coach, lærer eller helsesykepleier.',
+      },
+      coach: 'Spør hvordan hverdagen er, ikke bare treningen. Juster mengde i perioder med mye stress.' },
+    { id: 'kropp', label: 'Kropp og bevegelse', area: 'Biomekanisk', intro: 'Smerte, skader og hvordan kroppen beveger seg.',
+      qs: [
+        { id: 'vondt', q: 'Har du vondt et sted i kroppen når du trener nå?', opts: ['Nei', 'Litt', 'Ja, mye'] },
+        { id: 'skade', q: 'Har en skade holdt deg borte fra trening det siste året?', opts: ['Nei', 'Én gang', 'Flere ganger'] },
+        { id: 'skjev', q: 'Kjennes den ene siden av kroppen stivere eller svakere enn den andre?', opts: ['Nei', 'Litt', 'Ja, tydelig'] },
+        { id: 'styrke', q: 'Hvor ofte gjør du styrke- eller bevegelighetstrening?', opts: ['2 ganger i uka eller mer', 'Av og til', 'Nesten aldri'] },
+      ],
+      tips: {
+        ok: 'Kroppen virker sterk og hel. Fortsett med styrke og bevegelighet.',
+        gul: 'Legg inn litt styrke og bevegelighet to ganger i uka. Det beskytter mot skader.',
+        rod: 'Smerte som ikke går over, bør sjekkes av fysioterapeut eller lege. Tren rundt det som gjør vondt.',
+      },
+      coach: 'Se på skadehistorikk og ubalanse før du øker mengden. Planlegg forebyggende styrke.' },
+    { id: 'mage', label: 'Mat og mage', area: 'Metabolsk og fordøyelse', intro: 'Hvor ofte du spiser, og hvordan magen har det.',
+      qs: [
+        { id: 'maltid', q: 'Hvor mange måltider spiser du på en vanlig dag?', opts: ['4 eller flere', '3', '2 eller færre'] },
+        { id: 'rundt', q: 'Spiser du noe før og etter trening?', opts: ['Som regel', 'Noen ganger', 'Sjelden'] },
+        { id: 'magevondt', q: 'Hvor ofte har du vondt i magen, blir oppblåst eller må brått på do?', opts: OFTEN },
+        { id: 'tom', q: 'Hvor ofte går du tom for krefter midt i en økt?', opts: OFTEN },
+      ],
+      tips: {
+        ok: 'Du spiser jevnt og magen har det bra. Bra drivstoff gir bra trening.',
+        gul: 'Prøv å spise noe 1–3 timer før og innen en time etter trening. Små, jevne måltider hjelper.',
+        rod: 'Kroppen trenger mer og jevnere mat. Har du ofte vondt i magen, snakk med lege eller ernæringsfysiolog.',
+      },
+      coach: 'Sjekk måltider rundt økter. Mageplager under trening kan ofte bedres med timing og type mat.' },
+    { id: 'hormon', label: 'Hormoner og kropp', area: 'Endokrint', intro: 'Tegn på at kroppen er i balanse.',
+      qs: [
+        { id: 'fryser', q: 'Fryser du lettere enn de rundt deg?', opts: ['Nei', 'Litt', 'Ja'] },
+        { id: 'vekttap', q: 'Har du gått ned i vekt uten at du ville det de siste månedene?', opts: ['Nei', 'Litt', 'Ja, en del'] },
+        { id: 'mens', q: 'Kommer mensen omtrent hver måned?', who: 'kvinne',
+          opts: ['Ja', 'Litt ujevnt', 'Den har stoppet i 3 måneder eller mer', 'Har ikke fått mens ennå', 'Bruker prevensjon som stopper den'], score: [0, 1, 2, null, null] },
+        { id: 'driv', q: 'Har du mindre lyst og driv enn før, uten at du vet hvorfor?', opts: ['Nei', 'Litt', 'Ja'] },
+      ],
+      tips: {
+        ok: 'Ingen tegn på at hormonene er i ubalanse. Bra!',
+        gul: 'Følg med på hvordan du har det de neste ukene. Nok mat og søvn holder hormonene i balanse.',
+        rod: 'Noen av svarene kan bety at kroppen får for lite energi. Snakk med lege eller helsesykepleier.',
+      },
+      coach: 'Uteblitt mens, frysing og ufrivillig vekttap kan være tegn på for lite energi (RED-S). Ta det på alvor.' },
+    { id: 'sovn', label: 'Søvn', area: 'Søvn', intro: 'Hvor mye og hvor godt du sover.',
+      qs: [
+        { id: 'timer', q: 'Hvor mange timer sover du vanligvis?', opts: ['Mer enn 8 timer', '7–8 timer', 'Under 7 timer'] },
+        { id: 'uthvilt', q: 'Hvor ofte våkner du uthvilt?', opts: ['Ofte', 'Noen ganger', 'Sjelden'] },
+        { id: 'sovne', q: 'Hvor lang tid tar det før du sovner?', opts: ['Under 20 minutter', '20–40 minutter', 'Mer enn 40 minutter'] },
+        { id: 'skjerm', q: 'Bruker du mobil eller skjerm i senga før du sovner?', opts: ['Sjelden', 'Noen ganger', 'Nesten hver kveld'] },
+      ],
+      tips: {
+        ok: 'Du sover godt. Søvn er den beste restitusjonen som finnes.',
+        gul: 'Prøv å legge deg til samme tid, og legg bort mobilen en halvtime før du skal sove.',
+        rod: 'Du får for lite eller dårlig søvn. Gjør søvn til en del av treningen: fast leggetid, mørkt og kjølig rom, ingen skjerm i senga.',
+      },
+      coach: 'Lite søvn gir dårligere restitusjon og høyere skaderisiko. Unngå sene harde økter.' },
+    { id: 'energi', label: 'Energi', area: 'Energiomsetning', intro: 'Om kroppen får nok energi til treningen.',
+      qs: [
+        { id: 'sliten', q: 'Hvor ofte er du sliten hele dagen, også på dager uten trening?', opts: OFTEN },
+        { id: 'spisemindre', q: 'Prøver du å spise mindre for å gå ned i vekt eller se annerledes ut?', opts: ['Nei', 'Av og til', 'Ja, ofte'] },
+        { id: 'syk', q: 'Har du vært syk (forkjølet o.l.) oftere enn vanlig i det siste?', opts: ['Nei', 'Litt oftere', 'Ja, mye oftere'] },
+        { id: 'formen', q: 'Hvordan er formen de siste ukene, selv om du trener som før?', opts: ['Lik eller bedre', 'Litt dårligere', 'Mye dårligere'] },
+      ],
+      tips: {
+        ok: 'Kroppen ser ut til å få nok energi til treningen.',
+        gul: 'Spis litt mer på dager med mye trening, og legg inn flere rolige dager.',
+        rod: 'Kroppen kan få for lite energi til all treningen. Snakk med coach, lege eller ernæringsfysiolog. Det er vanlig og kan fikses.',
+      },
+      coach: 'Tegn på lav energitilgjengelighet. Snakk om mat uten fokus på vekt, og vurder å redusere belastningen.' },
+  ];
+  // Enkeltsvar som alltid skal løftes fram, uansett resten av området.
+  const PROFILE_FLAGS = [
+    ['energi.spisemindre', 1, 'Prøver å spise mindre for å endre vekt eller utseende'],
+    ['hormon.mens', 2, 'Mensen har stoppet i 3 måneder eller mer'],
+    ['hormon.vekttap', 2, 'Har gått ned i vekt uten å ville det'],
+    ['kropp.vondt', 2, 'Har mye vondt når hen trener'],
+    ['hode.snakke', 2, 'Har ingen å snakke med når noe er vanskelig'],
+    ['energi.formen', 2, 'Formen er mye dårligere selv om treningen er som før'],
+  ];
+  function profileQuestions(domain, sex) {
+    return domain.qs.filter((q) => !q.who || q.who === sex);
+  }
+  function profileSummary(answers, opts) {
+    const a = answers || {};
+    const sex = (opts && opts.sex) || null;
+    const flags = [];
+    for (const [key, min, text] of PROFILE_FLAGS) {
+      const [d, q] = key.split('.');
+      const dom = PROFILE.find((x) => x.id === d);
+      const qq = dom && dom.qs.find((x) => x.id === q);
+      const v = a[key];
+      if (!qq || v == null) continue;
+      const s = (qq.score || [0, 1, 2])[v];
+      if (s != null && s >= min) flags.push({ domain: d, text });
+    }
+    const domains = PROFILE.map((dom) => {
+      let sum = 0; let max = 0; let n = 0;
+      for (const q of profileQuestions(dom, sex)) {
+        const v = a[dom.id + '.' + q.id];
+        if (v == null) continue;
+        const s = (q.score || [0, 1, 2])[v];
+        if (s == null) continue;
+        sum += s; max += 2; n++;
+      }
+      const pct = max ? sum / max : null;
+      let level = pct == null ? null : pct < 0.3 ? 'ok' : pct < 0.55 ? 'gul' : 'rod';
+      if (flags.some((f) => f.domain === dom.id)) level = 'rod';
+      return { id: dom.id, label: dom.label, area: dom.area, level, score: pct == null ? null : Math.round(100 - pct * 100), answered: n,
+        tip: level ? dom.tips[level] : null, coach: dom.coach };
+    });
+    const answered = domains.reduce((s, d) => s + d.answered, 0);
+    return { domains, flags, answered, attention: domains.filter((d) => d.level === 'rod').length };
+  }
+
   const CYCLE_SYMPTOMS = [['kramper', 'Kramper'], ['hodepine', 'Hodepine'], ['oppblast', 'Oppblåst'], ['brystomhet', 'Ømme bryster'], ['lavenergi', 'Lite energi'], ['hoyenergi', 'Mye energi'], ['humor', 'Humørsvingninger'], ['sovn', 'Dårlig søvn'], ['sug', 'Søtsug'], ['hud', 'Uren hud']];
 
   // Status for hver dag mellom from og to: logget mens, forventet mens, eggløsningsvindu. Til syklus-kalenderen.
@@ -1777,7 +1907,7 @@
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
     MARKERS, assessAthlete,
-    CYCLE_PHASES, CYCLE_GUIDE, CYCLE_SYMPTOMS, cycleInfo, cycleDays, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
+    CYCLE_PHASES, CYCLE_GUIDE, CYCLE_SYMPTOMS, cycleInfo, cycleDays, PROFILE, profileQuestions, profileSummary, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
     NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, processingInsight, ACTIVITY, energyNeeds, ingredientGrams, dishNutrition,
     HR_ZONES, maxHrOf, hrZone, parseHrMeasurement, hexToBytes, hrSummary, hrDownsample,
     AMOUNT_UNITS, unitKey, unitsFor, unitGrams, parseAmount, gramsAs, amountText, qtyText,

@@ -109,6 +109,25 @@ async function run() {
     assert.equal(sum.review.highlights, 'Bra uke');
     assert.deepEqual(sum.goals, ['Sub 40 på 10 km']);
     assert.equal(sum.plan.total, 0);
+    assert.equal(sum.profile, null);
+    assert.equal(sum.cycle, null);
+
+    // Kartlegging og delt syklus vises hos coachen, men bare som vurdering.
+    const start = new Date(Date.now() - 9 * 864e5).toISOString().slice(0, 10);
+    const base = { version: 1, sessions: [], checkins: [], tests: [], goals: [], injuries: [], reviews: [], periods: [{ id: 'p1', start }],
+      profile: { v: 1, at: d, answers: { 'energi.spisemindre': 1, 'sovn.timer': 2, 'sovn.uthvilt': 2, 'hode.glede': 0 } } };
+    await call('PUT', '/api/data', { ...base, athlete: { name: 'Ida', sex: 'kvinne', cycle: true, cycleShare: false } }, ida.token);
+    let s2 = (await call('GET', `/api/athletes/${ida.user.id}/summary`, null, coach.token)).data.summary;
+    assert.equal(s2.profile.domains.length, 6);
+    assert.equal(s2.profile.domains.find((x) => x.id === 'energi').level, 'rod');
+    assert.equal(s2.profile.flags.length, 1);
+    assert.equal(s2.profile.answers, undefined);
+    assert.equal(s2.cycle, null);
+    await call('PUT', '/api/data', { ...base, athlete: { name: 'Ida', sex: 'kvinne', cycle: true, cycleShare: true } }, ida.token);
+    s2 = (await call('GET', `/api/athletes/${ida.user.id}/summary`, null, coach.token)).data.summary;
+    assert.equal(s2.cycle.shared, true);
+    assert.equal(s2.cycle.day, 10);
+    assert.equal(s2.cycle.symptoms, undefined);
 
     // Fjernes koblingen, forsvinner samtalen.
     await call('DELETE', `/api/links/${linkId}`, null, ida.token);

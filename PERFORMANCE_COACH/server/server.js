@@ -221,8 +221,34 @@ function summaryOf(db, athleteId) {
     review: lastReview(state),
     goals: (state.goals || []).filter((g) => !g.done).slice(0, 5).map((g) => String(g.text || '').slice(0, 120)),
     plan: planWeekOf(db, athleteId, today),
+    profile: profileOf(state),
+    cycle: sharedCycleOf(state, today),
     empty: false,
   };
+}
+
+// Kartleggingen fra første innlogging, vurdert per område. Coachen ser vurderingen og enkeltsvarene som bør tas opp.
+function profileOf(state) {
+  const p = state.profile;
+  if (!p || !p.answers || typeof p.answers !== 'object') return null;
+  const ath = state.athlete || {};
+  try {
+    const sum = PC.profileSummary(p.answers, { sex: ath.sex });
+    return { at: typeof p.at === 'string' ? p.at.slice(0, 10) : null, domains: sum.domains, flags: sum.flags, answered: sum.answered, attention: sum.attention };
+  } catch (e) { return null; }
+}
+
+// Syklus deles bare når utøveren selv har krysset av for det.
+function sharedCycleOf(state, today) {
+  const ath = state.athlete || {};
+  if (ath.sex !== 'kvinne' || ath.cycle !== true || ath.cycleShare !== true) return null;
+  const opts = { cycleLen: Number(ath.cycleLen) || undefined, periodLen: Number(ath.periodLen) || undefined };
+  try {
+    const c = PC.cycleInfo(state.periods || [], today, opts);
+    if (!c) return { shared: true, none: true };
+    return { shared: true, day: c.day, length: c.length, phase: c.phase, label: c.label, daysToNext: c.daysToNext,
+      hormonal: ['piller', 'spiral'].includes(ath.cycleHormonal), guide: (PC.CYCLE_GUIDE[c.phase] || {}).train || null };
+  } catch (e) { return null; }
 }
 
 // Dagsform og belastning dag for dag de siste 14 dagene (null der det ikke finnes innsjekk).

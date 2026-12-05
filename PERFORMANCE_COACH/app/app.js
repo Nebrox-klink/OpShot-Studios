@@ -46,7 +46,7 @@
   const HEART = '<svg class="hk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.6-9.3-9.6C1.6 7 4 4 7.2 4c2 0 3.6 1.1 4.8 2.9C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7 21.3 10.7c-1.5 5-9.3 9.6-9.3 9.6z"/></svg>';
   const TAB_LABEL = { hjem: 'Hjem', plan: 'Plan', innsjekk: 'Oppfølging', okter: 'Logg', mer: 'Mer' };
   // Sider som hører til Oppfølging (ikke Mer). Gamle lenker med data-go="mer" sendes hit.
-  const FOLG_SUBS = ['folgere', 'mal', 'uke', 'koble', 'helse', 'vekt', 'progresjon', 'syklus'];
+  const FOLG_SUBS = ['folgere', 'mal', 'uke', 'koble', 'helse', 'vekt', 'progresjon', 'syklus', 'kartlegging'];
 
   // ---------- Tilstand ----------
 
@@ -199,6 +199,7 @@
     if ((!out.foodRecent || !out.foodRecent.length) && local.foodRecent) out.foodRecent = local.foodRecent;
     if ((!out.periods || !out.periods.length) && local.periods) out.periods = local.periods;
     if (!out.cycleLog && local.cycleLog) out.cycleLog = local.cycleLog;
+    if (local.profile && (!out.profile || String(local.profile.at || '') >= String(out.profile.at || ''))) out.profile = local.profile;
     if (local.athlete && local.athlete.name) out.athlete = Object.assign({}, out.athlete, local.athlete);
     return out;
   }
@@ -936,6 +937,7 @@
         ${Notif.bell()}
       </div>
       ${freeBanner()}
+      ${profileDone() ? profileFocusHtml() : profileCardHtml()}
       <button type="button" class="formhero t-ukjent locked${anim}" data-go="mer" data-sub="pro">
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="fh-top"><span class="fh-chip"><i></i>Pro</span><span class="fh-src">${c ? 'Innsjekk gjort i dag' : 'Ikke sjekket inn i dag'}</span></div>
@@ -1162,6 +1164,7 @@
       ${newUser ? `<div class="ok-note"><b>Velkommen!</b> Start med innsjekk, logg en økt, og legg inn en test når du er klar.</div>` : ''}
       ${Chat.homeHtml()}
       ${formHero(S, anim)}
+      ${profileFocusHtml()}
       ${topicTiles(S, true)}
       ${connectCard()}
       ${assessHtml()}
@@ -1352,8 +1355,8 @@
         ${r.nextFocus ? `<p class="small"><b>Fokus neste uke:</b> ${esc(r.nextFocus)}</p>` : ''}
         <button class="btn block ghost" ${ref('review', `Ukeoppfølging uke ${isoWeek(r.weekStart)}`)}>Gi tilbakemelding på uken</button></section>` : '';
     const recs = s.recs && s.recs.length > 1 ? `<h2>Råd fra modellen</h2><ul class="tips">${s.recs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
-    return `${head}${status}${ci}${stats}${plan}${sess}${inj}${goals}${review}${recs}
-      <p class="muted small" style="margin-top:16px">Private notater på økter og syklusdata deles ikke med coacher.</p>`;
+    return `${head}${status}${ci}${stats}${coachCycleHtml(s)}${plan}${sess}${inj}${goals}${coachProfileHtml(s, ref)}${review}${recs}
+      <p class="muted small" style="margin-top:16px">Private notater på økter deles ikke med coacher. Syklus vises bare når utøveren har valgt å dele den.</p>`;
   }
 
   async function openAthlete(id) {
@@ -1437,7 +1440,7 @@
   }
 
   function viewInnsjekk() {
-    if (sub) return SUB[sub] && (unlocked() || sub === 'folgere') ? SUB[sub]() : viewFolg();
+    if (sub) return SUB[sub] && (unlocked() || sub === 'folgere' || sub === 'kartlegging') ? SUB[sub]() : viewFolg();
     if (wiz && unlocked()) return viewWizard();
     wiz = null;
     return viewFolg();
@@ -1457,6 +1460,7 @@
           <span class="muted small">Daglig innsjekk med dagsform, chat med coachen, mål og skader, tester, vekt, syklus og klokker. Gratis gir Logg og Plan.</span>
           <span class="btn block" style="margin-top:12px">Se hva som er med ›</span>
         </button>
+        ${profileCardHtml()}
         <h2>Coach</h2>
         <section class="card" style="padding:6px 16px">${coachRow}</section>
         <p class="muted small">Følger en coach deg med Coaching, får du Pro inkludert.</p>`;
@@ -1482,6 +1486,7 @@
       ${healthCard()}
       ${checkin}
       ${cyc}
+      ${profileCardHtml()}
       <h2>Følg opp</h2>
       <section class="card" style="padding:6px 16px">
         ${row('uke', '🗓️', 'Ukeoppfølging')}
@@ -1700,6 +1705,7 @@
     koble() { return viewKoble(); },
     utover() { return isFollower() ? viewAthlete() : viewFolg(); },
     syklus() { return viewSyklus(); },
+    kartlegging() { return viewKartlegging(); },
     progresjon() { return isFollower() ? viewMerList() : viewProgresjon(); },
     helse() {
       if (!Health.supported()) return viewMerList();
@@ -3099,6 +3105,171 @@
   // ---------- Chat mellom coach og utøver ----------
   // Én samtale per kobling, som i en meldingsapp: åpnes over alt annet, lukkes med ‹ eller tilbakeknappen.
   // Egne meldinger kan endres eller slettes (trykk på dem). Henter nye meldinger hvert 4. sekund mens den er åpen.
+  // ---------- Kartlegging ----------
+  // Første gang utøveren logger inn (etter introduksjonen): seks korte deler med enkle spørsmål om hode og hverdag,
+  // kropp, mat og mage, hormoner, søvn og energi. Svarene lagres i utøverens data, gir råd her i appen og
+  // vises for coachen når dere er koblet. Kvinner kan velge å dele syklusen med coachen til slutt.
+  const LEVEL = { ok: ['Bra', 'ok'], gul: ['Følg med', 'warn'], rod: ['Ta tak i', 'bad'] };
+  const levelPill = (l) => l ? `<span class="pill ${LEVEL[l][1]}">${esc(LEVEL[l][0])}</span>` : '<span class="pill">Ikke svart</span>';
+  const profileDone = () => !!(state.profile && state.profile.at);
+  const profileSum = () => state.profile ? PC.profileSummary(state.profile.answers, { sex: state.athlete.sex }) : null;
+
+  const Kart = {
+    on: false, step: 0, ans: {}, sex: null, share: false,
+    steps() { return PC.PROFILE.length + 2; },
+    open() {
+      this.on = true; this.step = 0;
+      this.ans = Object.assign({}, (state.profile && state.profile.answers) || {});
+      this.sex = state.athlete.sex || null; this.share = !!state.athlete.cycleShare;
+      let r = $('#kart-root');
+      if (!r) {
+        r = document.createElement('div'); r.id = 'kart-root'; document.body.appendChild(r);
+        r.innerHTML = '<div class="intro kart" role="dialog" aria-modal="true" aria-label="Kartlegging"></div>';
+        r.addEventListener('click', (e) => { const b = e.target.closest('[data-kart]'); if (b) this.act(b.dataset.kart, b); });
+        r.addEventListener('change', (e) => { if (e.target.name === 'kart-share') this.share = e.target.checked; });
+      }
+      document.body.classList.add('intro-open');
+      this.paint();
+    },
+    paint(keepScroll) {
+      const box = $('#kart-root .kart'); if (!box) return;
+      const n = this.steps(); const i = this.step;
+      const pct = Math.round((i / (n - 1)) * 100);
+      let body = '';
+      if (i === 0) {
+        body = `<div class="intro-body"><div class="intro-ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6M10 2.5h4"/><rect x="5" y="4" width="14" height="17.5" rx="2.5"/><path d="M8.5 10l1.5 1.5 3-3M8.5 16l1.5 1.5 3-3M15 11h1.5M15 17h1.5"/></svg></div>
+          <h2>Bli kjent med deg</h2>
+          <p>Noen enkle spørsmål om hvordan du har det, kroppen, mat, søvn og energi. Det tar rundt tre minutter.</p>
+          <p class="small">Det finnes ingen riktige eller gale svar. Svar det som passer best nå. Hopper du over et spørsmål, går det fint.</p>
+          ${this.sex ? '' : `<div class="kart-sex"><span class="small muted">Er du</span><div class="seg" role="group" aria-label="Kjønn">
+            <button type="button" data-kart="sex" data-v="kvinne" aria-pressed="${this.sex === 'kvinne'}">Jente / kvinne</button>
+            <button type="button" data-kart="sex" data-v="mann" aria-pressed="${this.sex === 'mann'}">Gutt / mann</button></div></div>`}
+        </div>`;
+      } else if (i <= PC.PROFILE.length) {
+        const d = PC.PROFILE[i - 1];
+        const qs = PC.profileQuestions(d, this.sex);
+        body = `<div class="kart-body">
+          <p class="kart-area">${esc(d.area)}</p>
+          <h2>${esc(d.label)}</h2>
+          <p class="muted">${esc(d.intro)}</p>
+          ${qs.map((q) => {
+            const k = d.id + '.' + q.id;
+            return `<fieldset class="kart-q"><legend>${esc(q.q)}</legend><div class="kart-opts">
+              ${q.opts.map((o, v) => `<button type="button" data-kart="ans" data-k="${k}" data-v="${v}" aria-pressed="${this.ans[k] === v}">${esc(o)}</button>`).join('')}</div></fieldset>`;
+          }).join('')}
+        </div>`;
+      } else {
+        const sum = PC.profileSummary(this.ans, { sex: this.sex });
+        body = `<div class="kart-body">
+          <h2>Takk!</h2>
+          <p class="muted">Slik ser det ut nå. Rådene finner du under Oppfølging → Kartlegging, og du kan endre svarene når du vil.</p>
+          <div class="kart-sum">${sum.domains.map((x) => `<div class="kart-row"><span>${esc(x.label)}</span>${levelPill(x.level)}</div>`).join('')}</div>
+          ${this.sex === 'kvinne' ? `<label class="checkrow kart-share"><input type="checkbox" name="kart-share" ${this.share ? 'checked' : ''}>
+            <span><b>Del syklusen med coachen min</b><small class="muted">Coachen ser fase, syklusdag og når neste mens kommer, så treningen kan tilpasses. Symptomer deles aldri. Kan slås av når som helst.</small></span></label>` : ''}
+          <p class="small muted">Coachen din ser vurderingen når dere er koblet, så hen kan hjelpe deg bedre. Dette er ikke en diagnose. Er du bekymret for noe, snakk med lege eller helsesykepleier.</p>
+        </div>`;
+      }
+      const last = i === n - 1;
+      box.innerHTML = `
+        <div class="intro-top"><div class="kart-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Fremdrift"><i style="width:${pct}%"></i></div>
+          ${last ? '' : '<button type="button" class="btn small ghost" data-kart="later">Senere</button>'}</div>
+        <div class="kart-scroll">${body}</div>
+        <div class="intro-foot">
+          ${i > 0 ? '<button type="button" class="btn ghost" data-kart="prev">Tilbake</button>' : ''}
+          <button type="button" class="btn" data-kart="${last ? 'save' : 'next'}">${last ? 'Ferdig' : i === 0 ? 'Start' : 'Neste'}</button>
+        </div>`;
+      if (!keepScroll) { const sc = box.querySelector('.kart-scroll'); if (sc) sc.scrollTop = 0; }
+    },
+    act(a, b) {
+      if (a === 'ans') {
+        const k = b.dataset.k; const v = Number(b.dataset.v);
+        if (this.ans[k] === v) delete this.ans[k]; else this.ans[k] = v;
+        b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(this.ans[k] === Number(x.dataset.v))));
+        return;
+      }
+      if (a === 'sex') { this.sex = b.dataset.v; this.paint(true); return; }
+      if (a === 'next') { this.step = Math.min(this.step + 1, this.steps() - 1); this.paint(); return; }
+      if (a === 'prev') { this.step = Math.max(this.step - 1, 0); this.paint(); return; }
+      if (a === 'later') { this.close(); toast('Du finner kartleggingen under Oppfølging'); render(); return; }
+      if (a === 'save') this.save();
+    },
+    save() {
+      const answers = {};
+      for (const [k, v] of Object.entries(this.ans)) if (Number.isInteger(v) && v >= 0 && v < 6) answers[k] = v;
+      state.profile = { v: 1, answers, at: today() };
+      if (this.sex && !state.athlete.sex) state.athlete.sex = this.sex;
+      if (state.athlete.sex === 'kvinne') state.athlete.cycleShare = this.share;
+      touch();
+      this.close();
+      toast('Kartleggingen er lagret');
+      if (state.athlete.sex === 'kvinne' && this.share && !cycleOn()) { render(); openSheet('cycle-setup'); return; }
+      render();
+    },
+    close() {
+      this.on = false;
+      const r = $('#kart-root'); if (r) r.remove();
+      document.body.classList.remove('intro-open');
+    },
+  };
+
+  function profileCardHtml() {
+    if (isFollower()) return '';
+    if (!profileDone()) {
+      return `<section class="card kart-cta"><h3>Bli kjent med deg</h3>
+        <p class="muted small">Seks korte deler om hode og hverdag, kropp, mat og mage, hormoner, søvn og energi. Rundt tre minutter.</p>
+        <button class="btn block" data-action="kart-start">Start kartleggingen</button></section>`;
+    }
+    const sum = profileSum();
+    return `<button class="card tap kart-mini" data-sub="kartlegging"><span style="flex:1;min-width:0"><b>Kartlegging</b>
+        <span class="kart-dots" aria-hidden="true">${sum.domains.map((d) => `<i class="lv-${d.level || 'na'}"></i>`).join('')}</span>
+        <span class="muted small">${sum.attention ? `${sum.attention} ${sum.attention === 1 ? 'område' : 'områder'} å ta tak i` : 'Se rådene dine'}</span></span><span class="chev">›</span></button>`;
+  }
+
+  // Det viktigste rådet fra kartleggingen, til Hjem.
+  function profileFocusHtml() {
+    if (isFollower() || !profileDone()) return '';
+    const sum = profileSum();
+    const d = sum.domains.find((x) => x.level === 'rod') || sum.domains.find((x) => x.level === 'gul');
+    if (!d) return '';
+    return `<button class="card tap kart-focus" data-go="innsjekk" data-sub="kartlegging"><span class="pill ${LEVEL[d.level][1]}">${esc(d.label)}</span>
+      <span class="small">${esc(d.tip)}</span></button>`;
+  }
+
+  function viewKartlegging() {
+    const head = subHead('Kartlegging');
+    if (!profileDone()) return `${head}${profileCardHtml()}`;
+    const sum = profileSum();
+    return `${head}
+      <p class="muted small" style="margin-top:0">Svart ${esc(shortDate(state.profile.at, { day: 'numeric', month: 'long', year: 'numeric' }))}. Fargen viser hvor du står nå, og rådet sier hva du kan gjøre.</p>
+      ${sum.domains.map((d) => `<section class="card kart-dom lv-${d.level || 'na'}"><div class="row"><h3 style="margin:0">${esc(d.label)}</h3>${levelPill(d.level)}</div>
+        <p class="small" style="margin:8px 0 0">${esc(d.tip || 'Ikke svart ennå.')}</p></section>`).join('')}
+      <button class="btn block" data-action="kart-start" style="margin-top:8px">Endre svarene</button>
+      ${state.athlete.sex === 'kvinne' ? `<div class="list" style="margin-top:14px"><label class="setting"><span>Del syklusen med coachen min</span><input type="checkbox" class="switch" data-cycle-share ${state.athlete.cycleShare ? 'checked' : ''}></label></div>` : ''}
+      <p class="muted small" style="margin-top:14px">Coachen din ser vurderingen når dere er koblet. Dette er ikke en diagnose. Er du bekymret for noe, snakk med lege eller helsesykepleier.</p>`;
+  }
+
+  // Til utøverprofilen hos coachen.
+  function coachProfileHtml(s, ref) {
+    const p = s.profile;
+    if (!p) return `<h2>Kartlegging</h2><section class="card"><p class="muted small" style="margin:0">Utøveren har ikke svart på kartleggingen ennå.</p></section>`;
+    return `<h2>Kartlegging</h2><section class="card">
+      <p class="muted small" style="margin:0 0 8px">Svart ${esc(shortDate(p.at, { day: 'numeric', month: 'long' }))}.</p>
+      ${p.flags && p.flags.length ? `<div class="kart-flags">${p.flags.map((f) => `<p class="small"><b>Ta opp:</b> ${esc(f.text)}</p>`).join('')}</div>` : ''}
+      ${p.domains.map((d) => `<div class="kart-crow"><div class="row"><b class="small">${esc(d.label)}</b>${levelPill(d.level)}</div>
+        ${d.level && d.level !== 'ok' ? `<p class="small muted" style="margin:4px 0 0">${esc(d.coach)}</p>` : ''}</div>`).join('')}
+      ${p.attention ? `<button class="btn block ghost" ${ref('profile', 'Kartlegging')} style="margin-top:10px">Snakk om kartleggingen</button>` : ''}</section>`;
+  }
+
+  function coachCycleHtml(s) {
+    const c = s.cycle;
+    if (!c) return '';
+    if (c.none) return `<h2>Syklus</h2><section class="card"><p class="muted small" style="margin:0">Deles med deg, men ingen mens er logget ennå.</p></section>`;
+    return `<h2>Syklus</h2><section class="card"><div class="row"><b>Dag ${c.day} · ${esc(tr(c.label))}</b>
+      <span class="muted small">${c.daysToNext > 0 ? `Neste mens om ${c.daysToNext} ${c.daysToNext === 1 ? 'dag' : 'dager'}` : c.daysToNext === 0 ? 'Mensen ventes i dag' : 'Mensen er forsinket'}</span></div>
+      ${c.hormonal ? '<p class="small muted" style="margin:6px 0 0">Bruker hormonell prevensjon, så fasene er mindre forutsigbare.</p>' : c.guide ? `<p class="small" style="margin:8px 0 0">${esc(c.guide)}</p>` : ''}
+      <p class="muted small" style="margin:6px 0 0">Delt av utøveren. Symptomer deles ikke.</p></section>`;
+  }
+
   // ---------- Introduksjon ----------
   // Vises første gang en ny konto logger inn: noen korte skjermer om hvordan appen virker.
   // Kan åpnes igjen fra Mer → Se introduksjonen. Utøvere og coacher får hver sin versjon.
@@ -3191,6 +3362,7 @@
     },
     finish(quiet) {
       this.on = false;
+      const firstRun = !!(me && me.introPending);
       const r = $('#intro-root'); if (r) r.remove();
       document.body.classList.remove('intro-open');
       if (me && me.introPending) {
@@ -3199,6 +3371,7 @@
         api('POST', '/api/me/intro').catch(() => {});
       }
       if (!quiet) render();
+      if (firstRun && !isFollower() && !profileDone()) Kart.open();
     },
   };
 
@@ -3715,7 +3888,8 @@
         <select name="hormonal">${optionHtml({ nei: 'Nei', piller: 'Ja: p-piller, plaster eller ring', spiral: 'Ja: hormonspiral, p-stav eller sprøyte', '': 'Vil ikke oppgi' }, a.cycleHormonal || 'nei')}</select>
         <small>Med hormonell prevensjon er eggløsning og faser mindre forutsigbare. Appen viser da blødning, symptomer og prognose for neste blødning.</small></div>
       <button class="btn block" type="submit">${cycleOn() ? 'Lagre' : 'Start syklusoppfølging'}</button>
-      <p class="muted small" style="margin-bottom:0">Syklusdata lagres på kontoen din og deles ikke med coacher.</p></form>`;
+      <label class="checkrow"><input type="checkbox" name="share" value="1" ${a.cycleShare ? 'checked' : ''}> Del syklusen med coachen min</label>
+      <p class="muted small" style="margin-bottom:0">Deler du, ser coachen fase, syklusdag og når neste mens kommer, så treningen kan tilpasses. Symptomer og logg deles aldri. Du kan slå det av når som helst.</p></form>`;
   }
 
   function cycleLogFor(d) { return (state.cycleLog || {})[d] || { flow: 0, sym: [] }; }
@@ -3827,8 +4001,9 @@
         <button class="btn small ghost" data-action="cycle-del" data-id="${esc(x.start)}" aria-label="Slett">✕</button></div>`).join('')}</div>` : ''}
       <div class="list" style="margin-top:18px">
         <button class="setting" data-open-sheet="cycle-setup"><span>Endre syklusoppsett</span><span>›</span></button>
+        <label class="setting"><span>Del syklusen med coachen min</span><input type="checkbox" class="switch" data-cycle-share ${state.athlete.cycleShare ? 'checked' : ''}></label>
         <button class="setting" data-action="cycle-off" style="color:var(--red)"><span>Slå av syklusoppfølging</span><span></span></button></div>
-      <p class="muted small" style="margin-top:12px">Syklusdata deles ikke med coacher. Appen er ikke prevensjon og ikke et medisinsk verktøy.</p>`;
+      <p class="muted small" style="margin-top:12px">${state.athlete.cycleShare ? 'Coachen din ser fase, syklusdag og når neste mens kommer. Symptomer og logg deles ikke.' : 'Syklusen deles ikke med coacher.'} Appen er ikke prevensjon og ikke et medisinsk verktøy.</p>`;
   }
 
   // Logger blødning for en dag. Første blødning som ikke hører til en logget mens, starter en ny.
@@ -4604,6 +4779,7 @@
       a.periodLen = pl;
       if (fd.get('unsure') === '1') delete a.cycleLen; else a.cycleLen = cl;
       a.cycleHormonal = ['nei', 'piller', 'spiral'].includes(fd.get('hormonal')) ? String(fd.get('hormonal')) : '';
+      a.cycleShare = !!fd.get('share');
       a.sex = 'kvinne';
       a.cycle = true;
       state.periods = (state.periods || []).slice();
@@ -5068,6 +5244,7 @@
     if (action === 'chat-open') { closeSheet(); Chat.open(id); return; }
     if (action === 'pro-pick') { proPick = id; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     if (action === 'intro-open') { Intro.open(); return; }
+    if (action === 'kart-start') { Kart.open(); return; }
     if (action === 'chat-list') { await Chat.loadThreads(); openSheet('chats'); return; }
     if (action === 'athlete-open') { openAthlete(id); return; }
     if (action === 'chat-athlete') { Chat.openWith(id); return; }
@@ -5854,6 +6031,7 @@
   // Ett steg tilbake: 3D-visning, så ark, så innsjekk/underside, så Hjem. Gir false når det ikke er noe å gå tilbake fra.
   function goBack(full) {
     if (Intro.on) { Intro.finish(); return true; }
+    if (Kart.on) { Kart.close(); render(); return true; }
     if (Chat.link) {
       if (Chat.editing) Chat.action('chat-edit-cancel');
       else if (Chat.sel) { Chat.sel = null; Chat.paint(); } else Chat.close();
@@ -5870,6 +6048,13 @@
     return false;
   }
   document.addEventListener('change', (e) => {
+    if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-cycle-share')) {
+      state.athlete.cycleShare = e.target.checked;
+      touch();
+      toast(e.target.checked ? 'Syklusen deles med coachen din' : 'Syklusen deles ikke lenger');
+      render();
+      return;
+    }
     // Profil: syklusen slås på via oppsettet.
     if (e.target && e.target.name === 'cycle' && e.target.form && e.target.form.dataset.form === 'athlete' && e.target.checked && !(state.periods || []).length) {
       openSheet('cycle-setup');
