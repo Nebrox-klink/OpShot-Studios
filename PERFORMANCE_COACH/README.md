@@ -33,7 +33,8 @@ Admin kan gi Pro eller Coaching manuelt under Mer → Admin.
 ## Kjør lokalt
 
 ```bash
-node PERFORMANCE_COACH/server/server.js
+cd PERFORMANCE_COACH && npm ci
+node server/server.js
 # http://localhost:8080 – åpne i nettleseren, eller legg til på hjemskjermen
 ```
 
@@ -193,6 +194,26 @@ Oppsett på Render:
 
 Uten nøklene vises kildene som «Ikke satt opp», og resten av appen virker som før.
 
+## Helhetsvurdering og AI-coach
+
+På hjemskjermen vurderes utøveren helhetlig ut fra alt som er logget de siste 7 dagene (`PC.assessAthlete` i model.js):
+energi og forbrenning (inntak mot beregnet behov), makronæring (protein og karbohydrater per kg), vitaminer og mineraler
+(under 70 % av dagsbehovet), fordøyelse (fiber, ultraprosessert mat og magefølelse fra innsjekken), søvn og restitusjon
+(søvn, HRV mot snittet, dagsform) og treningsbelastning (ACWR sammen med restitusjonen: øk, senk eller optimal).
+Med syklus på tas fasen med, f.eks. jern og kalsium under mens.
+
+AI-coachen (`server/ai.js`) bruker Claude fra Anthropic oppå denne vurderingen:
+
+| Abonnement | AI |
+|---|---|
+| Gratis | Ingen (vurderingen vises ikke, siden ingenting lagres) |
+| Pro | Personlige AI-råd per markør (restitusjon, kosthold og aktivitet), automatisk høyst hver 6. time |
+| Coaching, og utøvere som følges av en coach med Coaching | Alt i Pro, pluss AI-søk etter øvelser og mat og spørsmål til AI-coachen |
+
+Oppsett: lag en API-nøkkel på platform.claude.com og sett `ANTHROPIC_API_KEY` på Render. Modellen er `claude-opus-5-5`
+med lav «effort» og strukturert JSON-svar; den kan byttes med `PC_AI_MODEL`. Grense: 12 vurderinger og 60 søk per bruker
+og døgn. Bare et sammendrag med tall sendes, aldri navn eller brukernavn. Uten nøkkel vises appens egne råd.
+
 ## Varsler
 
 Bjellen øverst til høyre på Hjem viser uleste varsler. Nye varsler dukker også opp som et banner øverst på skjermen.
@@ -235,7 +256,7 @@ PERFORMANCE_COACH/
 │   ├── i18n.js, i18n-data.js   Språkvalg og ordliste (engelsk, spansk, serbokroatisk, tysk)
 │   ├── manifest.webmanifest, sw.js, icon*.png/svg   PWA og offline-skall
 ├── server/
-│   ├── server.js         HTTP-server uten avhengigheter: konto, synk, invitasjon, sammendrag
+│   ├── server.js         HTTP-server (eneste avhengighet: Anthropic-SDK for AI): konto, synk, invitasjon, sammendrag
 │   └── food.js           Matvaresøk: Matvaretabellen og Open Food Facts
 ├── mobile/               Mobilappen (Capacitor): android/, ios/, app.config.json, assets/
 ├── tests/

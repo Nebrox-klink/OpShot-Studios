@@ -17,6 +17,7 @@
     soreness: { q: 'Hvor støl er du?', labels: ['Veldig støl', 'Støl', 'Litt støl', 'Lite støl', 'Ingen støl'] },
     mood: { q: 'Hvordan er humøret?', labels: ['Veldig lavt', 'Lavt', 'Ok', 'Bra', 'Kjempebra'] },
     stress: { q: 'Hvor mye stress har du utenfor trening?', labels: ['Veldig mye', 'Mye', 'Litt', 'Lite', 'Ingen'] },
+    digestion: { q: 'Hvordan er magen og fordøyelsen?', labels: ['Veldig dårlig', 'Dårlig', 'Ok', 'God', 'Veldig god'] },
   };
   const SESSION_TYPES = PC.TYPES;
   const TRAFFIC_TEXT = { grønn: 'Grønn', gul: 'Gul', rød: 'Rød', ukjent: 'Ingen data' };
@@ -1145,6 +1146,7 @@
       ${formHero(S, anim)}
       ${topicTiles(S, true)}
       ${connectCard()}
+      ${assessHtml()}
       ${todayPlanHtml()}
       <h2>Dagens råd</h2>
       ${adviceHtml(S.recs)}
@@ -2444,6 +2446,109 @@
   };
   const cycleOn = () => state.athlete.sex === 'kvinne' && !!state.athlete.cycle;
   function cycleNow() { return cycleOn() ? PC.cycleInfo(state.periods, today()) : null; }
+
+  // ---------- AI-coach (Claude på serveren) ----------
+  // Nivå fra serveren: 'full' (Coaching og utøvere med coach), 'tracking' (Pro: bare vurdering), 'none' (Gratis).
+  // Vurderingen regnes alltid ut lokalt (PC.assessAthlete). AI-rådene hentes på toppen, høyst hver 6. time automatisk.
+  const AI_INS_KEY = 'pc.ai.ins';
+  const AI = {
+    loading: false, err: null, ask: {},
+    level() { return (me && me.ai) || 'none'; },
+    ready() { return !!(me && me.aiReady) && !!token; },
+    assess() { return PC.assessAthlete({ state, today: today(), needs: Food.need(), cycle: cycleNow() }); },
+    cached() { try { const c = JSON.parse(localStorage.getItem(AI_INS_KEY) || 'null'); return c && me && c.user === me.id ? c : null; } catch (e) { return null; } },
+    async insight(force) {
+      if (this.loading || this.level() === 'none' || !this.ready()) return;
+      const A = this.assess();
+      if (A.markers.every((m) => m.status === 'unknown')) { if (force) toast('Logg mat, søvn og økter i noen dager først', true); return; }
+      const c = this.cached();
+      if (!force && c && c.date === today() && Date.now() - c.at < 6 * 3600e3) return;
+      this.loading = true; this.err = null;
+      paintAssess();
+      try {
+        const res = await api('POST', '/api/ai/insight', { summary: A.summary, lang: LANG });
+        localStorage.setItem(AI_INS_KEY, JSON.stringify({ user: me.id, date: today(), at: Date.now(), res }));
+      } catch (e) { this.err = e.message; }
+      this.loading = false;
+      paintAssess();
+    },
+    catalog() {
+      const L = Ex.lib(); if (!L) return [];
+      return L.list.map((e) => ({ id: e.id, name: L.name(e, LANG), cat: e.cat }));
+    },
+    async run(scope, q) {
+      q = String(q || '').trim();
+      if (this.level() !== 'full') { toast(this.level() === 'tracking' ? 'AI-søk er med i Coaching. Pro har AI-vurdering av kosthold og restitusjon.' : 'AI-søk er med i Coaching', true); return; }
+      if (q.length < 2) { toast('Skriv hva du leter etter først', true); return; }
+      if (!this.ready()) { toast('AI-coachen er ikke satt opp ennå', true); return; }
+      if (scope !== 'food') await Ex.load().catch(() => {});
+      const st = this.ask[scope] = { q, loading: true };
+      paintAi(scope);
+      try {
+        const body = { q, scope, lang: LANG, catalog: scope === 'food' ? [] : this.catalog() };
+        if (scope !== 'exercise' || q.split(/\s+/).length > 2) body.summary = this.assess().summary;
+        st.res = await api('POST', '/api/ai/ask', body);
+      } catch (e) { st.err = e.message; }
+      st.loading = false;
+      paintAi(scope);
+    },
+  };
+  function assessHtml() {
+    if (isFollower()) return '';
+    const A = AI.assess();
+    const lvl = AI.level();
+    const c = lvl !== 'none' ? AI.cached() : null;
+    const ai = c && c.date === today() ? c.res : null;
+    const rows = A.markers.map((m) => `<details class="as-row">
+        <summary><span class="sdot st-${m.status}"></span><b>${esc(tr(m.label))}</b><span class="as-v st-${m.status}">${esc(tr(m.verdict))}</span></summary>
+        <p>${esc(m.tip)}</p>${ai && ai.markers[m.k] && m.status !== 'unknown' ? `<p class="ai-tip"><span class="ai-mark">✦</span> ${esc(ai.markers[m.k])}</p>` : ''}</details>`).join('');
+    let foot = '';
+    if (lvl === 'none') foot = `<button class="ai-lock" data-go="mer" data-sub="pro"><span class="ai-mark">✦</span> ${esc(tr('Personlige AI-råd er med i Pro og Coaching'))}</button>`;
+    else if (!AI.ready()) foot = `<p class="muted small">${esc(tr('AI-coachen er ikke satt opp på serveren ennå. Rådene over er appens egne.'))}</p>`;
+    else {
+      const status = AI.loading ? tr('AI-coachen ser på tallene…') : AI.err ? AI.err : ai ? `${tr('AI-råd oppdatert')} ${new Date(c.at).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}` : tr('Personlige råd fra AI-coachen');
+      foot = `<div class="as-foot"><span class="muted small">${esc(status)}</span>
+        <button class="back small" data-action="ai-refresh" ${AI.loading ? 'disabled' : ''}>${ai ? esc(tr('Oppdater')) : '✦ ' + esc(tr('Få AI-råd'))}</button></div>`;
+    }
+    const askBox = lvl === 'full' && AI.ready() ? `<div class="ai-ask"><input type="search" id="ai-q-all" placeholder="${esc(tr('Spør AI-coachen om trening, mat eller restitusjon'))}" enterkeyhint="send" maxlength="300" value="${esc((AI.ask.all && AI.ask.all.q) || '')}">
+        <button class="btn small" data-action="ai-ask" data-scope="all" aria-label="${esc(tr('Spør'))}">✦</button></div><div id="ai-all">${aiResultHtml('all')}</div>` : '';
+    return `<section class="card assess" id="assess">
+      <div class="as-head"><h3>${esc(tr('Helhetsvurdering'))}</h3><span class="muted small">${esc(tr('siste 7 dager'))}</span></div>
+      ${ai && ai.overall ? `<p class="ai-overall"><span class="ai-mark">✦</span> ${esc(ai.overall)}</p>` : ''}
+      <div class="as-list">${rows}</div>${foot}${askBox}</section>`;
+  }
+  function paintAssess() {
+    const el = $('#assess');
+    if (!el) return;
+    const open = $$('#assess details[open] summary b').map((b) => b.textContent);
+    const tmp = document.createElement('div'); tmp.innerHTML = assessHtml();
+    const n = tmp.firstElementChild; if (!n) return;
+    n.querySelectorAll('details').forEach((d) => { if (open.includes(d.querySelector('summary b').textContent)) d.open = true; });
+    el.replaceWith(n);
+  }
+  function aiResultHtml(scope) {
+    const st = AI.ask[scope];
+    if (!st) return '';
+    if (st.loading) return `<p class="muted small ai-wait"><span class="ai-mark">✦</span> ${esc(tr('AI-coachen tenker…'))}</p>`;
+    if (st.err) return `<p class="small danger-t">${esc(st.err)}</p>`;
+    const r = st.res || {};
+    const L = Ex.lib();
+    const ex = (r.exercises || []).filter((x) => L && L.byId[x.id]);
+    return `<div class="ai-res">${r.answer ? `<p><span class="ai-mark">✦</span> ${esc(r.answer)}</p>` : ''}
+      ${ex.map((x) => scope === 'exercise'
+        ? `<button type="button" class="exhit" data-ex-add="${esc(x.id)}"><b>${esc(L.name(L.byId[x.id], LANG))}</b><small>${esc(x.why)}</small><span>+</span></button>`
+        : `<div class="ai-item"><b>${esc(L.name(L.byId[x.id], LANG))}</b><small>${esc(x.why)}</small></div>`).join('')}
+      ${(r.foods || []).map((f) => `<button type="button" class="ai-item tap" data-action="ai-food" data-q="${esc(f.name)}"><b>${esc(f.name)}</b><small>${esc(f.why)}</small></button>`).join('')}</div>`;
+  }
+  function paintAi(scope) {
+    const el = $('#ai-' + scope);
+    if (el) el.innerHTML = aiResultHtml(scope);
+  }
+  function aiButton(scope) {
+    const lvl = AI.level();
+    if (lvl === 'none' || isFollower()) return '';
+    return `<button type="button" class="ai-btn${lvl === 'full' ? '' : ' locked'}" data-action="ai-ask" data-scope="${scope}"><span class="ai-mark">✦</span> ${esc(tr(scope === 'food' ? 'Spør AI hva du bør spise' : 'Spør AI om øvelser'))}${lvl === 'full' ? '' : ' · Coaching'}</button>`;
+  }
   function connectSrc() {
     return { health: Health.enabled() ? Health.data : null, healthName: Health.name(), whoop: Connect.get('whoop'), strava: Connect.get('strava'), cycle: cycleNow(), cycleSource: 'Syklus', checkins: state.checkins };
   }
@@ -2690,6 +2795,7 @@
     const mine = Ex.mine().filter((m) => !Ex.q || m.name.toLowerCase().includes(Ex.q.toLowerCase()));
     return `<div class="expick">
       <input type="search" class="exq" data-ex-q placeholder="Søk i ${L.list.length} øvelser, intervaller og teknikker" value="${esc(Ex.q)}">
+      ${aiButton('exercise')}<div id="ai-exercise">${aiResultHtml('exercise')}</div>
       <div class="chips excats"><button type="button" class="chip${Ex.cat ? '' : ' on'}" data-ex-cat="">Alle</button>${L.cats.map((c) => `<button type="button" class="chip${Ex.cat === c[0] ? ' on' : ''}" data-ex-cat="${c[0]}">${esc(c[1 + Math.max(0, L.langs.indexOf(LANG))])}</button>`).join('')}</div>
       <div class="exres">${!Ex.cat && mine.length ? mine.slice(0, 8).map((m, i) => `<button type="button" class="exhit" data-ex-mine="${i}"><b>${esc(m.name)}</b><small>Egen øvelse</small><span>+</span></button>`).join('') : ''}
         ${res.map((e) => `<button type="button" class="exhit" data-ex-add="${esc(e.id)}"><b>${esc(L.name(e, LANG))}</b><small>${esc(exDose(Ex.fromLib(e.id)))}</small><span>+</span></button>`).join('') || '<p class="muted small">Ingen treff. Lag en egen øvelse.</p>'}</div>
@@ -2931,6 +3037,7 @@
       title = isPaid() ? `Legg til i ${(PC.MEALS[Food.meal] || 'dagboken').toLowerCase()}` : 'Sjekk matvare';
       body = `<div class="food-search"><input type="search" id="food-q" placeholder="Søk på matvare eller merke" autocomplete="off" enterkeyhint="search" aria-label="Søk etter mat">
           <button class="btn ghost scanbtn" data-action="food-scan" aria-label="Skann strekkode">${SCAN_ICON}</button></div>
+        ${aiButton('food')}<div id="ai-food">${aiResultHtml('food')}</div>
         <button type="button" class="addrow" style="margin:0 0 6px" data-action="rec-new">+ Lag en rett fra ingrediensliste eller bilde</button>
         <div id="food-results">${foodResultsHtml()}</div>
         <p class="muted small" style="margin-top:14px">Kilder: Matvaretabellen (Mattilsynet, CC BY 4.0), Livsmedelsdatabasen (Livsmedelsverket, CC BY 4.0), USDA FoodData Central (offentlig eiendom) og Open Food Facts (ODbL).</p>`;
@@ -3311,7 +3418,7 @@
       id: prev ? prev.id : uid(), date: today(),
       sleepHours: d.sleepHours ?? null,
       sleepQuality: d.sleepQuality ?? null, fatigue: d.fatigue ?? null, soreness: d.soreness ?? null,
-      mood: d.mood ?? null, stress: d.stress ?? null,
+      mood: d.mood ?? null, stress: d.stress ?? null, digestion: d.digestion ?? null,
       hrv: numOrNull(extra.hrv), restingHr: numOrNull(extra.restingHr), bodyMassKg: numOrNull(extra.weight),
       pain, note: String(extra.note || ''),
     };
@@ -3686,6 +3793,19 @@
     if (action === 'health-disconnect') { Health.disconnect(); toast('Henter ikke lenger data'); render(); return; }
     if (action === 'health-settings') { Health.plugin().openHealthConnectSettings().catch(() => {}); return; }
     if (action === 'health-skip') { Health.skip(id); render(); return; }
+    if (action === 'ai-refresh') { AI.insight(true); return; }
+    if (action === 'ai-ask') {
+      const scope = btn.dataset.scope || 'all';
+      const input = scope === 'food' ? $('#food-q') : scope === 'exercise' ? $('[data-ex-q]') : $('#ai-q-all');
+      await AI.run(scope, input ? input.value : '');
+      return;
+    }
+    if (action === 'ai-food') {
+      const q = btn.dataset.q || '';
+      if (!$('#food-q')) openSheet('food-search');
+      setTimeout(() => { const inp = $('#food-q'); if (inp) { inp.value = q; Food.search(q); } }, 80);
+      return;
+    }
     if (action === 'connect-start') {
       btn.disabled = true;
       try { await Connect.start(id); toast('Fullfør i nettleseren, og kom tilbake hit'); } catch (e) { toast(e.message, true); }
@@ -4278,6 +4398,10 @@
     }
   });
 
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target && e.target.id === 'ai-q-all') { e.preventDefault(); AI.run('all', e.target.value); }
+  });
+
   document.addEventListener('submit', async (e) => {
     const name = e.target.dataset.form;
     if (!name || !FORMS[name]) return;
@@ -4351,6 +4475,7 @@
     countUp(app);
     Health.auto();
     Connect.auto();
+    if (tab === 'hjem' && !isFollower() && isPaid()) AI.insight();
     if ((tab === 'hjem' || tab === 'plan') && isFollower() && followed == null) loadFollowed().then(render);
     if (keep) { const el = document.getElementById(keep); if (el && el.focus) el.focus(); }
   }

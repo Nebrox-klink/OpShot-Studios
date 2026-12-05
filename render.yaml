@@ -8,7 +8,7 @@ services:
     runtime: node
     rootDir: PERFORMANCE_COACH
     plan: starter            # varig disk krever betalt instans
-    buildCommand: npm test
+    buildCommand: npm ci && npm test
     startCommand: node server/server.js
     healthCheckPath: /api/health
     disk:
@@ -33,6 +33,8 @@ services:
       - key: STRAVA_CLIENT_ID # fra strava.com/settings/api (Koble til Strava)
         sync: false
       - key: STRAVA_CLIENT_SECRET
+        sync: false
+      - key: ANTHROPIC_API_KEY # fra platform.claude.com (AI-coachen). Uten nøkkel brukes bare appens egne råd
         sync: false
       - key: PC_RC_WEBHOOK_AUTH  # samme verdi som Authorization-headeren du setter på webhooken i RevenueCat
         sync: false

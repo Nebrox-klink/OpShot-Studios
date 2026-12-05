@@ -1,7 +1,7 @@
 'use strict';
 /*
  * Restro – server.
- * Ingen eksterne avhengigheter. Lagrer i en JSON-fil (server/data/db.json).
+ * Eneste eksterne avhengighet er Anthropic sitt SDK (AI-coachen, server/ai.js). Lagrer i en JSON-fil (server/data/db.json).
  * Serverer også mobilappen fra ../app.
  *
  * Start:  node server/server.js            (PORT=8080 som standard)
@@ -14,6 +14,7 @@ const crypto = require('node:crypto');
 const PC = require('../app/model.js');
 const { createFood } = require('./food.js');
 const { createConnect } = require('./connect.js');
+const { createAi, AiError } = require('./ai.js');
 
 const APP_DIR = path.join(__dirname, '..', 'app');
 const DATA_FILE = process.env.PC_DATA || path.join(__dirname, 'data', 'db.json');
@@ -351,6 +352,9 @@ function createServer(options = {}) {
   // 'coaching' | 'pro' | 'free'
   const tierOf = (u) => (hasCoaching(u) ? 'coaching' : (u.proUntil || 0) > Date.now() || sponsorOf(u) ? 'pro' : 'free');
   const isPro = (u) => tierOf(u) !== 'free';
+  // AI-coach: 'full' (Coaching, utøvere som følges av en coach med Coaching, og moderatorer): søk, spørsmål og helhetsvurdering.
+  // 'tracking' (Pro): bare helhetsvurderingen av restitusjon, kosthold og aktivitet. 'none' (Gratis).
+  const aiLevel = (u) => (isAdmin(u) || hasCoaching(u) || sponsorOf(u) ? 'full' : isPro(u) ? 'tracking' : 'none');
   const publicUser = (u) => ({
     id: u.id, username: u.username, name: u.name, role: u.role, admin: isAdmin(u), moderator: isAdmin(u),
     mustChangePassword: !!u.mustChangePassword,
@@ -358,6 +362,7 @@ function createServer(options = {}) {
     proUntil: u.proUntil || null, coachingUntil: u.coachingUntil || null,
     proVia: !(u.proUntil > Date.now()) && !hasCoaching(u) && sponsorOf(u) ? sponsorOf(u).name : null,
     limit: Number.isFinite(limitOf(u)) ? limitOf(u) : null,
+    ai: aiLevel(u), aiReady: ai.configured(),
   });
   // ---------- Varsler ----------
   // Lagres per mottaker. Appen henter dem jevnlig, viser et banner for nye og en liste bak bjelleikonet.
@@ -400,6 +405,19 @@ function createServer(options = {}) {
 
   // Koble til Whoop og Strava. Nøklene (client id/secret) settes som miljøvariabler.
   const connect = options.connect || createConnect({ fetch: options.connectFetch, env: options.env, onChange: () => save() });
+  // AI-coach (Claude). ANTHROPIC_API_KEY som miljøvariabel. Grense per bruker og døgn, så kostnaden holdes nede.
+  const ai = options.ai || createAi({ client: options.aiClient, env: options.env });
+  const aiUse = new Map();
+  const AI_LIMITS = { insight: 12, ask: 60 };
+  function aiQuota(u, kind) {
+    const day = new Date().toISOString().slice(0, 10);
+    const key = `${u.id}:${kind}`;
+    const cur = aiUse.get(key);
+    const n = cur && cur.day === day ? cur.n : 0;
+    if (n >= AI_LIMITS[kind]) throw new HttpError(429, 'Du har brukt AI-coachen mye i dag. Prøv igjen i morgen.');
+    aiUse.set(key, { day, n: n + 1 });
+  }
+  const aiRun = async (fn) => { try { return await fn(); } catch (e) { if (e instanceof AiError) throw new HttpError(e.status, e.message); throw e; } };
   const publicBase = (req) => {
     const fixed = String(options.publicUrl || process.env.PC_PUBLIC_URL || '').replace(/\/$/, '');
     if (fixed) return fixed;
@@ -504,6 +522,28 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       await connect.disconnect(db, u, cs[1]);
       save();
       return send(res, 200, { ok: true });
+    }
+
+    // ---------- AI-coach ----------
+    if (p === '/api/ai' && m === 'GET') {
+      const u = requireUser(req);
+      return send(res, 200, { level: aiLevel(u), ready: ai.configured() });
+    }
+    if (p === '/api/ai/insight' && m === 'POST') {
+      const u = requireUser(req);
+      if (aiLevel(u) === 'none') return send(res, 402, { error: 'AI-vurderingen er med i Pro og Coaching.', code: 'upgrade_required' });
+      const b = await readBody(req);
+      if (!b.summary || typeof b.summary !== 'object') throw new HttpError(400, 'Mangler sammendrag');
+      aiQuota(u, 'insight');
+      return send(res, 200, await aiRun(() => ai.insight(b.summary, String(b.lang || 'no'))));
+    }
+    if (p === '/api/ai/ask' && m === 'POST') {
+      const u = requireUser(req);
+      if (aiLevel(u) !== 'full') return send(res, 402, { error: 'AI-søk og spørsmål er med i Coaching. Pro har AI-vurdering av restitusjon, kosthold og aktivitet.', code: 'upgrade_required' });
+      const b = await readBody(req);
+      aiQuota(u, 'ask');
+      const scope = ['exercise', 'food', 'all'].includes(b.scope) ? b.scope : 'all';
+      return send(res, 200, await aiRun(() => ai.ask({ q: b.q, scope, summary: b.summary && typeof b.summary === 'object' ? b.summary : null, catalog: b.catalog, lang: String(b.lang || 'no') })));
     }
 
     if (m === 'POST' && p === '/api/register') {

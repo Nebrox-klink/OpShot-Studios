@@ -1219,6 +1219,198 @@
     return [...new Set(list)].slice(0, 5);
   }
 
+
+  // ---------- Helhetsvurdering ----------
+  // Ser på alt som er logget de siste 7 dagene og gir én vurdering og ett råd per markør:
+  // energi (energiomsetning), makro, mikro, fordøyelse, søvn og treningsbelastning mot restitusjon.
+  // input: { state, today, needs (energyNeeds), cycle (cycleInfo eller null) }.
+  // Terskler: energi ±10 % av behovet er balanse, under 80 % er lavt (risiko for lav energitilgjengelighet, RED-S, IOC 2023).
+  // Mikronæring: under 70 % av dagsbehovet i snitt regnes som lavt (NNR 2023). Fiber 25–35 g. Søvn 7–9 t.
+  // Belastning: ACWR og dagsform sammen. Dårlig restitusjon (dagsform under 55, HRV 10 % under snittet eller søvn under 6,5 t)
+  // og stigende belastning gir «senk». God restitusjon og lav belastning gir «øk».
+  const MARKERS = {
+    energi: 'Energi og forbrenning', makro: 'Makronæring', mikro: 'Vitaminer og mineraler',
+    fordoyelse: 'Fordøyelse', sovn: 'Søvn og restitusjon', belastning: 'Treningsbelastning',
+  };
+  const fmt1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+  const IRON_FOODS = 'rødt kjøtt, leverpostei, bønner, linser, grønne bladgrønnsaker og jernberiket gryn';
+  const CA_FOODS = 'melk, yoghurt, ost, tofu, mandler og grønnkål';
+  const MICRO_FOODS = {
+    fe: IRON_FOODS, ca: CA_FOODS, vitD: 'fet fisk, tran, egg og D-vitaminberiket melk', folate: 'grønne grønnsaker, bønner og fullkorn',
+    b12: 'fisk, kjøtt, egg og meieriprodukter', vitC: 'paprika, kiwi, appelsin, bær og brokkoli', mg: 'nøtter, frø, fullkorn og bønner',
+    k: 'poteter, banan, bønner og grønnsaker', zn: 'kjøtt, skalldyr, frø og fullkorn', se: 'fisk, egg og paranøtter', i: 'melk, yoghurt, hvit fisk og egg',
+    vitA: 'gulrot, søtpotet, lever og grønne grønnsaker', vitE: 'nøtter, frø og planteoljer', b1: 'fullkorn, svinekjøtt og bønner',
+    b2: 'melk, egg og kjøtt', b6: 'fisk, kylling, poteter og banan', b3: 'kjøtt, fisk og fullkorn', p: 'meieri, fisk og fullkorn', cu: 'nøtter, frø og fullkorn',
+  };
+
+  function assessAthlete(input) {
+    input = input || {};
+    const st = input.state || {};
+    const today = input.today || dayKey(new Date());
+    const needs = input.needs || null;
+    const cycle = input.cycle || null;
+    const athlete = st.athlete || {};
+    const female = athlete.sex === 'kvinne';
+    const from = addDays(today, -6);
+    const out = [];
+    const add = (k, status, verdict, tip, data) => out.push({ k, label: MARKERS[k], status, verdict, tip: [].concat(tip).map((x) => T(x)).join(' '), data: data || {} });
+
+    // Kost: bare dager med noe logget, siste 7 dager (i dag tas med hvis det er logget minst 2 måltider).
+    const foods = (st.foods || []).filter((f) => f.date >= from && f.date <= today);
+    const byDay = {};
+    for (const f of foods) (byDay[f.date] = byDay[f.date] || []).push(f);
+    const days = Object.keys(byDay).filter((d) => d !== today || new Set(byDay[d].map((f) => f.meal)).size >= 2 || byDay[d].length >= 4);
+    const nDays = days.length;
+    const avg = {}, cover = {};
+    for (const d of days) {
+      const t = foodTotals(byDay[d]);
+      for (const k of Object.keys(t.sum)) avg[k] = (avg[k] || 0) + t.sum[k] / nDays;
+      for (const k of Object.keys(t.has)) cover[k] = (cover[k] || 0) + t.has[k] / t.count / nDays;
+    }
+    const enoughFood = nDays >= 3;
+    const w = Number(needs && needs.kcal) > 0 ? needs : null;
+    const weight = (() => { const c = (st.checkins || []).filter((x) => Number(x.bodyMassKg) > 0).sort((a, b) => b.date.localeCompare(a.date))[0]; return c ? Number(c.bodyMassKg) : Number(athlete.weightKg) || null; })();
+
+    // 1. Energi
+    if (!enoughFood || !w) {
+      add('energi', 'unknown', 'For lite data', !w ? 'Legg inn vekt, høyde og fødselsår under Profil og plan, så regner appen ut energibehovet ditt.' : `Logg maten i minst 3 dager for en vurdering (${nDays} av 3 nå).`, { days: nDays });
+    } else {
+      const ratio = avg.kcal / w.kcal;
+      const pct = Math.round(ratio * 100);
+      const d = { intake: Math.round(avg.kcal), need: w.kcal, pct, days: nDays };
+      if (ratio < 0.8) add('energi', 'bad', 'For lite energi', [`Du spiser i snitt ${d.intake} kcal, ${100 - pct} % under behovet (${w.kcal} kcal). Over tid gir det lav energitilgjengelighet: dårligere restitusjon, svekket immunforsvar og svakere skjelett.`, female ? 'Syklusen kan også bli uregelmessig.' : '', 'Legg til et ekstra måltid eller større porsjoner, særlig rundt trening.'].filter(Boolean), d);
+      else if (ratio < 0.9) add('energi', 'warn', 'Litt lavt', `Du spiser i snitt ${d.intake} kcal, ca. ${100 - pct} % under behovet (${w.kcal} kcal). Greit ved planlagt vektnedgang, ellers bør du spise litt mer på treningsdager.`, d);
+      else if (ratio <= 1.1) add('energi', 'good', 'I balanse', `Inntaket (${d.intake} kcal) passer behovet ditt (${w.kcal} kcal). Fortsett slik, og spis litt mer de dagene du trener mest.`, d);
+      else add('energi', 'warn', 'Over behovet', `Du spiser i snitt ${d.intake} kcal, ${pct - 100} % over behovet (${w.kcal} kcal). Bra hvis målet er å bygge muskler, ellers kan du redusere energitette mellommåltider.`, d);
+    }
+
+    // 2. Makro: protein og karbohydrater per kg
+    if (!enoughFood || !w || !weight) {
+      add('makro', 'unknown', 'For lite data', 'Logg maten i minst 3 dager og legg inn vekten for å se protein og karbohydrater per kilo.', { days: nDays });
+    } else {
+      const pk = (avg.prot || 0) / weight, ck = (avg.carb || 0) / weight;
+      const d = { protPerKg: Math.round(pk * 10) / 10, protNeed: w.protPerKg, carbPerKg: Math.round(ck * 10) / 10, carbNeed: w.carbPerKg, fatPct: avg.kcal ? Math.round((avg.fat || 0) * 9 / avg.kcal * 100) : null };
+      const tips = [];
+      let status = 'good';
+      if (pk < w.protPerKg * 0.85) { status = 'warn'; tips.push(`Protein ${fmt1(pk)} g/kg, målet er ${fmt1(w.protPerKg)} g/kg. Ha en proteinkilde i hvert måltid (egg, fisk, kylling, kesam, bønner), ca. 20–40 g om gangen.`); }
+      if (ck < w.carbPerKg * 0.75) { status = 'warn'; tips.push(`Karbohydrater ${fmt1(ck)} g/kg, behovet er ca. ${fmt1(w.carbPerKg)} g/kg for treningen din. Spis mer gryn, brød, ris, pasta, poteter eller frukt, særlig før og etter harde økter.`); }
+      if (d.fatPct != null && d.fatPct < 20) { status = 'warn'; tips.push(`Fett gir bare ${d.fatPct} % av energien. Minst 20 % trengs for hormoner og fettløselige vitaminer.`); }
+      if (tips.length >= 2) status = 'bad';
+      add('makro', status, status === 'good' ? 'Optimal' : 'Mangler', tips.length ? tips : `Protein ${fmt1(pk)} g/kg og karbohydrater ${fmt1(ck)} g/kg passer treningen og målet ditt.`, d);
+    }
+
+    // 3. Mikro: det som er lavest mot dagsbehovet. Kvinner med mens: jern 15 mg (NNR 2023).
+    if (!enoughFood) {
+      add('mikro', 'unknown', 'For lite data', `Logg maten i minst 3 dager for å se vitaminer og mineraler (${nDays} av 3 nå).`, { days: nDays });
+    } else {
+      const refOf = (n) => (n.k === 'fe' && female ? 15 : n.ref);
+      const isMicro = (n) => n.ref && (n.group === 'vitamin' || n.group === 'mineral');
+      const low = NUTRIENTS.filter((n) => isMicro(n) && (cover[n.k] || 0) >= 0.5)
+        .map((n) => ({ k: n.k, label: n.label, unit: n.unit, v: avg[n.k] || 0, ref: refOf(n), pct: Math.round((avg[n.k] || 0) / refOf(n) * 100) }))
+        .filter((x) => x.pct < 70).sort((a, b) => a.pct - b.pct);
+      const d = { low: low.slice(0, 5).map((x) => ({ k: x.k, label: x.label, pct: x.pct })), missingData: NUTRIENTS.filter((n) => isMicro(n) && (cover[n.k] || 0) < 0.5).map((n) => n.k) };
+      const tips = [];
+      const fe = low.find((x) => x.k === 'fe'), ca = low.find((x) => x.k === 'ca');
+      const cyclePhase = cycle && (cycle.phase === 'mens' || cycle.phase === 'luteal' || cycle.phase === 'sen');
+      if (cycle && (fe || ca) && cyclePhase) {
+        const now = cycle.phase === 'mens' ? 'Du har mens' : 'Mensen nærmer seg';
+        if (fe && ca) tips.push(`${now}, og du får i deg lite jern (${fmt1(fe.v)} av ${fe.ref} mg) og lite kalsium (${Math.round(ca.v)} av ${ca.ref} mg).`);
+        else if (fe) tips.push(`${now}, og du får i deg lite jern (${fmt1(fe.v)} av ${fe.ref} mg).`);
+        else tips.push(`${now}, og du får i deg lite kalsium (${Math.round(ca.v)} av ${ca.ref} mg).`);
+        tips.push('Blodtapet øker jernbehovet, og nok kalsium kan dempe PMS-plager.');
+        if (fe) tips.push(`Jern: ${IRON_FOODS}.`);
+        if (ca) tips.push(`Kalsium: ${CA_FOODS}.`);
+        if (fe) tips.push('Ta vitamin C (f.eks. appelsin eller paprika) til jernrike måltider, og drikk ikke kaffe eller te til maten.');
+      } else if (fe && female) {
+        tips.push(`Jern ${fmt1(fe.v)} av ${fe.ref} mg. Kvinner som trener mye har økt risiko for jernmangel. Spis mer ${IRON_FOODS}, gjerne med vitamin C til.`);
+      }
+      for (const x of low) {
+        if (tips.length >= 3) break;
+        if ((x.k === 'fe' && (female || cyclePhase)) || (x.k === 'ca' && cycle && cyclePhase)) continue;
+        tips.push(`${x.label}: ${x.pct} % av behovet. Kilder: ${MICRO_FOODS[x.k] || 'variert kost'}.`);
+      }
+      const status = !low.length ? 'good' : low.length >= 4 || low[0].pct < 40 ? 'bad' : 'warn';
+      add('mikro', status, !low.length ? 'Dekket' : `${low.length} lave`, tips.length ? tips : 'Vitaminer og mineraler med data er dekket. Variert kost med grønnsaker, frukt, fullkorn og fisk holder det slik.', d);
+    }
+
+    // 4. Fordøyelse: fiber, andel ultraprosessert mat og magefølelse fra innsjekken.
+    const digests = (st.checkins || []).filter((c) => c.date >= from && c.date <= today && Number(c.digestion) > 0).map((c) => Number(c.digestion));
+    const dig = digests.length ? digests.reduce((a, b) => a + b, 0) / digests.length : null;
+    if (!enoughFood && dig == null) {
+      add('fordoyelse', 'unknown', 'For lite data', 'Logg maten i noen dager, og svar på spørsmålet om magen i innsjekken.', { days: nDays });
+    } else {
+      const fiber = enoughFood && (cover.fiber || 0) >= 0.5 ? avg.fiber || 0 : null;
+      const upf = foods.length ? foods.filter((f) => f.proc && (f.proc.nova === 4 || (f.proc.add && f.proc.add.length) || f.proc.oils || f.proc.hydro)).length / foods.length : null;
+      const d = { fiber: fiber == null ? null : Math.round(fiber), upfPct: upf == null ? null : Math.round(upf * 100), stomach: dig == null ? null : Math.round(dig * 10) / 10 };
+      const tips = [];
+      let score = 0;
+      if (dig != null && dig < 3) { score += 2; tips.push(`Magen har kjentes dårlig de siste dagene (${fmt1(dig)} av 5). Spis roligere, unngå store, fete måltider rett før trening, og se om noen matvarer går igjen på de dårlige dagene.`); }
+      if (fiber != null && fiber < 25) { score += 1; tips.push(`Fiber ${Math.round(fiber)} g om dagen, målet er 25–35 g. Øk gradvis med havregryn, grovt brød, bønner, grønnsaker og bær, og drikk nok vann.`); }
+      if (upf != null && upf > 0.3 && foods.length >= 8) { score += 1; tips.push(`${d.upfPct} % av det du logger er ultraprosessert eller har ugunstige tilsetningsstoffer. Bytt noe av det ut med mindre bearbeidet mat.`); }
+      if (fiber != null && fiber > 45) tips.push('Svært mye fiber kan gi luft og uro i magen før trening. Spis mindre fiber de siste timene før harde økter.');
+      add('fordoyelse', score >= 2 ? 'bad' : score === 1 ? 'warn' : 'good', score ? 'Kan bli bedre' : 'Bra', tips.length ? tips : 'Nok fiber og lite ultraprosessert mat. Det gir en god tarmflora og jevn energi.', d);
+    }
+
+    // 5. Søvn og restitusjon
+    const cks = (st.checkins || []).filter((c) => c.date >= from && c.date <= today);
+    const sl = cks.filter((c) => Number(c.sleepHours) > 0).map((c) => Number(c.sleepHours));
+    const sleep = sl.length ? sl.reduce((a, b) => a + b, 0) / sl.length : null;
+    const hrvAll = (st.checkins || []).filter((c) => c.date >= addDays(today, -27) && Number(c.hrv) > 0).sort((a, b) => a.date.localeCompare(b.date));
+    const hrvBase = hrvAll.length >= 7 ? hrvAll.slice(0, -3).reduce((a, c) => a + Number(c.hrv), 0) / (hrvAll.length - 3) : null;
+    const hrvNow = hrvAll.length >= 7 ? hrvAll.slice(-3).reduce((a, c) => a + Number(c.hrv), 0) / 3 : null;
+    const hrvDrop = hrvBase && hrvNow ? (hrvNow - hrvBase) / hrvBase : null;
+    const S = computeState(st, today);
+    const ready = S.readiness ? S.readiness.score : null;
+    if (sleep == null && hrvDrop == null && ready == null) {
+      add('sovn', 'unknown', 'For lite data', 'Gjør innsjekken noen morgener, eller koble til Apple Helse eller Whoop, så vurderes søvnen og restitusjonen.', {});
+    } else {
+      const d = { sleep: sleep == null ? null : Math.round(sleep * 10) / 10, nights: sl.length, hrvChangePct: hrvDrop == null ? null : Math.round(hrvDrop * 100), readiness: ready };
+      const tips = [];
+      let score = 0;
+      if (sleep != null && sleep < 6.5) { score += 2; tips.push(`Du sover i snitt ${fmt1(sleep)} t. Under 7 t svekker restitusjon, styrke og reaksjonstid, og øker skaderisikoen. Prøv å legge deg 30–45 min tidligere.`); }
+      else if (sleep != null && sleep < 7) { score += 1; tips.push(`Du sover i snitt ${fmt1(sleep)} t. Utøvere trenger ofte 8 t eller mer. Faste tider og mørkt, kjølig soverom hjelper.`); }
+      if (hrvDrop != null && hrvDrop <= -0.1) { score += 1; tips.push(`HRV er ${Math.round(-hrvDrop * 100)} % under snittet ditt de siste dagene. Det tyder på at kroppen ikke har hentet seg helt inn.`); }
+      if (ready != null && ready < 55) { score += 1; tips.push(`Dagsformen er ${ready}/100 i dag.`); }
+      if (female && cycle && cycle.phase === 'luteal' && hrvDrop != null && hrvDrop < 0) tips.push('I lutealfasen er litt lavere HRV og høyere hvilepuls normalt.');
+      add('sovn', score >= 2 ? 'bad' : score === 1 ? 'warn' : 'good', score >= 2 ? 'Svak' : score ? 'Ok' : 'God', tips.length ? tips : sleep != null ? `Søvnen (${fmt1(sleep)} t i snitt) og restitusjonen ser bra ut.` : 'Restitusjonen ser bra ut.', d);
+    }
+
+    // 6. Treningsbelastning mot restitusjon
+    const ratio = S.load.ratio;
+    const poorRec = (ready != null && ready < 55) || (hrvDrop != null && hrvDrop <= -0.1) || (sleep != null && sleep < 6.5) || (S.maxPain != null && S.maxPain >= 4);
+    const goodRec = !poorRec && ((ready != null && ready >= 70) || (sleep != null && sleep >= 7.5) || (hrvDrop != null && hrvDrop >= 0));
+    const wk = (st.sessions || []).filter((x) => x.date >= from && x.date <= today);
+    const weekMin = wk.reduce((a, x) => a + (Number(x.minutes) || 0), 0);
+    const d6 = { acwr: ratio, zone: S.load.zone, weekLoad: S.monotony.weekLoad, weekMin, sessions: wk.length, recovery: poorRec ? 'svak' : goodRec ? 'god' : 'middels' };
+    if (!(st.sessions || []).length) {
+      add('belastning', 'unknown', 'For lite data', 'Logg øktene med tid og RPE, så vurderer appen om du bør øke eller senke belastningen.', d6);
+    } else if ((ratio != null && ratio > 1.5) || (poorRec && ratio != null && ratio > 1.2) || (poorRec && ratio == null && weekMin > 0 && S.maxPain >= 4)) {
+      add('belastning', 'bad', 'Senk', [ratio != null ? `Belastningen har økt raskt (ACWR ${fmt1(ratio)}).` : '', poorRec ? 'Restitusjonen er svak.' : '', 'Senk volumet med 20–30 % de neste dagene, og bytt en hard økt med rolig trening eller hvile.'].filter(Boolean), d6);
+    } else if (poorRec) {
+      add('belastning', 'warn', 'Senk litt', ['Restitusjonen er svak.', 'Hold belastningen nede i dag og i morgen: kortere økter eller lavere intensitet, til søvn og dagsform er tilbake.'], d6);
+    } else if (ratio != null && ratio < 0.8 && goodRec) {
+      add('belastning', 'warn', 'Øk', `Belastningen er lav (ACWR ${fmt1(ratio)}) og du er godt restituert. Du tåler å øke, men maks ca. 10 % mer per uke.`, d6);
+    } else if (ratio != null && ratio > 1.3) {
+      add('belastning', 'warn', 'Hold igjen', `ACWR ${fmt1(ratio)}: belastningen øker raskt. Hold neste uke på samme nivå før du øker videre.`, d6);
+    } else {
+      add('belastning', 'good', 'Optimal', ratio != null ? [`ACWR ${fmt1(ratio)} og restitusjonen henger med.`, 'Fortsett som nå, med en lettere uke hver 3.–4. uke.'] : [`${wk.length} økter og ${weekMin} min siste 7 dager.`, 'Belastningen ser fornuftig ut. ACWR vises når du har 3 uker med økter.'], d6);
+    }
+
+    // Kompakt sammendrag for AI-coachen (ingen navn eller brukernavn).
+    const age = Number(athlete.birthYear) > 1900 ? Number(today.slice(0, 4)) - Number(athlete.birthYear) : null;
+    const summary = {
+      date: today, sex: athlete.sex || null, age, weightKg: weight, sport: needs ? needs.sport : null, goal: needs ? needs.goal : null,
+      needs: w ? { kcal: w.kcal, prot: w.prot, carb: w.carb, fat: w.fat } : null,
+      foodDays: nDays,
+      intake: enoughFood ? Object.fromEntries(['kcal', 'prot', 'carb', 'fat', 'fiber', 'sugar', 'sat', 'salt'].filter((k) => avg[k] != null).map((k) => [k, Math.round(avg[k])])) : null,
+      microPct: enoughFood ? Object.fromEntries(NUTRIENTS.filter((n) => n.ref && n.group !== 'makro' && (cover[n.k] || 0) >= 0.5).map((n) => [n.k, Math.round((avg[n.k] || 0) / (n.k === 'fe' && female ? 15 : n.ref) * 100)])) : null,
+      cycle: cycle ? { day: cycle.day, phase: cycle.phase, daysToNext: cycle.daysToNext } : null,
+      injuries: (S.activeInjuries || []).map((i) => i.area).slice(0, 5),
+      markers: out.map((m) => ({ k: m.k, status: m.status, verdict: m.verdict, data: m.data })),
+    };
+    return { markers: out, summary, days: nDays };
+  }
+
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, sportOf, goalOf, searchSports, TESTS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
@@ -1226,6 +1418,7 @@
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
+    MARKERS, assessAthlete,
     CYCLE_PHASES, cycleInfo, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
     NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, processingInsight, ACTIVITY, energyNeeds, ingredientGrams, dishNutrition,
   };

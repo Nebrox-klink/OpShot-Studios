@@ -1,9 +1,10 @@
 # Brukes av Railway, Fly.io eller egen server. Render kan bruke render.yaml i rotmappen i stedet.
 FROM node:22-alpine
 WORKDIR /srv
-COPY package.json ./
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
 COPY app ./app
-COPY server/server.js server/food.js server/recipe.js server/connect.js ./server/
+COPY server/server.js server/food.js server/recipe.js server/connect.js server/ai.js ./server/
 COPY server/sources ./server/sources
 ENV NODE_ENV=production \
     PORT=8080 \
