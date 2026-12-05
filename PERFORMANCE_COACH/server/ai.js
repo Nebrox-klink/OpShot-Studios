@@ -75,7 +75,7 @@ function createAi(options = {}) {
   const env = options.env || process.env;
   const model = String(env.PC_AI_MODEL || MODEL);
   let client = options.client || null;
-  if (!client && env.ANTHROPIC_API_KEY) client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 60 * 1000, maxRetries: 2 });
+  if (!client && env.ANTHROPIC_API_KEY) client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 40 * 1000, maxRetries: 1 });
 
   async function call(system, cacheable, user, schema, maxTokens) {
     if (!client) throw new AiError(503, 'AI-coachen er ikke satt opp på serveren ennå.');

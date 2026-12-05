@@ -203,17 +203,21 @@
 
   async function api(method, path, body) {
     let res;
+    // Uten tidsgrense kan et kall henge for alltid på dårlig nett (og knapper står i «laster» for evig).
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl && setTimeout(() => ctl.abort(), path.startsWith('/api/ai/') ? 90e3 : 30e3);
     try {
       res = await fetch((CFG.apiBase || '') + path, {
         method,
         headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
         body: body ? JSON.stringify(body) : undefined,
+        signal: ctl ? ctl.signal : undefined,
       });
     } catch (e) {
-      const err = new Error('Ingen nettforbindelse');
+      const err = new Error(ctl && ctl.signal.aborted ? 'Tidsavbrudd. Prøv igjen.' : 'Ingen nettforbindelse');
       err.status = 0;
       throw err;
-    }
+    } finally { if (timer) clearTimeout(timer); }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const err = new Error(data.error || 'Noe gikk galt');
@@ -364,6 +368,7 @@
     ]);
     const line = coords.map((c) => c[0].toFixed(1) + ',' + c[1].toFixed(1)).join(' ');
     const dots = coords.map((c) => `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="3.5"></circle>`).join('');
+    const u = esc(!unit ? '' : unit[0] === '/' ? unit : ' ' + unit);
     const area = `${coords[0][0].toFixed(1)},${H - P} ${line} ${coords[coords.length - 1][0].toFixed(1)},${H - P}`;
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Graf over tid">
       <defs><linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1">
@@ -371,10 +376,10 @@
         <stop offset="1" style="stop-color:var(--accent);stop-opacity:0"></stop></linearGradient></defs>
       <polygon class="area" points="${area}"></polygon>
       <polyline points="${line}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"></polyline>${dots}
-      <text x="${P}" y="12">${fmt(hi, 2)} ${esc(unit || '')}</text>
-      <text x="${P}" y="${H - 2}">${fmt(lo, 2)} ${esc(unit || '')}</text>
+      <text x="${P}" y="12">${fmt(hi, 2)}${u}</text>
+      <text x="${P}" y="${H - 2}">${fmt(lo, 2)}${u}</text>
     </svg>
-    <p class="muted small">${esc(pts[0].date)} – ${esc(pts[pts.length - 1].date)}</p>`;
+    <p class="muted small">${esc(/^\d{4}-\d\d-\d\d$/.test(pts[0].date) ? shortDate(pts[0].date) : pts[0].date)} – ${esc(/^\d{4}-\d\d-\d\d$/.test(pts[pts.length - 1].date) ? shortDate(pts[pts.length - 1].date) : pts[pts.length - 1].date)}</p>`;
   }
 
   // ---------- Visninger ----------
@@ -989,7 +994,7 @@
         <div class="fh-leg">
           ${leg('short', 'Kort sikt', 'dagsform', F.short, S.checkin ? 'i dag og de siste dagene' : 'krever dagens innsjekk')}
           ${leg('long', 'Lang sikt', 'grunnform', F.long, '4–12 uker')}
-          <div class="fh-sum">60 % kort + 40 % lang sikt ›</div>
+          <div class="fh-sum">60 % kort + 40 % lang sikt&nbsp;›</div>
         </div></div>
     </button>
     ${S.checkin ? '' : '<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-4px 0 16px">Start innsjekk</button>'}`;
@@ -1213,7 +1218,7 @@
       <ul class="tips">${s.recs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
       ${s.activeInjuries.length ? `<h2>Skader</h2><div class="list">${s.activeInjuries.map((i) => `<div class="item"><div class="t">${esc(i.area)}</div><div class="s">${esc(i.status)} · ${esc(i.severity)}/10</div></div>`).join('')}</div>` : ''}
       <h2>Siste økter</h2>
-      ${s.recentSessions.length ? `<div class="list">${s.recentSessions.map((x) => `<div class="item"><div><div class="t">${esc(SESSION_TYPES[x.type] || x.type)}</div><div class="s">${esc(x.date)} · ${esc(x.minutes)} min · RPE ${esc(x.rpe)}</div></div></div>`).join('')}</div>` : '<p class="muted">Ingen økter registrert.</p>'}`;
+      ${s.recentSessions.length ? `<div class="list">${s.recentSessions.map((x) => `<div class="item"><div><div class="t">${esc(SESSION_TYPES[x.type] || x.type)}</div><div class="s">${esc(shortDate(x.date))} · ${esc(x.minutes)} min · RPE ${esc(x.rpe)}</div></div></div>`).join('')}</div>` : '<p class="muted">Ingen økter registrert.</p>'}`;
   }
 
   // Innsjekk: ett spørsmål om gangen.
@@ -1246,6 +1251,18 @@
     return used.length ? `<p class="hk-note">${HEART}Fylt ut fra ${esc(Health.name())}. Juster om det ikke stemmer.</p>` : '';
   }
 
+  // Dagens svar som små ruter, 1–5 der 5 er best (grønn), så man ser innsjekken uten å åpne den.
+  function checkinGrid(c) {
+    const cells = [['sleepHours', 'Søvn'], ['sleepQuality', 'Søvnkvalitet'], ['fatigue', 'Overskudd'], ['soreness', 'Stølhet'], ['mood', 'Humør'], ['stress', 'Stress']]
+      .filter(([k]) => Number(c[k]) > 0)
+      .map(([k, l]) => {
+        const v = Number(c[k]);
+        const lvl = k === 'sleepHours' ? (v >= 7 ? 'ok' : v >= 6 ? 'mid' : 'low') : v >= 4 ? 'ok' : v >= 3 ? 'mid' : 'low';
+        return `<div class="ci-cell ci-${lvl}"><b>${k === 'sleepHours' ? fmt(v, 1) + ' ' + tr('t') : v + '/5'}</b><small>${esc(tr(l))}</small></div>`;
+      });
+    return cells.length ? `<div class="ci-grid">${cells.join('')}</div>` : '';
+  }
+
   function viewInnsjekk() {
     if (!wiz) {
       const done = state.checkins.find((c) => c.date === today());
@@ -1254,6 +1271,7 @@
           ${healthCard()}
           <section class="card"><h3>Gjort i dag</h3>
             <p class="muted">${isPaid() ? `Dagsform ${PC.computeState(state, today()).readiness?.score ?? '–'}/100. ` : 'Svarene er registrert for i dag. '}Du kan oppdatere svarene dine.</p>
+            ${checkinGrid(done)}
             <button class="btn" data-action="wiz-start">Oppdater innsjekk</button></section>`;
       }
       return `<div class="screen-head"><h1>Innsjekk</h1></div>
@@ -1348,7 +1366,7 @@
     const d = PC.testDelta(series, PC.TESTS[progTest].higher);
     const deltaTxt = d
       ? `${d.delta > 0 ? '+' : ''}${fmt(d.delta, 2)} ${PC.TESTS[progTest].unit} siden forrige · ${d.better === null ? 'uendret' : d.better ? 'bedre' : 'dårligere'}`
-      : 'Trenger to målinger for å se endring';
+      : series.length ? 'Legg inn én måling til for å se endring og graf' : 'Legg inn første måling for å følge utviklingen';
     return `<div class="screen-head"><button class="back" data-sub="">‹ Mer</button>
         <button class="btn small" data-open-sheet="test">+ Ny måling</button></div><h1 style="margin:0 0 14px">Tester og progresjon</h1>
       <div class="chips" style="margin-bottom:14px">${tests.map((t) => `<button class="chip" data-pick="test" data-value="${t}" aria-pressed="${t === progTest}">${esc(PC.TESTS[t].label)}</button>`).join('')}</div>
@@ -1356,11 +1374,11 @@
         <div class="row"><h3>${esc(PC.TESTS[progTest].label)}</h3></div>
         <div class="big" style="font-size:40px;font-weight:800;margin:6px 0">${last ? fmt(last.value, 2) : '–'} <span class="muted" style="font-size:16px">${esc(PC.TESTS[progTest].unit)}</span></div>
         <p class="muted small">${esc(deltaTxt)}</p>
-        <div style="margin-top:10px">${isPaid() ? chart(series.map((x) => ({ date: x.date, y: x.value })), PC.TESTS[progTest].unit) : proLock('Graf og utvikling', 'Se alle målinger over tid og endring siden forrige.')}</div>
+        ${series.length < 2 ? '' : `<div style="margin-top:10px">${isPaid() ? chart(series.map((x) => ({ date: x.date, y: x.value })), PC.TESTS[progTest].unit) : proLock('Graf og utvikling', 'Se alle målinger over tid og endring siden forrige.')}</div>`}
       </section>
       <h2>Målinger</h2>
       ${series.length ? `<div class="list">${sortDesc(series, 'date').slice(0, 8).map((x) => `<div class="item">
-          <div><div class="t">${fmt(x.value, 2)} ${esc(PC.TESTS[progTest].unit)}</div><div class="s">${esc(x.date)}${x.note ? ' · ' + esc(x.note) : ''}</div></div>
+          <div><div class="t">${fmt(x.value, 2)} ${esc(PC.TESTS[progTest].unit)}</div><div class="s">${esc(shortDate(x.date))}${x.note ? ' · ' + esc(x.note) : ''}</div></div>
           <button class="btn small danger" data-action="del" data-coll="tests" data-id="${esc(x.id)}">Slett</button></div>`).join('')}</div>`
         : '<div class="empty">Ingen målinger for denne testen ennå.</div>'}
       <p class="muted small" style="margin-top:14px">Test i samme forhold hver gang: samme underlag, oppvarming og tidspunkt på dagen.</p>`;
@@ -2608,7 +2626,10 @@
   // Vurderingen regnes alltid ut lokalt (PC.assessAthlete). AI-rådene hentes på toppen, høyst hver 6. time automatisk.
   const AI_INS_KEY = 'pc.ai.ins';
   const AI = {
-    loading: false, err: null, ask: {},
+    loading: false, err: null, ask: {}, gen: 0,
+    // Tømmer spørsmål og svar når man går ut av skjermen, så neste gang starter blankt.
+    // Svar som kommer etter at man har gått videre, kastes (gen).
+    reset(...scopes) { if (!scopes.length) this.err = null; (scopes.length ? scopes : Object.keys(this.ask)).forEach((k) => { delete this.ask[k]; }); this.gen++; },
     level() { return (me && me.ai) || 'none'; },
     ready() { return !!(me && me.aiReady) && !!token; },
     assess() { return PC.assessAthlete({ state, today: today(), needs: Food.need(), cycle: cycleNow() }); },
@@ -2619,12 +2640,15 @@
       if (A.markers.every((m) => m.status === 'unknown')) { if (force) toast('Logg mat, søvn og økter i noen dager først', true); return; }
       const c = this.cached();
       if (!force && c && c.date === today() && Date.now() - c.at < 6 * 3600e3) return;
+      // Etter en feil prøver vi ikke automatisk igjen på 10 minutter (ellers nytt kall ved hver opptegning).
+      if (!force && this.failedAt && Date.now() - this.failedAt < 10 * 60e3) return;
       this.loading = true; this.err = null;
       paintAssess();
       try {
         const res = await api('POST', '/api/ai/insight', { summary: A.summary, lang: LANG });
         localStorage.setItem(AI_INS_KEY, JSON.stringify({ user: me.id, date: today(), at: Date.now(), res }));
-      } catch (e) { this.err = e.message; }
+        this.failedAt = 0;
+      } catch (e) { this.err = e.message; this.failedAt = Date.now(); }
       this.loading = false;
       paintAssess();
     },
@@ -2638,6 +2662,8 @@
       if (q.length < 2) { toast('Skriv hva du leter etter først', true); return; }
       if (!this.ready()) { toast('AI-coachen er ikke satt opp ennå', true); return; }
       if (scope !== 'food') await Ex.load().catch(() => {});
+      if (this.ask[scope] && this.ask[scope].loading) return;
+      const gen = this.gen;
       const st = this.ask[scope] = { q, loading: true };
       paintAi(scope);
       try {
@@ -2646,6 +2672,7 @@
         st.res = await api('POST', '/api/ai/ask', body);
       } catch (e) { st.err = e.message; }
       st.loading = false;
+      if (gen !== this.gen || this.ask[scope] !== st) return;
       paintAi(scope);
     },
   };
@@ -2713,7 +2740,7 @@
     if (!m) return '–';
     const v = m.value;
     if (typeof v !== 'number') return esc(tr(String(v)));
-    if (k === 'sleep' || k === 'deep') return `${Math.floor(v)}<small> t </small>${Math.round((v % 1) * 60)}<small> min</small>`;
+    if (k === 'sleep' || k === 'deep') { const m = Math.round(v * 60); return `${Math.floor(m / 60)}<small> t</small>${m % 60 ? ` ${m % 60}<small> min</small>` : ''}`; }
     return `<span data-count="${v}">${fmt(v, k === 'skinTemp' || k === 'spo2' || k === 'resp' || k === 'km7' ? 1 : 0)}</span>`;
   }
   function sparkline(series) {
@@ -3251,6 +3278,7 @@
 
   function closeSheet() {
     closeExercise();
+    AI.reset('food', 'exercise');
     $('#sheet-root').innerHTML = '';
   }
 
@@ -3655,6 +3683,7 @@
     if (go) {
       e.preventDefault();
       if (go.closest('.sheet')) closeSheet();
+      if (go.dataset.go !== tab) AI.reset();
       tab = go.dataset.go;
       sub = go.dataset.sub || null;
       if (tab === 'innsjekk') wiz = null;
@@ -3666,6 +3695,7 @@
       e.preventDefault();
       if (tab === 'innsjekk' && tabBtn.dataset.tab !== 'innsjekk') wiz = null;
       if (tab === 'mer' && tabBtn.dataset.tab !== 'mer') sub = null;
+      AI.reset();
       tab = tabBtn.dataset.tab;
       if (tab === 'mer') { sub = null; loadLinks().then(render); }
       if (tab === 'hjem' && isFollower()) { loadFollowed().then(render); }
@@ -4349,7 +4379,8 @@
   };
 
   function healthStatsHtml(d) {
-    const sleep = d.sleepHours == null ? '–' : `${Math.floor(d.sleepHours)} t ${Math.round((d.sleepHours % 1) * 60)} min`;
+    const sm = Math.round((d.sleepHours || 0) * 60);
+    const sleep = d.sleepHours == null ? '–' : `${Math.floor(sm / 60)} t${sm % 60 ? ` ${sm % 60} min` : ''}`;
     return `<div class="grid3">
       <div class="stat"><div class="l">Søvn</div><div class="v">${sleep}</div></div>
       <div class="stat"><div class="l">HRV</div><div class="v">${d.hrv == null ? '–' : esc(d.hrv) + '<small> ms</small>'}</div></div>
@@ -4536,9 +4567,27 @@
     }
   });
 
+  // Ett steg tilbake: 3D-visning, så ark, så innsjekk/underside, så Hjem. Gir false når det ikke er noe å gå tilbake fra.
+  function goBack(full) {
+    const ex = $('#ex-root');
+    if (ex && ex.innerHTML.trim()) { closeExercise(); return true; }
+    if ($('#sheet-root').innerHTML.trim()) { closeSheet(); return true; }
+    if (!full) return false;
+    if (wiz) { wiz = null; render(); return true; }
+    if (sub) { sub = null; render(); return true; }
+    if (tab !== 'hjem') { AI.reset(); tab = 'hjem'; render(); return true; }
+    return false;
+  }
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target && e.target.id === 'ai-q-all') { e.preventDefault(); AI.run('all', e.target.value); }
+    if (e.key === 'Escape' && goBack(false)) e.preventDefault();
   });
+  // Android: tilbakeknappen skal gå ett steg tilbake i appen, ikke lukke den.
+  (function () {
+    const A = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (!A || !isNative()) return;
+    try { A.addListener('backButton', () => { if (!goBack(true)) A.minimizeApp ? A.minimizeApp() : A.exitApp(); }); } catch (err) { /* eldre app */ }
+  })();
 
   document.addEventListener('submit', async (e) => {
     const name = e.target.dataset.form;

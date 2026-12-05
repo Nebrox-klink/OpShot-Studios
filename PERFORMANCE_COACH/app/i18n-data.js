@@ -1809,6 +1809,14 @@ window.PC_I18N_DATA = {
     ["Skriv inn mengden, f.eks. 2 ss eller 150 g","Enter the amount, e.g. 2 tbsp or 150 g","Introduce la cantidad, p. ej. 2 cda o 150 g","Upiši količinu, npr. 2 žlica ili 150 g","Gib die Menge ein, z. B. 2 EL oder 150 g"],
     ["fedd (flere)","cloves","dientes","češnja","Zehen"],
     ["glass (flere)","glasses","vasos","čaše","Gläser"],
-    ["beger (flere)","tubs","tarrinas","čašice","Becher"]
+    ["beger (flere)","tubs","tarrinas","čašice","Becher"],
+    ["Søvnkvalitet","Sleep quality","Calidad del sueño","Kvaliteta sna","Schlafqualität"],
+    ["Overskudd","Energy","Energía","Energija","Energie"],
+    ["Stølhet","Soreness","Agujetas","Upala mišića","Muskelkater"],
+    ["Humør","Mood","Ánimo","Raspoloženje","Stimmung"],
+    ["Stress","Stress","Estrés","Stres","Stress"],
+    ["Legg inn én måling til for å se endring og graf","Add one more measurement to see change and a graph","Añade una medición más para ver el cambio y el gráfico","Dodaj još jedno mjerenje da vidiš promjenu i graf","Füge eine weitere Messung hinzu, um Veränderung und Grafik zu sehen"],
+    ["Legg inn første måling for å følge utviklingen","Add your first measurement to track progress","Añade tu primera medición para seguir tu progreso","Dodaj prvo mjerenje da pratiš napredak","Füge deine erste Messung hinzu, um den Fortschritt zu verfolgen"],
+    ["Tidsavbrudd. Prøv igjen.","Timed out. Please try again.","Tiempo agotado. Inténtalo de nuevo.","Isteklo vrijeme. Pokušaj ponovo.","Zeitüberschreitung. Bitte erneut versuchen."]
   ]
 };
