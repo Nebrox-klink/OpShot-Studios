@@ -557,6 +557,8 @@
     { k: 'fiber', label: 'Kostfiber', unit: 'g', group: 'makro', ref: 30 },
     { k: 'sugar', label: 'Sukkerarter', unit: 'g', group: 'detalj' },
     { k: 'sat', label: 'Mettet fett', unit: 'g', group: 'detalj' },
+    { k: 'mufa', label: 'Enumettet fett', unit: 'g', group: 'detalj' },
+    { k: 'pufa', label: 'Flerumettet fett', unit: 'g', group: 'detalj' },
     { k: 'omega3', label: 'Omega-3', unit: 'g', group: 'detalj' },
     { k: 'salt', label: 'Salt', unit: 'g', group: 'detalj', max: 5 },
     { k: 'vitA', label: 'Vitamin A', unit: 'µg', group: 'vitamin', ref: 800 },
@@ -609,6 +611,82 @@
     return { sum, has, count: (entries || []).length };
   }
 
+  // Kort vurdering av en matvare per 100 g, én setning per makronæringsstoff.
+  // Grensene følger EUs ernæringspåstander (forordning 1924/2006) og britisk trafikklysmerking (FSA):
+  // høyt protein ≥ 20 % av energien, fiberrik ≥ 6 g, lite fett ≤ 3 g, mye fett > 17,5 g, mye mettet fett > 5 g,
+  // mye sukker > 22,5 g, mye salt > 1,5 g, rik på et vitamin/mineral ≥ 30 % av dagsbehovet, kilde ≥ 15 %.
+  // tone: 'good' (bra), 'warn' (verdt å vite), 'info' (nøytral).
+  function foodInsights(n) {
+    n = n || {};
+    const out = [];
+    const v = (k) => (n[k] != null && isFinite(n[k]) ? Number(n[k]) : null);
+    const g1 = (x) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10).toString().replace('.', ',');
+    const kcal = v('kcal');
+    const prot = v('prot'), carb = v('carb'), fat = v('fat'), sat = v('sat'), sugar = v('sugar'), fiber = v('fiber'), salt = v('salt');
+    const mufa = v('mufa'), pufa = v('pufa'), o3 = v('omega3');
+    if (kcal != null) {
+      if (kcal >= 400) out.push({ k: 'kcal', label: 'Energi', tone: 'info', text: `Energitett: ${Math.round(kcal)} kcal per 100 g.` });
+      else if (kcal <= 40) out.push({ k: 'kcal', label: 'Energi', tone: 'good', text: `Lite kalorier: ${Math.round(kcal)} kcal per 100 g.` });
+      else out.push({ k: 'kcal', label: 'Energi', tone: 'info', text: `${Math.round(kcal)} kcal per 100 g.` });
+    }
+    if (prot != null) {
+      const share = kcal > 0 ? prot * 4 / kcal : 0;
+      if (prot >= 1 && share >= 0.2) out.push({ k: 'prot', label: 'Protein', tone: 'good', text: `Høyt proteininnhold: ${g1(prot)} g, ${Math.round(share * 100)} % av energien.` });
+      else if (prot >= 1 && share >= 0.12) out.push({ k: 'prot', label: 'Protein', tone: 'good', text: `Kilde til protein: ${g1(prot)} g.` });
+      else out.push({ k: 'prot', label: 'Protein', tone: 'info', text: `Lite protein: ${g1(prot)} g.` });
+    }
+    if (carb != null) {
+      const parts = [];
+      let tone = 'info';
+      parts.push(carb >= 40 ? `Mye karbohydrater: ${g1(carb)} g` : carb <= 5 ? `Lite karbohydrater: ${g1(carb)} g` : `${g1(carb)} g karbohydrater`);
+      if (sugar != null && sugar > 22.5) { parts.push(`mye sukker (${g1(sugar)} g)`); tone = 'warn'; }
+      else if (sugar != null && sugar <= 5 && carb > 5) parts.push('lite sukker');
+      if (fiber != null && fiber >= 6) { parts.push(`fiberrik (${g1(fiber)} g)`); if (tone !== 'warn') tone = 'good'; }
+      else if (fiber != null && fiber >= 3) { parts.push(`kilde til fiber (${g1(fiber)} g)`); if (tone !== 'warn') tone = 'good'; }
+      out.push({ k: 'carb', label: 'Karbohydrater', tone, text: joinNo(parts) + '.' });
+    }
+    if (fat != null) {
+      const parts = [];
+      let tone = 'info';
+      const unsat = mufa != null || pufa != null ? (mufa || 0) + (pufa || 0) : null;
+      parts.push(fat > 17.5 ? `Mye fett: ${g1(fat)} g` : fat <= 3 ? `Lite fett: ${g1(fat)} g` : `${g1(fat)} g fett`);
+      if (unsat != null && fat > 3 && unsat >= fat * 0.6) {
+        parts.push(unsat >= 10 ? `mye umettet fett (${g1(unsat)} g)` : `mest umettet fett (${g1(unsat)} g)`);
+        if (sat != null && sat > 5) parts.push(`men også ${g1(sat)} g mettet fett`);
+        else tone = 'good';
+      } else if (sat != null && sat > 5) { parts.push(`mye mettet fett (${g1(sat)} g)`); tone = 'warn'; }
+      else if (sat != null && fat > 3 && sat <= 1.5) parts.push('lite mettet fett');
+      if (o3 != null && o3 >= 0.6) { parts.push(`mye omega-3 (${g1(o3)} g)`); if (tone !== 'warn') tone = 'good'; }
+      if (fat <= 3 && tone === 'info') tone = 'good';
+      out.push({ k: 'fat', label: 'Fett', tone, text: joinNo(parts) + '.' });
+    }
+    if (salt != null) {
+      if (salt > 1.5) out.push({ k: 'salt', label: 'Salt', tone: 'warn', text: `Mye salt: ${g1(salt)} g per 100 g.` });
+      else if (salt <= 0.3) out.push({ k: 'salt', label: 'Salt', tone: 'good', text: 'Lite salt.' });
+      else out.push({ k: 'salt', label: 'Salt', tone: 'info', text: `${g1(salt)} g salt.` });
+    }
+    const rich = [], source = [];
+    for (const x of NUTRIENTS) {
+      if (!x.ref || x.group === 'makro' || v(x.k) == null) continue;
+      const pct = v(x.k) / x.ref;
+      const name = x.label.replace(/ \(.*\)$/, '').replace(/^Vitamin /, 'vitamin ').toLowerCase().replace(/^vitamin (\w+)/, (m, a) => 'vitamin ' + a.toUpperCase());
+      if (pct >= 0.3) rich.push(name); else if (pct >= 0.15) source.push(name);
+    }
+    if (rich.length || source.length) {
+      const t = [];
+      if (rich.length) t.push('Rik på ' + joinNo(rich.slice(0, 5)));
+      if (source.length) t.push((rich.length ? 'kilde til ' : 'Kilde til ') + joinNo(source.slice(0, 4)));
+      out.push({ k: 'micro', label: 'Vitaminer og mineraler', tone: 'good', text: t.join(', og ') + '.' });
+    }
+    return out;
+  }
+
+  function joinNo(list) {
+    if (list.length <= 1) return list.join('');
+    const last = list[list.length - 1];
+    return list.slice(0, -1).join(', ') + (/^men /.test(last) ? ', ' : ' og ') + last;
+  }
+
   // Forslag til dagsmål for en utøver: ca. 33 kcal per kg, protein 1,6 g/kg, fett 30 % av energien, resten karbohydrater.
   function foodTargets(weightKg) {
     const w = Number(weightKg);
@@ -627,6 +705,6 @@
     readiness, traffic, weightStatus, recommendations,
     computeState, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
-    NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets,
+    NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights,
   };
 });

@@ -154,8 +154,8 @@
     }
     const rev = (state.reviews || []).filter((r) => !r.weekStart || r.weekStart >= wk);
     if (rev.length !== (state.reviews || []).length) { state.reviews = rev; changed = true; }
-    const foods = (state.foods || []).filter((x) => x.date >= t);
-    if (foods.length !== (state.foods || []).length) { state.foods = foods; changed = true; }
+    // Matdagboken lagres ikke på Gratis. Matvaresøket og vurderingen virker likevel.
+    if ((state.foods || []).length || (state.foodRecent || []).length) { state.foods = []; state.foodRecent = []; changed = true; }
     const plan = (state.plan || []).filter((x) => x.date >= t);
     if (plan.length !== (state.plan || []).length) { state.plan = plan; changed = true; }
     if (!state._free) { state._free = true; changed = true; }
@@ -809,7 +809,7 @@
   const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.4" fill="currentColor"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   // Kort som viser at noe krever Pro, med vei videre til abonnementssiden.
   function proLock(title, text) {
-    return `<button class="card tap lockcard" data-go="mer" data-sub="pro">
+    return `<button type="button" class="card tap lockcard" data-go="mer" data-sub="pro">
       <span class="lk">${LOCK}</span>
       <div><div class="row" style="justify-content:flex-start;gap:8px"><b>${esc(title)}</b><span class="pill pro">Pro</span></div>
       <div class="muted small">${esc(text)}</div></div><span class="chev">›</span></button>`;
@@ -1459,6 +1459,7 @@
       return r.item;
     },
     add(item, grams, meal, date, portion) {
+      if (!isPaid()) return null; // Gratis: ingenting lagres
       const entry = {
         id: uid(), date, meal, grams: Math.round(grams * 10) / 10,
         name: item.name, brand: item.brand || '', source: item.source, ref: item.id, n: item.n,
@@ -1510,6 +1511,11 @@
   }
 
   function foodHomeCard() {
+    if (!isPaid()) {
+      return `<h2>Kosthold</h2>
+      <button class="card tap" data-action="food-open"><b>Hva er i maten?</b>
+        <div class="muted small">Søk eller skann strekkoden, og se om den har mye protein, fiber, sukker eller umettet fett, med alle vitaminer og mineraler.</div></button>`;
+    }
     const t = today();
     const list = Food.entries(t);
     return `<h2>Kosthold i dag</h2>
@@ -1523,7 +1529,21 @@
       <button type="button" data-action="log-mode" data-id="mat" aria-pressed="${logMode === 'mat'}">Mat</button></div>`;
   }
 
+  function viewMatFree() {
+    return `<div class="screen-head"><h1>Logg</h1></div>
+      ${logSeg()}
+      <div class="row" style="gap:10px;margin-bottom:12px">
+        <button class="btn" style="flex:1" data-action="food-add">Søk etter mat</button>
+        <button class="btn ghost scanbtn" data-action="food-scan" aria-label="Skann strekkode eller QR-kode">${SCAN_ICON}<span>Skann</span></button></div>
+      <section class="card"><h3>Sjekk hva som er i maten</h3>
+        <p class="muted small">Søk på navn eller skann strekkoden. Du får en kort vurdering av protein, karbohydrater, fett og salt,
+          og kan trykke på pilen for alle vitaminer og mineraler.</p></section>
+      ${proLock('Matdagbok og dagsinntak', 'Lagre det du spiser og se kalorier, makro og vitaminer for hele dagen mot målet ditt.')}
+      <p class="muted small" style="margin-top:16px">Næringsinnhold fra Matvaretabellen (Mattilsynet) og Open Food Facts.</p>`;
+  }
+
   function viewMat() {
+    if (!isPaid()) return viewMatFree();
     const d = Food.date || today();
     const entries = Food.entries(d);
     const label = d === today() ? 'I dag' : d === PC.addDays(today(), -1) ? 'I går'
@@ -1546,7 +1566,6 @@
         <button class="btn" style="flex:1" data-action="food-add">Søk etter mat</button>
         <button class="btn ghost scanbtn" data-action="food-scan" aria-label="Skann strekkode eller QR-kode">${SCAN_ICON}<span>Skann</span></button></div>
       <section class="card">${foodSummaryHtml(d)}</section>
-      ${isPaid() ? '' : '<p class="muted small">Gratis: dagboken lagres bare på denne enheten og tømmes ved midnatt. Med Pro lagres alt, og du kan se tilbake.</p>'}
       ${meals}
       <p class="muted small" style="margin-top:16px">Næringsinnhold fra Matvaretabellen (Mattilsynet) og Open Food Facts. Merkevarer i Open Food Facts legges inn av frivillige og kan mangle vitaminer og mineraler.</p>`;
   }
@@ -1560,7 +1579,7 @@
   function foodResultsHtml() {
     const r = Food.results;
     if (r == null) {
-      const rec = Food.recent();
+      const rec = isPaid() ? Food.recent() : [];
       return rec.length ? `<h4 class="sec">Nylig brukt</h4><div class="list">${rec.slice(0, 15).map((x, i) => foodHitHtml(x, i, 'recent')).join('')}</div>`
         : '<p class="muted small" style="text-align:center;margin:18px 0">Skriv for eksempel «havregryn», «egg» eller et merke som «Tine».<br>Eller skann strekkoden på pakken.</p>';
     }
@@ -1601,18 +1620,30 @@
     }).join('');
   }
 
+  // Kort vurdering per makronæringsstoff, og en pil som åpner alle mikronæringsstoffer. I alle versjoner.
+  function foodInsightsHtml(n) {
+    const list = PC.foodInsights(n);
+    return `<div class="insights" aria-label="Vurdering per 100 g">${list.map((x) => `<div class="ins ${x.tone}">
+        <i aria-hidden="true"></i><div><b>${esc(x.label)}</b><span>${esc(x.text)}</span></div></div>`).join('')}</div>
+      <details class="ndetails"><summary><span>Mikronæringsstoffer og detaljer</span><span class="chev" aria-hidden="true">›</span></summary>
+        <p class="muted small" style="margin:6px 2px 0">Per 100 g. Prosent er av omtrentlig dagsbehov for voksne.</p>${nutrientTableHtml(n)}</details>`;
+  }
+
   function foodAmountSheet(item, meal, grams) {
     const portions = (item.portions || []).filter((p) => p.g > 0).slice(0, 5);
     const g = grams || item.lastGrams || (portions[0] && portions[0].g) || 100;
+    const paid = isPaid();
     return `<form data-form="food-add" novalidate>
       <p class="muted small" style="margin-top:-6px">${esc(item.brand ? item.brand + ' · ' : '')}${esc(SOURCE_TEXT[item.source] || '')} · ${fmt(item.n.kcal, 0)} kcal per 100 g</p>
+      ${foodInsightsHtml(item.n)}
       <div class="field"><span>Mengde i gram</span><input type="number" inputmode="decimal" step="any" min="1" max="5000" name="grams" id="food-grams" value="${esc(g)}" required></div>
       ${portions.length ? `<div class="chips" style="margin:-4px 0 12px">${portions.map((p) => `<button type="button" class="chip" data-food-portion="${p.g}" data-name="${esc(p.name)}">${esc(p.name)} · ${fmt(p.g, 0)} g</button>`).join('')}</div>` : ''}
       <input type="hidden" name="portion" id="food-portion" value="">
       <div id="food-prev">${foodPreviewHtml(item, g)}</div>
-      <div class="field"><span>Måltid</span><select name="meal">${optionHtml(PC.MEALS, meal)}</select></div>
-      <details class="ndetails"><summary>Alle næringsstoffer per 100 g</summary>${nutrientTableHtml(item.n)}</details>
-      <button class="btn block" type="submit">Legg til</button></form>`;
+      ${paid ? `<div class="field"><span>Måltid</span><select name="meal">${optionHtml(PC.MEALS, meal)}</select></div>
+      <button class="btn block" type="submit">Legg til i dagboken</button>`
+    : `${proLock('Matdagbok og dagsinntak', 'Lagre det du spiser og se kalorier, makro og vitaminer for hele dagen mot målet ditt.')}
+      <button type="button" class="btn block ghost" data-action="food-add">Sjekk en annen matvare</button>`}</form>`;
   }
 
   function foodNutrSheet(date) {
@@ -1645,7 +1676,8 @@
       <div class="field"><span>Mengde i gram</span><input type="number" inputmode="decimal" step="any" min="1" max="5000" name="grams" id="food-grams" value="${esc(x.grams)}"></div>
       <div id="food-prev">${foodPreviewHtml(x, x.grams)}</div>
       <div class="field"><span>Måltid</span><select name="meal">${optionHtml(PC.MEALS, x.meal)}</select></div>
-      <details class="ndetails"><summary>Alle næringsstoffer i denne mengden</summary>${nutrientTableHtml(PC.foodAmount(x))}</details>
+      ${foodInsightsHtml(x.n)}
+      <details class="ndetails"><summary><span>Næringsstoffer i denne mengden</span><span class="chev" aria-hidden="true">›</span></summary>${nutrientTableHtml(PC.foodAmount(x))}</details>
       <button class="btn block" type="submit">Lagre</button>
       <button type="button" class="btn block ghost" style="margin-top:10px" data-action="food-again" data-id="${esc(x.id)}">Legg til igjen i dag</button>
       <button type="button" class="btn block danger" style="margin-top:10px" data-action="food-del" data-id="${esc(x.id)}">Fjern</button></form>`;
@@ -1839,7 +1871,7 @@
     } else if (kind === 'food-search') {
       Food.results = null;
       Food.query = '';
-      title = `Legg til i ${(PC.MEALS[Food.meal] || 'dagboken').toLowerCase()}`;
+      title = isPaid() ? `Legg til i ${(PC.MEALS[Food.meal] || 'dagboken').toLowerCase()}` : 'Sjekk matvare';
       body = `<div class="food-search"><input type="search" id="food-q" placeholder="Søk på matvare eller merke" autocomplete="off" enterkeyhint="search" aria-label="Søk etter mat">
           <button class="btn ghost scanbtn" data-action="food-scan" aria-label="Skann strekkode">${SCAN_ICON}</button></div>
         <div id="food-results">${foodResultsHtml()}</div>
@@ -1910,6 +1942,7 @@
       const item = Food.pick;
       const grams = numOrNull(fd.get('grams'));
       if (!item) return ['Velg en matvare', true];
+      if (!isPaid()) return ['Matdagboken krever Pro', true];
       if (!(grams > 0 && grams <= 5000)) return ['Skriv inn mengde i gram', true];
       const meal = String(fd.get('meal') || 'snacks');
       const d = Food.date || today();
@@ -2204,6 +2237,7 @@
     const go = t.closest('[data-go]');
     if (go) {
       e.preventDefault();
+      if (go.closest('.sheet')) closeSheet();
       tab = go.dataset.go;
       sub = go.dataset.sub || null;
       if (tab === 'innsjekk') wiz = null;

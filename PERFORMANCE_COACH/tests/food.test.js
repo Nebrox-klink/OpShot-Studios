@@ -24,7 +24,7 @@ const MVT = {
       foodId: '02.001', foodName: 'Egg, rå', foodGroupId: '2', searchKeywords: ['hønseegg'],
       calories: { quantity: 149, unit: 'kcal' },
       portions: [{ portionName: 'stk', quantity: 55, unit: 'g' }, { portionName: 'desiliter', quantity: 100, unit: 'g' }],
-      constituents: [c('Protein', 13, 'g'), c('Fett', 10.6, 'g'), c('Karbo', 0.4, 'g'), c('Vit D', 3.2, 'µg'), c('Vit B12', 1.1, 'µg')],
+      constituents: [c('Protein', 13, 'g'), c('Fett', 10.6, 'g'), c('Enumet', 4, 'g'), c('Flerum', 1.5, 'g'), c('Karbo', 0.4, 'g'), c('Vit D', 3.2, 'µg'), c('Vit B12', 1.1, 'µg')],
     },
     {
       foodId: '11.010', foodName: 'Barnemat, grøt, havregryn', foodGroupId: '11', searchKeywords: [],
@@ -118,6 +118,8 @@ async function run() {
   assert.equal(r.items[0].name, 'Egg, rå', 'søkeord fra tabellen');
   r = await food.search('egg rå');
   assert.equal(r.items[0].name, 'Egg, rå', 'flere ord');
+  assert.equal(r.items[0].n.mufa, 4, 'enumettet fett fra tabellen');
+  assert.equal(r.items[0].n.pufa, 1.5);
   assert.deepEqual((await food.search('e')).items, [], 'for kort søk');
 
   const before = log.length;
@@ -131,6 +133,14 @@ async function run() {
   assert.equal(r.items[0].name, 'Havregryn');
   assert.equal(r.brandedUnavailable, true, 'Open Food Facts nede: tabellen virker likevel');
   assert.ok(!log2.some((x) => x.url.includes('matvaretabellen')));
+
+  // Gammelt format på disk lastes ned på nytt.
+  const oldFile = path.join(dir, 'gammel.json');
+  fs.writeFileSync(oldFile, JSON.stringify({ at: Date.now(), foods: [{ id: 'mvt:1', name: 'Havregryn', n: { kcal: 1 }, portions: [], kw: '' }] }));
+  const log4 = [];
+  r = await createFood({ fetch: fakeFetch(log4), cacheFile: oldFile }).search('havregryn');
+  assert.equal(r.items[0].n.kcal, 369);
+  assert.equal(JSON.parse(fs.readFileSync(oldFile, 'utf8')).v, 2);
 
   // Helt uten nett og uten cache: tomt svar, ingen krasj.
   const food3 = createFood({ fetch: fakeFetch([], { down: true }), cacheFile: path.join(dir, 'tom.json') });
@@ -183,6 +193,28 @@ async function run() {
   assert.equal(PC.foodTargets(null), null);
   assert.equal(PC.mealFor(new Date('2026-12-05T07:30')), 'frokost');
   assert.equal(PC.mealFor(new Date('2026-12-05T17:30')), 'middag');
+  // --- Kort vurdering per makronæringsstoff ---
+  const tone = (n, k) => PC.foodInsights(n).find((x) => x.k === k);
+  assert.match(tone({ kcal: 148, prot: 13 }, 'prot').text, /^Høyt proteininnhold: 13 g, 35 %/);
+  assert.equal(tone({ kcal: 148, prot: 13 }, 'prot').tone, 'good');
+  assert.match(tone({ kcal: 369, prot: 14.1 }, 'prot').text, /^Kilde til protein/);
+  assert.match(tone({ kcal: 88, prot: 1.1 }, 'prot').text, /^Lite protein/);
+  assert.equal(tone({ kcal: 369, carb: 57.6, sugar: 1, fiber: 10.1 }, 'carb').text, 'Mye karbohydrater: 58 g, lite sukker og fiberrik (10 g).');
+  assert.equal(tone({ kcal: 511, carb: 59, sugar: 54 }, 'carb').tone, 'warn');
+  assert.equal(tone({ kcal: 223, fat: 16, sat: 3, mufa: 7, pufa: 6, omega3: 2.6 }, 'fat').text, '16 g fett, mye umettet fett (13 g) og mye omega-3 (2,6 g).');
+  assert.equal(tone({ kcal: 223, fat: 16, sat: 3, mufa: 7, pufa: 6 }, 'fat').tone, 'good');
+  const oil = tone({ kcal: 892, fat: 99, sat: 14, mufa: 72, pufa: 9 }, 'fat');
+  assert.equal(oil.text, 'Mye fett: 99 g, mye umettet fett (81 g), men også 14 g mettet fett.');
+  assert.equal(oil.tone, 'info');
+  assert.equal(tone({ kcal: 720, fat: 81, sat: 51, mufa: 20, pufa: 3 }, 'fat').tone, 'warn', 'smør');
+  assert.equal(tone({ kcal: 40, fat: 0.5 }, 'fat').tone, 'good', 'lite fett er bra');
+  assert.equal(tone({ salt: 2 }, 'salt').tone, 'warn');
+  assert.equal(tone({ salt: 0.1 }, 'salt').text, 'Lite salt.');
+  assert.match(tone({ fe: 4.4, mg: 130, vitC: 20 }, 'micro').text, /^Rik på jern og magnesium, og kilde til vitamin C\.$/);
+  assert.equal(tone({ kcal: 100 }, 'micro'), undefined);
+  assert.deepEqual(PC.foodInsights({}), []);
+  // Umettet fett fra begge kilder
+  assert.equal(compactOff({ code: '1', product_name: 'Olje', nutriments: { 'energy-kcal_100g': 900, 'monounsaturated-fat_100g': 70, 'polyunsaturated-fat_100g': 10 } }).n.mufa, 70);
   for (const x of PC.NUTRIENTS) assert.ok(require('../server/food.js').MAP[x.k], 'alle nøkler finnes i serveren: ' + x.k);
 
   console.log('food: alle tester bestått');

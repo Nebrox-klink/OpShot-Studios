@@ -1,6 +1,6 @@
 // Restro – service worker. Cacher appskallet for offline bruk.
 // API-kall går alltid til nettverket; dataene lagres lokalt i appen.
-const VERSION = 'pc-v13';
+const VERSION = 'pc-v14';
 const SHELL = ['./', 'index.html', 'app.css', 'config.js', 'app.js', 'model.js', 'personvern.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {

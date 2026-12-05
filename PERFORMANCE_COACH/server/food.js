@@ -18,6 +18,8 @@ const OFF_PRODUCT = 'https://world.openfoodfacts.org/api/v2/product/';
 const OFF_FIELDS = 'code,product_name,product_name_nb,product_name_no,brands,nutriments,serving_quantity,serving_size,quantity';
 const USER_AGENT = 'Restro/1.0 (treningsapp; matvaresok)';
 const MVT_MAX_AGE = 30 * 24 * 3600 * 1000;
+// Økes når komprimeringen endres, så tabellen på disk lastes ned på nytt.
+const MVT_FORMAT = 2;
 const CACHE_MAX = 800;
 const TIMEOUT_MS = 6000;
 
@@ -28,6 +30,8 @@ const MAP = {
   carb: ['Karbo', 'carbohydrates_100g', 1],
   fat: ['Fett', 'fat_100g', 1],
   sat: ['Mettet', 'saturated-fat_100g', 1],
+  mufa: ['Enumet', 'monounsaturated-fat_100g', 1],
+  pufa: ['Flerum', 'polyunsaturated-fat_100g', 1],
   sugar: ['Mono+Di', 'sugars_100g', 1],
   fiber: ['Fiber', 'fiber_100g', 1],
   salt: ['NaCl', 'salt_100g', 1],
@@ -173,7 +177,7 @@ function createFood(options = {}) {
     if (!cacheFile) return null;
     try {
       const c = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
-      if (c && Array.isArray(c.foods)) return c;
+      if (c && Array.isArray(c.foods) && c.v === MVT_FORMAT) return c;
     } catch (e) { /* ingen eller ødelagt cache */ }
     return null;
   }
@@ -181,7 +185,7 @@ function createFood(options = {}) {
   async function refreshMvt() {
     const raw = await getJson(MVT_URL);
     if (!raw || !Array.isArray(raw.foods) || raw.foods.length < 100) throw new Error('Uventet svar fra Matvaretabellen');
-    const c = { at: Date.now(), foods: raw.foods.map(compactMvt) };
+    const c = { v: MVT_FORMAT, at: Date.now(), foods: raw.foods.map(compactMvt) };
     if (cacheFile) {
       fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
       fs.writeFileSync(cacheFile + '.tmp', JSON.stringify(c));
