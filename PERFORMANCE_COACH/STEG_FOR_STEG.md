@@ -114,6 +114,7 @@ På både iPhone og Android:
 - [ ] Lag utøverkonto, gjør innsjekk, logg økt.
 - [ ] Lag coach-konto på annen telefon, følg utøveren (1 gratis).
 - [ ] Prøv å følge en utøver til → appen viser Coach Pro.
+- [ ] Coach: Plan → legg inn en økt for utøveren. Utøver: Plan → økten står der «fra coach», kryss av og skriv en kommentar.
 - [ ] Kjøp Coach Pro med testbruker → status blir «aktiv» innen noen sekunder.
 - [ ] Følg flere utøvere → teamoversikten sorterer rød øverst.
 - [ ] Slett appen, installer på nytt, logg inn → «Gjenopprett kjøp» fungerer.

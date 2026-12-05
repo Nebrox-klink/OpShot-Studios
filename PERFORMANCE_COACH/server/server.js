@@ -38,7 +38,7 @@ const MIME = {
 // ---------- Lagring ----------
 
 function emptyDb() {
-  return { users: [], sessions: [], invites: [], links: [], data: {} };
+  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {} };
 }
 
 function loadDb(file) {
@@ -178,6 +178,80 @@ function summaryOf(db, athleteId) {
     recs: S.recs,
     empty: false,
   };
+}
+
+// ---------- Ukeplan ----------
+// Planlagte økter, måltider, restitusjon og kommentarer. Lagres for seg (ikke i utøverens data), slik at
+// coach og utøver kan skrive samtidig uten å overskrive hverandre.
+
+const PLAN_KINDS = ['trening', 'maltid', 'restitusjon', 'notat'];
+const PLAN_MAX = 3000;
+const PLAN_BATCH_MAX = 60;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+const intIn = (v, lo, hi) => {
+  if (v == null || v === '') return null;
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : null;
+};
+
+// Felt som kan settes av den som eier punktet (laget det).
+function planFields(b) {
+  const out = {};
+  if ('date' in b) {
+    if (!DATE_RE.test(String(b.date))) throw new HttpError(400, 'Ugyldig dato');
+    out.date = String(b.date);
+  }
+  if ('kind' in b) {
+    if (!PLAN_KINDS.includes(b.kind)) throw new HttpError(400, 'Ugyldig type');
+    out.kind = b.kind;
+  }
+  if ('time' in b) {
+    const t = str(b.time, 5);
+    if (t && !TIME_RE.test(t)) throw new HttpError(400, 'Ugyldig klokkeslett');
+    out.time = t;
+  }
+  if ('title' in b) {
+    out.title = str(b.title, 80);
+    if (!out.title) throw new HttpError(400, 'Skriv en tittel');
+  }
+  if ('details' in b) out.details = str(b.details, 2000);
+  if ('minutes' in b) out.minutes = intIn(b.minutes, 0, 600);
+  if ('rpe' in b) out.rpe = intIn(b.rpe, 0, 10);
+  if ('sessionType' in b) out.sessionType = PC.TYPES[b.sessionType] ? b.sessionType : null;
+  return out;
+}
+
+// Felt alle med skrivetilgang kan endre (utøveren krysser av og kommenterer også coachens punkter).
+function planProgress(b, item) {
+  if ('done' in b) {
+    item.done = b.done === true;
+    item.doneAt = item.done ? Date.now() : null;
+  }
+  if ('athleteNote' in b) item.athleteNote = str(b.athleteNote, 1000);
+  if ('sessionId' in b) item.sessionId = b.sessionId ? str(b.sessionId, 64) : null;
+}
+
+function newPlanItem(b, author) {
+  const f = planFields(Object.assign({ kind: 'notat', time: '', details: '' }, b));
+  if (!f.date || !f.title) throw new HttpError(400, 'Dato og tittel må fylles ut');
+  const now = Date.now();
+  return Object.assign({
+    id: crypto.randomBytes(9).toString('base64url'),
+    minutes: null, rpe: null, sessionType: null,
+    done: false, doneAt: null, athleteNote: '', sessionId: null,
+    createdBy: author.id, createdByName: author.name, createdByRole: author.role,
+    createdAt: now, updatedAt: now,
+  }, f);
+}
+
+// Gir ut planpunkter i datoområdet, sortert på dato og klokkeslett.
+function planRange(list, from, to) {
+  return (list || [])
+    .filter((x) => (!from || x.date >= from) && (!to || x.date <= to))
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '99').localeCompare(b.time || '99') || a.createdAt - b.createdAt);
 }
 
 // ---------- Server ----------
@@ -331,6 +405,11 @@ function createServer(options = {}) {
       db.invites = db.invites.filter((i) => i.athleteId !== u.id);
       db.links = db.links.filter((l) => l.athleteId !== u.id && l.followerId !== u.id);
       delete db.data[u.id];
+      delete db.plans[u.id];
+      // Punkter en coach har lagt i andres planer beholdes, men uten navnet.
+      for (const list of Object.values(db.plans)) {
+        for (const x of list) if (x.createdBy === u.id) { x.createdBy = null; x.createdByName = 'Slettet bruker'; }
+      }
       loginTries.delete(u.username);
       save();
       return send(res, 200, { ok: true });
@@ -473,6 +552,63 @@ function createServer(options = {}) {
       throw new HttpError(405, 'Metode ikke støttet');
     }
 
+    // Ukeplan. /api/plan er egen plan; /api/athletes/:id/plan er en utøvers plan sett fra følger/coach.
+    const planMatch = /^\/api\/(?:athletes\/([\w-]+)\/)?plan(?:\/([\w-]+))?$/.exec(p);
+    if (planMatch) {
+      const u = requireUser(req);
+      const athleteId = planMatch[1] || u.id;
+      let canWrite = true;
+      if (planMatch[1] && planMatch[1] !== u.id) {
+        const link = db.links.find((l) => l.athleteId === athleteId && l.followerId === u.id && l.status === 'approved');
+        if (!link) throw new HttpError(403, 'Utøveren har ikke godkjent tilgang til deg');
+        if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Coach Pro for å se denne utøveren.');
+        canWrite = u.role === 'coach';
+      }
+      const list = db.plans[athleteId] || (db.plans[athleteId] = []);
+      const itemId = planMatch[2];
+
+      if (m === 'GET' && !itemId) {
+        const from = DATE_RE.test(url.searchParams.get('from') || '') ? url.searchParams.get('from') : null;
+        const to = DATE_RE.test(url.searchParams.get('to') || '') ? url.searchParams.get('to') : null;
+        return send(res, 200, { items: planRange(list, from, to), canWrite });
+      }
+      if (!canWrite) throw new HttpError(403, 'Bare utøveren og coacher kan endre planen');
+
+      if (m === 'POST' && !itemId) {
+        const b = await readBody(req);
+        const input = Array.isArray(b.items) ? b.items : [b];
+        if (!input.length || input.length > PLAN_BATCH_MAX) throw new HttpError(400, `Mellom 1 og ${PLAN_BATCH_MAX} punkter om gangen`);
+        if (list.length + input.length > PLAN_MAX) throw new HttpError(400, 'Planen er full. Slett gamle punkter først.');
+        const items = input.map((x) => newPlanItem(x || {}, u));
+        list.push(...items);
+        save();
+        return send(res, 201, Array.isArray(b.items) ? { items } : { item: items[0] });
+      }
+
+      const item = itemId && list.find((x) => x.id === itemId);
+      if (!item) throw new HttpError(404, 'Finnes ikke i planen');
+      const owner = item.createdBy === u.id;
+
+      if (m === 'PATCH') {
+        const b = await readBody(req);
+        const touchesContent = ['date', 'kind', 'time', 'title', 'details', 'minutes', 'rpe', 'sessionType'].some((k) => k in b);
+        if (touchesContent && !owner) throw new HttpError(403, `Bare ${item.createdByName || 'den som la det inn'} kan endre dette punktet`);
+        if (touchesContent) Object.assign(item, planFields(b));
+        planProgress(b, item);
+        item.updatedAt = Date.now();
+        save();
+        return send(res, 200, { item });
+      }
+      if (m === 'DELETE') {
+        // Utøveren kan slette alt i egen plan; coacher bare det de selv har lagt inn.
+        if (!owner && athleteId !== u.id) throw new HttpError(403, 'Du kan bare slette punkter du har lagt inn');
+        db.plans[athleteId] = list.filter((x) => x !== item);
+        save();
+        return send(res, 200, { ok: true });
+      }
+      throw new HttpError(405, 'Ikke støttet');
+    }
+
     const sumMatch = /^\/api\/athletes\/([\w-]+)\/summary$/.exec(p);
     if (m === 'GET' && sumMatch) {
       const u = requireUser(req);
@@ -525,7 +661,7 @@ function createServer(options = {}) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
       res.setHeader('Access-Control-Max-Age', '600');
       if (req.method === 'OPTIONS') return res.writeHead(204).end();
     }

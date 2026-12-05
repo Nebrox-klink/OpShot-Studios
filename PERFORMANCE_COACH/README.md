@@ -78,12 +78,12 @@ jevnlig (Render tar også øyeblikksbilder av disken).
 
 | Fane | Innhold |
 |---|---|
-| **Hjem** | Beredskapsring, trafikklys, streak, belastningsforhold, dagens råd, 14-dagers graf, siste økter. Følgere ser kort per utøver. |
+| **Hjem** | Beredskapsring, trafikklys, streak, belastningsforhold, dagens plan, dagens råd, 14-dagers graf, siste økter. Følgere ser kort per utøver (fanen heter Team). |
+| **Plan** | Ukekalender med treningsøkter, måltider, restitusjon og kommentarer. Kryss av når det er gjort, logg en planlagt økt med ett trykk, gjenta punkter ukentlig eller kopier hele uken. Coachen kan legge inn i utøverens plan; utøveren krysser av og kommenterer. Familie kan se planen. |
 | **Innsjekk** | Ett spørsmål om gangen: søvn, energi, ømhet, humør, stress, smerte i aktive skader. Valgfri HRV, hvilepuls og vekt. |
 | **Apple Helse / Health Connect** | I mobilappen: søvn, HRV, hvilepuls og vekt (også fra Apple Watch) fyller ut innsjekken. Treningsøkter fra klokken kan legges til i Logg med ett trykk. Bare lesing. |
 | **Logg** (+) | Økttype, varighet, RPE-slider med live belastning, sprinter (fotball) eller runder (kampsport). |
-| **Progresjon** | Tester per idrett med graf og endring. Ny måling via ark. |
-| **Mer** | Følgere og tilgang, mål og skader, vekt og vektkutt, ukeoppfølging, profil og plan, konto og data, kilder. |
+| **Mer** | Tester og progresjon (graf per test), følgere og tilgang, mål og skader, vekt og vektkutt, ukeoppfølging, profil og plan, konto og data, kilder. |
 
 ## Følgere og tilgang
 

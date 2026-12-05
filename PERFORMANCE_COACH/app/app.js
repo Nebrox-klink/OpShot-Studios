@@ -20,7 +20,9 @@
   };
   const SESSION_TYPES = PC.TYPES;
   const TRAFFIC_TEXT = { grønn: 'Grønn', gul: 'Gul', rød: 'Rød', ukjent: 'Ingen data' };
-  const TABS = ['hjem', 'innsjekk', 'okter', 'progresjon', 'mer'];
+  // Utøver: Hjem, Plan, Logg (midten), Innsjekk, Mer. Familie og coach: Team, Plan, Mer.
+  const ATHLETE_TABS = ['hjem', 'plan', 'okter', 'innsjekk', 'mer'];
+  const FOLLOWER_TABS = ['hjem', 'plan', 'mer'];
   // Ikoner i SF Symbols-stil: kontur når fanen ikke er valgt, fylt når den er valgt.
   const ICONS = {
     hjem: ['<path d="M3.5 10.6 12 3.8l8.5 6.8V20a1 1 0 0 1-1 1H15v-6.2H9V21H4.5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
@@ -31,12 +33,14 @@
       '<circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 7v10M7 12h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'],
     progresjon: ['<rect x="3.5" y="12" width="4" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="10" y="7.5" width="4" height="12.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="16.5" y="3.5" width="4" height="16.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/>',
       '<rect x="3" y="11.5" width="5" height="9" rx="1.4" fill="currentColor"/><rect x="9.5" y="7" width="5" height="13.5" rx="1.4" fill="currentColor"/><rect x="16" y="3" width="5" height="17.5" rx="1.4" fill="currentColor"/>'],
+    plan: ['<rect x="3.5" y="5" width="17" height="15.5" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 9.6h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="8.2" cy="13.4" r="1.1" fill="currentColor"/><circle cx="12" cy="13.4" r="1.1" fill="currentColor"/><circle cx="15.8" cy="13.4" r="1.1" fill="currentColor"/><circle cx="8.2" cy="16.9" r="1.1" fill="currentColor"/><circle cx="12" cy="16.9" r="1.1" fill="currentColor"/>',
+      '<path d="M3 8.2A3.2 3.2 0 0 1 6.2 5h11.6A3.2 3.2 0 0 1 21 8.2v1.4H3z" fill="currentColor"/><path d="M3 10.9h18v6.9a3.2 3.2 0 0 1-3.2 3.2H6.2A3.2 3.2 0 0 1 3 17.8z" fill="currentColor"/><path d="M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="8.2" cy="14.3" r="1.15" fill="#fff"/><circle cx="12" cy="14.3" r="1.15" fill="#fff"/><circle cx="15.8" cy="14.3" r="1.15" fill="#fff"/><circle cx="8.2" cy="17.7" r="1.15" fill="#fff"/>'],
     mer: ['<circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="7.8" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="16.2" cy="12" r="1.3" fill="currentColor"/>',
       '<circle cx="12" cy="12" r="10" fill="currentColor"/><circle cx="7.8" cy="12" r="1.4" fill="#fff"/><circle cx="12" cy="12" r="1.4" fill="#fff"/><circle cx="16.2" cy="12" r="1.4" fill="#fff"/>'],
   };
   const FLAME = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8.3 1c.4 2.2 3.9 4 3.9 8a4.2 4.2 0 0 1-8.4 0c0-1.6.8-2.8 1.7-3.6.1 1.2.6 2 1.4 2.4C6.6 5.6 7.4 3 8.3 1z"/></svg>';
   const HEART = '<svg class="hk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.6-9.3-9.6C1.6 7 4 4 7.2 4c2 0 3.6 1.1 4.8 2.9C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7 21.3 10.7c-1.5 5-9.3 9.6-9.3 9.6z"/></svg>';
-  const TAB_LABEL = { hjem: 'Hjem', innsjekk: 'Innsjekk', okter: 'Logg', progresjon: 'Progresjon', mer: 'Mer' };
+  const TAB_LABEL = { hjem: 'Hjem', plan: 'Plan', innsjekk: 'Innsjekk', okter: 'Logg', mer: 'Mer' };
 
   // ---------- Tilstand ----------
 
@@ -72,6 +76,7 @@
   let sub = null;
   let wiz = null;
   let sessDraft = null;
+  let sessFromPlan = false;
   let progTest = null;
   let followed = null;
   let links = null;
@@ -204,6 +209,7 @@
   }
 
   function clearSession() {
+    Plan.reset();
     token = null;
     me = null;
     localStorage.removeItem(TOKEN_KEY);
@@ -213,6 +219,7 @@
   // ---------- Innlogging ----------
 
   async function afterAuth(data) {
+    Plan.reset();
     const prevOwner = localStorage.getItem(OWNER_KEY);
     token = data.token;
     me = data.user;
@@ -330,6 +337,318 @@
     </div>`;
   }
 
+  // ---------- Ukeplan ----------
+  // Planlagte økter, måltider, restitusjon og kommentarer, vist som en ukekalender.
+  // Innlogget: lagres på serveren (coachen kan legge inn). Lokal modus: i state.plan på enheten.
+  const PLAN_KINDS = {
+    trening: { label: 'Trening', color: 'var(--accent)', icon: '<path d="M6.5 7v10M17.5 7v10M3.8 9.5v5M20.2 9.5v5M6.5 12h11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' },
+    maltid: { label: 'Måltid', color: 'var(--green)', icon: '<path d="M7.5 3.5v17M5 3.5v4.5a2.5 2.5 0 0 0 5 0V3.5M16.5 20.5v-17c-2.3 1.3-3.3 4-3.3 7.5h3.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' },
+    restitusjon: { label: 'Restitusjon', color: 'var(--indigo)', icon: '<path d="M19.5 14.6A7.8 7.8 0 1 1 9.4 4.5a6.2 6.2 0 0 0 10.1 10.1z" fill="currentColor"/>' },
+    notat: { label: 'Kommentar', color: 'var(--grey)', icon: '<path d="M4.5 5.5h15v10.5h-9l-4.5 3.8V16H4.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>' },
+  };
+  const PLAN_PRESETS = {
+    trening: [],
+    maltid: ['Frokost', 'Lunsj', 'Mellommåltid', 'Middag', 'Kveldsmat', 'Før trening', 'Etter trening'],
+    restitusjon: ['Tøying', 'Mobilitet', 'Foam roller', 'Massasje', 'Isbad', 'Badstue', 'Rolig jogg', 'Hviledag', 'Søvn 9 t'],
+    notat: ['Fokus denne uken', 'Husk', 'Beskjed fra coach'],
+  };
+  const PLAN_DETAILS_HINT = {
+    trening: 'Øvelser, sett × reps, pauser…',
+    maltid: 'Hva skal spises, mengde, makro…',
+    restitusjon: 'Hva og hvor lenge…',
+    notat: 'Kommentar eller beskjed…',
+  };
+  const DAY_NAMES = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'];
+  const kindIcon = (k, cls) => `<span class="pk ${cls || ''}" style="background:${PLAN_KINDS[k] ? PLAN_KINDS[k].color : 'var(--grey)'}"><svg viewBox="0 0 24 24" aria-hidden="true">${(PLAN_KINDS[k] || PLAN_KINDS.notat).icon}</svg></span>`;
+
+  function isoWeek(key) {
+    const d = new Date(key + 'T12:00:00');
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const day = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - day);
+    const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+    return Math.ceil(((t - y) / 864e5 + 1) / 7);
+  }
+  const shortDate = (key, opts) => new Date(key + 'T12:00:00').toLocaleDateString('no-NO', opts || { day: 'numeric', month: 'short' });
+
+  const Plan = {
+    week: null,          // mandag i uken som vises
+    athleteId: null,     // null = egen plan; ellers utøveren en coach/følger ser på
+    items: [],
+    canWrite: true,
+    loadedKey: null,
+    loading: null,
+    error: null,
+    reset() { this.items = []; this.loadedKey = null; this.athleteId = null; this.error = null; },
+    local() { return !token; },
+    base() { return this.athleteId ? `/api/athletes/${this.athleteId}/plan` : '/api/plan'; },
+    key() { return `${token ? 'srv' : 'local'}:${this.athleteId || 'me'}:${this.week}`; },
+    range() { return [this.week, PC.addDays(this.week, 6)]; },
+    mine(x) { return this.local() || (me && x.createdBy === me.id); },
+    // Utøveren kan slette alt i egen plan; coacher bare det de selv har lagt inn.
+    canDelete(x) { return this.canWrite && (this.local() || !this.athleteId || this.mine(x)); },
+    ensure() {
+      if (!this.week) this.week = weekStartOf(today());
+      if (isFollower() && !this.athleteId) {
+        const first = (followed || []).find((f) => !f.locked);
+        if (!first) return;
+        this.athleteId = first.athleteId;
+      }
+      if (this.loadedKey !== this.key() && !this.loading) this.load();
+    },
+    async load() {
+      const key = this.key();
+      const [from, to] = this.range();
+      if (this.local()) {
+        this.items = (state.plan || []).filter((x) => x.date >= from && x.date <= to);
+        this.canWrite = true;
+        this.loadedKey = key;
+        return;
+      }
+      this.loading = (async () => {
+        try {
+          if (!this.athleteId) await this.migrate();
+          const r = await api('GET', `${this.base()}?from=${from}&to=${to}`);
+          if (key !== this.key()) return;
+          this.items = r.items;
+          this.canWrite = r.canWrite;
+          this.error = null;
+        } catch (e) {
+          this.error = e.status === 0 ? 'Ingen nettforbindelse' : e.message;
+          this.items = [];
+        }
+        this.loadedKey = key;
+      })();
+      await this.loading;
+      this.loading = null;
+      render();
+    },
+    // Planpunkter laget i lokal modus flyttes til kontoen ved første innlogging.
+    async migrate() {
+      const local = (state.plan || []).slice();
+      if (!local.length || isFollower()) return;
+      for (let i = 0; i < local.length; i += 60) {
+        await api('POST', '/api/plan', { items: local.slice(i, i + 60).map((x) => this.clean(x)) });
+      }
+      state.plan = [];
+      touch();
+    },
+    clean(x) {
+      const o = {};
+      for (const k of ['date', 'kind', 'time', 'title', 'details', 'minutes', 'rpe', 'sessionType']) if (x[k] != null) o[k] = x[k];
+      return o;
+    },
+    all() { return this.items; },
+    day(key) {
+      return this.items.filter((x) => x.date === key)
+        .sort((a, b) => (a.time || '99').localeCompare(b.time || '99') || (a.createdAt || 0) - (b.createdAt || 0));
+    },
+    find(id) { return this.items.find((x) => x.id === id); },
+    async add(list) {
+      if (this.local()) {
+        const now = Date.now();
+        const made = list.map((x) => Object.assign({ id: uid(), time: '', details: '', minutes: null, rpe: null, sessionType: null,
+          done: false, doneAt: null, athleteNote: '', sessionId: null, createdBy: 'local', createdByName: '', createdAt: now, updatedAt: now }, this.clean(x)));
+        state.plan = (state.plan || []).concat(made);
+        touch();
+        this.loadedKey = null;
+        return made;
+      }
+      const r = await api('POST', this.base(), { items: list });
+      this.loadedKey = null;
+      return r.items;
+    },
+    async update(id, patch) {
+      if (this.local()) {
+        const x = (state.plan || []).find((y) => y.id === id);
+        if (!x) return null;
+        Object.assign(x, patch, { updatedAt: Date.now() });
+        if ('done' in patch) x.doneAt = patch.done ? Date.now() : null;
+        touch();
+        this.loadedKey = null;
+        return x;
+      }
+      const r = await api('PATCH', `${this.base()}/${id}`, patch);
+      const i = this.items.findIndex((y) => y.id === id);
+      if (i >= 0) this.items[i] = r.item;
+      return r.item;
+    },
+    async remove(id) {
+      if (this.local()) {
+        state.plan = (state.plan || []).filter((y) => y.id !== id);
+        touch();
+      } else {
+        await api('DELETE', `${this.base()}/${id}`);
+      }
+      this.items = this.items.filter((y) => y.id !== id);
+      this.loadedKey = null;
+    },
+    // Kopierer ukens punkter `weeks` uker frem (uten avkrysning og kommentarer).
+    async copyWeek(weeks) {
+      const list = this.items.map((x) => Object.assign(this.clean(x), { date: PC.addDays(x.date, 7 * weeks) }));
+      if (!list.length) return 0;
+      for (let i = 0; i < list.length; i += 60) await this.add(list.slice(i, i + 60));
+      return list.length;
+    },
+    stats() {
+      const t = this.items.filter((x) => x.kind === 'trening');
+      return {
+        total: this.items.length,
+        done: this.items.filter((x) => x.done).length,
+        sessions: t.length,
+        minutes: t.reduce((a, x) => a + (x.minutes || 0), 0),
+        load: t.reduce((a, x) => a + (x.minutes || 0) * (x.rpe || 0), 0),
+      };
+    },
+  };
+
+  function planMeta(x) {
+    const parts = [];
+    if (x.time) parts.push(x.time);
+    if (x.kind === 'trening' && x.sessionType && SESSION_TYPES[x.sessionType]) parts.push(SESSION_TYPES[x.sessionType]);
+    if (x.minutes) parts.push(`${x.minutes} min`);
+    if (x.kind === 'trening' && x.rpe != null) parts.push(`RPE ${x.rpe}`);
+    if (!Plan.local() && x.createdByRole === 'coach' && !(me && x.createdBy === me.id)) parts.push(`fra ${x.createdByName}`);
+    return parts.join(' · ');
+  }
+
+  function planItemHtml(x) {
+    const canTick = Plan.canWrite && !isFollower();
+    const k = PLAN_KINDS[x.kind] || PLAN_KINDS.notat;
+    return `<div class="pitem ${x.done ? 'done' : ''}">
+      ${canTick ? `<button class="pcheck" data-action="plan-toggle" data-id="${esc(x.id)}" aria-pressed="${x.done}" aria-label="${x.done ? 'Marker som ikke gjort' : 'Marker som gjort'}" style="--kc:${k.color}"></button>`
+        : `<span class="pcheck ro" aria-hidden="true" style="--kc:${k.color}" ${x.done ? 'data-on' : ''}></span>`}
+      <button class="pbody" data-open-sheet="plan-item" data-id="${esc(x.id)}">
+        ${kindIcon(x.kind)}
+        <span class="ptext"><span class="t">${esc(x.title)}</span>
+          ${planMeta(x) ? `<span class="s">${esc(planMeta(x))}</span>` : ''}
+          ${x.details ? `<span class="d">${esc(x.details)}</span>` : ''}
+          ${x.athleteNote ? `<span class="n">💬 ${esc(x.athleteNote)}</span>` : ''}</span>
+      </button></div>`;
+  }
+
+  function viewPlan() {
+    Plan.ensure();
+    const follower = isFollower();
+    const [from, to] = Plan.range();
+    const todayK = today();
+    const st = Plan.stats();
+    const picker = follower && followed && followed.filter((f) => !f.locked).length > 1
+      ? `<div class="chips" style="margin-bottom:12px">${followed.filter((f) => !f.locked).map((f) => `<button class="chip" data-action="plan-athlete" data-id="${esc(f.athleteId)}" aria-pressed="${f.athleteId === Plan.athleteId}">${esc(f.summary.name)}</button>`).join('')}</div>`
+      : '';
+    const who = follower ? (followed || []).find((f) => f.athleteId === Plan.athleteId) : null;
+    if (follower && !Plan.athleteId) {
+      return `<div class="screen-head"><h1>Plan</h1></div>
+        <div class="empty">${followed == null ? 'Laster…' : 'Du følger ingen utøvere ennå. Når en utøver godkjenner deg, kan du se og lage ukeplanen deres her.'}</div>`;
+    }
+    const days = Array.from({ length: 7 }, (_, i) => PC.addDays(from, i));
+    const strip = days.map((d, i) => {
+      const its = Plan.day(d);
+      const kinds = [...new Set(its.map((x) => x.kind))].slice(0, 4);
+      return `<button class="dcell ${d === todayK ? 'today' : ''}" data-action="plan-jump" data-id="${d}">
+        <span class="dn">${DAY_NAMES[i].slice(0, 2)}</span><span class="dd">${Number(d.slice(8))}</span>
+        <span class="dots">${kinds.map((k) => `<i style="background:${PLAN_KINDS[k].color}"></i>`).join('')}</span></button>`;
+    }).join('');
+    const body = Plan.loadedKey !== Plan.key() ? '<p class="muted">Laster…</p>'
+      : Plan.error ? `<div class="empty">${esc(Plan.error)}<br><button class="btn small ghost" style="margin-top:10px" data-action="plan-reload">Prøv igjen</button></div>`
+      : days.map((d, i) => {
+        const its = Plan.day(d);
+        return `<section class="pday" id="day-${d}">
+          <div class="pday-h"><h2>${DAY_NAMES[i]} <span class="muted">${esc(shortDate(d))}</span>${d === todayK ? ' <span class="pill">I dag</span>' : ''}</h2>
+            ${Plan.canWrite ? `<button class="addbtn" data-open-sheet="plan-new" data-id="${d}" aria-label="Legg til ${DAY_NAMES[i].toLowerCase()}">+</button>` : ''}</div>
+          ${its.length ? `<div class="list plist">${its.map(planItemHtml).join('')}</div>`
+            : `<div class="pempty">${Plan.canWrite ? `<button class="back" data-open-sheet="plan-new" data-id="${d}">Ingenting planlagt · Legg til</button>` : 'Ingenting planlagt'}</div>`}
+        </section>`;
+      }).join('');
+    return `<div class="screen-head"><div><div class="greet">${who ? esc(who.summary.name) : 'Ukeplan'}</div><h1>Plan</h1></div>
+        ${Plan.canWrite ? `<button class="btn small" data-open-sheet="plan-new" data-id="${todayK >= from && todayK <= to ? todayK : from}">+ Legg til</button>` : ''}</div>
+      ${picker}
+      <div class="weeknav">
+        <button class="iconbtn" data-action="plan-week" data-id="-1" aria-label="Forrige uke">‹</button>
+        <div class="wk"><b>Uke ${isoWeek(from)}</b><span class="muted small">${esc(shortDate(from))} – ${esc(shortDate(to))}</span></div>
+        <button class="iconbtn" data-action="plan-week" data-id="1" aria-label="Neste uke">›</button>
+      </div>
+      ${weekStartOf(todayK) !== from ? `<div style="text-align:center;margin:-4px 0 8px"><button class="back small" data-action="plan-week" data-id="0">Gå til denne uken</button></div>` : ''}
+      <div class="dstrip">${strip}</div>
+      ${st.total ? `<div class="psum">
+        <div><b>${st.done}/${st.total}</b><span>gjort</span></div>
+        <div><b>${st.sessions}</b><span>økter</span></div>
+        <div><b>${st.minutes}</b><span>min trening</span></div>
+        <div><b>${fmt(st.load, 0)}</b><span>planlagt belastning</span></div>
+      </div><div class="pbar"><i style="width:${Math.round((st.done / st.total) * 100)}%"></i></div>` : ''}
+      ${body}
+      ${Plan.canWrite && Plan.loadedKey === Plan.key() && !Plan.error ? `<div class="list" style="margin-top:22px">
+        ${st.total ? `<button class="setting" data-action="plan-copy" data-id="1"><span>Kopier uken til neste uke</span><span>›</span></button>
+        <button class="setting" data-action="plan-copy" data-id="4"><span>Gjenta uken de neste 4 ukene</span><span>›</span></button>`
+          : `<button class="setting" data-action="plan-copy-prev"><span>Hent fra forrige uke</span><span>›</span></button>`}
+      </div>` : ''}
+      ${follower && !Plan.canWrite ? '<p class="muted small" style="margin-top:14px">Du kan se planen. Bare utøveren og coacher kan endre den.</p>' : ''}`;
+  }
+
+  // Dagens plan på Hjem-skjermen.
+  function todayPlanHtml() {
+    Plan.ensure();
+    if (Plan.athleteId || Plan.week !== weekStartOf(today()) || Plan.loadedKey !== Plan.key()) return '';
+    const its = Plan.day(today());
+    return `<div class="row" style="margin:22px 0 8px"><h2 style="margin:0">I dag</h2><button class="back small" data-tab="plan">Ukeplan ›</button></div>
+      ${its.length ? `<div class="list plist">${its.map(planItemHtml).join('')}</div>`
+        : `<button class="card tap" data-open-sheet="plan-new" data-id="${today()}"><b>Ingenting planlagt i dag</b><div class="muted small">Legg inn økter, måltider og restitusjon for uken under Plan.</div></button>`}`;
+  }
+
+  function planFormHtml(x, date) {
+    const kind = x ? x.kind : 'trening';
+    const seg = Object.entries(PLAN_KINDS).map(([k, v]) => `<label><input type="radio" name="kind" value="${k}" ${k === kind ? 'checked' : ''}><span>${esc(v.label)}</span></label>`).join('');
+    const presets = Object.entries(PLAN_PRESETS).map(([k, list]) => `<div class="chips only-${k}">${(k === 'trening'
+      ? Object.entries(SESSION_TYPES).map(([t, l]) => `<button type="button" class="chip" data-plan-preset="${esc(l)}" data-type="${t}">${esc(l)}</button>`)
+      : list.map((l) => `<button type="button" class="chip" data-plan-preset="${esc(l)}">${esc(l)}</button>`)).join('')}</div>`).join('');
+    return `<form data-form="plan" class="plan-form" data-kind="${kind}" novalidate>
+      <input type="hidden" name="id" value="${esc(x ? x.id : '')}">
+      <div class="seg seg4">${seg}</div>
+      <div class="field"><span>Tittel</span><input type="text" name="title" required maxlength="80" value="${esc(x ? x.title : '')}" placeholder="f.eks. Styrke underkropp"></div>
+      ${presets}
+      <div class="grid2" style="margin:0">
+        <div class="field"><span>Dato</span><input type="date" name="date" value="${esc(x ? x.date : date)}"></div>
+        <div class="field"><span>Klokkeslett</span><input type="time" name="time" value="${esc(x ? x.time : '')}"></div>
+      </div>
+      <div class="field only-trening"><span>Økttype</span><select name="sessionType">${optionHtml(SESSION_TYPES, x && x.sessionType ? x.sessionType : 'styrke')}</select></div>
+      <div class="grid2 not-maltid not-notat" style="margin:0">
+        <div class="field"><span>Varighet (min)</span><input type="number" inputmode="numeric" min="0" max="600" name="minutes" value="${esc(x && x.minutes != null ? x.minutes : '')}"></div>
+        <div class="field only-trening"><span>Mål-RPE (0–10)</span><input type="number" inputmode="numeric" min="0" max="10" name="rpe" value="${esc(x && x.rpe != null ? x.rpe : '')}"></div>
+      </div>
+      <div class="field"><span>Detaljer</span><textarea name="details" rows="4" maxlength="2000" placeholder="${esc(PLAN_DETAILS_HINT[kind])}">${esc(x ? x.details : '')}</textarea></div>
+      ${x ? '' : `<div class="field"><span>Gjenta</span><select name="repeat">${optionHtml({ 0: 'Bare denne dagen', 1: 'Hver uke, 2 uker', 3: 'Hver uke, 4 uker', 7: 'Hver uke, 8 uker', 11: 'Hver uke, 12 uker' }, 0)}</select></div>`}
+      <button class="btn block" type="submit">${x ? 'Lagre' : 'Legg til i planen'}</button>
+    </form>`;
+  }
+
+  function planItemSheet(x) {
+    const k = PLAN_KINDS[x.kind] || PLAN_KINDS.notat;
+    const isAthlete = !isFollower();
+    const canEdit = Plan.canWrite && Plan.mine(x);
+    const dayIdx = (new Date(x.date + 'T12:00:00').getDay() + 6) % 7;
+    return `<div class="pdetail">
+        <div class="row" style="justify-content:flex-start;gap:12px">${kindIcon(x.kind, 'lg')}
+          <div><div class="muted small">${esc(k.label)} · ${esc(DAY_NAMES[dayIdx])} ${esc(shortDate(x.date))}${x.time ? ' kl. ' + esc(x.time) : ''}</div>
+          <div style="font-size:20px;font-weight:700">${esc(x.title)}</div></div></div>
+        ${planMeta(x) ? `<p class="muted small" style="margin:10px 0 0">${esc(planMeta(x))}</p>` : ''}
+        ${x.details ? `<div class="pdesc">${esc(x.details)}</div>` : ''}
+        ${x.done ? `<p class="small" style="color:var(--green);font-weight:600;margin-top:12px">✓ Gjort${x.doneAt ? ' ' + esc(new Date(x.doneAt).toLocaleDateString('no-NO', { weekday: 'long', hour: '2-digit', minute: '2-digit' })) : ''}</p>` : ''}
+      </div>
+      ${isAthlete && Plan.canWrite ? `
+        ${x.kind === 'trening' && !x.sessionId ? `<button class="btn block" data-action="plan-log" data-id="${esc(x.id)}">Logg økten</button>` : ''}
+        <button class="btn block ${x.kind === 'trening' && !x.sessionId ? 'ghost' : ''}" style="margin-top:10px" data-action="plan-toggle" data-id="${esc(x.id)}">${x.done ? 'Marker som ikke gjort' : 'Marker som gjort'}</button>
+        <form data-form="plan-note" novalidate style="margin-top:14px">
+          <input type="hidden" name="id" value="${esc(x.id)}">
+          <div class="field"><span>Kommentar${x.createdByRole === 'coach' && !Plan.local() ? ' til coach' : ''}</span><textarea name="athleteNote" rows="2" maxlength="1000" placeholder="Hvordan gikk det?">${esc(x.athleteNote || '')}</textarea></div>
+          <button class="btn small ghost" type="submit">Lagre kommentar</button>
+        </form>`
+      : x.athleteNote ? `<div class="pdesc"><b>Kommentar fra utøveren</b><br>${esc(x.athleteNote)}</div>` : ''}
+      ${canEdit || Plan.canDelete(x) ? `<div class="list" style="margin-top:16px">
+        ${canEdit ? `<button class="setting" data-open-sheet="plan-edit" data-id="${esc(x.id)}"><span>Rediger</span><span>›</span></button>` : ''}
+        ${Plan.canDelete(x) ? `<button class="setting" data-action="plan-delete" data-id="${esc(x.id)}" style="color:var(--red)"><span>Slett fra planen</span><span></span></button>` : ''}
+      </div>` : ''}`;
+  }
+
   function viewHjem() {
     if (isFollower()) return viewFolgerHjem();
     const S = PC.computeState(state, today());
@@ -360,6 +679,7 @@
         ${w ? `<div class="stat"><div class="l">Vekt</div><div class="v">${fmt(w.nowKg)} kg</div><div class="l">mål ${fmt(w.targetKg)} kg</div></div>` : ''}
         <div class="stat"><div class="l">Aktive skader</div><div class="v">${S.activeInjuries.length}</div><div class="l">${S.activeInjuries.length ? esc(S.activeInjuries[0].area) : 'ingen'}</div></div>
       </div>
+      ${todayPlanHtml()}
       <h2>Dagens råd</h2>
       <ul class="tips">${S.recs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
       <h2>Beredskap, 14 dager</h2>
@@ -529,10 +849,11 @@
     const s = sportOf();
     if (!sessDraft) sessDraft = { type: 'styrke', minutes: 60, rpe: 5, sprints: 0, rounds: 0, note: '' };
     const load = Math.round(sessDraft.rpe * sessDraft.minutes);
+    const fromPlan = sessDraft.planId ? `<p class="hk-note">${kindIcon('trening', 'sm')}Fra planen: ${esc(sessDraft.label || 'økt')}. Juster det som ble annerledes.</p>` : '';
     const fromHealth = sessDraft.healthId ? `<p class="hk-note">${HEART}${esc(sessDraft.label || 'Økt')} fra ${esc(Health.name())}. Velg hvor hard den føltes.</p>` : '';
     return `<div class="screen-head"><h1>Logg økt</h1></div>
-      ${sessDraft.healthId ? '' : workoutsCard()}
-      ${fromHealth}
+      ${sessDraft.healthId || sessDraft.planId ? '' : workoutsCard()}
+      ${fromHealth}${fromPlan}
       <form data-form="session" novalidate>
         <h2 style="margin-top:4px">Type</h2>
         <div class="chips">${Object.entries(SESSION_TYPES).map(([k, v]) => `<button type="button" class="chip" data-pick="type" data-value="${k}" aria-pressed="${sessDraft.type === k}">${esc(v)}</button>`).join('')}</div>
@@ -561,8 +882,8 @@
     const deltaTxt = d
       ? `${d.delta > 0 ? '+' : ''}${fmt(d.delta, 2)} ${PC.TESTS[progTest].unit} siden forrige · ${d.better === null ? 'uendret' : d.better ? 'bedre' : 'dårligere'}`
       : 'Trenger to målinger for å se endring';
-    return `<div class="screen-head"><h1>Progresjon</h1>
-        <button class="btn small" data-open-sheet="test">+ Ny måling</button></div>
+    return `<div class="screen-head"><button class="back" data-sub="">‹ Mer</button>
+        <button class="btn small" data-open-sheet="test">+ Ny måling</button></div><h1 style="margin:0 0 14px">Tester og progresjon</h1>
       <div class="chips" style="margin-bottom:14px">${tests.map((t) => `<button class="chip" data-pick="test" data-value="${t}" aria-pressed="${t === progTest}">${esc(PC.TESTS[t].label)}</button>`).join('')}</div>
       <section class="card">
         <div class="row"><h3>${esc(PC.TESTS[progTest].label)}</h3></div>
@@ -598,6 +919,7 @@
         ${isFollower() ? '' : row('plan', 'Profil og plan')}
         ${row('data', 'Konto og data', me && me.mustChangePassword ? '<span class="pill warn">Bytt passord</span>' : '›')}
         ${me && me.admin ? row('admin', 'Admin: brukere og passord') : ''}
+        ${isFollower() ? '' : row('progresjon', 'Tester og progresjon')}
         ${row('om', 'Om modellen og kilder')}
         <a class="setting" href="personvern.html" target="_blank" rel="noopener"><span>Personvern og vilkår</span><span>›</span></a>
       </section>`;
@@ -608,6 +930,7 @@
   }
 
   const SUB = {
+    progresjon() { return isFollower() ? viewMerList() : viewProgresjon(); },
     helse() {
       if (!Health.supported()) return viewMerList();
       const n = esc(Health.name());
@@ -857,7 +1180,7 @@
     return Object.entries(items).map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(selected) ? ' selected' : ''}>${esc(l)}</option>`).join('');
   }
 
-  const VIEWS = { hjem: viewHjem, innsjekk: viewInnsjekk, okter: viewOkter, progresjon: viewProgresjon, mer: viewMer };
+  const VIEWS = { hjem: viewHjem, plan: viewPlan, innsjekk: viewInnsjekk, okter: viewOkter, mer: viewMer };
 
   // ---------- Ark (bottom sheet) ----------
 
@@ -888,10 +1211,20 @@
         <div class="field"><span>Dato</span><input type="date" name="date" value="${today()}"></div>
         <div class="field"><span>Notat</span><input type="text" name="note" maxlength="120"></div>
         <button class="btn block" type="submit">Lagre måling</button></form>`;
+    } else if (kind === 'plan-new' || kind === 'plan-edit') {
+      const x = kind === 'plan-edit' ? Plan.find(extra) : null;
+      title = x ? 'Rediger' : 'Legg til i planen';
+      body = planFormHtml(x, extra && kind === 'plan-new' ? extra : today());
+    } else if (kind === 'plan-item') {
+      const x = Plan.find(extra);
+      if (!x) return;
+      title = (PLAN_KINDS[x.kind] || PLAN_KINDS.notat).label;
+      body = planItemSheet(x);
     } else if (kind === 'summary') {
       const f = followed && followed.find((x) => x.athleteId === extra);
       title = f && f.summary ? f.summary.name : 'Utøver';
-      body = f && f.summary && !f.summary.empty ? summarySheetHtml(f.summary) : '<p class="muted">Ingen data å vise ennå.</p>';
+      body = (f && f.summary && !f.summary.empty ? summarySheetHtml(f.summary) : '<p class="muted">Ingen data å vise ennå.</p>')
+        + (f && !f.locked ? `<button class="btn block" style="margin-top:18px" data-action="plan-athlete" data-id="${esc(extra)}">Ukeplan${isCoach() ? ': se og legg inn' : ''}</button>` : '');
     }
     root.innerHTML = `<div class="sheet-backdrop" data-close-backdrop>
       <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
@@ -908,10 +1241,36 @@
   // ---------- Skjemahandlere ----------
 
   const FORMS = {
+    async plan(fd) {
+      const id = String(fd.get('id') || '');
+      const kind = String(fd.get('kind') || 'notat');
+      const title = String(fd.get('title') || '').trim();
+      if (!title) return ['Skriv en tittel', true];
+      const date = String(fd.get('date') || today());
+      const item = { kind, title, date, time: String(fd.get('time') || ''), details: String(fd.get('details') || '').trim() };
+      item.minutes = kind === 'trening' || kind === 'restitusjon' ? numOrNull(fd.get('minutes')) : null;
+      item.rpe = kind === 'trening' ? numOrNull(fd.get('rpe')) : null;
+      item.sessionType = kind === 'trening' ? String(fd.get('sessionType') || 'styrke') : null;
+      if (id) { await Plan.update(id, item); Plan.loadedKey = null; return ['Lagret']; }
+      const repeat = Number(fd.get('repeat') || 0);
+      const list = [item];
+      for (let w = 1; w <= repeat; w++) list.push(Object.assign({}, item, { date: PC.addDays(date, 7 * w) }));
+      await Plan.add(list);
+      if (weekStartOf(date) !== Plan.week) Plan.week = weekStartOf(date);
+      return [list.length > 1 ? `Lagt inn i ${list.length} uker` : 'Lagt til i planen'];
+    },
+    async 'plan-note'(fd) {
+      await Plan.update(String(fd.get('id')), { athleteNote: String(fd.get('athleteNote') || '').trim() });
+      return ['Kommentar lagret'];
+    },
     session(fd) {
       const minutes = sessDraft.minutes;
       const s = { id: uid(), date: String(fd.get('date') || today()), type: sessDraft.type, minutes, rpe: sessDraft.rpe, note: String(fd.get('note') || '') };
       if (sessDraft.healthId) s.healthId = sessDraft.healthId;
+      if (sessDraft.planId) {
+        s.planId = sessDraft.planId;
+        Plan.update(sessDraft.planId, { done: true, sessionId: s.id }).then(render).catch((e) => toast(e.message, true));
+      }
       if (sportOf().combat) { if (sessDraft.rounds) s.rounds = sessDraft.rounds; }
       else if (sessDraft.sprints) s.sprints = sessDraft.sprints;
       state.sessions.push(s);
@@ -1139,6 +1498,7 @@
       tab = tabBtn.dataset.tab;
       if (tab === 'mer') { sub = null; loadLinks().then(render); }
       if (tab === 'hjem' && isFollower()) { loadFollowed().then(render); }
+      if (tab === 'hjem' && !isFollower() && Plan.week) Plan.week = weekStartOf(today());
       render();
       return;
     }
@@ -1173,7 +1533,14 @@
     const openSum = t.closest('[data-open-summary]');
     if (openSum) { openSheet('summary', openSum.dataset.openSummary); return; }
     const openSh = t.closest('[data-open-sheet]');
-    if (openSh) { openSheet(openSh.dataset.openSheet); return; }
+    if (openSh) { openSheet(openSh.dataset.openSheet, openSh.dataset.id); return; }
+    const preset = t.closest('[data-plan-preset]');
+    if (preset) {
+      const form = preset.closest('form');
+      form.elements.title.value = preset.dataset.planPreset;
+      if (preset.dataset.type) form.elements.sessionType.value = preset.dataset.type;
+      return;
+    }
     if (t.closest('[data-close]') || (t.matches('[data-close-backdrop]') && e.target === t)) { closeSheet(); return; }
     const authModeBtn = t.closest('[data-auth-mode]');
     if (authModeBtn) { authMode = authModeBtn.dataset.authMode; render(); return; }
@@ -1207,6 +1574,65 @@
     render();
   }
 
+  async function planAction(action, id, btn) {
+    try {
+      if (action === 'plan-week') {
+        Plan.week = id === '0' ? weekStartOf(today()) : PC.addDays(Plan.week, 7 * Number(id));
+      } else if (action === 'plan-jump') {
+        const el = document.getElementById('day-' + id);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      } else if (action === 'plan-reload') {
+        Plan.loadedKey = null;
+      } else if (action === 'plan-athlete') {
+        Plan.athleteId = id;
+        Plan.loadedKey = null;
+        closeSheet();
+        tab = 'plan';
+      } else if (action === 'plan-toggle') {
+        const x = Plan.find(id);
+        if (!x) return;
+        const was = x.done;
+        btn.disabled = true;
+        await Plan.update(id, { done: !was });
+        if ($('#sheet-root').innerHTML) openSheet('plan-item', id);
+        if (!was) toast('Gjort');
+      } else if (action === 'plan-delete') {
+        if (!confirm('Slette dette fra planen?')) return;
+        await Plan.remove(id);
+        closeSheet();
+        toast('Slettet');
+      } else if (action === 'plan-copy' || action === 'plan-copy-prev') {
+        if (action === 'plan-copy-prev') {
+          const cur = Plan.week;
+          Plan.week = PC.addDays(cur, -7);
+          await Plan.load();
+          const n = await Plan.copyWeek(1);
+          Plan.week = cur;
+          Plan.loadedKey = null;
+          toast(n ? `Hentet ${n} punkter fra forrige uke` : 'Forrige uke var tom');
+        } else {
+          const weeks = Number(id);
+          let n = 0;
+          for (let w = 1; w <= weeks; w++) n += await Plan.copyWeek(w);
+          toast(weeks > 1 ? `Uken er gjentatt ${weeks} ganger (${n} punkter)` : `Kopiert ${n} punkter til neste uke`);
+        }
+      } else if (action === 'plan-log') {
+        const x = Plan.find(id);
+        if (!x) return;
+        sessDraft = { type: x.sessionType || 'styrke', minutes: x.minutes || 60, rpe: x.rpe != null ? x.rpe : 5, sprints: 0, rounds: 0,
+          note: '', date: x.date, planId: x.id, label: x.title };
+        sessFromPlan = true;
+        closeSheet();
+        tab = 'okter';
+        window.scrollTo(0, 0);
+      }
+    } catch (err) {
+      toast(err.message || 'Noe gikk galt', true);
+    }
+    render();
+  }
+
   async function handleAction(btn, e) {
     const action = btn.dataset.action;
     const id = btn.dataset.id;
@@ -1218,6 +1644,7 @@
       return;
     }
     if (action === 'export') { exportJson(); return; }
+    if (action && action.startsWith('plan-')) { await planAction(action, id, btn); return; }
     if (action === 'health-connect' || action === 'health-refresh') {
       btn.disabled = true;
       try {
@@ -1524,6 +1951,12 @@
 
   document.addEventListener('change', (e) => {
     const t = e.target;
+    if (t.name === 'kind' && t.closest('.plan-form')) {
+      const form = t.closest('.plan-form');
+      form.dataset.kind = t.value;
+      form.elements.details.placeholder = PLAN_DETAILS_HINT[t.value] || '';
+      return;
+    }
     if (t.dataset.change === 'injstatus') {
       const inj = state.injuries.find((x) => x.id === t.dataset.id);
       if (inj) { inj.status = t.value; touch(); }
@@ -1555,9 +1988,9 @@
       if (name === 'delete-account') { toast(msg); render(); return; }
       toast(msg);
       closeSheet();
-      if (name === 'session') { tab = 'hjem'; }
-      if (name === 'test' || name === 'goal' || name === 'injury') sub = name === 'test' ? null : 'mal';
-      if (name === 'test') tab = 'progresjon';
+      if (name === 'session') { tab = sessFromPlan ? 'plan' : 'hjem'; sessFromPlan = false; }
+      if (name === 'test' || name === 'goal' || name === 'injury') sub = name === 'test' ? 'progresjon' : 'mal';
+      if (name === 'test') tab = 'mer';
       render();
     } catch (err) {
       if (name === 'auth') $('#auth-err').textContent = err.message;
@@ -1569,16 +2002,19 @@
 
   // ---------- Rendering ----------
 
+  function tabsFor() { return isFollower() ? FOLLOWER_TABS : ATHLETE_TABS; }
+
   function renderTabbar() {
     const bar = $('#tabbar');
     const icon = (k, on) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k][on ? 1 : 0]}</svg>`;
     bar.hidden = false;
-    bar.innerHTML = TABS.map((k) => {
+    bar.innerHTML = tabsFor().map((k) => {
       const on = tab === k;
       if (k === 'okter') {
         return `<button class="plus ${on ? 'on' : ''}" data-tab="okter" aria-label="Logg økt" aria-current="${on ? 'page' : 'false'}">${icon('okter', on)}<span>Logg</span></button>`;
       }
-      return `<button data-tab="${k}" class="${on ? 'on' : ''}" aria-current="${on ? 'page' : 'false'}">${icon(k, on)}<span>${esc(TAB_LABEL[k])}</span></button>`;
+      const label = k === 'hjem' && isFollower() ? 'Team' : TAB_LABEL[k];
+      return `<button data-tab="${k}" class="${on ? 'on' : ''}" aria-current="${on ? 'page' : 'false'}">${icon(k, on)}<span>${esc(label)}</span></button>`;
     }).join('');
   }
 
@@ -1590,7 +2026,7 @@
       paint(app, viewAuth());
       return;
     }
-    if (isFollower() && tab === 'innsjekk') tab = 'hjem';
+    if (!tabsFor().includes(tab)) tab = 'hjem';
     renderTabbar();
     const fn = VIEWS[tab] || viewHjem;
     const keep = document.activeElement && document.activeElement.id;
@@ -1599,7 +2035,7 @@
       : '';
     paint(app, mustChange + fn());
     Health.auto();
-    if (tab === 'hjem' && isFollower() && followed == null) loadFollowed().then(render);
+    if ((tab === 'hjem' || tab === 'plan') && isFollower() && followed == null) loadFollowed().then(render);
     if (keep) { const el = document.getElementById(keep); if (el && el.focus) el.focus(); }
   }
 
