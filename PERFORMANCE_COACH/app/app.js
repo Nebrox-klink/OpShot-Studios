@@ -108,6 +108,8 @@
   // Roller: utøver og coach. Coach trenger Coaching for personlig oppfølging.
   // Moderator (admin) kan alt begge kan, og velger selv hvilken visning som vises.
   const MOD_VIEW_KEY = 'pc.modView';
+  // Utseende: system (følger telefonen), lys eller mørk. Selve byttet gjøres i theme.js.
+  const themePref = () => (window.PCTheme ? window.PCTheme.get() : 'system');
   const isMod = () => !!me && !!(me.moderator || me.admin);
   const modView = () => (localStorage.getItem(MOD_VIEW_KEY) === 'coach' ? 'coach' : 'utover');
   // Moderatoren styrer visningen selv, uansett hvilken rolle kontoen ble registrert med.
@@ -1120,6 +1122,8 @@
         ${isMod() ? `<div class="setting" style="cursor:default"><span>Visning</span><span class="seg" role="group" aria-label="Velg visning" style="margin:0;min-width:170px">
           <button type="button" data-mod-view="utover" aria-pressed="${modView() === 'utover'}">Utøver</button>
           <button type="button" data-mod-view="coach" aria-pressed="${modView() === 'coach'}">Coach</button></span></div>` : ''}
+        <div class="setting" style="cursor:default"><span>Utseende</span><span class="seg seg3" role="group" aria-label="Utseende">
+          ${[['system', 'System'], ['light', 'Lys'], ['dark', 'Mørk']].map(([k, l]) => `<button type="button" data-theme-set="${k}" aria-pressed="${themePref() === k}">${l}</button>`).join('')}</span></div>
         ${isMod() ? row('admin', 'Moderator: brukere og tilgang', '<span class="pill pro">Mod</span>') : ''}
         ${row('pro', 'Abonnement', isPaid() ? `<span class="pill pro">${esc(TIER_TEXT[tier()])}</span>` : '<span class="pill warn">Gratis · Oppgrader</span>')}
         ${row('folgere', 'Følgere og tilgang', pending ? `<span class="pill warn">${pending} venter</span>` : '›')}
@@ -2543,6 +2547,42 @@
 
   // ---------- Hendelser ----------
 
+  // ---------- Tydelig trykk ----------
+  // Markerer elementet man trykker på (.pressed) til fingeren slippes, minst 180 ms, så korte trykk også synes.
+  // Avbrytes når man begynner å scrolle. I mobilappen gir trykket også en liten vibrasjon.
+  const PRESSABLE = 'button, a, label.btn, .tap, .item, .setting, [data-action], [data-open-sheet], [data-sub], [data-tab], [data-go], .seg4 label';
+  let pressedEl = null, pressedAt = 0, pressStart = null;
+  function releasePress() {
+    const el = pressedEl;
+    if (!el) return;
+    pressedEl = null;
+    const wait = Math.max(0, 180 - (Date.now() - pressedAt));
+    setTimeout(() => el.classList.remove('pressed'), wait);
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    const el = e.target.closest(PRESSABLE);
+    if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+    releasePress();
+    pressedEl = el;
+    pressedAt = Date.now();
+    pressStart = { x: e.clientX, y: e.clientY };
+    el.classList.add('pressed');
+  }, { passive: true });
+  document.addEventListener('pointermove', (e) => {
+    if (pressedEl && pressStart && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 10) {
+      pressedEl.classList.remove('pressed');
+      pressedEl = null;
+    }
+  }, { passive: true });
+  document.addEventListener('pointerup', releasePress, { passive: true });
+  document.addEventListener('pointercancel', () => { if (pressedEl) { pressedEl.classList.remove('pressed'); pressedEl = null; } }, { passive: true });
+  function haptic() {
+    const H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+    if (H && isNative()) { try { H.impact({ style: 'LIGHT' }); } catch (err) { /* eldre app */ } }
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest(PRESSABLE)) haptic(); }, true);
+
   document.addEventListener('click', (e) => {
     const t = e.target;
     const go = t.closest('[data-go]');
@@ -2613,6 +2653,13 @@
     if (roleBtn) { authRole = roleBtn.dataset.authRole; render(); return; }
     const notifBtn = t.closest('[data-notif]');
     if (notifBtn) { e.preventDefault(); Notif.open(notifBtn.dataset.notif); return; }
+    const themeBtn = t.closest('[data-theme-set]');
+    if (themeBtn && window.PCTheme) {
+      window.PCTheme.set(themeBtn.dataset.themeSet);
+      render();
+      toast({ system: 'Følger telefonen', light: 'Lys modus', dark: 'Mørk modus' }[themeBtn.dataset.themeSet]);
+      return;
+    }
     const modBtn = t.closest('[data-mod-view]');
     if (modBtn && isMod()) { switchModView(modBtn.dataset.modView); return; }
     const wizSetBtn = t.closest('[data-wiz-set]');

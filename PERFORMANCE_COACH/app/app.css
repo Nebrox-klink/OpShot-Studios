@@ -26,8 +26,11 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+/* Mørk modus: data-theme settes av appen (Innstillinger: System, Lys eller Mørk). System følger telefonen. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media all {
+  :root[data-theme="dark"] {
     --bg: #000000;
     --surface: #1c1c1e;
     --surface-2: rgba(118,118,128,.24);
@@ -225,7 +228,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-2); border-radius: 9px; padding: 2px; margin-bottom: 18px; }
 .seg button { appearance: none; border: 0; background: none; padding: 7px; border-radius: 7px; font-size: 15px; font-weight: 500; color: var(--ink); cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--surface); font-weight: 600; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
-@media (prefers-color-scheme: dark) { .seg button[aria-pressed="true"] { background: #636366; } }
+[data-theme="dark"] .seg button[aria-pressed="true"] { background: #636366; }
 .err-text { color: var(--red); font-size: 15px; min-height: 20px; margin: 4px 4px 10px; }
 
 /* Grupperte lister */
@@ -270,7 +273,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
 
 /* ---------- Apple Helse / Health Connect ---------- */
 :root { --pink: #ff2d55; }
-@media (prefers-color-scheme: dark) { :root { --pink: #ff375f; } }
+:root[data-theme="dark"] { --pink: #ff375f; }
 .hk { width: 18px; height: 18px; fill: var(--pink); flex: none; }
 .hk-head { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--pink); margin-bottom: 10px; }
 .hk-note { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin: 10px 0 14px; }
@@ -287,7 +290,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
 
 /* ---------- Ukeplan ---------- */
 :root { --indigo: #5856d6; }
-@media (prefers-color-scheme: dark) { :root { --indigo: #5e5ce6; } }
+:root[data-theme="dark"] { --indigo: #5e5ce6; }
 .pk { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: #fff; flex: none; }
 .pk svg { width: 19px; height: 19px; }
 .pk.lg { width: 44px; height: 44px; border-radius: 11px; }
@@ -347,7 +350,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
 .seg4 span { display: block; text-align: center; padding: 7px 2px; border-radius: 7px; font-size: 13px; font-weight: 500; }
 .seg4 input:checked + span { background: var(--surface); font-weight: 600; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
 .seg4 input:focus-visible + span { outline: 2px solid var(--accent); }
-@media (prefers-color-scheme: dark) { .seg4 input:checked + span { background: #636366; } }
+[data-theme="dark"] .seg4 input:checked + span { background: #636366; }
 .plan-form .chips { margin: -4px 0 14px; }
 .plan-form [class*="only-"], .plan-form .not-maltid { display: none; }
 .plan-form[data-kind="trening"] .chips.only-trening,
@@ -488,3 +491,30 @@ h4.sec { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-sp
 .rec-g input { width: 74px; font-size: 15px; padding: 9px 8px; border-radius: 10px; border: 0; background: var(--surface-2); color: inherit; text-align: right; }
 .rec-g span { color: var(--muted); font-size: 14px; }
 .rec-row .muted.small { margin-top: 6px; }
+
+/* Tydelig trykk: appen setter .pressed fra fingeren treffer til den slippes (minst ca. 0,2 s),
+   så man ser hvor man trykket. Farge i appens tint og en liten nedskalering. */
+.btn, .chip, .choice, .iconbtn, .seg button, .tabbar button, .item, .setting, .card.tap, .addrow, .back, .pcheck, .seg4 span {
+  transition: transform .12s ease, background-color .12s ease, filter .12s ease, color .12s ease, box-shadow .12s ease;
+}
+.pressed { -webkit-tap-highlight-color: transparent; }
+.btn.pressed { transform: scale(.96); filter: brightness(.82); opacity: 1; }
+[data-theme="dark"] .btn.pressed { filter: brightness(1.25); }
+.btn.ghost.pressed, .btn.danger.pressed { filter: none; background: color-mix(in srgb, var(--accent) 32%, transparent); }
+.btn.danger.pressed { background: color-mix(in srgb, var(--red) 30%, transparent); }
+.chip.pressed, .seg button.pressed, .seg4 label.pressed span { background: color-mix(in srgb, var(--accent) 28%, var(--surface-2)); transform: scale(.95); }
+.chip[aria-pressed="true"].pressed { filter: brightness(.85); }
+.choice.pressed { background: color-mix(in srgb, var(--accent) 24%, var(--surface)); transform: scale(.93); }
+.iconbtn.pressed { background: color-mix(in srgb, var(--accent) 30%, var(--surface-2)); color: var(--accent); transform: scale(.9); }
+.item.pressed, .setting.pressed, .card.tap.pressed, button.item.pressed {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface)) !important;
+}
+.card.tap.pressed { transform: scale(.98); }
+.tabbar button.pressed { color: var(--accent); transform: scale(.88); }
+.addrow.pressed, .back.pressed { opacity: .55; transform: scale(.97); }
+.pcheck.pressed { transform: scale(.88); }
+.lockcard.pressed { box-shadow: 0 0 0 2px var(--accent) inset; }
+@media (prefers-reduced-motion: reduce) { .pressed { transform: none !important; } }
+
+/* Velger for utseende i Mer */
+.seg.seg3 { grid-template-columns: repeat(3, 1fr); margin: 0; min-width: 210px; }

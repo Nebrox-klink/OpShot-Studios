@@ -93,6 +93,8 @@ jevnlig (Render tar også øyeblikksbilder av disken).
 | **Apple Helse / Health Connect** | I mobilappen: søvn, HRV, hvilepuls og vekt (også fra Apple Watch) fyller ut innsjekken. Treningsøkter fra klokken kan legges til i Logg med ett trykk. Bare lesing. |
 | **Logg** (+) | **Økt:** økttype, varighet, RPE-slider med live belastning, sprinter (fotball) eller runder (kampsport). **Mat:** matdagbok per måltid. Søk på navn eller skann strekkode/QR-kode, velg mengde eller porsjon, og appen regner ut kalorier, protein, karbo, fett, fiber, vitaminer og mineraler. Dagsmål med personlig forslag ut fra alder, høyde, vekt, hverdagsaktivitet, trening, søvn og idrett. |
 | **Mer** | Tester og progresjon (graf per test), følgere og tilgang, mål og skader, vekt og vektkutt, ukeoppfølging, profil og plan, konto og data, kilder. |
+| **Utseende** | Under Mer: System (følger telefonen), Lys eller Mørk. Lagres på enheten (`app/theme.js`), settes før appen tegnes, og styrer også statuslinjen i mobilappen. |
+| **Trykk** | Knapper, rader, kort, faner og valg får tydelig farge og krymper litt mens man trykker (minst 0,2 s), og mobilappen gir en lett vibrasjon. |
 
 ## Kosthold og matvaresøk
 
