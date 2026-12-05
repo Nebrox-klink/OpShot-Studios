@@ -2,7 +2,7 @@
   "name": "performance-coach-mobile",
   "version": "1.0.0",
   "private": true,
-  "description": "Mobilappen (iOS og Android) for Restro, bygget med Capacitor.",
+  "description": "Mobilappen (iOS og Android) for Tenata, bygget med Capacitor.",
   "scripts": {
     "www": "node scripts/prepare-www.js",
     "sync": "npm run www && cap sync",

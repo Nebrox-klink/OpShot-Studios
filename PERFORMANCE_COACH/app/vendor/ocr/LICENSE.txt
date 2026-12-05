@@ -1,4 +1,4 @@
-Tekstgjenkjenning (OCR) i Restro, lastes først når man velger «Fra bilde».
+Tekstgjenkjenning (OCR) i Tenata, lastes først når man velger «Fra bilde».
 
 - tesseract.min.js, worker.min.js: tesseract.js 6.0.1 (Apache-2.0)
 - tesseract-core-*.wasm.js: tesseract.js-core 6.1.2, Tesseract OCR kompilert til WebAssembly (Apache-2.0)

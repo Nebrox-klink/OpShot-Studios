@@ -1,4 +1,4 @@
-# Restro
+# Tenata
 
 Mobilapp for oppfølging av utøvere: dagsform, belastning, økter, tester, mål, skader, vekt (kampsport)
 og ukentlig trenerdialog. Coachen ser et sammendrag og kan lage ukeplaner, etter at utøveren har godkjent tilgangen.

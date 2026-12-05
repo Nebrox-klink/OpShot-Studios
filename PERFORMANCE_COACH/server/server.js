@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Restro – server.
+ * Tenata – server.
  * Eneste eksterne avhengighet er Anthropic sitt SDK (AI-coachen, server/ai.js). Lagrer i en JSON-fil (server/data/db.json).
  * Serverer også mobilappen fra ../app.
  *
@@ -1221,7 +1221,7 @@ if (require.main === module) {
   const port = Number(process.env.PORT) || 8080;
   const server = createServer();
   server.listen(port, () => {
-    console.log(`Restro kjører på http://localhost:${port}`);
+    console.log(`Tenata kjører på http://localhost:${port}`);
     console.log(`Data: ${DATA_FILE}`);
     if (!process.env.PC_SIGNUP_CODE) console.warn('ADVARSEL: PC_SIGNUP_CODE er ikke satt. Hvem som helst kan lage konto.');
     if (!process.env.PC_RC_WEBHOOK_AUTH) console.warn('MERK: PC_RC_WEBHOOK_AUTH er ikke satt. Kjøp i appen oppdaterer ikke Pro og Coaching.');

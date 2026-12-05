@@ -1,5 +1,5 @@
 /*
- * Restro – beregningsmodell.
+ * Tenata – beregningsmodell.
  * Ren JavaScript uten avhengigheter. Fungerer i nettleser (window.PC) og i Node (module.exports).
  * Alle terskler er veiledende og er dokumentert i README.md.
  */

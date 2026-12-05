@@ -401,7 +401,7 @@
     const isReg = authMode === 'register';
     return `<div class="auth">
       <img class="logo" src="icon-192.png" alt="">
-      <h1>Restro</h1>
+      <h1>Tenata</h1>
       <p class="lead">Dagsform, belastning og ukeplan. For utøvere og coacher.</p>
       <div class="auth-lang">${langSelect()}</div>
       <div class="seg" role="group" aria-label="Velg innlogging">
@@ -1735,7 +1735,7 @@
         ${Health.ios() ? `<section class="card" style="margin-top:14px"><h3>Apple Watch</h3>
           <p class="small">Bruk klokken når du sover og trener. Den lagrer søvn, HRV, hvilepuls og økter i Apple Helse, og appen henter dem derfra. Du trenger ingen egen app på klokken.</p></section>` : ''}
         ${on ? `<p class="muted small">${Health.ios()
-          ? 'Endre eller fjern tilgang: Innstillinger → Helse → Datatilgang og enheter → Restro.'
+          ? 'Endre eller fjern tilgang: Innstillinger → Helse → Datatilgang og enheter → Tenata.'
           : 'Endre eller fjern tilgang i Health Connect.'}</p>
           ${Health.ios() ? '' : '<button class="btn block ghost" data-action="health-settings">Åpne Health Connect</button>'}
           <button class="btn block ghost" style="margin-top:10px;color:var(--red)" data-action="health-disconnect">Slutt å hente data</button>` : ''}`;
@@ -3035,7 +3035,7 @@
     if (Rec.conn === 'on' && Rec.dev) return `<div class="rec-conn on"><span class="dotlive"></span>${esc(Rec.dev.name)} <button type="button" class="linkbtn" data-action="hrrec-disconnect">${esc(tr('Koble fra'))}</button></div>`;
     if (Rec.conn === 'connecting') return `<div class="rec-conn"><span class="muted">${esc(tr('Kobler til…'))}</span></div>`;
     if (Rec.conn === 'lost') return `<div class="rec-conn lost">${esc(tr('Mistet kontakt med pulsmåleren. Prøver igjen…'))} <button type="button" class="linkbtn" data-action="hrrec-connect">${esc(tr('Velg på nytt'))}</button></div>`;
-    if (!Rec.canBle()) return `<div class="dev-note"><p>${esc(tr(isNative() ? 'Bluetooth er ikke med i denne versjonen av appen. Oppdater appen.' : /iPhone|iPad/.test(navigator.userAgent) ? 'Safari på iPhone støtter ikke Bluetooth. Bruk Restro-appen for å ta opp puls.' : 'Denne nettleseren støtter ikke Bluetooth. Bruk Restro-appen eller Chrome.'))}</p></div>`;
+    if (!Rec.canBle()) return `<div class="dev-note"><p>${esc(tr(isNative() ? 'Bluetooth er ikke med i denne versjonen av appen. Oppdater appen.' : /iPhone|iPad/.test(navigator.userAgent) ? 'Safari på iPhone støtter ikke Bluetooth. Bruk Tenata-appen for å ta opp puls.' : 'Denne nettleseren støtter ikke Bluetooth. Bruk Tenata-appen eller Chrome.'))}</p></div>`;
     return `<button type="button" class="btn block ghost rec-pair" data-action="hrrec-connect"><span aria-hidden="true">♥</span> ${esc(tr('Koble til pulsmåler'))}</button>`;
   }
   function recHtml() {
@@ -3300,7 +3300,7 @@
       const pro = unlocked() ? '' : ' <span class="pill pro">Pro</span>';
       if (isFollower()) {
         return [
-          { ic: 'hei', t: 'Velkommen, coach', p: 'Restro gjør det enkelt å følge utøverne dine 1:1: se hvordan de har det, lag planer og skriv sammen. Her er det viktigste på ett minutt.' },
+          { ic: 'hei', t: 'Velkommen, coach', p: 'Tenata gjør det enkelt å følge utøverne dine 1:1: se hvordan de har det, lag planer og skriv sammen. Her er det viktigste på ett minutt.' },
           { ic: 'kode', t: 'Legg til en utøver', p: 'Utøveren lager en kode under Oppfølging → Coach og tilgang. Du skriver inn koden, og utøveren godkjenner deg. Ingen ser noe uten at utøveren sier ja.' },
           { ic: 'lys', t: 'Hvem trenger deg i dag?', p: 'Oversikten sorterer utøverne for deg. Rødt: trenger hvile. Gult: følg med. Grønt: klar for trening. Du ser også hvem som ikke har sjekket inn.' },
           { ic: 'profil', t: 'Utøverprofilen', p: 'Trykk på en utøver for å se dagsformen forklart i klartekst, dagens innsjekk, de siste 14 dagene, skader og mål.' },
@@ -3310,7 +3310,7 @@
         ];
       }
       return [
-        { ic: 'hei', t: 'Velkommen til Restro', p: 'Appen hjelper deg å trene smart og hvile riktig. Her er det viktigste på ett minutt.' },
+        { ic: 'hei', t: 'Velkommen til Tenata', p: 'Appen hjelper deg å trene smart og hvile riktig. Her er det viktigste på ett minutt.' },
         { ic: 'logg', t: 'Logg det du gjør', p: 'Trykk på + nederst for å logge en økt eller mat. Du kan også ta opp økten mens du trener, med puls fra klokke eller pulsbelte.' },
         { ic: 'plan', t: 'Planlegg uka', p: 'Under Plan legger du inn økter, måltider og hvile. Har du en coach, kan coachen legge inn planen for deg.' },
         { ic: 'form', t: 'Sjekk inn hver morgen' + pro, p: 'Svar på noen korte spørsmål om søvn, overskudd og stølhet. Du får en dagsform fra 0 til 100 og et trafikklys: grønt betyr tren som planlagt, gult betyr følg med, rødt betyr ta det rolig.' },
@@ -4134,8 +4134,8 @@
       if (Health.enabled()) return `<p class="dev-ok">✓ ${esc(tr('Tilkoblet'))}: ${esc(Health.name())}</p><button class="btn block ghost" data-action="health-refresh">${esc(tr('Hent på nytt'))}</button>`;
       if (Health.supported()) return `<button class="btn block" data-action="health-connect">${esc(tr('Koble til'))} ${esc(Health.name())}</button>`;
       return `<div class="dev-note"><b>${esc(tr('Gjøres i mobilappen'))}</b><p>${esc(tr(devPlatform() === 'ios'
-        ? 'Apple Helse kan bare leses av appen på iPhone, ikke fra nettleseren. Åpne Restro-appen på telefonen og koble til der.'
-        : 'Health Connect kan bare leses av appen på Android, ikke fra nettleseren. Åpne Restro-appen på telefonen og koble til der.'))}</p></div>`;
+        ? 'Apple Helse kan bare leses av appen på iPhone, ikke fra nettleseren. Åpne Tenata-appen på telefonen og koble til der.'
+        : 'Health Connect kan bare leses av appen på Android, ikke fra nettleseren. Åpne Tenata-appen på telefonen og koble til der.'))}</p></div>`;
     }
     const p = route === 'whoop' ? 'whoop' : 'strava';
     const x = (Connect.status || {})[p] || {};

@@ -29,7 +29,7 @@ Navnet ditt vises som utgiver. Du kan flytte appen til et firma senere.
 - [ ] **Google:** [play.google.com/console](https://play.google.com/console) → **Personal** → betal 25 USD → bekreft
       identitet med legitimasjon. Tar fra minutter til noen dager.
 - [x] **App-ID** er `no.restro.app`. Den kan aldri endres etter registrering.
-- [x] **Appnavn:** Restro. Søk i App Store og Google Play at det er ledig før du registrerer.
+- [x] **Appnavn:** Tenata. Søk i App Store og Google Play at det er ledig før du registrerer.
 
 ## 1. Serveren på nett (30 min) – nettversjonen er ute etter dette
 
@@ -69,7 +69,7 @@ Navnet ditt vises som utgiver. Du kan flytte appen til et firma senere.
       lag appen i App Store Connect, lag API-nøkkel, legg hemmelighetene inn i GitHub, kjør **Mobilapp**-workflowen som beskrevet der.
 - [ ] App Store Connect → **Agreements, Tax, and Banking** → godta **Paid Apps** og fyll inn bank og skatt.
       **Uten dette kan ingen kjøpe abonnement, og gjennomgangen stopper.**
-- [ ] Appen → Subscriptions → gruppe «Restro»:
+- [ ] Appen → Subscriptions → gruppe «Tenata»:
       - `coaching_monthly`, 39,90 kr, nivå 1
       - `pro_monthly`, 19,90 kr, nivå 2
       Norsk navn og beskrivelse på begge, og et skjermbilde av abonnementssiden (kreves for gjennomgang).
@@ -108,5 +108,5 @@ Blir appen avvist: send meg teksten, så retter vi det.
 
 1. ~~Serveradressen fra Render (steg 1)~~ ✓
 2. ~~Navn, e-post og adresse til personvernsiden (steg 2)~~ ✓
-3. ~~App-ID og appnavn (steg 0)~~ ✓ Restro, `no.restro.app`
+3. ~~App-ID og appnavn (steg 0)~~ ✓ Tenata, `no.restro.app`
 4. RevenueCat-nøklene `appl_…` og `goog_…` (steg 5)

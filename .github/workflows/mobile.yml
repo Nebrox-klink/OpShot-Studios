@@ -1,4 +1,4 @@
-# Bygger Restro-mobilappen i skyen. Ingen Mac nødvendig.
+# Bygger Tenata-mobilappen i skyen. Ingen Mac nødvendig.
 #
 # Ved hver push til main som endrer PERFORMANCE_COACH:
 #   - Android: bygger en APK som kan installeres direkte (last ned under «Artifacts» på kjøringen).

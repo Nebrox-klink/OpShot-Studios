@@ -1,6 +1,6 @@
 # Plan: App Store og Google Play med coach-abonnement
 
-Mål: Restro i App Store og Google Play. Tre nivåer: Gratis (alle funksjoner, ingenting lagres),
+Mål: Tenata i App Store og Google Play. Tre nivåer: Gratis (alle funksjoner, ingenting lagres),
 Pro 19,90 kr/mnd (lagrer alt, gir score og resultater) og Coaching 39,90 kr/mnd (personlig oppfølging av utøvere).
 
 Status 4. desember 2026: fase A (coach-modell), C (abonnement via RevenueCat) og D (Capacitor-prosjekt for iOS og Android)

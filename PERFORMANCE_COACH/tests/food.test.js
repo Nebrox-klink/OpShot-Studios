@@ -112,7 +112,7 @@ async function run() {
   assert.equal(branded[0].n.kcal, 376, 'kJ regnes om');
   assert.equal(branded[1].brand, 'Rema 1000');
   assert.ok(fs.existsSync(cacheFile), 'tabellen lagres på disk');
-  assert.ok(log.every((x) => /^Restro/.test(x.ua)), 'egen User-Agent');
+  assert.ok(log.every((x) => /^Tenata/.test(x.ua)), 'egen User-Agent');
 
   r = await food.search('hønseegg');
   assert.equal(r.items[0].name, 'Egg, rå', 'søkeord fra tabellen');

@@ -59,7 +59,7 @@ Serveradressen står allerede i `mobile/app.config.json`. Variabelen `PC_API_BAS
 
 ### 6. Installer på iPhonen
 1. App Store Connect → TestFlight → **Internal Testing** → lag gruppe → legg til deg selv (din Apple-ID må være bruker i App Store Connect).
-2. Installer appen **TestFlight** fra App Store på iPhonen, logg inn med samme Apple-ID og installer Restro.
+2. Installer appen **TestFlight** fra App Store på iPhonen, logg inn med samme Apple-ID og installer Tenata.
 
 ### 7. Videre mot App Store
 Følg steg 5, 6 og 9–11 i [STEG_FOR_STEG.md](STEG_FOR_STEG.md). Alt der gjøres i nettleseren.

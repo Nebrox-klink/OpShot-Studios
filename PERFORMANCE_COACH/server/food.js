@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Restro – matvaresøk.
+ * Tenata – matvaresøk.
  *
  * To kilder:
  *  - Matvaretabellen (Mattilsynet, CC BY 4.0): ca. 2100 rene matvarer og retter med fullt næringsinnhold.
@@ -17,7 +17,7 @@ const MVT_URL = 'https://www.matvaretabellen.no/api/nb/foods.json';
 const OFF_SEARCH = 'https://search.openfoodfacts.org/search';
 const OFF_PRODUCT = 'https://world.openfoodfacts.org/api/v2/product/';
 const OFF_FIELDS = 'code,product_name,product_name_nb,product_name_no,brands,nutriments,serving_quantity,serving_size,quantity,additives_tags,additives_original_tags,nova_group,ingredients_text,ingredients_text_nb,ingredients_text_no,ingredients_text_en';
-const USER_AGENT = 'Restro/1.0 (treningsapp; matvaresok)';
+const USER_AGENT = 'Tenata/1.0 (treningsapp; matvaresok)';
 const MVT_MAX_AGE = 30 * 24 * 3600 * 1000;
 // Økes når komprimeringen endres, så tabellen på disk lastes ned på nytt.
 const MVT_FORMAT = 2;
