@@ -9,7 +9,20 @@ const { createServer } = require('../server/server.js');
 const { createConnect, whoopData, stravaData } = require('../server/connect.js');
 const PC = require('../app/model.js');
 
+// Health Connect gir aldri en tillatelse som er fjernet i AndroidManifest. Alt appen ber om (Health.READ) må stå der.
+function manifestMatchesRead() {
+  const app = fs.readFileSync(path.join(__dirname, '../app/app.js'), 'utf8');
+  const read = JSON.parse(/READ: (\[[^\]]*\])/.exec(app)[1].replace(/'/g, '"'));
+  const manifest = fs.readFileSync(path.join(__dirname, '../mobile/android/app/src/main/AndroidManifest.xml'), 'utf8');
+  const removed = new Set([...manifest.matchAll(/health\.(READ_[A-Z_]+)" tools:node="remove"/g)].map((m) => m[1]));
+  for (const t of read) {
+    const perm = t === 'workouts' ? 'READ_EXERCISE' : 'READ_' + t.replace(/([A-Z])/g, '_$1').toUpperCase();
+    assert.ok(!removed.has(perm), `${t} ber appen om, men ${perm} er fjernet i AndroidManifest.xml`);
+  }
+}
+
 async function run() {
+  manifestMatchesRead();
   // --- Normalisering: bare rådata, ikke Whoop sine poeng ---
   const w = whoopData(
     [{ sleep_id: 's1', created_at: '2026-12-05T06:00:00Z', score_state: 'SCORED', score: { recovery_score: 77, resting_heart_rate: 49.6, hrv_rmssd_milli: 71.3, spo2_percentage: 96.4, skin_temp_celsius: 33.71 } }],

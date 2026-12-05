@@ -856,3 +856,18 @@ h4.sec { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-sp
 .ci-cell b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
 .ci-cell small { color: var(--muted); font-size: 12px; }
 .ci-ok b { color: var(--green); } .ci-mid b { color: #ff9f0a; } .ci-low b { color: var(--red); }
+
+/* Klokker og pulsmålere */
+.dev-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.dev-btn { appearance: none; border: 0; background: var(--surface); color: var(--ink); border-radius: var(--radius); padding: 13px 12px; display: flex; align-items: center; gap: 8px;
+  font-family: inherit; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: left; cursor: pointer; box-shadow: var(--shadow); min-height: 52px; }
+.dev-btn span:not(.chev) { flex: 1; min-width: 0; }
+.dev-btn .chev { color: var(--faint); font-size: 20px; }
+.dev-steps { margin: 4px 0 16px; padding-left: 22px; display: grid; gap: 10px; line-height: 1.4; }
+.dev-steps li::marker { color: var(--accent); font-weight: 700; }
+.dev-note { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
+.dev-note b { display: block; margin-bottom: 4px; }
+.dev-note p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.4; }
+.dev-ok { color: var(--green); font-weight: 600; margin: 0 0 10px; }
+.dev-alt { margin: 18px 2px 8px; }
+.dev-plat { margin-bottom: 14px; }

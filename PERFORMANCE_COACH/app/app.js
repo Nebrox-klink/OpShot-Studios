@@ -2778,10 +2778,10 @@
     const has = keys.some((k) => M[k]);
     return `<button type="button" class="card tap connect-card" data-go="mer" data-sub="koble">
       <div class="cc-head"><h3>Koble til</h3>
-        <span class="cc-srcs">${names.length ? names.map((n) => `<span>${srcDot(n)}${esc(n)}</span>`).join('') : `<span class="muted">${esc(tr('Whoop, Strava, Apple Helse og syklus'))}</span>`}</span>
+        <span class="cc-srcs">${names.length ? names.map((n) => `<span>${srcDot(n)}${esc(n)}</span>`).join('') : `<span class="muted">${esc(tr('Apple Watch, Garmin, Polar, Samsung og alle andre klokker'))}</span>`}</span>
         <span class="chev" aria-hidden="true">›</span></div>
       ${has ? `<div class="cc-grid">${keys.map((k, i) => metricTile(k, M[k], i)).join('')}</div>`
-        : `<p class="muted small" style="margin:6px 0 2px;text-align:left">${esc(tr('Hent søvn, HRV, hvilepuls og økter fra appene du bruker, og velg fem tall som vises her.'))}</p>`}
+        : `<p class="muted small" style="margin:6px 0 2px;text-align:left">${esc(tr('Hent søvn, HRV, hvilepuls og økter fra klokken eller appene du bruker, og velg fem tall som vises her.'))}</p>`}
     </button>`;
   }
 
@@ -2820,6 +2820,96 @@
       </section>`;
   }
 
+  // ---------- Klokker og pulsmålere ----------
+  // Appen leser fra samlepunktene på telefonen (Apple Helse på iPhone, Health Connect på Android), fra Strava og direkte fra Whoop.
+  // Nesten alle klokker deler med minst ett av dem. Ruten under er den sikreste per merke og plattform:
+  // 'hub' = slå på deling til Apple Helse / Health Connect i klokkens app, 'strava' = del økter til Strava, 'whoop' = direkte.
+  const DEVICES = [
+    ['apple', 'Apple Watch', 'Helse', 'hub', null],
+    ['garmin', 'Garmin', 'Garmin Connect', 'hub', 'hub'],
+    ['polar', 'Polar', 'Polar Flow', 'hub', 'hub'],
+    ['samsung', 'Samsung Galaxy Watch', 'Samsung Health', 'strava', 'hub'],
+    ['huawei', 'Huawei', 'Huawei Helse', 'hub', 'strava'],
+    ['fitbit', 'Fitbit og Pixel Watch', 'Fitbit', 'strava', 'hub'],
+    ['suunto', 'Suunto', 'Suunto', 'hub', 'strava'],
+    ['coros', 'Coros', 'Coros', 'hub', 'strava'],
+    ['oura', 'Oura', 'Oura', 'hub', 'hub'],
+    ['amazfit', 'Amazfit og Xiaomi', 'Zepp eller Mi Fitness', 'hub', 'strava'],
+    ['wahoo', 'Wahoo', 'Wahoo', 'strava', 'strava'],
+    ['whoop', 'Whoop', 'Whoop', 'whoop', 'whoop'],
+    ['strap', 'Pulsbelte', '', 'hub', 'hub'],
+    ['other', 'Annen klokke', '', 'hub', 'hub'],
+  ];
+  // iPhone eller Android: i mobilappen vet vi det, på nettet gjetter vi ut fra nettleseren.
+  let devPlat = null; // valgt på nettet (iPhone/Android-bryteren i veiviseren)
+  function devPlatform() {
+    if (isNative()) return Health.ios() ? 'ios' : 'android';
+    if (devPlat) return devPlat;
+    return /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent || '') ? 'ios' : 'android';
+  }
+  function devicesHtml() {
+    return `<h2 style="margin-top:4px">${esc(tr('Klokke eller pulsmåler'))}</h2>
+      <p class="muted small" style="margin:-4px 2px 10px">${esc(tr('Appen virker med alle klokker og pulsmålere. Velg din, så viser vi hvordan.'))}</p>
+      <div class="dev-grid">${DEVICES.map(([k, label]) => `<button type="button" class="dev-btn" data-open-sheet="device" data-id="${k}"><span>${esc(tr(label))}</span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>`;
+  }
+  // Knappen som faktisk kobler til, eller en tydelig grunn til at den ikke kan brukes her.
+  function devAction(route) {
+    if (!token) return `<p class="muted small">${esc(tr('Logg inn for å koble til.'))}</p>`;
+    if (route === 'hub') {
+      if (Health.enabled()) return `<p class="dev-ok">✓ ${esc(tr('Tilkoblet'))}: ${esc(Health.name())}</p><button class="btn block ghost" data-action="health-refresh">${esc(tr('Hent på nytt'))}</button>`;
+      if (Health.supported()) return `<button class="btn block" data-action="health-connect">${esc(tr('Koble til'))} ${esc(Health.name())}</button>`;
+      return `<div class="dev-note"><b>${esc(tr('Gjøres i mobilappen'))}</b><p>${esc(tr(devPlatform() === 'ios'
+        ? 'Apple Helse kan bare leses av appen på iPhone, ikke fra nettleseren. Åpne Restro-appen på telefonen og koble til der.'
+        : 'Health Connect kan bare leses av appen på Android, ikke fra nettleseren. Åpne Restro-appen på telefonen og koble til der.'))}</p></div>`;
+    }
+    const p = route === 'whoop' ? 'whoop' : 'strava';
+    const x = (Connect.status || {})[p] || {};
+    if (x.connected) return `<p class="dev-ok">✓ ${esc(tr('Tilkoblet'))}: ${p === 'whoop' ? 'Whoop' : 'Strava'}</p>`;
+    if (x.configured === false) return `<div class="dev-note"><p>${esc(tr(p === 'whoop' ? 'Whoop er ikke satt opp på serveren ennå.' : 'Strava er ikke satt opp på serveren ennå.'))}</p></div>`;
+    return `<button class="btn block" data-action="connect-start" data-id="${p}">${esc(tr('Koble til'))} ${p === 'whoop' ? 'Whoop' : 'Strava'}</button>`;
+  }
+  function deviceSheet(id) {
+    const d = DEVICES.find((x) => x[0] === id) || DEVICES[DEVICES.length - 1];
+    const [k, label, app] = d;
+    const plat = devPlatform();
+    const route = plat === 'ios' ? d[3] : d[4];
+    const hub = plat === 'ios' ? 'Apple Helse' : 'Health Connect';
+    const ol = (items) => `<ol class="dev-steps">${items.map((t) => `<li>${t}</li>`).join('')}</ol>`;
+    const T = (t) => esc(tr(t));
+    // I mobilappen vet vi plattformen; på nettet kan man velge selv.
+    let body = isNative() ? '' : `<div class="seg dev-plat">${['ios', 'android'].map((x) => `<button type="button" data-action="dev-plat" data-id="${x}" data-dev="${k}" aria-pressed="${x === plat}">${x === 'ios' ? 'iPhone' : 'Android'}</button>`).join('')}</div>`;
+    if (!route) {
+      body += `<div class="dev-note"><p>${T('Apple Watch virker bare sammen med iPhone. Bruker du Android, velg klokken du har nå.')}</p></div>`;
+      return { title: label, body };
+    }
+    if (k === 'strap') body += `<p>${T('Et pulsbelte, som Polar H10, Garmin HRM eller Wahoo TICKR, lagrer ikke data selv. Koble beltet til klokken eller treningsappen du bruker under økta. Da kommer pulsen med økta derfra.')}</p>`;
+    if (k === 'other') body += `<p>${T('Nesten alle klokker deler data med Apple Helse på iPhone, Health Connect på Android eller Strava. Slå på deling i klokkens egen app.')}</p>`;
+    const appName = app ? `<b>${esc(tr(app))}</b>` : T('klokkens app');
+    if (route === 'hub') {
+      body += ol([
+        k === 'apple' ? T('Apple Watch lagrer alt i Helse-appen automatisk. Du trenger ikke gjøre noe der.')
+          : `${T('Åpne')} ${appName}. ${T('Gå til innstillinger og slå på deling til')} <b>${hub}</b>.`,
+        `${T('Trykk på knappen under og tillat at appen leser søvn, HRV, hvilepuls og økter.')}`,
+        T('Ferdig. Nye data hentes automatisk når du åpner appen.'),
+      ]);
+      if (k === 'garmin' && plat === 'android') body += `<p class="muted small">${T('Deling til Health Connect krever Android 14 eller nyere. Ser du ikke valget i Garmin Connect, bruk Strava.')}</p>`;
+      body += devAction('hub');
+      if (k !== 'apple') body += `<p class="muted small dev-alt">${T('Vil du bare ha øktene? Strava virker også, også på nettet.')}</p>${devAction('strava')}`;
+    } else if (route === 'strava') {
+      body += ol([
+        `${T('Åpne')} ${appName} ${T('og koble til Strava. Det ligger ofte under «Partnere» eller «Tilkoblede apper».')}`,
+        T('Trykk på knappen under og logg inn på Strava.'),
+        T('Ferdig. Øktene dine kommer inn med tid, distanse og puls.'),
+      ]);
+      body += devAction('strava');
+      body += `<p class="muted small dev-alt">${T('Strava gir økter, men ikke søvn og HRV. Logg søvnen i innsjekken.')}</p>`;
+    } else {
+      body += ol([T('Trykk på knappen under og logg inn på Whoop.'), T('Ferdig. Søvn, HRV, hvilepuls og økter hentes automatisk.')]);
+      body += devAction('whoop');
+    }
+    return { title: label, body };
+  }
+
   function sourcesHtml() {
     const st = Connect.status || {};
     const row = (name, desc, right) => `<div class="item src-row"><div style="flex:1;min-width:0"><div class="t">${srcDot(name)}${esc(name)}</div><div class="s">${esc(tr(desc))}</div></div>${right}</div>`;
@@ -2835,7 +2925,7 @@
     return `<div class="list">
       ${Health.supported()
         ? row(Health.name(), 'Søvn, HRV, hvilepuls, oksygenmetning, skritt og økter fra telefonen og klokken.', Health.enabled() ? `<button class="btn small ghost" data-sub="helse">${esc(tr('Innstillinger'))}</button>` : `<button class="btn small" data-action="health-connect">Koble til</button>`)
-        : row('Apple Helse', 'Apple Helse og Health Connect kobles til i mobilappen.', `<span class="pill">${esc(tr('Mobilappen'))}</span>`)}
+        : row(devPlatform() === 'ios' ? 'Apple Helse' : 'Health Connect', 'Apple Helse og Health Connect kobles til i mobilappen.', `<button class="btn small ghost" data-open-sheet="device" data-id="${devPlatform() === 'ios' ? 'apple' : 'other'}">${esc(tr('Slik gjør du'))}</button>`)}
       ${prov('whoop', 'Søvn med søvnfaser, HRV, hvilepuls, oksygenmetning, hudtemperatur og økter. Ikke Whoop sine egne poeng (strain og recovery).')}
       ${prov('strava', 'Økter med type, tid, distanse, høydemeter og puls.')}
       ${row('Syklus', cycleOn() ? 'Slått på. Logg mensen under.' : 'Slå på under Profil og plan (kvinne).', cycleOn() ? '<span class="pill">På</span>' : `<button class="btn small ghost" data-sub="plan">${esc(tr('Profil'))}</button>`)}
@@ -2872,6 +2962,8 @@
     const W = Connect.get('whoop');
     return `${subHead('Koble til')}
       <p class="muted small" style="margin:-6px 2px 14px">${esc(tr('Data fra appene du bruker, vist sammen med din egen trening. Bare tall som er nyttige for treningen hentes.'))}</p>
+      ${devicesHtml()}
+      <h2>${esc(tr('Tilkoblinger'))}</h2>
       ${sourcesHtml()}
       <h2>På hjemskjermen</h2>
       <p class="muted small" style="margin:-4px 2px 10px">${esc(tr('Velg fem tall.'))} <b id="mcount">${chosen.length}/5</b></p>
@@ -3257,6 +3349,8 @@
     } else if (kind === 'form') {
       title = 'Form: kort og lang sikt';
       body = formSheet();
+    } else if (kind === 'device') {
+      ({ title, body } = deviceSheet(extra));
     } else if (kind === 'varsler') {
       title = 'Varsler';
       body = Notif.listHtml();
@@ -3965,12 +4059,15 @@
       btn.disabled = true;
       try {
         if (action === 'health-connect') await Health.connect(); else await Health.refresh(true);
+        if (btn.closest('.sheet')) closeSheet();
         const d = Health.today();
         toast(Health.hasVitals(d) || (d && d.workouts.length) ? `Hentet fra ${Health.name()}` : 'Tilkoblet. Ingen data funnet ennå.');
       } catch (err) { toast(err.message || 'Fikk ikke tilgang', true); }
+      btn.disabled = false;
       render();
       return;
     }
+    if (action === 'dev-plat') { devPlat = id; openSheet('device', btn.dataset.dev); return; }
     if (action === 'health-disconnect') { Health.disconnect(); toast('Henter ikke lenger data'); render(); return; }
     if (action === 'health-settings') { Health.plugin().openHealthConnectSettings().catch(() => {}); return; }
     if (action === 'health-skip') { Health.skip(id); render(); return; }
@@ -4314,6 +4411,7 @@
         throw new Error(this.ios() ? 'Apple Helse finnes ikke på denne enheten' : 'Installer Health Connect fra Google Play først');
       }
       await P.requestAuthorization({ read: this.READ });
+      localStorage.setItem('pc.health.read', this.READ.join(',')); // allerede spurt, ikke spør igjen i refresh
       localStorage.setItem(HEALTH_KEY, '1');
       await this.refresh(true);
     },
