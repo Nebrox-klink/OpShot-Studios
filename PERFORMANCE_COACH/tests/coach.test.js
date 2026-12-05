@@ -135,6 +135,24 @@ async function run() {
     r = await call('POST', `/api/admin/users/${fam.user.id}/pro`, { plan: 'pro', days: 30 }, admin.token);
     assert.equal(r.data.tier, 'pro');
 
+    // Moderator endrer rolle og utnevner nye moderatorer
+    assert.equal((await call('POST', `/api/admin/users/${fam.user.id}/role`, { role: 'coach' }, coach.token)).status, 403);
+    r = await call('POST', `/api/admin/users/${fam.user.id}/role`, { role: 'coach' }, admin.token);
+    assert.equal(r.data.user.role, 'coach');
+    assert.equal((await call('POST', `/api/admin/users/${fam.user.id}/role`, { role: 'sjef' }, admin.token)).status, 400);
+    await call('POST', `/api/admin/users/${fam.user.id}/role`, { role: 'utover' }, admin.token);
+    r = await call('POST', `/api/admin/users/${fam.user.id}/role`, { moderator: true }, admin.token);
+    assert.equal(r.data.user.moderator, true);
+    assert.equal(r.data.user.tier, 'coaching', 'moderator har alt inkludert');
+    assert.equal((await call('GET', '/api/admin/users', null, fam.token)).status, 200, 'ny moderator ser brukerlisten');
+    assert.equal((await call('POST', `/api/admin/users/${admin.user.id}/role`, { moderator: false }, fam.token)).status, 400, 'fast moderator fra PC_ADMINS');
+    assert.equal((await call('POST', `/api/admin/users/${fam.user.id}/role`, { moderator: false }, fam.token)).status, 400, 'ikke fjerne seg selv');
+    r = await call('POST', `/api/admin/users/${fam.user.id}/role`, { moderator: false }, admin.token);
+    assert.equal(r.data.user.moderator, false);
+    assert.equal((await call('GET', '/api/admin/users', null, fam.token)).status, 403);
+    const list = (await call('GET', '/api/admin/users', null, admin.token)).data.users;
+    assert.equal(list.find((x) => x.id === admin.user.id).fixedModerator, true);
+
     // CORS: mobilappens opprinnelse godtas, andre ikke
     let pre = await fetch(base + '/api/me', { method: 'OPTIONS', headers: { Origin: 'capacitor://localhost', 'Access-Control-Request-Method': 'GET' } });
     assert.equal(pre.status, 204);

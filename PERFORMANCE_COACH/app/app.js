@@ -88,6 +88,7 @@
   let signupRequired = false;
   let adminUsers = null;
   let adminReset = null;
+  let adminQuery = '';
   let syncTimer = null;
   let pendingTimer = null;
 
@@ -109,7 +110,8 @@
   const MOD_VIEW_KEY = 'pc.modView';
   const isMod = () => !!me && !!(me.moderator || me.admin);
   const modView = () => (localStorage.getItem(MOD_VIEW_KEY) === 'coach' ? 'coach' : 'utover');
-  const isCoach = () => !!me && (me.role === 'coach' || (isMod() && modView() === 'coach'));
+  // Moderatoren styrer visningen selv, uansett hvilken rolle kontoen ble registrert med.
+  const isCoach = () => !!me && (isMod() ? modView() === 'coach' : me.role === 'coach');
   const isFollower = isCoach;
   const ROLE_TEXT = { utover: 'Utøver', folger: 'Utøver', coach: 'Coach' };
   const roleText = (u) => (u && (u.moderator || u.admin) ? 'Moderator' : ROLE_TEXT[u && u.role] || 'Utøver');
@@ -301,7 +303,7 @@
       state = emptyState();
     }
     localStorage.setItem(OWNER_KEY, me.id);
-    if (!state.athlete.name && me.role === 'utover') state.athlete.name = me.name;
+    if (!state.athlete.name && !isCoach()) state.athlete.name = me.name;
     if (hasData(state) || state._pending) state._pending = true;
     saveLocal();
     await pullData();
@@ -1118,6 +1120,7 @@
         ${isMod() ? `<div class="setting" style="cursor:default"><span>Visning</span><span class="seg" role="group" aria-label="Velg visning" style="margin:0;min-width:170px">
           <button type="button" data-mod-view="utover" aria-pressed="${modView() === 'utover'}">Utøver</button>
           <button type="button" data-mod-view="coach" aria-pressed="${modView() === 'coach'}">Coach</button></span></div>` : ''}
+        ${isMod() ? row('admin', 'Moderator: brukere og tilgang', '<span class="pill pro">Mod</span>') : ''}
         ${row('pro', 'Abonnement', isPaid() ? `<span class="pill pro">${esc(TIER_TEXT[tier()])}</span>` : '<span class="pill warn">Gratis · Oppgrader</span>')}
         ${row('folgere', 'Følgere og tilgang', pending ? `<span class="pill warn">${pending} venter</span>` : '›')}
         ${isFollower() ? '' : row('mal', 'Mål og skader')}
@@ -1126,7 +1129,6 @@
         ${isFollower() ? '' : row('vekt', 'Vekt og vektkutt')}
         ${isFollower() ? '' : row('plan', 'Profil og plan')}
         ${row('data', 'Konto og data', me && me.mustChangePassword ? '<span class="pill warn">Bytt passord</span>' : '›')}
-        ${me && me.admin ? row('admin', 'Admin: brukere og passord') : ''}
         ${isFollower() ? '' : row('progresjon', 'Tester og progresjon')}
         ${row('om', 'Om modellen og kilder')}
         <a class="setting" href="personvern.html" target="_blank" rel="noopener"><span>Personvern og vilkår</span><span>›</span></a>
@@ -1373,25 +1375,31 @@
         <p class="muted small" style="margin-top:14px">Abonnementene fornyes hver måned til de avsluttes, senest 24 timer før ny periode. Betales gjennom App Store eller Google Play. Se <a href="personvern.html" target="_blank" rel="noopener" style="color:var(--accent)">vilkår</a>.</p>`;
     },
     admin() {
-      if (!me || !me.admin) return viewMerList();
+      if (!isMod()) return viewMerList();
       const shown = adminReset
         ? `<section class="card" style="border-color:var(--accent)"><h3>Nytt midlertidig passord</h3>
             <p>Brukernavn: <b>${esc(adminReset.username)}</b><br>Passord: <b style="font-size:20px;letter-spacing:1px;user-select:all">${esc(adminReset.password)}</b></p>
             <p class="muted small">Gi dette til personen. Det vises bare nå. De blir bedt om å bytte det etter innlogging.</p>
             <button class="btn block ghost" data-action="admin-hide">Ferdig</button></section>`
         : '';
+      const q = adminQuery.trim().toLowerCase();
+      const list = (adminUsers || []).filter((u) => !q || u.name.toLowerCase().includes(q) || u.username.includes(q));
+      const count = (f) => (adminUsers || []).filter(f).length;
       const rows = adminUsers == null ? '<p class="muted">Laster…</p>'
-        : adminUsers.map((u) => `<div class="item"><div style="flex:1"><div class="t">${esc(u.name)}</div>
-            <div class="muted small">@${esc(u.username)} · ${esc(roleText(u).toLowerCase())} · ${esc(TIER_TEXT[u.tier] || 'Gratis')}</div></div>
-            <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
-            ${u.id === me.id ? '<span class="pill">Deg</span>' : `<button class="btn small ghost" data-action="admin-reset" data-id="${esc(u.id)}" data-name="${esc(u.name)}">Nullstill passord</button>`}
-            ${(() => { const plan = u.role === 'coach' ? 'coaching' : 'pro'; const has = (u[plan + 'Until'] || 0) > Date.now();
-              return `<button class="btn small ghost" data-action="admin-pro" data-id="${esc(u.id)}" data-plan="${plan}" data-days="${has ? 0 : 365}">${has ? 'Fjern ' : 'Gi '}${TIER_TEXT[plan]}${has ? '' : ' 1 år'}</button>`; })()}
-            </div></div>`).join('');
-      return `${subHead('Brukere og passord')}
+        : list.length ? list.map((u) => `<button class="item" data-open-sheet="admin-user" data-id="${esc(u.id)}"><div style="flex:1;text-align:left"><div class="t">${esc(u.name)}${u.id === me.id ? ' (deg)' : ''}</div>
+            <div class="muted small">@${esc(u.username)} · ${esc(u.moderator ? 'Moderator' : ROLE_TEXT[u.role] || 'Utøver')}</div></div>
+            <span class="pill${u.tier === 'free' ? '' : ' pro'}">${esc(TIER_TEXT[u.tier] || 'Gratis')}</span></button>`).join('')
+        : '<div class="empty">Ingen treff.</div>';
+      return `${subHead('Moderator')}
         ${shown}
-        <p class="muted small">Har noen glemt passordet, trykk Nullstill. Da får du et midlertidig passord som du gir videre. Alle innlogginger for den brukeren avsluttes.</p>
-        <div class="list" style="margin-top:10px">${rows}</div>`;
+        <section class="card"><div class="grid2" style="margin:0">
+          <div><div class="muted small">Brukere</div><b style="font-size:22px">${count(() => true)}</b></div>
+          <div><div class="muted small">Coacher</div><b style="font-size:22px">${count((u) => u.role === 'coach')}</b></div>
+          <div><div class="muted small">Pro</div><b style="font-size:22px">${count((u) => u.tier === 'pro')}</b></div>
+          <div><div class="muted small">Coaching</div><b style="font-size:22px">${count((u) => u.tier === 'coaching')}</b></div></div></section>
+        <p class="muted small">Trykk på en bruker for å gi Pro eller Coaching, endre rolle, gjøre til moderator eller nullstille passord.</p>
+        <div class="field" style="margin-top:8px"><input type="search" id="admin-q" placeholder="Søk etter navn eller brukernavn" value="${esc(adminQuery)}" autocomplete="off"></div>
+        <div class="list" id="admin-list">${rows}</div>`;
     },
     om() {
       return `${subHead('Om modellen og kilder')}
@@ -1851,6 +1859,33 @@
 
   // ---------- Ark (bottom sheet) ----------
 
+  // Moderator: én bruker. Gi eller fjern Pro/Coaching, endre rolle, moderator og passord.
+  function adminUserSheet(u) {
+    const until = (t) => (t && t > Date.now() ? 'til ' + new Date(t).toLocaleDateString('no-NO') : '');
+    const plan = (key, label, desc) => {
+      const t = u[key + 'Until'];
+      const has = t && t > Date.now();
+      return `<section class="card" style="padding:14px">
+        <div class="row"><h3 style="margin:0">${label}</h3>${has ? `<span class="pill pro">Aktiv ${esc(until(t))}</span>` : '<span class="pill">Ikke gitt</span>'}</div>
+        <p class="muted small" style="margin:6px 0 10px">${desc}</p>
+        <div class="chips">${[[30, '1 måned'], [90, '3 måneder'], [365, '1 år'], [3650, 'Uten slutt']].map(([d, l]) =>
+          `<button type="button" class="chip" data-action="admin-pro" data-id="${esc(u.id)}" data-plan="${key === 'coaching' ? 'coaching' : 'pro'}" data-days="${d}">${l}</button>`).join('')}
+          ${has ? `<button type="button" class="chip" style="color:var(--red)" data-action="admin-pro" data-id="${esc(u.id)}" data-plan="${key === 'coaching' ? 'coaching' : 'pro'}" data-days="0">Fjern</button>` : ''}</div></section>`;
+    };
+    const self = u.id === me.id;
+    return `<p class="muted small" style="margin-top:-6px">@${esc(u.username)} · ${esc(TIER_TEXT[u.tier] || 'Gratis')}${u.proVia ? ` (Pro via ${esc(u.proVia)})` : ''}${u.createdAt ? ' · med siden ' + new Date(u.createdAt).toLocaleDateString('no-NO') : ''}</p>
+      <section class="card" style="padding:14px"><h3 style="margin:0 0 10px">Rolle</h3>
+        <div class="seg" role="group" aria-label="Rolle" style="margin:0">
+          <button type="button" data-action="admin-role" data-id="${esc(u.id)}" data-role="utover" aria-pressed="${u.role !== 'coach'}">Utøver</button>
+          <button type="button" data-action="admin-role" data-id="${esc(u.id)}" data-role="coach" aria-pressed="${u.role === 'coach'}">Coach</button></div>
+        <div class="setting" style="cursor:default;padding:12px 0 0"><span>Moderator<br><span class="muted small">Alle funksjoner, kan gi tilgang til andre</span></span>
+          ${u.fixedModerator ? '<span class="pill">Fast</span>' : self ? '<span class="pill">Deg</span>'
+            : `<button type="button" class="btn small ${u.moderator ? 'danger' : 'ghost'}" data-action="admin-mod" data-id="${esc(u.id)}" data-on="${u.moderator ? '0' : '1'}">${u.moderator ? 'Fjern' : 'Gjør til moderator'}</button>`}</div></section>
+      ${plan('pro', 'Pro', 'Lagrer alt, score, resultater og matdagbok.')}
+      ${plan('coaching', 'Coaching', 'Alt i Pro og personlig oppfølging av utøvere. Utøverne coachen følger får Pro inkludert.')}
+      ${self ? '' : `<button type="button" class="btn block ghost" data-action="admin-reset" data-id="${esc(u.id)}" data-name="${esc(u.name)}">Nullstill passord</button>`}`;
+  }
+
   function openSheet(kind, extra) {
     const root = $('#sheet-root');
     let title = '', body = '';
@@ -1929,6 +1964,10 @@
     } else if (kind === 'food-goal') {
       title = 'Dagsmål';
       body = foodGoalSheet();
+    } else if (kind === 'admin-user') {
+      const u = (adminUsers || []).find((x) => x.id === extra);
+      title = u ? u.name : 'Bruker';
+      body = u ? adminUserSheet(u) : '<p class="muted">Fant ikke brukeren.</p>';
     } else if (kind === 'varsler') {
       title = 'Varsler';
       body = Notif.listHtml();
@@ -2575,13 +2614,27 @@
       try {
         adminReset = await api('POST', `/api/admin/users/${id}/reset`);
       } catch (err) { toast(err.message, true); }
+      closeSheet();
       render();
       return;
-    } else if (action === 'admin-pro') {
+    } else if (action === 'admin-pro' || action === 'admin-role' || action === 'admin-mod') {
       try {
-        await api('POST', `/api/admin/users/${id}/pro`, { plan: btn.dataset.plan, days: Number(btn.dataset.days) });
+        if (action === 'admin-pro') {
+          if (!Number(btn.dataset.days) && !confirm(`Fjerne ${TIER_TEXT[btn.dataset.plan]}?`)) return;
+          await api('POST', `/api/admin/users/${id}/pro`, { plan: btn.dataset.plan, days: Number(btn.dataset.days) });
+          toast(`${TIER_TEXT[btn.dataset.plan]} ${Number(btn.dataset.days) ? 'gitt' : 'fjernet'}`);
+        } else if (action === 'admin-role') {
+          await api('POST', `/api/admin/users/${id}/role`, { role: btn.dataset.role });
+          toast(btn.dataset.role === 'coach' ? 'Rolle: coach' : 'Rolle: utøver');
+        } else {
+          const on = btn.dataset.on === '1';
+          if (!confirm(on ? 'Gjøre denne brukeren til moderator? De får alle funksjoner og kan gi tilgang til andre.' : 'Fjerne som moderator?')) return;
+          await api('POST', `/api/admin/users/${id}/role`, { moderator: on });
+          toast(on ? 'Er nå moderator' : 'Ikke lenger moderator');
+        }
         await loadAdminUsers();
-        toast(`${TIER_TEXT[btn.dataset.plan]} ${Number(btn.dataset.days) ? 'gitt' : 'fjernet'}`);
+        if (id === me.id) await refreshMe();
+        openSheet('admin-user', id);
       } catch (err) { toast(err.message, true); }
       render();
       return;
@@ -2923,6 +2976,13 @@
 
   document.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.id === 'admin-q') {
+      adminQuery = t.value;
+      render();
+      const q = $('#admin-q');
+      if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+      return;
+    }
     if (t.id === 'food-q') {
       clearTimeout(Food.timer);
       Food.timer = setTimeout(() => Food.search(t.value), 280);

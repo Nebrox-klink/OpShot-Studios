@@ -300,7 +300,9 @@ function createServer(options = {}) {
   // Admin-brukere (brukernavn, kommaseparert) kan nullstille passord for andre.
   const admins = new Set(String(options.admins != null ? options.admins : process.env.PC_ADMINS || '')
     .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
-  const isAdmin = (u) => admins.has(u.username);
+  // Moderatorer: fra PC_ADMINS (kan ikke fjernes i appen) eller utnevnt av en annen moderator (u.moderator).
+  const isEnvAdmin = (u) => admins.has(u.username);
+  const isAdmin = (u) => isEnvAdmin(u) || !!u.moderator;
   // Betaling: RevenueCat sender webhook med denne verdien i Authorization-headeren.
   const webhookAuth = String(options.webhookAuth != null ? options.webhookAuth : process.env.PC_RC_WEBHOOK_AUTH || '');
   const corsOrigins = new Set(DEFAULT_CORS.concat(String(process.env.PC_CORS_ORIGINS || '').split(',').map((x) => x.trim()).filter(Boolean)));
@@ -566,8 +568,8 @@ function createServer(options = {}) {
 
     if (m === 'GET' && p === '/api/admin/users') {
       const u = requireUser(req);
-      if (!isAdmin(u)) throw new HttpError(403, 'Bare admin');
-      const users = db.users.map((x) => ({ id: x.id, username: x.username, name: x.name, role: x.role, moderator: isAdmin(x), createdAt: x.createdAt, tier: tierOf(x), proUntil: x.proUntil || null, coachingUntil: x.coachingUntil || null }));
+      if (!isAdmin(u)) throw new HttpError(403, 'Bare moderator');
+      const users = db.users.map((x) => ({ id: x.id, username: x.username, name: x.name, role: x.role, moderator: isAdmin(x), fixedModerator: isEnvAdmin(x), createdAt: x.createdAt, tier: tierOf(x), proUntil: x.proUntil || null, coachingUntil: x.coachingUntil || null, proVia: !(x.proUntil > Date.now()) && !hasCoaching(x) && sponsorOf(x) ? sponsorOf(x).name : null }));
       return send(res, 200, { users });
     }
 
@@ -575,7 +577,7 @@ function createServer(options = {}) {
     if (m === 'POST' && proMatch) {
       // Gi Pro eller Coaching manuelt (testing, gaver, samarbeid, Apples gjennomgang). days = 0 fjerner.
       const u = requireUser(req);
-      if (!isAdmin(u)) throw new HttpError(403, 'Bare admin');
+      if (!isAdmin(u)) throw new HttpError(403, 'Bare moderator');
       const target = db.users.find((x) => x.id === proMatch[1]);
       if (!target) throw new HttpError(404, 'Fant ikke brukeren');
       const b = await readBody(req);
@@ -590,10 +592,33 @@ function createServer(options = {}) {
       return send(res, 200, { plan, until: target[field], tier: tierOf(target) });
     }
 
+    const roleMatch = /^\/api\/admin\/users\/([\w-]+)\/role$/.exec(p);
+    if (m === 'POST' && roleMatch) {
+      // Endre rolle (utøver/coach) og moderatorstatus.
+      const u = requireUser(req);
+      if (!isAdmin(u)) throw new HttpError(403, 'Bare moderator');
+      const target = db.users.find((x) => x.id === roleMatch[1]);
+      if (!target) throw new HttpError(404, 'Fant ikke brukeren');
+      const b = await readBody(req);
+      if (b.role != null) {
+        if (b.role !== 'utover' && b.role !== 'coach') throw new HttpError(400, 'Ugyldig rolle');
+        target.role = b.role;
+      }
+      if (b.moderator != null) {
+        if (!b.moderator && isEnvAdmin(target)) throw new HttpError(400, 'Denne moderatoren er satt i serveroppsettet (PC_ADMINS) og kan ikke fjernes her');
+        if (!b.moderator && target.id === u.id) throw new HttpError(400, 'Du kan ikke fjerne deg selv som moderator');
+        const was = isAdmin(target);
+        target.moderator = !!b.moderator;
+        if (!was && isAdmin(target)) notify(target.id, 'billing', 'Du er nå moderator', 'Du har alle funksjoner og kan gi tilgang til andre under Mer.', { tab: 'mer', sub: 'admin' });
+      }
+      save();
+      return send(res, 200, { user: publicUser(target) });
+    }
+
     const resetMatch = /^\/api\/admin\/users\/([\w-]+)\/reset$/.exec(p);
     if (m === 'POST' && resetMatch) {
       const u = requireUser(req);
-      if (!isAdmin(u)) throw new HttpError(403, 'Bare admin');
+      if (!isAdmin(u)) throw new HttpError(403, 'Bare moderator');
       const target = db.users.find((x) => x.id === resetMatch[1]);
       if (!target) throw new HttpError(404, 'Fant ikke brukeren');
       if (target.id === u.id) throw new HttpError(400, 'Bytt ditt eget passord under Konto');

@@ -19,9 +19,12 @@ fungerer uten nett for daglig registrering. Den krever ingen app-butikk.
 Roller: **Utøver** og **Coach**. Familiemedlemmer bruker en vanlig utøverkonto (eldre «Familie»-kontoer er gjort om til utøvere).
 Coacher trenger Coaching for å følge utøvere.
 
-**Moderator:** brukernavnene i `PC_ADMINS` er moderatorer. De har Coaching inkludert og kan alt en utøver og en coach kan:
+**Moderator:** brukernavnene i `PC_ADMINS` er faste moderatorer, og en moderator kan utnevne flere i appen. De har Coaching inkludert og kan alt en utøver og en coach kan:
 logge egne data, lage invitasjonskode, følge utøvere og skrive i ukeplanen deres. Under **Mer → Visning** bytter de mellom
-utøver- og coachvisning. I tillegg har de **Mer → Admin** (nullstille passord, gi Pro eller Coaching).
+utøver- og coachvisning, og får nøyaktig samme faner og funksjoner som en vanlig utøver eller coach, uansett hvilken rolle kontoen ble laget med.
+**Mer → Moderator** viser alle brukere med søk. For hver bruker: gi eller fjern Pro og Coaching (1 måned, 3 måneder, 1 år eller uten slutt),
+bytt rolle mellom utøver og coach, gjør til moderator eller fjern, og nullstill passord. Faste moderatorer fra `PC_ADMINS` kan ikke fjernes i appen,
+og ingen kan fjerne seg selv (`POST /api/admin/users/:id/role`, `POST /api/admin/users/:id/pro`, `POST /api/admin/users/:id/reset`).
 
 Abonnementene kjøpes i mobilappen via App Store / Google Play (RevenueCat). Serveren får beskjed via webhook
 og er den som bestemmer hvem som har hva. Når Coaching utløper, beholdes koblingene, men de er låst.
