@@ -272,6 +272,7 @@
 
   function clearSession() {
     Plan.reset();
+    Templates.list = null;
     Notif.reset();
     token = null;
     me = null;
@@ -283,6 +284,7 @@
 
   async function afterAuth(data) {
     Plan.reset();
+    Templates.list = null;
     const prevOwner = localStorage.getItem(OWNER_KEY);
     token = data.token;
     me = data.user;
@@ -365,8 +367,8 @@
     const isReg = authMode === 'register';
     return `<div class="auth">
       <img class="logo" src="icon.svg" alt="">
-      <h1>Performance Coach</h1>
-      <p class="lead">Beredskap, belastning og oppfølging. For utøveren og for den som følger med.</p>
+      <h1>Restro</h1>
+      <p class="lead">Beredskap, belastning og ukeplan. For utøvere og coacher.</p>
       <div class="seg" role="group" aria-label="Velg innlogging">
         <button type="button" data-auth-mode="login" aria-pressed="${!isReg}">Logg inn</button>
         <button type="button" data-auth-mode="register" aria-pressed="${isReg}">Ny konto</button>
@@ -641,11 +643,99 @@
       </div><div class="pbar"><i style="width:${Math.round((st.done / st.total) * 100)}%"></i></div>` : ''}
       ${body}
       ${Plan.canWrite && Plan.loadedKey === Plan.key() && !Plan.error ? `<div class="list" style="margin-top:22px">
+        ${st.total ? `<button class="setting" data-open-sheet="tpl-save"><span>Lagre uken som mal</span><span>›</span></button>` : ''}
+        <button class="setting" data-open-sheet="tpl-list"><span>Bruk en ukesmal</span><span>›</span></button>
         ${st.total ? `<button class="setting" data-action="plan-copy" data-id="1"><span>Kopier uken til neste uke</span><span>›</span></button>
         <button class="setting" data-action="plan-copy" data-id="4"><span>Gjenta uken de neste 4 ukene</span><span>›</span></button>`
           : `<button class="setting" data-action="plan-copy-prev"><span>Hent fra forrige uke</span><span>›</span></button>`}
       </div>` : ''}
       ${follower && !Plan.canWrite ? '<p class="muted small" style="margin-top:14px">Du kan se planen. Bare utøveren og coacher kan endre den.</p>' : ''}`;
+  }
+
+  // ---------- Ukesmaler ----------
+  // En uke med planpunkter lagret under et navn. Kan legges inn i én eller flere uker fremover,
+  // i egen plan eller (for coacher) i en utøvers plan. Gratis og lokal modus lagrer malene på enheten.
+  const Templates = {
+    list: null,
+    local() { return !token || !isPaid(); },
+    async load() {
+      if (this.local()) { this.list = (state.templates || []).slice(); return this.list; }
+      try {
+        // Maler laget i gratisversjonen flyttes til kontoen ved første lasting som Pro.
+        for (const t of (state.templates || []).splice(0)) await api('POST', '/api/templates', { name: t.name, items: t.items });
+        if (state.templates && !state.templates.length) { delete state.templates; touch(); }
+        this.list = (await api('GET', '/api/templates')).templates;
+      } catch (e) { this.list = this.list || []; throw e; }
+      return this.list;
+    },
+    find(id) { return (this.list || []).find((x) => x.id === id); },
+    fromWeek(items, monday) {
+      return items.map((x) => Object.assign(Plan.clean(x), { day: Math.round((new Date(x.date + 'T12:00:00') - new Date(monday + 'T12:00:00')) / 864e5) }))
+        .map(({ date, ...x }) => x)
+        .filter((x) => x.day >= 0 && x.day <= 6);
+    },
+    async save(name, items) {
+      if (this.local()) {
+        const t = { id: uid(), name, items, createdAt: Date.now() };
+        state.templates = (state.templates || []).concat(t);
+        touch();
+        this.list = state.templates.slice();
+        return t;
+      }
+      const r = await api('POST', '/api/templates', { name, items });
+      this.list = (this.list || []).concat(r.template);
+      return r.template;
+    },
+    async remove(id) {
+      if (this.local()) { state.templates = (state.templates || []).filter((x) => x.id !== id); touch(); }
+      else await api('DELETE', `/api/templates/${id}`);
+      this.list = (this.list || []).filter((x) => x.id !== id);
+    },
+    // Legger malen inn i ukene (mandager) i planen som vises nå. Returnerer antall punkter.
+    async apply(tpl, mondays) {
+      const all = [];
+      for (const mon of mondays) for (const x of tpl.items) {
+        const { day, ...rest } = x;
+        all.push(Object.assign({}, rest, { date: PC.addDays(mon, day) }));
+      }
+      for (let i = 0; i < all.length; i += 60) await Plan.add(all.slice(i, i + 60));
+      return all.length;
+    },
+    summary(items) {
+      const n = (k) => items.filter((x) => x.kind === k).length;
+      const parts = [[n('trening'), 'økt', 'økter'], [n('maltid'), 'måltid', 'måltider'], [n('restitusjon'), 'restitusjon', 'restitusjon'], [n('notat'), 'notat', 'notater']]
+        .filter(([c]) => c).map(([c, one, many]) => `${c} ${c === 1 ? one : many}`);
+      const days = new Set(items.map((x) => x.day)).size;
+      return `${parts.join(' · ') || 'Tom'} · ${days} ${days === 1 ? 'dag' : 'dager'}`;
+    },
+  };
+
+  function tplListHtml() {
+    if (Templates.list == null) return '<p class="muted">Laster…</p>';
+    const target = Plan.athleteId ? ((followed || []).find((f) => f.athleteId === Plan.athleteId) || { summary: { name: 'utøveren' } }).summary.name : null;
+    return `${target ? `<p class="muted small" style="margin-top:-4px">Legges inn i planen til <b>${esc(target)}</b>.</p>` : ''}
+      ${Templates.list.length ? `<div class="list">${Templates.list.map((t) => `<div class="item"><div style="flex:1;min-width:0">
+          <div class="t">${esc(t.name)}</div><div class="s">${esc(Templates.summary(t.items))}</div></div>
+          <div style="display:flex;gap:6px">
+            <button class="btn small" data-open-sheet="tpl-apply" data-id="${esc(t.id)}">Bruk</button>
+            <button class="btn small ghost danger" data-action="plan-tpl-del" data-id="${esc(t.id)}" data-name="${esc(t.name)}" aria-label="Slett ${esc(t.name)}">Slett</button>
+          </div></div>`).join('')}</div>`
+        : '<div class="empty">Ingen ukesmaler ennå.<br>Sett opp en uke i planen og trykk <b>Lagre uken som mal</b>.</div>'}`;
+  }
+
+  function tplApplyHtml(t) {
+    const start = Plan.week || weekStartOf(today());
+    const weeks = Array.from({ length: 12 }, (_, i) => PC.addDays(start, 7 * i));
+    const byDay = DAY_NAMES.map((d, i) => [d, t.items.filter((x) => x.day === i)]).filter(([, its]) => its.length);
+    return `<form data-form="tpl-apply" novalidate>
+      <input type="hidden" name="id" value="${esc(t.id)}">
+      <p class="muted small" style="margin-top:-4px">${esc(Templates.summary(t.items))}</p>
+      <div class="tpl-days">${byDay.map(([d, its]) => `<div><b>${esc(d.slice(0, 3))}</b> ${its.map((x) => `<span class="tpl-chip" style="border-color:${(PLAN_KINDS[x.kind] || PLAN_KINDS.notat).color}">${esc(x.time ? x.time + ' ' : '')}${esc(x.title)}</span>`).join('')}</div>`).join('')}</div>
+      <h3 style="margin:16px 0 6px">Legg inn i uke</h3>
+      <div class="list tpl-weeks">${weeks.map((w, i) => `<label class="setting" style="cursor:pointer"><span>Uke ${isoWeek(w)} <span class="muted small">${esc(shortDate(w))} – ${esc(shortDate(PC.addDays(w, 6)))}</span></span>
+          <input type="checkbox" name="week" value="${w}"${i === 0 ? ' checked' : ''}></label>`).join('')}</div>
+      <p class="muted small" style="margin:10px 0">Punktene legges til ved siden av det som allerede står i planen. Ingenting slettes.</p>
+      <button class="btn block" type="submit">Legg inn</button></form>`;
   }
 
   // Dagens plan på Hjem-skjermen.
@@ -1068,7 +1158,7 @@
         ${Health.ios() ? `<section class="card" style="margin-top:14px"><h3>Apple Watch</h3>
           <p class="small">Bruk klokken når du sover og trener. Den lagrer søvn, HRV, hvilepuls og økter i Apple Helse, og appen henter dem derfra. Du trenger ingen egen app på klokken.</p></section>` : ''}
         ${on ? `<p class="muted small">${Health.ios()
-          ? 'Endre eller fjern tilgang: Innstillinger → Helse → Datatilgang og enheter → Performance Coach.'
+          ? 'Endre eller fjern tilgang: Innstillinger → Helse → Datatilgang og enheter → Restro.'
           : 'Endre eller fjern tilgang i Health Connect.'}</p>
           ${Health.ios() ? '' : '<button class="btn block ghost" data-action="health-settings">Åpne Health Connect</button>'}
           <button class="btn block ghost" style="margin-top:10px;color:var(--red)" data-action="health-disconnect">Slutt å hente data</button>` : ''}`;
@@ -1356,6 +1446,22 @@
       if (!x) return;
       title = (PLAN_KINDS[x.kind] || PLAN_KINDS.notat).label;
       body = planItemSheet(x);
+    } else if (kind === 'tpl-save') {
+      const items = Templates.fromWeek(Plan.items, Plan.week);
+      title = 'Lagre uken som mal';
+      body = `<form data-form="tpl-save" novalidate>
+        <p class="muted small" style="margin-top:-4px">${esc(Templates.summary(items))}. Avkrysninger og kommentarer tas ikke med.</p>
+        <div class="field"><span>Navn på malen</span><input type="text" name="name" maxlength="60" required placeholder="f.eks. Grunntrening, Konkurranseuke"></div>
+        <button class="btn block" type="submit">Lagre mal</button></form>`;
+    } else if (kind === 'tpl-list') {
+      title = 'Ukesmaler';
+      body = `<div id="tpl-body">${tplListHtml()}</div>`;
+      if (Templates.list == null) Templates.load().catch((e) => toast(e.message, true)).then(() => { const el = $('#tpl-body'); if (el) el.innerHTML = tplListHtml(); });
+    } else if (kind === 'tpl-apply') {
+      const t = Templates.find(extra);
+      if (!t) return;
+      title = t.name;
+      body = tplApplyHtml(t);
     } else if (kind === 'varsler') {
       title = 'Varsler';
       body = Notif.listHtml();
@@ -1398,6 +1504,27 @@
       await Plan.add(list);
       if (weekStartOf(date) !== Plan.week) Plan.week = weekStartOf(date);
       return [list.length > 1 ? `Lagt inn i ${list.length} uker` : 'Lagt til i planen'];
+    },
+    async 'tpl-save'(fd) {
+      const name = String(fd.get('name') || '').trim();
+      if (!name) return ['Gi malen et navn', true];
+      const items = Templates.fromWeek(Plan.items, Plan.week);
+      if (!items.length) return ['Uken er tom', true];
+      try { await Templates.save(name, items); } catch (err) {
+        if (err.code === 'upgrade_required') { closeSheet(); tab = 'mer'; sub = 'pro'; render(); }
+        throw err;
+      }
+      return [`Malen «${name}» er lagret`];
+    },
+    async 'tpl-apply'(fd) {
+      const t = Templates.find(String(fd.get('id') || ''));
+      if (!t) return ['Fant ikke malen', true];
+      const weeks = fd.getAll('week').map(String).sort();
+      if (!weeks.length) return ['Velg minst én uke', true];
+      const n = await Templates.apply(t, weeks);
+      Plan.week = weeks[0];
+      Plan.loadedKey = null;
+      return [weeks.length === 1 ? `La inn ${n} punkter i uke ${isoWeek(weeks[0])}` : `La inn ${n} punkter i ${weeks.length} uker`];
     },
     async 'plan-note'(fd) {
       await Plan.update(String(fd.get('id')), { athleteNote: String(fd.get('athleteNote') || '').trim() });
@@ -1760,6 +1887,13 @@
         await Plan.remove(id);
         closeSheet();
         toast('Slettet');
+      } else if (action === 'plan-tpl-del') {
+        if (!confirm(`Slette malen «${btn.dataset.name}»? Planer der den allerede er brukt, endres ikke.`)) return;
+        await Templates.remove(id);
+        const el = $('#tpl-body');
+        if (el) el.innerHTML = tplListHtml();
+        toast('Malen er slettet');
+        return;
       } else if (action === 'plan-copy' || action === 'plan-copy-prev') {
         if (action === 'plan-copy-prev') {
           const cur = Plan.week;

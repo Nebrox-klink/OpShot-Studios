@@ -1,4 +1,4 @@
-# Performance Coach
+# Restro
 
 Mobilapp for oppfølging av utøvere: beredskap, belastning, økter, tester, mål, skader, vekt (kampsport)
 og ukentlig trenerdialog. Coachen ser et sammendrag og kan lage ukeplaner, etter at utøveren har godkjent tilgangen.
@@ -85,7 +85,7 @@ jevnlig (Render tar også øyeblikksbilder av disken).
 | Fane | Innhold |
 |---|---|
 | **Hjem** | Beredskapsring, trafikklys, streak, belastningsforhold, dagens plan, dagens råd, 14-dagers graf, siste økter. Coacher ser kort per utøver (fanen heter Oppfølging). |
-| **Plan** | Ukekalender med treningsøkter, måltider, restitusjon og kommentarer. Kryss av når det er gjort, logg en planlagt økt med ett trykk, gjenta punkter ukentlig eller kopier hele uken. Coachen kan legge inn i utøverens plan; utøveren krysser av og kommenterer. |
+| **Plan** | Ukekalender med treningsøkter, måltider, restitusjon og kommentarer. Kryss av når det er gjort, logg en planlagt økt med ett trykk, gjenta punkter ukentlig, kopier hele uken, eller lagre uken som **ukesmal** og legg den inn i valgfrie uker fremover (opptil 12 uker frem, 30 maler per bruker). Coachen kan legge inn i utøverens plan; utøveren krysser av og kommenterer. |
 | **Innsjekk** | Ett spørsmål om gangen: søvn, energi, ømhet, humør, stress, smerte i aktive skader. Valgfri HRV, hvilepuls og vekt. |
 | **Apple Helse / Health Connect** | I mobilappen: søvn, HRV, hvilepuls og vekt (også fra Apple Watch) fyller ut innsjekken. Treningsøkter fra klokken kan legges til i Logg med ett trykk. Bare lesing. |
 | **Logg** (+) | Økttype, varighet, RPE-slider med live belastning, sprinter (fotball) eller runder (kampsport). |

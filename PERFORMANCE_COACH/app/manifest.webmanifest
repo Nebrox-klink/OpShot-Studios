@@ -1,7 +1,7 @@
 {
-  "name": "Performance Coach",
-  "short_name": "Coach",
-  "description": "Beredskap, belastning og oppfølging for utøvere og de som følger dem.",
+  "name": "Restro",
+  "short_name": "Restro",
+  "description": "Beredskap, belastning og ukeplan for utøvere og coacher.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

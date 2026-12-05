@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Performance Coach leser søvn, pulsvariasjon (HRV), hvilepuls, vekt og treningsøkter fra Apple Helse for å fylle ut den daglige innsjekken og foreslå økter. Du bekrefter alltid tallene selv.</string>
+	<string>Restro leser søvn, pulsvariasjon (HRV), hvilepuls, vekt og treningsøkter fra Apple Helse for å fylle ut den daglige innsjekken og foreslå økter. Du bekrefter alltid tallene selv.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Performance Coach</string>
+        <string>Restro</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

@@ -129,7 +129,7 @@ async function run() {
     // Statisk filserving og path-traversering
     const idx = await fetch(base + '/');
     assert.equal(idx.status, 200);
-    assert.match(await idx.text(), /Performance Coach/);
+    assert.match(await idx.text(), /Restro/);
     const trav = await fetch(base + '/..%2Fserver%2Fserver.js');
     assert.notEqual(trav.status, 200);
 

@@ -47,7 +47,7 @@ Følg «Legg den ut på nett» i [README.md](README.md). Kort:
 **App Store Connect**
 - [ ] Certificates, Identifiers & Profiles → Identifiers → ny App ID med app-ID-en fra steg 1. Kryss av **In-App Purchase** og **HealthKit**.
 - [ ] App Store Connect → Apps → ny app med samme app-ID.
-- [ ] Appen → Subscriptions → ny gruppe «Performance Coach» med to abonnementer (samme gruppe, så man kan bytte mellom dem):
+- [ ] Appen → Subscriptions → ny gruppe «Restro» med to abonnementer (samme gruppe, så man kan bytte mellom dem):
       - Product ID `pro_monthly`, «Pro», 1 måned, 19,90 kr (eller nærmeste prispunkt). Nivå 2.
       - Product ID `coaching_monthly`, «Coaching», 1 måned, 39,90 kr. Nivå 1 (høyest).
       Legg inn norsk navn og beskrivelse for begge.

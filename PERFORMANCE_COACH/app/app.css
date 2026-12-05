@@ -1,4 +1,4 @@
-/* Performance Coach – iOS-stil etter Apples Human Interface Guidelines.
+/* Restro – iOS-stil etter Apples Human Interface Guidelines.
    Systemfarger og materialer, lys og mørk modus som følger telefonen,
    store titler, grupperte lister, gjennomsiktig fanelinje og ark. */
 :root {
@@ -389,3 +389,10 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
 .nbanner.show { animation: drop .4s cubic-bezier(.2,.9,.2,1); }
 .nb-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 15px; }
 .nb-text span { color: var(--ink); opacity: .85; font-size: 14px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* Ukesmaler */
+.tpl-days { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.tpl-days > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tpl-days b { width: 34px; flex: none; }
+.tpl-chip { border-left: 3px solid; background: var(--surface-2); border-radius: 6px; padding: 3px 8px; font-size: 13px; }
+.tpl-weeks .setting input { width: 22px; height: 22px; accent-color: var(--accent); }

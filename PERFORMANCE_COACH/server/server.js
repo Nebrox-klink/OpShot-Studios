@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Performance Coach – server.
+ * Restro – server.
  * Ingen eksterne avhengigheter. Lagrer i en JSON-fil (server/data/db.json).
  * Serverer også mobilappen fra ../app.
  *
@@ -41,7 +41,7 @@ const MIME = {
 // ---------- Lagring ----------
 
 function emptyDb() {
-  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [] };
+  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {} };
 }
 
 function loadDb(file) {
@@ -200,6 +200,21 @@ function summaryOf(db, athleteId) {
 const PLAN_KINDS = ['trening', 'maltid', 'restitusjon', 'notat'];
 const PLAN_MAX = 3000;
 const PLAN_BATCH_MAX = 60;
+// Ukesmaler: en uke med planpunkter som kan legges inn i andre uker. day = 0 (mandag) til 6 (søndag).
+const TEMPLATE_MAX = 30;
+const TEMPLATE_ITEMS_MAX = 100;
+function templateItems(list) {
+  if (!Array.isArray(list) || !list.length) throw new HttpError(400, 'Malen er tom');
+  if (list.length > TEMPLATE_ITEMS_MAX) throw new HttpError(400, `Maks ${TEMPLATE_ITEMS_MAX} punkter i en mal`);
+  return list.map((x) => {
+    const day = Number(x && x.day);
+    if (!Number.isInteger(day) || day < 0 || day > 6) throw new HttpError(400, 'Ugyldig dag i malen');
+    const { date, day: _d, ...rest } = x;
+    const f = planFields(Object.assign({ kind: 'notat', time: '', details: '' }, rest));
+    if (!f.title) throw new HttpError(400, 'Alle punkter må ha en tittel');
+    return Object.assign({ day, minutes: null, rpe: null, sessionType: null }, f);
+  });
+}
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -479,6 +494,7 @@ function createServer(options = {}) {
       db.notifications = db.notifications.filter((x) => x.userId !== u.id);
       delete db.data[u.id];
       delete db.plans[u.id];
+      delete db.templates[u.id];
       // Punkter en coach har lagt i andres planer beholdes, men uten navnet.
       for (const list of Object.values(db.plans)) {
         for (const x of list) if (x.createdBy === u.id) { x.createdBy = null; x.createdByName = 'Slettet bruker'; }
@@ -651,6 +667,41 @@ function createServer(options = {}) {
       throw new HttpError(405, 'Metode ikke støttet');
     }
 
+    // Ukesmaler. Hver bruker har sine egne; coacher kan bruke sine i utøvernes planer.
+    const tplMatch = /^\/api\/templates(?:\/([\w-]+))?$/.exec(p);
+    if (tplMatch) {
+      const u = requireUser(req);
+      const list = db.templates[u.id] || (db.templates[u.id] = []);
+      const id = tplMatch[1];
+      if (m === 'GET' && !id) return send(res, 200, { templates: list });
+      if (!isPro(u)) return send(res, 402, { error: 'Gratisversjonen lagrer ingenting. Oppgrader til Pro for å lagre ukesmaler.', code: 'upgrade_required' });
+      if (m === 'POST' && !id) {
+        const b = await readBody(req);
+        const name = str(b.name, 60);
+        if (!name) throw new HttpError(400, 'Gi malen et navn');
+        if (list.length >= TEMPLATE_MAX) throw new HttpError(400, `Du kan ha opptil ${TEMPLATE_MAX} maler. Slett en gammel først.`);
+        const tpl = { id: crypto.randomBytes(9).toString('base64url'), name, items: templateItems(b.items), createdAt: Date.now() };
+        list.push(tpl);
+        save();
+        return send(res, 201, { template: tpl });
+      }
+      const tpl = id && list.find((x) => x.id === id);
+      if (!tpl) throw new HttpError(404, 'Fant ikke malen');
+      if (m === 'PATCH') {
+        const b = await readBody(req);
+        if ('name' in b) { tpl.name = str(b.name, 60); if (!tpl.name) throw new HttpError(400, 'Gi malen et navn'); }
+        if ('items' in b) tpl.items = templateItems(b.items);
+        save();
+        return send(res, 200, { template: tpl });
+      }
+      if (m === 'DELETE') {
+        db.templates[u.id] = list.filter((x) => x !== tpl);
+        save();
+        return send(res, 200, { ok: true });
+      }
+      throw new HttpError(405, 'Metode ikke støttet');
+    }
+
     // Ukeplan. /api/plan er egen plan; /api/athletes/:id/plan er en utøvers plan sett fra følger/coach.
     const planMatch = /^\/api\/(?:athletes\/([\w-]+)\/)?plan(?:\/([\w-]+))?$/.exec(p);
     if (planMatch) {
@@ -805,7 +856,7 @@ if (require.main === module) {
   const port = Number(process.env.PORT) || 8080;
   const server = createServer();
   server.listen(port, () => {
-    console.log(`Performance Coach kjører på http://localhost:${port}`);
+    console.log(`Restro kjører på http://localhost:${port}`);
     console.log(`Data: ${DATA_FILE}`);
     if (!process.env.PC_SIGNUP_CODE) console.warn('ADVARSEL: PC_SIGNUP_CODE er ikke satt. Hvem som helst kan lage konto.');
     if (!process.env.PC_RC_WEBHOOK_AUTH) console.warn('MERK: PC_RC_WEBHOOK_AUTH er ikke satt. Kjøp i appen oppdaterer ikke Pro og Coaching.');

@@ -70,7 +70,7 @@ Navnet ditt vises som utgiver. Du kan flytte appen til et firma senere.
       lag appen i App Store Connect, lag API-nøkkel, legg hemmelighetene inn i GitHub, kjør **Mobilapp**-workflowen som beskrevet der.
 - [ ] App Store Connect → **Agreements, Tax, and Banking** → godta **Paid Apps** og fyll inn bank og skatt.
       **Uten dette kan ingen kjøpe abonnement, og gjennomgangen stopper.**
-- [ ] Appen → Subscriptions → gruppe «Performance Coach»:
+- [ ] Appen → Subscriptions → gruppe «Restro»:
       - `coaching_monthly`, 39,90 kr, nivå 1
       - `pro_monthly`, 19,90 kr, nivå 2
       Norsk navn og beskrivelse på begge, og et skjermbilde av abonnementssiden (kreves for gjennomgang).
