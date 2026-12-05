@@ -835,3 +835,17 @@ h4.sec { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-sp
 .ai-wait { animation: aiPulse 1.4s ease-in-out infinite; }
 @keyframes aiPulse { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .ai-wait { animation: none; } }
+
+/* Mengde: skriv «2 ss», «1 fedd» eller «150 g», eller trykk på et mål */
+.amt-row { display: flex; gap: 8px; align-items: stretch; }
+.amt-row input { flex: 1; min-width: 0; font-size: 20px; font-weight: 600; text-align: center; }
+.amt-step { flex: 0 0 52px; border: 0; border-radius: 12px; background: var(--surface-2); color: inherit; font-size: 26px; font-weight: 600; line-height: 1; cursor: pointer; }
+.amt-step:active { transform: scale(.94); }
+.amt-eq { margin: 0 2px 10px; font-size: 16px; min-height: 22px; }
+.amt-units { margin: 0 0 14px; }
+.amt-units .chip small { color: var(--muted); font-weight: 400; }
+.amt-units .chip[aria-pressed="true"] small { color: inherit; opacity: .85; }
+.rec-ctl input.rec-amt { width: 104px; flex: 0 0 104px; font-size: 15px; padding: 9px 8px; border-radius: 10px; border: 0; background: var(--surface-2); color: inherit; text-align: right; }
+.rec-eq { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 6px; }
+.rec-units { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip.mini { padding: 4px 10px; font-size: 13px; min-height: 0; }

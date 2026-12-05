@@ -1750,17 +1750,24 @@
       const r = await api('GET', '/api/food/barcode/' + encodeURIComponent(code));
       return r.item;
     },
-    add(item, grams, meal, date, portion) {
+    amtItem() { const x = Food.previewItem; return x && x.ref && !x.portions ? Food.itemFor(x) : x; },
+    // Matvaren bak en loggført linje, med mål (fedd, dl …): fra linjen selv eller fra «nylig brukt».
+    itemFor(x) {
+      if (x.portions) return x;
+      const r = Food.recent().find((y) => y.id === x.ref);
+      return Object.assign({}, x, { portions: (r && r.portions) || [] });
+    },
+    add(item, grams, meal, date, portion, amt) {
       if (!isPaid()) return null; // Gratis: ingenting lagres
       const entry = {
         id: uid(), date, meal, grams: Math.round(grams * 10) / 10,
         name: item.name, brand: item.brand || '', source: item.source, ref: item.id, n: item.n, proc: item.proc || undefined,
-        portion: portion || null, createdAt: Date.now(),
+        portions: (item.portions || []).slice(0, 12), portion: portion || null, amt: amt || null, createdAt: Date.now(),
       };
       state.foods = (state.foods || []).concat(entry);
       // Nylig brukt: siste 40 ulike matvarer, med porsjoner, til raske valg og bruk uten nett.
       const rest = Food.recent().filter((x) => x.id !== item.id);
-      state.foodRecent = [{ id: item.id, name: item.name, brand: item.brand || '', source: item.source, n: item.n, proc: item.proc || undefined, portions: item.portions || [], lastGrams: entry.grams }]
+      state.foodRecent = [{ id: item.id, name: item.name, brand: item.brand || '', source: item.source, n: item.n, proc: item.proc || undefined, portions: item.portions || [], lastGrams: entry.grams, lastAmt: entry.amt }]
         .concat(rest).slice(0, 40);
       touch();
       return entry;
@@ -1811,7 +1818,9 @@
       l.item = item;
       if (!l.name) { l.name = item.name; l.raw = item.name; }
       const g = PC.ingredientGrams(l, item);
-      if (!l.userGrams && g.grams > 0) { l.grams = Math.round(g.grams * 10) / 10; l.estimated = g.estimated; }
+      const typed = l.amtText != null ? parseAmt(l.amtText, item) : null;
+      if (typed) { l.grams = typed.grams; l.estimated = typed.guess; }
+      else if (!l.userGrams && g.grams > 0) { l.grams = Math.round(g.grams * 10) / 10; l.estimated = g.estimated; }
       l.off = false;
       Recipe.searchRow = null;
       Recipe.searchResults = null;
@@ -1964,7 +1973,7 @@
       const kc = PC.foodTotals(list).sum.kcal || 0;
       return `<div class="meal"><div class="meal-head"><h3>${esc(name)}</h3><span class="muted small">${list.length ? fmt(kc, 0) + ' kcal' : ''}</span></div>
         ${list.length ? `<div class="list">${list.map((x) => `<button class="item tap" data-open-sheet="food-entry" data-id="${esc(x.id)}">
-            <div><div class="t">${esc(x.name)}</div><div class="s">${esc(x.brand ? x.brand + ' · ' : '')}${fmt(x.grams, 0)} g${x.portion ? ' · ' + esc(x.portion) : ''}</div></div>
+            <div><div class="t">${esc(x.name)}</div><div class="s">${esc(x.brand ? x.brand + ' · ' : '')}${fmt(x.grams, 0)} g${entryAmountText(x) ? ' · ' + esc(entryAmountText(x)) : ''}</div></div>
             <span class="pill">${fmt(PC.foodAmount(x).kcal || 0, 0)} kcal</span></button>`).join('')}</div>` : ''}
         <button class="addrow" data-action="food-add" data-id="${k}">+ Legg til i ${esc(name.toLowerCase())}</button></div>`;
     }).join('');
@@ -2061,17 +2070,128 @@
         <p class="muted small" style="margin:6px 2px 0">Per 100 g. Prosent er av omtrentlig dagsbehov for voksne.</p>${nutrientTableHtml(n)}</details>`;
   }
 
+  // ---------- Mengde: skriv «2 ss», «1 fedd» eller «150 g» ----------
+  // Måleenhetene vises på brukerens språk, men tolkes på norsk: oversatte navn byttes tilbake før PC.parseAmount.
+  // Mål der entall og flertall er likt på norsk (fedd, glass) har egen flertallsrad i ordlisten: «fedd (flere)».
+  const unitLabel = (u, q) => {
+    if (q > 1 && u.one === u.many) { const k = u.many + ' (flere)', t = tr(k); if (t !== k) return t; }
+    return tr(q > 1 ? u.many : u.one);
+  };
+  const amtOf = (fd) => { const [k, q] = String(fd.get('amt') || '').split('|'); return k && Number(q) > 0 ? { k, q: Number(q) } : null; };
+  function parseAmt(text, item) {
+    let t = String(text || '').toLowerCase();
+    if (LANG !== 'nb') {
+      const units = PC.unitsFor(item).flatMap((u) => [[unitLabel(u, 2), u.many], [tr(u.many), u.many], [tr(u.one), u.one]])
+        .filter(([a, b]) => a && a.toLowerCase() !== b.toLowerCase()).sort((a, b) => b[0].length - a[0].length);
+      // Hele ord: «2 cloves» skal ikke treffe «clove».
+      const edge = (c) => c === undefined || /[\s\d(),.]/.test(c);
+      for (const [a, b] of units) {
+        const w = a.toLowerCase();
+        const i = t.indexOf(w);
+        if (i >= 0 && edge(t[i - 1]) && edge(t[i + w.length])) { t = t.slice(0, i) + b + t.slice(i + w.length); break; }
+      }
+    }
+    return PC.parseAmount(t, item);
+  }
+  const amtText = (q, k, item) => {
+    const u = PC.unitsFor(item).find((x) => x.k === k) || PC.AMOUNT_UNITS[k] || { one: k, many: k };
+    return `${PC.qtyText(q)} ${unitLabel(u, q)}`;
+  };
+  // Linjen under feltet: «= 20 g» for mål, «≈ 2 ss» for gram.
+  function amtEqHtml(a, item) {
+    if (!a) return `<span class="muted">${esc(tr('Skriv f.eks. 2 ss, 1 fedd eller 150 g'))}</span>`;
+    const est = a.guess ? ` <span class="muted">(${esc(tr('anslått'))})</span>` : '';
+    if (a.k !== 'g') return `= <b>${fmt(a.grams, a.grams < 10 ? 1 : 0)} g</b>${est}`;
+    const h = PC.gramsAs(a.grams, item);
+    return h ? `≈ <b>${esc(amtText(h.qty, h.k, item))}</b>${h.guess ? ` <span class="muted">(${esc(tr('anslått'))})</span>` : ''}` : '';
+  }
+  // Startteksten i feltet: lagret mål («2 ss») hvis det fortsatt gir samme gram, ellers gram.
+  function amtStart(item, grams, amt) {
+    if (amt && amt.k && amt.q > 0) {
+      const ug = PC.unitGrams(amt.k, item);
+      if (ug && Math.abs(ug.g * amt.q - grams) < 0.6) return amtText(amt.q, amt.k, item);
+    }
+    return `${fmt(grams, grams < 10 ? 1 : 0)} g`;
+  }
+  function amountFieldHtml(item, grams, amt) {
+    const units = PC.unitsFor(item).slice(0, 9);
+    const start = amtStart(item, grams, amt);
+    const a = parseAmt(start, item);
+    return `<div class="amt">
+      <div class="field" style="margin-bottom:8px"><span>${esc(tr('Mengde'))}</span>
+        <div class="amt-row">
+          <button type="button" class="amt-step" data-amt-step="-1" aria-label="${esc(tr('Mindre'))}">−</button>
+          <input type="text" id="food-amt" value="${esc(start)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${esc(tr('f.eks. 2 ss, 1 fedd eller 150 g'))}" aria-describedby="amt-eq">
+          <button type="button" class="amt-step" data-amt-step="1" aria-label="${esc(tr('Mer'))}">+</button>
+        </div></div>
+      <p class="amt-eq" id="amt-eq" aria-live="polite">${amtEqHtml(a, item)}</p>
+      <div class="chips amt-units" role="group" aria-label="${esc(tr('Velg mål'))}">${units.map((u) => `<button type="button" class="chip" data-amt-unit="${esc(u.k)}" aria-pressed="${a && a.k === u.k}">${u.k === 'g' ? esc(tr('gram')) : `1 ${esc(unitLabel(u, 1))}<small> ${u.guess ? '≈' : '='} ${fmt(u.g, u.g < 10 ? 1 : 0)} g</small>`}</button>`).join('')}</div>
+      <input type="hidden" name="grams" id="food-grams" value="${a ? a.grams : ''}">
+      <input type="hidden" name="amt" id="food-amt-k" value="${a && a.k !== 'g' ? esc(a.k + '|' + a.qty) : ''}">
+    </div>`;
+  }
+  // Oppdaterer feltet etter at teksten er endret (skrevet, +/− eller valgt mål).
+  function amtUpdate(item) {
+    const inp = $('#food-amt');
+    if (!inp || !item) return;
+    const a = parseAmt(inp.value, item);
+    const eq = $('#amt-eq');
+    if (eq) eq.innerHTML = amtEqHtml(a, item);
+    const gi = $('#food-grams');
+    if (gi) gi.value = a ? a.grams : '';
+    const ki = $('#food-amt-k');
+    if (ki) ki.value = a && a.k !== 'g' ? a.k + '|' + a.qty : '';
+    document.querySelectorAll('[data-amt-unit]').forEach((b) => b.setAttribute('aria-pressed', String(!!a && b.dataset.amtUnit === a.k)));
+    if (!a || !(a.grams > 0)) return;
+    const pv = $('#food-prev');
+    if (pv) pv.innerHTML = foodPreviewHtml(item, a.grams);
+    const ins = $('#food-ins');
+    if (ins) ins.innerHTML = insightRows(item.n, a.grams, item.proc);
+  }
+  // + og −: gram i steg på 10 (50 over 500 g), mål i kvarte, halve eller hele.
+  function amtStep(item, dir) {
+    const inp = $('#food-amt');
+    if (!inp) return;
+    const a = parseAmt(inp.value, item) || { qty: 0, k: 'g' };
+    let q = a.qty;
+    if (a.k === 'g') { const st = q >= 500 ? 50 : 10; q = dir > 0 ? Math.floor(q / st) * st + st : Math.ceil(q / st) * st - st; q = Math.max(st, q); inp.value = `${q} g`; }
+    else {
+      const st = (dir > 0 ? q : q - 0.01) < 1 ? 0.25 : (dir > 0 ? q : q - 0.01) < 3 ? 0.5 : 1;
+      q = Math.max(0.25, Math.round((q + dir * st) / st) * st);
+      inp.value = amtText(q, a.k, item);
+    }
+    amtUpdate(item);
+  }
+  // Velg mål fra knappene under feltet.
+  function amtPickUnit(item, k) {
+    const inp = $('#food-amt');
+    if (!inp) return;
+    const a = parseAmt(inp.value, item);
+    const ug = PC.unitGrams(k, item);
+    if (!ug) return;
+    // Gram: samme mengde i gram. Andre mål: start på 1, så justeres det med + og −.
+    if (k === 'g') { inp.value = `${a ? fmt(a.grams, a.grams < 10 ? 1 : 0) : 100} g`; amtUpdate(item); return; }
+    inp.value = amtText(1, k, item);
+    amtUpdate(item);
+  }
+  // Teksten som vises i dagboken: «150 g · 1½ dl».
+  function entryAmountText(x) {
+    if (x.amt && x.amt.k && x.amt.q > 0) {
+      const u = (PC.unitsFor(Food.itemFor(x)).find((y) => y.k === x.amt.k)) || PC.AMOUNT_UNITS[x.amt.k] || { one: x.amt.k, many: x.amt.k };
+      return `${PC.qtyText(x.amt.q)} ${unitLabel(u, x.amt.q)}`;
+    }
+    return x.portion ? tr(x.portion) : '';
+  }
+
   function foodAmountSheet(item, meal, grams) {
-    const portions = (item.portions || []).filter((p) => p.g > 0).slice(0, 5);
+    const portions = (item.portions || []).filter((p) => p.g > 0);
     const g = grams || item.lastGrams || (portions[0] && portions[0].g) || 100;
     const paid = isPaid();
     return `<form data-form="food-add" novalidate>
       <p class="muted small" style="margin-top:-6px">${esc(item.brand ? item.brand + ' · ' : '')}${esc(SOURCE_TEXT[item.source] || '')} · ${fmt(item.n.kcal, 0)} kcal per 100 g</p>
-      ${foodInsightsHtml(item.n, g, item.proc)}
-      <div class="field"><span>Mengde i gram</span><input type="number" inputmode="decimal" step="any" min="1" max="5000" name="grams" id="food-grams" value="${esc(g)}" required></div>
-      ${portions.length ? `<div class="chips" style="margin:-4px 0 12px">${portions.map((p) => `<button type="button" class="chip" data-food-portion="${p.g}" data-name="${esc(p.name)}">${esc(p.name)} · ${fmt(p.g, 0)} g</button>`).join('')}</div>` : ''}
-      <input type="hidden" name="portion" id="food-portion" value="">
+      ${amountFieldHtml(item, g, grams ? null : item.lastAmt || (!item.lastGrams && portions[0] ? { k: PC.unitsFor(item).find((u) => u.g === portions[0].g && u.k !== 'g')?.k, q: 1 } : null))}
       <div id="food-prev">${foodPreviewHtml(item, g)}</div>
+      ${foodInsightsHtml(item.n, g, item.proc)}
       ${paid ? `<div class="field"><span>Måltid</span><select name="meal">${optionHtml(PC.MEALS, meal)}</select></div>
       <button class="btn block" type="submit">Legg til i dagboken</button>`
     : `${proLock('Matdagbok og dagsinntak', 'Lagre det du spiser og se kalorier, makro og vitaminer for hele dagen mot målet ditt.')}
@@ -2106,10 +2226,46 @@
         <select data-rec-sel="${i}" aria-label="Matvare for ${esc(l.name || 'ingrediens')}">
           ${l.item || l.off ? '' : '<option value="" selected>Fant ikke matvaren</option>'}${opts}
           <option value="search">Søk etter en annen…</option><option value="off"${l.off ? ' selected' : ''}>Ikke ta med</option></select>
-        <label class="rec-g"><input type="number" inputmode="decimal" step="any" min="0" max="20000" data-rec-g="${i}" value="${l.off ? '' : esc(l.grams || '')}" ${l.off ? 'disabled' : ''} aria-label="Gram"><span>g</span></label></div>
+        <input type="text" class="rec-amt" data-rec-amt="${i}" value="${l.off ? '' : esc(recAmtValue(l))}" ${l.off ? 'disabled' : ''} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${esc(tr('f.eks. 2 ss'))}" aria-label="${esc(tr('Mengde'))}"></div>
       ${l.off ? `<div class="muted small">${l.optional ? 'Etter smak: ikke regnet med.' : 'Ikke regnet med.'}</div>`
-        : l.estimated && l.item ? '<div class="muted small">Mengden er anslått. Sjekk grammene.</div>' : ''}
+        : `<div class="rec-eq small" id="rec-eq-${i}">${recEqHtml(l, i)}</div>`}
       ${search}</div>`;
+  }
+
+  // Mengden i en ingredienslinje: skrevet tekst («3 fedd»), ellers gram.
+  function recAmtValue(l) {
+    if (l.amtText != null) return l.amtText;
+    const g = Number(l.grams) || 0;
+    return g > 0 ? `${fmt(g, g < 10 ? 1 : 0)} g` : '';
+  }
+  function recEqHtml(l, i) {
+    if (!l.item) return '';
+    const a = parseAmt(recAmtValue(l), l.item);
+    const est = l.estimated && !l.userGrams ? ` <span class="muted">· ${esc(tr('Mengden er anslått. Sjekk den.'))}</span>` : '';
+    const chips = PC.unitsFor(l.item).filter((u) => u.k !== 'g').slice(0, 4).map((u) => `<button type="button" class="chip mini" data-rec-unit="${i}" data-k="${esc(u.k)}">${esc(unitLabel(u, 1))}</button>`).join('');
+    return `<span class="rec-eqv">${amtEqHtml(a, l.item)}${est}</span>${chips ? `<span class="rec-units">${chips}</span>` : ''}`;
+  }
+  function recAmtSet(i, text) {
+    const l = Recipe.lines && Recipe.lines[i];
+    if (!l) return;
+    l.amtText = text;
+    const a = l.item ? parseAmt(text, l.item) : null;
+    if (a) { l.grams = a.grams; l.userGrams = true; l.estimated = a.guess; }
+    else if (!String(text).trim()) { l.grams = 0; l.userGrams = true; }
+    const eq = $('#rec-eq-' + i);
+    if (eq) eq.innerHTML = recEqHtml(l, i);
+    paintRecipeSum();
+  }
+  // Trykk på et mål i en ingredienslinje: 1 av det målet.
+  function recAmtPick(i, k) {
+    const l = Recipe.lines && Recipe.lines[i];
+    if (!l || !l.item) return;
+    const ug = PC.unitGrams(k, l.item);
+    if (!ug) return;
+    const text = amtText(1, k, l.item);
+    const inp = document.querySelector(`[data-rec-amt="${i}"]`);
+    if (inp) inp.value = text;
+    recAmtSet(i, text);
   }
 
   function recipeSearchHtml() {
@@ -2214,7 +2370,7 @@
     return `<form data-form="food-edit" novalidate>
       <input type="hidden" name="id" value="${esc(x.id)}">
       <p class="muted small" style="margin-top:-6px">${esc(x.brand ? x.brand + ' · ' : '')}${esc(SOURCE_TEXT[x.source] || '')} · ${fmt(x.n.kcal, 0)} kcal per 100 g</p>
-      <div class="field"><span>Mengde i gram</span><input type="number" inputmode="decimal" step="any" min="1" max="5000" name="grams" id="food-grams" value="${esc(x.grams)}"></div>
+      ${amountFieldHtml(Food.itemFor(x), x.grams, x.amt)}
       <div id="food-prev">${foodPreviewHtml(x, x.grams)}</div>
       <div class="field"><span>Måltid</span><select name="meal">${optionHtml(PC.MEALS, x.meal)}</select></div>
       ${foodInsightsHtml(x.n, x.grams, x.proc)}
@@ -3133,10 +3289,11 @@
       const grams = numOrNull(fd.get('grams'));
       if (!item) return ['Velg en matvare', true];
       if (!isPaid()) return ['Matdagboken krever Pro', true];
-      if (!(grams > 0 && grams <= 5000)) return ['Skriv inn mengde i gram', true];
+      if (!(grams > 0 && grams <= 5000)) return ['Skriv inn mengden, f.eks. 2 ss eller 150 g', true];
       const meal = String(fd.get('meal') || 'snacks');
       const d = Food.date || today();
-      Food.add(item, grams, meal, d, String(fd.get('portion') || '') || null);
+      const amt = amtOf(fd);
+      Food.add(item, grams, meal, d, amt ? PC.amountText(amt.q, amt.k, item) : null, amt);
       Food.meal = meal;
       tab = 'okter';
       logMode = 'mat';
@@ -3146,8 +3303,9 @@
       const x = (state.foods || []).find((f) => f.id === String(fd.get('id')));
       const grams = numOrNull(fd.get('grams'));
       if (!x) return ['Fant ikke matvaren', true];
-      if (!(grams > 0 && grams <= 5000)) return ['Skriv inn mengde i gram', true];
-      if (grams !== x.grams) x.portion = null;
+      if (!(grams > 0 && grams <= 5000)) return ['Skriv inn mengden, f.eks. 2 ss eller 150 g', true];
+      const amt = amtOf(fd);
+      if (grams !== x.grams || amt) { x.amt = amt; x.portion = amt ? PC.amountText(amt.q, amt.k, Food.itemFor(x)) : null; }
       x.grams = grams;
       x.meal = String(fd.get('meal') || x.meal);
       touch();
@@ -3597,19 +3755,12 @@
     }
     const recPick = t.closest('[data-rec-pick]');
     if (recPick && Array.isArray(Recipe.searchResults)) { Recipe.pick(Recipe.searchRow, Recipe.searchResults[Number(recPick.dataset.recPick)]); return; }
-    const portionBtn = t.closest('[data-food-portion]');
-    if (portionBtn) {
-      const gi = $('#food-grams');
-      if (gi) gi.value = portionBtn.dataset.foodPortion;
-      const pi = $('#food-portion');
-      if (pi) pi.value = portionBtn.dataset.name;
-      document.querySelectorAll('[data-food-portion]').forEach((b) => b.setAttribute('aria-pressed', String(b === portionBtn)));
-      const pv = $('#food-prev');
-      if (pv && Food.previewItem) pv.innerHTML = foodPreviewHtml(Food.previewItem, Number(portionBtn.dataset.foodPortion));
-      const ins = $('#food-ins');
-      if (ins && Food.previewItem) ins.innerHTML = insightRows(Food.previewItem.n, Number(portionBtn.dataset.foodPortion), Food.previewItem.proc);
-      return;
-    }
+    const unitBtn = t.closest('[data-amt-unit]');
+    if (unitBtn && Food.previewItem) { amtPickUnit(Food.amtItem(), unitBtn.dataset.amtUnit); return; }
+    const amtStepBtn = t.closest('[data-amt-step]');
+    if (amtStepBtn && Food.previewItem) { amtStep(Food.amtItem(), Number(amtStepBtn.dataset.amtStep)); return; }
+    const recUnit = t.closest('[data-rec-unit]');
+    if (recUnit && Recipe.lines) { recAmtPick(Number(recUnit.dataset.recUnit), recUnit.dataset.k); return; }
     const act = t.closest('[data-action]');
     if (!act) return;
     handleAction(act, e);
@@ -3713,7 +3864,7 @@
       return;
     }
     if (action === 'rec-addline') {
-      Recipe.lines.push({ raw: '', name: '', qty: null, unit: null, grams: 100, options: [], item: null, off: false, query: '' });
+      Recipe.lines.push({ raw: '', name: '', qty: null, unit: null, grams: 100, amtText: null, options: [], item: null, off: false, query: '' });
       Recipe.searchRow = Recipe.lines.length - 1;
       Recipe.searchResults = null;
       paintRecipe();
@@ -3770,7 +3921,7 @@
     }
     if (action === 'food-again') {
       const x = (state.foods || []).find((f) => f.id === id);
-      if (x) { Food.add({ id: x.ref, name: x.name, brand: x.brand, source: x.source, n: x.n }, x.grams, x.meal, today(), x.portion); toast('Lagt til i dag'); }
+      if (x) { Food.add({ id: x.ref, name: x.name, brand: x.brand, source: x.source, n: x.n, proc: x.proc, portions: Food.itemFor(x).portions }, x.grams, x.meal, today(), x.portion, x.amt); toast('Lagt til i dag'); }
       closeSheet();
       render();
       return;
@@ -4315,11 +4466,7 @@
     if (t.id === 'rec-name') { Recipe.name = t.value; return; }
     if (t.id === 'rec-text') { Recipe.text = t.value; return; }
     if (t.id === 'rec-serv') { Recipe.servings = numOrNull(t.value) || 1; paintRecipeSum(); return; }
-    if (t.dataset.recG != null) {
-      const l = Recipe.lines && Recipe.lines[Number(t.dataset.recG)];
-      if (l) { l.grams = numOrNull(t.value) || 0; l.userGrams = true; l.estimated = false; paintRecipeSum(); }
-      return;
-    }
+    if (t.dataset.recAmt != null) { recAmtSet(Number(t.dataset.recAmt), t.value); return; }
     if (t.id === 'rec-q') {
       const l = Recipe.lines && Recipe.lines[Recipe.searchRow];
       if (l) l.query = t.value;
@@ -4332,16 +4479,7 @@
       Food.timer = setTimeout(() => Food.search(t.value), 280);
       return;
     }
-    if (t.id === 'food-grams') {
-      const pv = $('#food-prev');
-      if (pv && Food.previewItem) pv.innerHTML = foodPreviewHtml(Food.previewItem, numOrNull(t.value) || 0);
-      const ins = $('#food-ins');
-      if (ins && Food.previewItem && numOrNull(t.value) > 0) ins.innerHTML = insightRows(Food.previewItem.n, numOrNull(t.value), Food.previewItem.proc);
-      const pi = $('#food-portion');
-      if (pi) pi.value = '';
-      document.querySelectorAll('[data-food-portion]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
-      return;
-    }
+    if (t.id === 'food-amt') { if (Food.previewItem) amtUpdate(Food.amtItem()); return; }
     if (t.dataset.live === 'rpe' && sessDraft) {
       sessDraft.rpe = Number(t.value);
       const txt = $('#rpe-txt');

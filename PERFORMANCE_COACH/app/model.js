@@ -1077,6 +1077,247 @@
   }
 
 
+  // ---------- Mengder: gram og husholdningsmål begge veier ----------
+  // «1 fedd», «2 ss», «en halv boks», «1,5 dl» eller «150 g» blir gram, og gram vises som «≈ 2 ss».
+  // Mål fra Matvaretabellen (desiliter, spiseskje, stk, fedd …) brukes når de finnes; ellers anslås det.
+  const AMOUNT_UNITS = {
+    g: { g: 1, one: 'g', many: 'g' },
+    kg: { g: 1000, one: 'kg', many: 'kg' },
+    ml: { ml: 1, one: 'ml', many: 'ml' },
+    dl: { ml: 100, one: 'dl', many: 'dl' },
+    l: { ml: 1000, one: 'l', many: 'l' },
+    ts: { ml: 5, one: 'ts', many: 'ts' },
+    ss: { ml: 15, one: 'ss', many: 'ss' },
+    klype: { ml: 0.5, one: 'klype', many: 'klyper' },
+    kopp: { ml: 240, one: 'kopp', many: 'kopper' },
+    glass: { ml: 200, one: 'glass', many: 'glass' },
+    stk: { def: 100, one: 'stk', many: 'stk' },
+    fedd: { def: 5, one: 'fedd', many: 'fedd' },
+    skive: { def: 35, one: 'skive', many: 'skiver' },
+    boks: { def: 400, one: 'boks', many: 'bokser' },
+    pakke: { def: 400, one: 'pakke', many: 'pakker' },
+    pose: { def: 250, one: 'pose', many: 'poser' },
+    beger: { def: 150, one: 'beger', many: 'beger' },
+    neve: { def: 30, one: 'neve', many: 'never' },
+    porsjon: { def: 250, one: 'porsjon', many: 'porsjoner' },
+    bunt: { def: 25, one: 'bunt', many: 'bunter' },
+  };
+  // Det folk skriver → enhet. Norsk først, så engelsk, tysk og spansk.
+  const UNIT_WORDS = [
+    [/^(g|gr|gram|grams?|gramm|gramos?)$/, 'g'], [/^(kg|kilo|kilos?|kilogram)$/, 'kg'],
+    [/^(ml|milliliter|millilitre)$/, 'ml'], [/^(dl|desiliter|deciliter|decilitre)$/, 'dl'], [/^(l|liter|litre|liters|litro|litros)$/, 'l'],
+    [/^(ts|teskje|teskjeer|tsk|tsp|teaspoons?|tl|teelöffel|cucharaditas?|cdtas?|kašičica|kasicica|žličica|žličice|zlicica)$/, 'ts'],
+    [/^(ss|spiseskje|spiseskjeer|ssk|tbsp|tablespoons?|el|esslöffel|cucharadas?|cdas?|žlica|žlice|zlica)$/, 'ss'],
+    [/^(krm|klype|klyper|pinch|prise|pizca)$/, 'klype'], [/^(kopp|kopper|cups?|tasse|taza|šalica)$/, 'kopp'],
+    [/^(glass|glasses|glas|vaso|čaša)$/, 'glass'],
+    [/^(stk|stykk|stykker|st|pcs|pieces?|stück|stuck|piezas?|unidad(es)?|kom|komad)$/, 'stk'],
+    [/^(fedd|hvitløksfedd|cloves?|zehen?|dientes?|češanj|češnja|cesanj|režanj)$/, 'fedd'],
+    [/^(skive|skiver|slices?|scheiben?|rebanadas?|kriška|kriške|kriska|kriske)$/, 'skive'],
+    [/^(boks|bokser|hermetikk|cans?|tins?|dosen?|latas?|konzerva|konzerve)$/, 'boks'],
+    [/^(pakke|pakker|pk|pakning|packs?|packages?|packung|paquetes?|paket)$/, 'pakke'],
+    [/^(pose|poser|bags?|beutel|bolsas?|vrećica)$/, 'pose'], [/^(beger|tubs?|becher|tarrinas?|čašica)$/, 'beger'],
+    [/^(neve|never|handfuls?|handvoll|puñados?|šaka)$/, 'neve'], [/^(porsjon|porsjoner|portions?|servings?|portion|porción|porciones|porcija)$/, 'porsjon'],
+    [/^(bunt|bunter|bukett|bunch|bund|manojo)$/, 'bunt'],
+  ];
+  const NUM_WORDS = {
+    en: 1, ei: 1, ett: 1, 'én': 1, et: 1, one: 1, a: 1, an: 1, ein: 1, eine: 1, einen: 1, un: 1, una: 1, uno: 1, jedan: 1, jedna: 1,
+    to: 2, two: 2, zwei: 2, dos: 2, dva: 2, dvije: 2, tre: 3, three: 3, drei: 3, tres: 3, tri: 3, fire: 4, four: 4, vier: 4, cuatro: 4, četiri: 4,
+    fem: 5, five: 5, 'fünf': 5, cinco: 5, pet: 5, seks: 6, six: 6, sechs: 6, seis: 6, sju: 7, syv: 7, seven: 7, 'åtte': 8, eight: 8, ni: 9, nine: 9, ti: 10, ten: 10,
+    halv: 0.5, halvt: 0.5, halve: 0.5, half: 0.5, halb: 0.5, halbe: 0.5, medio: 0.5, media: 0.5, pola: 0.5, kvart: 0.25, quarter: 0.25, viertel: 0.25,
+    halvannen: 1.5, halvanna: 1.5,
+  };
+  const FRAC = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
+
+  function unitKey(word) {
+    const w = String(word || '').toLowerCase().replace(/\.$/, '');
+    if (AMOUNT_UNITS[w]) return w;
+    for (const [re, k] of UNIT_WORDS) if (re.test(w)) return k;
+    return null;
+  }
+
+  // Navnet på et mål i Matvaretabellen → enhet («desiliter» → dl). Ukjente mål får beholde navnet.
+  function portionKey(name) {
+    const n = String(name || '').toLowerCase().trim();
+    const map = { desiliter: 'dl', spiseskje: 'ss', teskje: 'ts', 'stk (middels)': 'stk', 'ferdig skivet': 'skive', bukett: 'bunt' };
+    if (map[n]) return map[n];
+    if (AMOUNT_UNITS[n]) return n;
+    return n;
+  }
+
+  // Gram per milliliter for matvarer uten volummål. guess = true når det er et anslag.
+  function densityOf(food) {
+    const P = (food && food.portions) || [];
+    const by = (k) => P.find((p) => portionKey(p.name) === k && p.g > 0);
+    const dl = by('dl'), ss = by('ss'), ts = by('ts');
+    if (dl) return { gml: dl.g / 100, guess: false };
+    if (ss) return { gml: ss.g / 15, guess: false };
+    if (ts) return { gml: ts.g / 5, guess: false };
+    const nm = String((food && food.name) || '').toLowerCase();
+    const n = (food && food.n) || {};
+    const table = [
+      [/olje|oil/, 0.92], [/honning|sirup|honey|syrup/, 1.4], [/salt\b|bordsalt/, 1.2], [/sukker|sugar/, 0.85],
+      [/mel\b|hvetemel|flour|maisenna|kakao/, 0.55], [/havregryn|gryn|müsli|musli|granola|cornflakes|oats/, 0.4],
+      [/\bris\b|rice|quinoa|couscous|linser|bønner tørr/, 0.85], [/krydder|pepper|kanel|karri|paprikapulver|spice/, 0.5],
+      [/smør|margarin|butter/, 0.95], [/ost, revet|revet ost/, 0.4],
+    ];
+    for (const [re, g] of table) if (re.test(nm)) return { gml: g, guess: true };
+    if (n.fat > 80) return { gml: 0.92, guess: true };
+    return { gml: 1, guess: true };
+  }
+
+  // Er det naturlig å måle matvaren med skje eller desiliter?
+  function measurable(food) {
+    const P = (food && food.portions) || [];
+    if (P.some((p) => ['dl', 'ss', 'ts', 'glass', 'kopp'].includes(portionKey(p.name)))) return true;
+    const nm = String((food && food.name) || '').toLowerCase();
+    if (/melk|juice|saft|vann|brus|fløte|rømme|yoghurt|kefir|drikk|smoothie|suppe|saus|dressing|olje|eddik|soyasaus|ketchup|majones|sennep|honning|sirup|syltetøy|mel\b|sukker|salt|krydder|pepper|gryn|müsli|ris\b|pasta|nøtter|frø|kakao|kaffe|te\b|øl\b|vin\b|smør|margarin|revet|hakket|knust|pulver|milk|oil|sauce|flour|sugar|juice|soup|yogurt|cream/.test(nm)) return true;
+    return !P.length;
+  }
+
+  // Mål som passer for matvaren: [{ k, one, many, g, guess }]. Gram står alltid først.
+  function unitsFor(food) {
+    const P = ((food && food.portions) || []).filter((p) => p && p.g > 0);
+    const out = [{ k: 'g', one: 'g', many: 'g', g: 1, guess: false }];
+    const seen = new Set(['g']);
+    const add = (k, g, guess, one, many) => {
+      if (seen.has(k) || !(g > 0)) return;
+      seen.add(k);
+      const U = AMOUNT_UNITS[k];
+      out.push({ k, one: one || (U ? U.one : k), many: many || (U ? U.many : k), g: Math.round(g * 10) / 10, guess: !!guess });
+    };
+    // Tellbare mål fra matvaren først (fedd, stk, skive …), så skjeer og desiliter.
+    for (const p of P) {
+      const k = portionKey(p.name);
+      if (AMOUNT_UNITS[k] && AMOUNT_UNITS[k].ml && k !== 'glass' && k !== 'kopp') continue;
+      add(k, p.g, false, AMOUNT_UNITS[k] ? null : p.name, AMOUNT_UNITS[k] ? null : p.name);
+    }
+    const nm = String((food && food.name) || '').toLowerCase();
+    if (/hvitløk|garlic/.test(nm)) add('fedd', 5, true);
+    if (/^(brød|loff|grovbrød|kneipp|rugbrød|bread)/.test(nm)) add('skive', 35, true);
+    if (/hermetisk|på boks|canned|i boks/.test(nm)) add('boks', 400, true);
+    if (measurable(food)) {
+      const d = densityOf(food);
+      for (const k of ['ts', 'ss', 'dl']) {
+        const p = P.find((x) => portionKey(x.name) === k);
+        add(k, p ? p.g : AMOUNT_UNITS[k].ml * d.gml, p ? false : d.guess);
+      }
+    }
+    return out;
+  }
+
+  // Gram for ett av et mål, også mål som ikke står i listen for matvaren («2 ss» brød).
+  function unitGrams(k, food) {
+    const hit = unitsFor(food).find((u) => u.k === k);
+    if (hit) return { g: hit.g, guess: hit.guess };
+    const U = AMOUNT_UNITS[k];
+    if (!U) return null;
+    if (U.g) return { g: U.g, guess: false };
+    if (U.ml) { const d = densityOf(food); return { g: U.ml * d.gml, guess: d.guess }; }
+    return { g: U.def, guess: true };
+  }
+
+  function parseQty(s) {
+    s = s.trim();
+    if (!s) return null;
+    let m = /^(\d+)\s*([½¼¾⅓⅔])$/.exec(s);
+    if (m) return Number(m[1]) + FRAC[m[2]];
+    if (FRAC[s] != null) return FRAC[s];
+    m = /^(\d+)\s+(\d+)\/(\d+)$/.exec(s);
+    if (m) return Number(m[1]) + Number(m[2]) / Number(m[3]);
+    m = /^(\d+)\/(\d+)$/.exec(s);
+    if (m) return Number(m[2]) ? Number(m[1]) / Number(m[2]) : null;
+    const n = Number(s.replace(',', '.'));
+    return isFinite(n) ? n : null;
+  }
+
+  // Tekst → { qty, k, grams, guess, text }. Tåler «2ss», «2 ss olje», «en halv boks», «1 og en halv dl», «150».
+  // Tom eller uforståelig tekst gir null.
+  function parseAmount(text, food) {
+    let s = String(text || '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/^(ca\.?|cirka|omtrent|about|etwa|unos?)\s+/, '');
+    if (!s) return null;
+    let qty = null, rest = s;
+    const NUM = /^(\d+\s+\d+\/\d+|\d+\/\d+|\d+\s*[½¼¾⅓⅔]|[½¼¾⅓⅔]|\d+(?:[.,]\d+)?)\s*/;
+    // «1 og en halv», «en og en halv», «tre kvart»
+    let m = /^(\d+|[a-zæøåéüöäšžčć]+) og (en |ei |et )?halv[t]?\s*/.exec(s);
+    if (m && (/^\d+$/.test(m[1]) || NUM_WORDS[m[1]] >= 1)) { qty = (/^\d+$/.test(m[1]) ? Number(m[1]) : NUM_WORDS[m[1]]) + 0.5; rest = s.slice(m[0].length); }
+    if (qty == null && (m = /^(tre kvart|three quarters?)\s*/.exec(s))) { qty = 0.75; rest = s.slice(m[0].length); }
+    if (qty == null && (m = /^(en|ei|et|ett|a|an|one) (halv|halvt|half|kvart|quarter)\s*/.exec(s))) { qty = NUM_WORDS[m[2]]; rest = s.slice(m[0].length); }
+    if (qty == null && (m = NUM.exec(s))) { qty = parseQty(m[1]); rest = s.slice(m[0].length); }
+    if (qty == null && (m = /^([a-zæøåéüöäšžčć]+)\s*/.exec(s)) && NUM_WORDS[m[1]] != null) {
+      // «en» og «a» er bare tall når et mål følger («en fedd»), ikke i «ananas».
+      const after = s.slice(m[0].length);
+      const next = after.split(' ')[0];
+      if (unitKey(next) || NUM_WORDS[m[1]] !== 1) { qty = NUM_WORDS[m[1]]; rest = after; }
+    }
+    if (qty == null && /^(en|ei|et|ett|a|an|one)$/.test(s)) { qty = 1; rest = ''; }
+    const word = rest.split(/[\s,(]+/)[0] || '';
+    // Mål med eget navn fra matvaren vinner: «1 stk (stor)», «1 pr brødskive», «1 glass (lite)».
+    const named = unitsFor(food).filter((x) => !AMOUNT_UNITS[x.k] && rest.startsWith(x.one.toLowerCase())).sort((a, b) => b.one.length - a.one.length)[0];
+    let k = named ? named.k : word ? unitKey(word) : null;
+    if (!k && word && qty == null) return null;
+    if (!k && word && !/^[a-zæøå]/.test(word)) return null;
+    if (qty == null) qty = 1;
+    if (!(qty > 0 && qty <= 10000)) return null;
+    if (!k) {
+      // Bare et tall: få stykker når matvaren telles i stk (egg, epler), ellers gram.
+      const stk = unitsFor(food).find((u) => u.k === 'stk' && !u.guess);
+      k = stk && qty <= 12 ? 'stk' : 'g';
+    }
+    const ug = unitGrams(k, food);
+    if (!ug) return null;
+    const grams = Math.round(qty * ug.g * 10) / 10;
+    return { qty, k, grams, guess: ug.guess, text: amountText(qty, k, food) };
+  }
+
+  // Pene tall for mål: ¼, ½, ¾ under 3, halve opp til 10, ellers hele.
+  function niceQty(q) {
+    if (!(q > 0)) return 0;
+    if (q < 3) return Math.max(0.25, Math.round(q * 4) / 4);
+    if (q < 10) return Math.round(q * 2) / 2;
+    return Math.round(q);
+  }
+  function qtyText(q) {
+    const whole = Math.floor(q + 1e-9), part = Math.round((q - whole) * 100) / 100;
+    const glyph = { 0.25: '¼', 0.5: '½', 0.75: '¾' }[part];
+    if (glyph) return (whole ? String(whole) : '') + glyph;
+    return String(Math.round(q * 10) / 10).replace('.', ',');
+  }
+  function amountText(qty, k, food) {
+    const u = unitsFor(food).find((x) => x.k === k) || AMOUNT_UNITS[k] || { one: k, many: k };
+    return `${qtyText(qty)} ${qty > 1 ? u.many : u.one}`;
+  }
+
+  // Gram → det mest naturlige husholdningsmålet: { qty, k, text, guess } eller null.
+  // Tellbare mål (fedd, stk, skive) foretrekkes, så dl, ss og ts. Store mengder i gram får ikke noe mål.
+  function gramsAs(grams, food) {
+    grams = Number(grams);
+    if (!(grams > 0)) return null;
+    const units = unitsFor(food).filter((u) => u.k !== 'g');
+    const fit = (u) => {
+      const q = grams / u.g;
+      if (q < 0.25 || q > 20) return null;
+      const nq = niceQty(q);
+      return Math.abs(nq * u.g - grams) / grams <= 0.15 ? nq : null;
+    };
+    // Vanlige mål (stk, glass) før variantene (stk (stor), glass (lite)) når de passer like godt.
+    const count = units.filter((u) => !['ml', 'dl', 'l', 'ts', 'ss', 'klype'].includes(u.k)).sort((a, b) => !AMOUNT_UNITS[a.k] - !AMOUNT_UNITS[b.k]);
+    // Helst minst 1 (4 fedd heller enn ¼ stk), så minst avvik.
+    const hits = count.map((u) => ({ u, q: fit(u) })).filter((x) => x.q)
+      .map((x) => Object.assign(x, { err: Math.abs(x.q * x.u.g - grams) / grams }))
+      .sort((a, b) => (a.q < 1) - (b.q < 1) || a.err - b.err);
+    if (hits.length) { const { u, q } = hits[0]; return { qty: q, k: u.k, text: amountText(q, u.k, food), guess: u.guess }; }
+    const vol = (k) => units.find((u) => u.k === k);
+    const order = [['dl', 1], ['ss', 1], ['ts', 0.25]];
+    for (const [k, min] of order) {
+      const u = vol(k);
+      if (!u) continue;
+      const q = grams / u.g;
+      if (q >= min && q <= 20) { const nq = niceQty(q); return { qty: nq, k, text: amountText(nq, k, food), guess: u.guess }; }
+    }
+    return null;
+  }
+
+
   // ---------- Menstruasjonssyklus ----------
   // Ut fra loggede mensstarter: syklusdag, fase og neste forventede mens. Syklus- og menslengde er median
   // av de siste (normalt 21–45 og 2–8 dager), ellers 28 og 5. Eggløsning ca. 14 dager før neste mens.
@@ -1421,5 +1662,6 @@
     MARKERS, assessAthlete,
     CYCLE_PHASES, cycleInfo, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
     NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, processingInsight, ACTIVITY, energyNeeds, ingredientGrams, dishNutrition,
+    AMOUNT_UNITS, unitKey, unitsFor, unitGrams, parseAmount, gramsAs, amountText, qtyText,
   };
 });
