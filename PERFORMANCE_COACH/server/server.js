@@ -87,6 +87,16 @@ function loadDb(file) {
   }
 }
 
+// 'varig' når databasen ligger på en egen disk (montert volum), ellers 'midlertidig'.
+// På Render uten disk slettes filen ved hver omstart og hver ny versjon.
+function storageKind(file) {
+  try {
+    const dir = path.dirname(path.resolve(file));
+    fs.mkdirSync(dir, { recursive: true });
+    return fs.statSync(dir).dev !== fs.statSync(__dirname).dev ? 'varig' : 'midlertidig';
+  } catch (e) { return 'ukjent'; }
+}
+
 function persist(db, file) {
   const now = Date.now();
   db.sessions = db.sessions.filter((s) => s.expires > now);
@@ -542,7 +552,8 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
     const m = req.method;
 
     if (m === 'GET' && p === '/api/health') {
-      return send(res, 200, { ok: true, signupCodeRequired: !!signupCode });
+      // Uten varig disk forsvinner alle kontoer ved hver omstart. admins er antallet, ikke navnene.
+      return send(res, 200, { ok: true, signupCodeRequired: !!signupCode, storage: storageKind(file), admins: admins.size });
     }
 
     // Matvaresøk er åpent for alle (også gratis og lokal modus), men begrenset per IP.
@@ -1225,6 +1236,7 @@ if (require.main === module) {
     console.log(`Data: ${DATA_FILE}`);
     if (!process.env.PC_SIGNUP_CODE) console.warn('ADVARSEL: PC_SIGNUP_CODE er ikke satt. Hvem som helst kan lage konto.');
     if (!process.env.PC_RC_WEBHOOK_AUTH) console.warn('MERK: PC_RC_WEBHOOK_AUTH er ikke satt. Kjøp i appen oppdaterer ikke Pro og Coaching.');
+    if (storageKind(DATA_FILE) !== 'varig') console.warn('ADVARSEL: Databasen ligger ikke på en varig disk. Alle kontoer slettes ved omstart. Se render.yaml (disk) og PC_DATA.');
     if (!process.env.PC_ADMINS) console.warn('ADVARSEL: PC_ADMINS er ikke satt. Ingen kan nullstille glemte passord.');
   });
   process.on('SIGTERM', () => server.close(() => process.exit(0)));

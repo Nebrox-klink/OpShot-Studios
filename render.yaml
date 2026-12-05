@@ -1,4 +1,4 @@
-# Render Blueprint for Restro (mappen PERFORMANCE_COACH).
+# Render Blueprint for Tenata (mappen PERFORMANCE_COACH).
 # Render → New → Blueprint → velg dette repoet og grenen main.
 # Render spør om PC_SIGNUP_CODE og PC_ADMINS når du oppretter tjenesten.
 services:
