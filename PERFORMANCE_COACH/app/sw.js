@@ -1,6 +1,6 @@
 // Performance Coach – service worker. Cacher appskallet for offline bruk.
 // API-kall går alltid til nettverket; dataene lagres lokalt i appen.
-const VERSION = 'pc-v5';
+const VERSION = 'pc-v6';
 const SHELL = ['./', 'index.html', 'app.css', 'config.js', 'app.js', 'model.js', 'personvern.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {

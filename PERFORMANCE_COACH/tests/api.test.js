@@ -93,6 +93,11 @@ async function run() {
     assert.equal(r.data.summary.name, 'Kari');
     assert.equal(r.data.summary.checkins, undefined);
     assert.ok(!('notes' in r.data.summary));
+    // Søvn og puls fra siste innsjekk vises som tall, uten notat.
+    assert.equal(typeof r.data.summary.vitals.hrv, 'number');
+    assert.equal(typeof r.data.summary.vitals.restingHr, 'number');
+    assert.equal(r.data.summary.vitals.fromHealth, false);
+    assert.ok(!('note' in r.data.summary.vitals));
     assert.equal((await call('GET', '/api/data', null, followerToken)).data.state, null);
 
     // Utøveren kan fjerne tilgangen

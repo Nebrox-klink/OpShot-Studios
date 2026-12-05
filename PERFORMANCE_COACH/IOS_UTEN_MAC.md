@@ -29,7 +29,7 @@ Hver gang noe i `PERFORMANCE_COACH` endres på `main`, bygges en Android-app aut
 ### 2. Registrer appen (i nettleseren)
 1. [developer.apple.com/account](https://developer.apple.com/account) → **Certificates, Identifiers & Profiles** → **Identifiers** → **+** → App IDs → App.
    - Bundle ID (Explicit): samme som `appId` i `mobile/capacitor.config.json` (nå `no.performancecoach.app`).
-   - Kryss av **In-App Purchase** (er vanligvis på fra før).
+   - Kryss av **In-App Purchase** (er vanligvis på fra før) og **HealthKit** (for Apple Helse og Apple Watch).
 2. [appstoreconnect.apple.com](https://appstoreconnect.apple.com) → **Apps** → **+** → New App → plattform iOS, velg Bundle ID-en over.
 
 ### 3. Lag en API-nøkkel (lar GitHub signere og laste opp)

@@ -45,7 +45,7 @@ Følg «Legg den ut på nett» i [README.md](README.md). Kort:
 ## Steg 5 – Opprett appen og abonnementet i butikkene
 
 **App Store Connect**
-- [ ] Certificates, Identifiers & Profiles → Identifiers → ny App ID med app-ID-en fra steg 1. Kryss av **In-App Purchase**.
+- [ ] Certificates, Identifiers & Profiles → Identifiers → ny App ID med app-ID-en fra steg 1. Kryss av **In-App Purchase** og **HealthKit**.
 - [ ] App Store Connect → Apps → ny app med samme app-ID.
 - [ ] Appen → Subscriptions → ny gruppe «Coach Pro» → nytt abonnement:
       Product ID `coach_pro_monthly`, varighet 1 måned, pris 79,90 kr (eller nærmeste prispunkt). Legg inn norsk navn og beskrivelse.
@@ -102,7 +102,7 @@ Med Mac:
 - [ ] Installer Xcode fra App Store og Node.js 24.
 - [ ] Samme kommandoer som over, men til slutt `npm run ios`.
 - [ ] I Xcode: velg prosjektet App → Signing & Capabilities → velg Team (firmaet ditt).
-- [ ] Trykk **+ Capability** → **In-App Purchase**.
+- [ ] Trykk **+ Capability** → **In-App Purchase**. HealthKit er allerede lagt inn (`App/App.entitlements`).
 - [ ] Prøv på din egen iPhone (koble til med kabel, trykk ▶).
 - [ ] Product → Archive → Distribute App → App Store Connect → Upload.
 - [ ] App Store Connect → TestFlight → legg til deg selv som tester.
@@ -118,6 +118,8 @@ På både iPhone og Android:
 - [ ] Følg flere utøvere → teamoversikten sorterer rød øverst.
 - [ ] Slett appen, installer på nytt, logg inn → «Gjenopprett kjøp» fungerer.
 - [ ] Slett en testkonto under Mer → Konto og data.
+- [ ] Mer → Apple Helse (iPhone) / Health Connect (Android) → Koble til. Neste morgen: innsjekken er fylt ut med søvn, HRV og hvilepuls,
+      og økter fra klokken ligger under Logg.
 - [ ] Sjekk i RevenueCat at kjøpet og webhooken vises (Customers og Integrations → Webhooks → Events).
 
 ## Steg 10 – Butikkinnføring
@@ -133,14 +135,23 @@ På både iPhone og Android:
 - Data som samles inn og er knyttet til brukeren: *Health & Fitness* (Health, Fitness), *Identifiers* (User ID),
   *Contact Info* (Name), *Purchases* (Purchase History). Ingen sporing. Ingenting brukes til reklame.
 
+- Apple Helse: Apple krever at appen tydelig sier at den bruker Apple Helse. Nevn det i beskrivelsen
+  (f.eks. «Henter søvn, HRV og hvilepuls fra Apple Helse og Apple Watch») og ta gjerne et skjermbilde av innsjekken med Apple Helse-kortet.
+
 **Google – Data safety**
 - Samme typer: Health and fitness, Personal info (Name), App activity, Purchase history. Kryptert under overføring.
   Brukeren kan be om sletting (kontosletting i appen).
 
+**Google – Health Connect**
+- [ ] Play Console → App content → **Health apps** (Health Connect-skjemaet): oppgi at appen leser søvn, HRV, hvilepuls,
+      vekt og treningsøkter, og bare til innsjekk og treningslogg for brukeren selv. Lenk til personvernsiden.
+      Appen ber ikke om flere Health Connect-tillatelser enn disse fem.
+
 **Notat til Apples gjennomgang** (App Review Information)
 - [ ] Lag en demokonto for Apple: en coach med Pro (gi Pro under Mer → Admin) og en utøver med demodata som følges av coachen.
       Skriv brukernavn og passord i feltet. Forklar kort: «Utøvere bruker appen gratis. Coacher kan følge én utøver gratis
-      og kjøpe Coach Pro (auto-fornyende månedlig) for flere.»
+      og kjøpe Coach Pro (auto-fornyende månedlig) for flere. Apple Helse: Mer → Apple Helse → Koble til. Appen leser søvn,
+      HRV, hvilepuls, vekt og treningsøkter for å fylle ut innsjekken, og skriver ingenting.»
 
 ## Steg 11 – Send inn
 

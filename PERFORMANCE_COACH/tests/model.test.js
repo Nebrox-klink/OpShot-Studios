@@ -126,4 +126,65 @@ test('computeState tåler smerte i feil format (fra eldre eller ødelagte data)'
   assert.equal(PC.computeState(ok, today).traffic, 'rød');
 });
 
+test('hvilepuls 5+ slag over normalen trekker poeng', () => {
+  const c = { sleepQuality: 5, fatigue: 5, soreness: 5, mood: 5, stress: 5 };
+  assert.equal(PC.readiness(Object.assign({ restingHr: 50 }, c), null, 48).score, 100);
+  assert.equal(PC.readiness(Object.assign({ restingHr: 54 }, c), null, 48).adj, -5);
+  assert.equal(PC.readiness(Object.assign({ restingHr: 60 }, c), null, 48).adj, -10);
+  // HRV og hvilepuls trekkes sammen.
+  assert.equal(PC.readiness(Object.assign({ restingHr: 60, hrv: 70 }, c), 100, 48).score, 75);
+  const today = '2026-12-04';
+  const prev = [1, 2, 3].map((i) => ({ date: PC.addDays(today, -i), sleepQuality: 5, fatigue: 5, soreness: 5, mood: 5, stress: 5, restingHr: 48 }));
+  const st = { athlete: {}, sessions: [], injuries: [], checkins: prev.concat({ date: today, sleepQuality: 5, fatigue: 5, soreness: 5, mood: 5, stress: 5, restingHr: 59 }) };
+  assert.equal(PC.computeState(st, today).readiness.score, 90);
+});
+
+test('Apple Helse: søvn slås sammen og teller bare sovende faser', () => {
+  const key = '2026-12-04';
+  const iso = (d, h, m) => new Date(2026, 11, d, h, m || 0).toISOString();
+  const samples = [
+    { sleepState: 'inBed', startDate: iso(3, 22, 30), endDate: iso(4, 7) },
+    // Klokke med faser
+    { sleepState: 'asleep', startDate: iso(3, 23), endDate: iso(4, 6, 30), stages: [
+      { stage: 'core', startDate: iso(3, 23), endDate: iso(4, 1) },
+      { stage: 'deep', startDate: iso(4, 1), endDate: iso(4, 2) },
+      { stage: 'awake', startDate: iso(4, 2), endDate: iso(4, 2, 30) },
+      { stage: 'rem', startDate: iso(4, 2, 30), endDate: iso(4, 6, 30) },
+    ] },
+    // Telefonen registrerer delvis samme natt
+    { sleepState: 'asleep', startDate: iso(3, 23, 30), endDate: iso(4, 3) },
+    // Middagslur dagen før teller ikke
+    { sleepState: 'asleep', startDate: iso(3, 13), endDate: iso(3, 14) },
+  ];
+  // 'core' er ikke en kjent fase, men telefonens periode dekker 23:30–03:00.
+  // Sovende: 23:30–02:00 (telefon + deep) og 02:00–02:30 (telefon) og 02:30–06:30 (rem) = 7 t.
+  assert.equal(PC.sleepHoursFrom(samples, key), 7);
+  assert.equal(PC.sleepHoursFrom([], key), null);
+  assert.equal(PC.sleepHoursFrom([{ sleepState: 'awake', startDate: iso(3, 23), endDate: iso(4, 7) }], key), null);
+});
+
+test('Apple Helse: HRV-snitt, siste hvilepuls og vekt', () => {
+  const key = '2026-12-04';
+  const iso = (d, h) => new Date(2026, 11, d, h).toISOString();
+  const hrv = [{ value: 60, startDate: iso(4, 2) }, { value: 70, startDate: iso(4, 5) }, { value: 20, startDate: iso(2, 5) }];
+  assert.equal(PC.averageFrom(hrv, key, new Date(2026, 11, 4, 9)), 65);
+  const rhr = [{ value: 52, startDate: iso(3, 8) }, { value: 49, startDate: iso(4, 8) }];
+  assert.equal(PC.latestFrom(rhr, key, 1), 49);
+  assert.equal(PC.latestFrom([{ value: 80, startDate: iso(1, 8) }], key, 1), null);
+});
+
+test('Apple Helse: treningsøkter blir forslag uten duplikater', () => {
+  const w = [
+    { platformId: 'a', workoutType: 'running', duration: 2520, startDate: new Date(2026, 11, 3, 17).toISOString(), totalDistance: 8040, sourceName: 'Apple Watch' },
+    { platformId: 'b', workoutType: 'traditionalStrengthTraining', duration: 3600, startDate: new Date(2026, 11, 4, 7).toISOString() },
+    { platformId: 'c', workoutType: 'walking', duration: 120, startDate: new Date(2026, 11, 4, 8).toISOString() },
+    { platformId: 'd', workoutType: 'boxing', duration: 1800, startDate: new Date(2026, 11, 2, 18).toISOString() },
+  ];
+  const s = PC.workoutToSession(w[0]);
+  assert.deepEqual([s.type, s.minutes, s.date, s.label, s.km], ['kondisjon', 42, '2026-12-03', 'Løping', 8]);
+  const p = PC.pendingWorkouts(w, [{ healthId: 'b' }], ['d']);
+  assert.deepEqual(p.map((x) => x.healthId), ['a']);
+  assert.equal(PC.workoutToSession({ workoutType: 'curling', duration: 600, startDate: w[0].startDate }).type, 'kondisjon');
+});
+
 console.log(`\n${passed} tester bestått`);

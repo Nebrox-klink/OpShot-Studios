@@ -22,6 +22,8 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(src, out, { recursive: true });
 // Service worker trengs ikke i mobilappen (filene ligger i appen).
 fs.rmSync(path.join(out, 'sw.js'), { force: true });
+// Health Connect (Android) viser www/privacypolicy.html når brukeren trykker «Personvern» i tilgangsdialogen.
+fs.copyFileSync(path.join(out, 'personvern.html'), path.join(out, 'privacypolicy.html'));
 fs.writeFileSync(path.join(out, 'config.js'),
   '// Generert av mobile/scripts/prepare-www.js. Ikke rediger.\n' +
   `window.PC_CONFIG = ${JSON.stringify(cfg, null, 2)};\n`);

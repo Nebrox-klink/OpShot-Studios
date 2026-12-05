@@ -79,7 +79,8 @@ jevnlig (Render tar også øyeblikksbilder av disken).
 | Fane | Innhold |
 |---|---|
 | **Hjem** | Beredskapsring, trafikklys, streak, belastningsforhold, dagens råd, 14-dagers graf, siste økter. Følgere ser kort per utøver. |
-| **Innsjekk** | Ett spørsmål om gangen: søvn, energi, ømhet, humør, stress, smerte i aktive skader. Valgfri HRV og vekt. |
+| **Innsjekk** | Ett spørsmål om gangen: søvn, energi, ømhet, humør, stress, smerte i aktive skader. Valgfri HRV, hvilepuls og vekt. |
+| **Apple Helse / Health Connect** | I mobilappen: søvn, HRV, hvilepuls og vekt (også fra Apple Watch) fyller ut innsjekken. Treningsøkter fra klokken kan legges til i Logg med ett trykk. Bare lesing. |
 | **Logg** (+) | Økttype, varighet, RPE-slider med live belastning, sprinter (fotball) eller runder (kampsport). |
 | **Progresjon** | Tester per idrett med graf og endring. Ny måling via ark. |
 | **Mer** | Følgere og tilgang, mål og skader, vekt og vektkutt, ukeoppfølging, profil og plan, konto og data, kilder. |
@@ -164,7 +165,7 @@ Beregningene er dokumentert i koden og følger samme prinsipper som tidligere ve
 - **Belastning:** session-RPE × minutter (Foster et al., 2001).
 - **Belastningsforhold (ACWR):** akutt 7 dager / kronisk 28 dager, med EWMA. Vises først etter 21 dager med data.
   ACWR-tolkning er omdiskutert (Gabbett, 2016; Impellizzeri et al., 2020).
-- **Beredskap:** søvn, energi, ømhet, humør og stress, med trekk for HRV-fall under baseline (Hooper & Mackinnon, 1995).
+- **Beredskap:** søvn, energi, ømhet, humør og stress, med trekk for HRV-fall under baseline og hvilepuls 5+ slag over 7-dagers snitt (Hooper & Mackinnon, 1995).
 - **Periodisering:** blokkmodell (Issurin, 2010; Bompa & Haff, 2009), taper (Bosquet et al., 2007).
 - **Vektkutt:** veiledende terskler, se Reale et al. (2017) og Haff & Triplett (2016).
 

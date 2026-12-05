@@ -156,8 +156,8 @@
   // ---------- Beredskap ----------
 
   // Innsjekk: alle subjektive felt skåres 1–5 der 5 er best.
-  // Søvntimer gir egen skåre. HRV-fall mot 7-dagers baseline gir trekk i poeng.
-  function readiness(c, hrvBaseline) {
+  // Søvntimer gir egen skåre. HRV-fall og forhøyet hvilepuls mot 7-dagers baseline gir trekk i poeng.
+  function readiness(c, hrvBaseline, rhrBaseline) {
     const hrs = num(c.sleepHours);
     const hoursScore = hrs == null ? null : hrs >= 8 ? 5 : hrs >= 7 ? 4 : hrs >= 6 ? 3 : hrs >= 5 ? 2 : 1;
     const items = [c.sleepQuality, c.fatigue, c.soreness, c.mood, c.stress, hoursScore]
@@ -171,6 +171,13 @@
       const pct = (hrv - hrvBaseline) / hrvBaseline;
       if (pct <= -0.2) adj = -15;
       else if (pct <= -0.1) adj = -8;
+    }
+    // Hvilepuls 5–10 slag over egen normal er et vanlig tegn på dårlig restitusjon eller sykdom.
+    const rhr = num(c.restingHr);
+    if (rhr != null && rhrBaseline > 0) {
+      const diff = rhr - rhrBaseline;
+      if (diff >= 10) adj -= 10;
+      else if (diff >= 5) adj -= 5;
     }
     return { score: Math.round(clamp(score + adj, 0, 100)), adj };
   }
@@ -280,15 +287,19 @@
       .map((k) => num(byDate.get(k) ? byDate.get(k).hrv : null))
       .filter((v) => v != null);
     const hrvBase = hrvs.length ? hrvs.reduce((a, b) => a + b, 0) / hrvs.length : null;
+    const rhrs = dayRange(addDays(todayK, -1), 7)
+      .map((k) => num(byDate.get(k) ? byDate.get(k).restingHr : null))
+      .filter((v) => v != null);
+    const rhrBase = rhrs.length >= 3 ? rhrs.reduce((a, b) => a + b, 0) / rhrs.length : null;
 
-    const r = checkin ? readiness(checkin, hrvBase) : null;
+    const r = checkin ? readiness(checkin, hrvBase, rhrBase) : null;
     const painAreas = (checkin && Array.isArray(checkin.pain) ? checkin.pain : []).filter((p) => p && (num(p.score) || 0) > 0);
     const maxPain = checkin ? (painAreas.length ? Math.max(...painAreas.map((p) => p.score)) : 0) : null;
     const activeInjuries = injuries.filter((i) => i.status !== 'gjenopptatt');
 
     const readinessTrend = dayRange(todayK, 14).map((k) => {
       const c = byDate.get(k);
-      const rr = c ? readiness(c, hrvBase) : null;
+      const rr = c ? readiness(c, hrvBase, rhrBase) : null;
       return { date: k, y: rr ? rr.score : null };
     });
 
@@ -378,6 +389,7 @@
         mood: between(3, 5),
         stress: between(2, 5),
         hrv: between(55, 70),
+        restingHr: between(46, 52),
         bodyMassKg: null,
         pain: [],
         note: '',
@@ -412,11 +424,131 @@
     };
   }
 
+
+  // ---------- Apple Helse / Health Connect ----------
+  // Rene hjelpere som gjør om rådata fra helsepluginen til innsjekk og økter. Testes i Node.
+
+  const ASLEEP = new Set(['asleep', 'rem', 'deep', 'light']);
+
+  // Lokal tid som Date fra dagnøkkel og klokketime.
+  function atHour(key, hour) {
+    const [y, m, d] = key.split('-').map(Number);
+    return new Date(y, m - 1, d, hour, 0, 0, 0);
+  }
+
+  // Søvnvinduet for en dag: fra kl. 18 dagen før til kl. 14 samme dag.
+  function sleepWindow(key) {
+    return { start: atHour(addDays(key, -1), 18), end: atHour(key, 14) };
+  }
+
+  // Timer søvn natten før `key`. Slår sammen overlappende perioder (iPhone og klokke kan
+  // registrere samme natt), og teller bare sovende faser, ikke «i seng» eller våken.
+  function sleepHoursFrom(samples, key) {
+    const w = sleepWindow(key);
+    const parts = [];
+    for (const s of samples || []) {
+      if (!s) continue;
+      const segs = Array.isArray(s.stages) && s.stages.length
+        ? s.stages.map((x) => ({ startDate: x.startDate, endDate: x.endDate, state: x.stage }))
+        : [{ startDate: s.startDate, endDate: s.endDate, state: s.sleepState }];
+      for (const g of segs) {
+        if (!ASLEEP.has(g.state)) continue;
+        const a = Math.max(new Date(g.startDate).getTime(), w.start.getTime());
+        const b = Math.min(new Date(g.endDate).getTime(), w.end.getTime());
+        if (isFinite(a) && isFinite(b) && b > a) parts.push([a, b]);
+      }
+    }
+    if (!parts.length) return null;
+    parts.sort((x, y) => x[0] - y[0]);
+    let total = 0;
+    let [cs, ce] = parts[0];
+    for (let i = 1; i < parts.length; i++) {
+      const [a, b] = parts[i];
+      if (a <= ce) ce = Math.max(ce, b);
+      else { total += ce - cs; cs = a; ce = b; }
+    }
+    total += ce - cs;
+    const hours = total / 36e5;
+    return hours >= 0.5 ? round1(hours) : null;
+  }
+
+  // Snitt av målinger (f.eks. HRV) i vinduet fra kl. 18 dagen før til nå.
+  function averageFrom(samples, key, now) {
+    const w = sleepWindow(key);
+    const end = now ? new Date(now).getTime() : Date.now();
+    const v = (samples || [])
+      .filter((s) => s && num(s.value) != null)
+      .filter((s) => { const t = new Date(s.startDate).getTime(); return t >= w.start.getTime() && t <= end; })
+      .map((s) => s.value);
+    return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
+  }
+
+  // Nyeste måling innen `days` dager før `key` (hvilepuls og vekt).
+  function latestFrom(samples, key, days) {
+    const from = atHour(addDays(key, -(days || 1)), 0).getTime();
+    const best = (samples || [])
+      .filter((s) => s && num(s.value) != null && new Date(s.startDate).getTime() >= from)
+      .sort((a, b) => new Date(b.startDate) - new Date(a.startDate))[0];
+    return best ? best.value : null;
+  }
+
+  const WORKOUT_TYPE = {
+    styrke: ['traditionalStrengthTraining', 'functionalStrengthTraining', 'strengthTraining', 'weightlifting', 'coreTraining',
+      'crossTraining', 'calisthenics', 'deadlift', 'benchPress', 'barbellShoulderPress', 'latPullDown', 'lunge', 'plank'],
+    kraft: ['jumpRope', 'jumpingJack', 'burpee', 'trackAndField', 'gymnastics'],
+    kondisjon: ['running', 'runningTreadmill', 'cycling', 'bikingStationary', 'rowing', 'rowingMachine', 'swimming', 'swimmingPool',
+      'swimmingOpenWater', 'elliptical', 'mixedCardio', 'highIntensityIntervalTraining', 'stairClimbing', 'stairClimbingMachine',
+      'stairs', 'stepTraining', 'crossCountrySkiing', 'walking', 'hiking', 'bootCamp'],
+    sparring: ['soccer', 'americanFootball', 'australianFootball', 'rugby', 'handball', 'basketball', 'volleyball', 'hockey',
+      'iceHockey', 'lacrosse', 'boxing', 'kickboxing', 'martialArts', 'wrestling', 'fencing'],
+    restitusjon: ['yoga', 'flexibility', 'stretching', 'cooldown', 'preparationAndRecovery', 'mindAndBody', 'pilates', 'taiChi',
+      'mindfulness', 'meditation', 'guidedBreathing'],
+  };
+  const WORKOUT_TO_TYPE = {};
+  for (const [t, list] of Object.entries(WORKOUT_TYPE)) for (const w of list) WORKOUT_TO_TYPE[w] = t;
+
+  const WORKOUT_LABEL = {
+    running: 'Løping', runningTreadmill: 'Løping på mølle', cycling: 'Sykling', bikingStationary: 'Spinning', rowing: 'Roing',
+    rowingMachine: 'Romaskin', swimming: 'Svømming', swimmingPool: 'Svømming', swimmingOpenWater: 'Svømming ute', walking: 'Gåtur',
+    hiking: 'Fottur', elliptical: 'Ellipse', highIntensityIntervalTraining: 'Intervaller (HIIT)', mixedCardio: 'Kondisjon',
+    traditionalStrengthTraining: 'Styrke', functionalStrengthTraining: 'Funksjonell styrke', strengthTraining: 'Styrke',
+    weightlifting: 'Vektløfting', coreTraining: 'Kjerne', crossTraining: 'Crosstrening', soccer: 'Fotball', boxing: 'Boksing',
+    kickboxing: 'Kickboksing', martialArts: 'Kampsport', wrestling: 'Bryting', yoga: 'Yoga', flexibility: 'Bevegelighet',
+    stretching: 'Tøying', cooldown: 'Nedtrapping', pilates: 'Pilates', crossCountrySkiing: 'Langrenn', jumpRope: 'Hoppetau',
+  };
+
+  // Gjør en treningsøkt fra helseappen om til et forslag til økt. RPE settes av utøveren.
+  function workoutToSession(w) {
+    if (!w || !w.startDate) return null;
+    const minutes = Math.max(1, Math.round((num(w.duration) || 0) / 60));
+    return {
+      healthId: String(w.platformId || `${w.workoutType}-${w.startDate}`),
+      date: dayKey(new Date(w.startDate)),
+      type: WORKOUT_TO_TYPE[w.workoutType] || 'kondisjon',
+      minutes,
+      label: WORKOUT_LABEL[w.workoutType] || 'Treningsøkt',
+      source: w.sourceName || '',
+      kcal: num(w.totalEnergyBurned) != null ? Math.round(w.totalEnergyBurned) : null,
+      km: num(w.totalDistance) != null && w.totalDistance > 0 ? round1(w.totalDistance / 1000) : null,
+    };
+  }
+
+  // Økter fra helseappen som ikke er lagt inn eller skjult, nyeste først. Korte økter (<5 min) hoppes over.
+  function pendingWorkouts(workouts, sessions, skipped) {
+    const used = new Set((sessions || []).map((s) => s.healthId).filter(Boolean));
+    const skip = new Set(skipped || []);
+    return (workouts || [])
+      .map(workoutToSession)
+      .filter((w) => w && w.minutes >= 5 && !used.has(w.healthId) && !skip.has(w.healthId))
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }
+
   return {
     TYPES, SPORTS, TESTS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
     sessionLoad, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, testSeries, testDelta, makeDemo,
+    sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
   };
 });

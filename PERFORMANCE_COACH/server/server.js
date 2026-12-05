@@ -140,6 +140,8 @@ function send(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
+const numOrNull = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
+
 function summaryOf(db, athleteId) {
   const athlete = db.users.find((u) => u.id === athleteId);
   const state = db.data[athleteId];
@@ -161,6 +163,14 @@ function summaryOf(db, athleteId) {
     zone: S.load.zone,
     weekLoad: S.monotony.weekLoad,
     lastCheckin: lastCheckin ? lastCheckin.date : null,
+    // Søvn og puls fra siste innsjekk (skrevet inn eller hentet fra Apple Helse / Health Connect).
+    vitals: lastCheckin ? {
+      date: lastCheckin.date,
+      sleepHours: numOrNull(lastCheckin.sleepHours),
+      hrv: numOrNull(lastCheckin.hrv),
+      restingHr: numOrNull(lastCheckin.restingHr),
+      fromHealth: lastCheckin.fromHealth === true,
+    } : null,
     activeInjuries: S.activeInjuries.map((i) => ({ area: i.area, severity: i.severity, status: i.status })),
     recentSessions: (state.sessions || [])
       .slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)

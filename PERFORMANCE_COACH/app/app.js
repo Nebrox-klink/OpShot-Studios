@@ -8,6 +8,8 @@
   const ME_KEY = 'pc.me';
   const OWNER_KEY = 'pc.owner';
   const DEMO_KEY = 'pc.demo';
+  const HEALTH_KEY = 'pc.health';
+  const HEALTH_SKIP_KEY = 'pc.health.skip';
   const RPE_TEXT = ['Hvile', 'Svært lett', 'Lett', 'Moderat', 'Litt hard', 'Hard', 'Hard', 'Svært hard', 'Svært hard', 'Ekstremt hard', 'Maksimal'];
   const SCALES = {
     sleepQuality: { q: 'Hvordan sov du?', labels: ['Veldig dårlig', 'Dårlig', 'Ok', 'God', 'Veldig god'] },
@@ -33,6 +35,7 @@
       '<circle cx="12" cy="12" r="10" fill="currentColor"/><circle cx="7.8" cy="12" r="1.4" fill="#fff"/><circle cx="12" cy="12" r="1.4" fill="#fff"/><circle cx="16.2" cy="12" r="1.4" fill="#fff"/>'],
   };
   const FLAME = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8.3 1c.4 2.2 3.9 4 3.9 8a4.2 4.2 0 0 1-8.4 0c0-1.6.8-2.8 1.7-3.6.1 1.2.6 2 1.4 2.4C6.6 5.6 7.4 3 8.3 1z"/></svg>';
+  const HEART = '<svg class="hk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.6-9.3-9.6C1.6 7 4 4 7.2 4c2 0 3.6 1.1 4.8 2.9C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7 21.3 10.7c-1.5 5-9.3 9.6-9.3 9.6z"/></svg>';
   const TAB_LABEL = { hjem: 'Hjem', innsjekk: 'Innsjekk', okter: 'Logg', progresjon: 'Progresjon', mer: 'Mer' };
 
   // ---------- Tilstand ----------
@@ -391,7 +394,7 @@
       <div class="screen-head"><div><div class="greet">${isCoach() ? (me.pro ? 'Coach Pro' : 'Coach') : 'Familie'}</div><h1>${isCoach() ? 'Team' : 'Utøvere'}</h1></div>
         <button class="btn small ghost" data-action="refresh-follow">Oppdater</button></div>
       ${teamCounts()}
-      <p class="muted">Du ser bare sammendrag av utøvere som har godkjent tilgangen din. Notater og rådata vises ikke.</p>
+      <p class="muted">Du ser bare sammendrag av utøvere som har godkjent tilgangen din. Notater vises ikke.</p>
       ${cards}
       ${isCoach() && !me.pro ? `<button class="card tap" data-go="mer" data-sub="pro" style="border-color:var(--accent);width:100%;text-align:left"><b>Flere utøvere?</b><div class="muted small">Coach Pro gir ubegrenset antall utøvere for ${esc(CFG.price)}.</div></button>` : ''}`;
   }
@@ -420,6 +423,7 @@
         <div class="stat"><div class="l">Siste 7 dager</div><div class="v">${fmt(s.weekLoad, 0)}</div></div>
         <div class="stat"><div class="l">Aktive skader</div><div class="v">${s.activeInjuries.length}</div></div>
       </div>
+      ${s.vitals && Health.hasVitals(s.vitals) ? `<h2>Siste innsjekk${s.vitals.fromHealth ? ' · fra helseappen' : ''}</h2>${healthStatsHtml(s.vitals)}` : ''}
       <h2>Råd</h2>
       <ul class="tips">${s.recs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
       ${s.activeInjuries.length ? `<h2>Skader</h2><div class="list">${s.activeInjuries.map((i) => `<div class="item"><div class="t">${esc(i.area)}</div><div class="s">${esc(i.status)} · ${esc(i.severity)}/10</div></div>`).join('')}</div>` : ''}
@@ -438,18 +442,39 @@
     return steps;
   }
 
+  // Kort med nattens tall fra Apple Helse, eller tilbud om å koble til.
+  function healthCard() {
+    if (!Health.supported()) return '';
+    if (!Health.enabled()) {
+      return `<button class="card tap health-cta" data-go="mer" data-sub="helse">${HEART}
+        <div><b>Koble til ${esc(Health.name())}</b><div class="muted small">Fyll ut søvn, HRV og hvilepuls automatisk${Health.ios() ? ' fra Apple Watch' : ''}.</div></div><span class="chev">›</span></button>`;
+    }
+    const d = Health.today();
+    if (!d) return `<section class="card"><div class="hk-head">${HEART}<span>${esc(Health.name())}</span></div><p class="muted small">Henter…</p></section>`;
+    return `<section class="card"><div class="hk-head">${HEART}<span>I natt · ${esc(Health.name())}</span></div>
+      ${Health.hasVitals(d) ? healthStatsHtml(d) : `<p class="muted small">Ingen søvn- eller pulsdata for i natt. ${Health.ios() ? 'Sov med Apple Watch på, eller sjekk tilgangen under Mer → Apple Helse.' : 'Sjekk tilgangen under Mer → Health Connect.'}</p>`}
+    </section>`;
+  }
+
+  function healthNote(fields) {
+    const used = wiz && wiz.fromHealth ? fields.filter((f) => wiz.fromHealth.includes(f)) : [];
+    return used.length ? `<p class="hk-note">${HEART}Fylt ut fra ${esc(Health.name())}. Juster om det ikke stemmer.</p>` : '';
+  }
+
   function viewInnsjekk() {
     if (!wiz) {
       const done = state.checkins.find((c) => c.date === today());
       if (done && !wiz) {
         return `<div class="screen-head"><h1>Innsjekk</h1></div>
+          ${healthCard()}
           <section class="card"><h3>Gjort i dag</h3>
             <p class="muted">Beredskap ${PC.computeState(state, today()).readiness?.score ?? '–'}/100. Du kan oppdatere svarene dine.</p>
             <button class="btn" data-action="wiz-start">Oppdater innsjekk</button></section>`;
       }
       return `<div class="screen-head"><h1>Innsjekk</h1></div>
+        ${healthCard()}
         <section class="card"><h3>Hvordan har du det i dag?</h3>
-          <p class="muted">Tar under ett minutt. Svar på ett spørsmål om gangen.</p>
+          <p class="muted">Tar under ett minutt. Svar på ett spørsmål om gangen.${Health.hasVitals(Health.today()) ? ` Søvn, HRV og hvilepuls fylles ut fra ${esc(Health.name())}.` : ''}</p>
           <button class="btn block" data-action="wiz-start">Start innsjekk</button></section>`;
     }
     const steps = wizSteps();
@@ -460,6 +485,7 @@
       const v = wiz.draft.sleepHours ?? 7;
       body = `<div class="stepper"><button type="button" data-wiz-step="sleepHours" data-d="-0.5" aria-label="Mindre">−</button>
         <output id="hours-out">${fmt(v)} t</output><button type="button" data-wiz-step="sleepHours" data-d="0.5" aria-label="Mer">+</button></div>
+        ${healthNote(['sleepHours'])}
         <button class="btn block" data-wiz-next>Neste</button>`;
     } else if (step.kind === 'scale') {
       const labels = SCALES[step.id].labels;
@@ -470,7 +496,11 @@
         <input type="range" min="0" max="10" step="1" value="${v}" data-wiz-range="${esc(step.id)}" aria-label="Smerte 0 til 10"></div>
         <button class="btn block" data-wiz-next>Neste</button>`;
     } else {
-      body = `<div class="field"><span>Hviletpuls eller HRV (valgfritt, ms)</span><input type="number" inputmode="decimal" id="wiz-hrv" value="${esc(wiz.draft.hrv ?? '')}"></div>
+      body = `${healthNote(['hrv', 'restingHr', 'bodyMassKg'])}
+        <div class="grid2" style="margin:0">
+        <div class="field"><span>HRV (ms, valgfritt)</span><input type="number" inputmode="decimal" id="wiz-hrv" value="${esc(wiz.draft.hrv ?? '')}"></div>
+        <div class="field"><span>Hvilepuls (valgfritt)</span><input type="number" inputmode="numeric" id="wiz-rhr" value="${esc(wiz.draft.restingHr ?? '')}"></div>
+        </div>
         <div class="field"><span>Kroppsvekt i kg (valgfritt)</span><input type="number" inputmode="decimal" step="0.1" id="wiz-weight" value="${esc(wiz.draft.bodyMassKg ?? '')}"></div>
         <div class="field"><span>Notat til trener</span><textarea id="wiz-note">${esc(wiz.draft.note || '')}</textarea></div>
         <button class="btn block" data-action="wiz-save">Lagre innsjekk</button>`;
@@ -483,11 +513,26 @@
       ${wiz.step > 0 ? `<button class="back" style="margin-top:14px" data-wiz-back>‹ Tilbake</button>` : ''}`;
   }
 
+  function workoutsCard() {
+    const list = Health.pending().slice(0, 5);
+    if (!list.length) return '';
+    const when = (d) => (d === today() ? 'i dag' : d === PC.addDays(today(), -1) ? 'i går' : new Date(d + 'T12:00:00').toLocaleDateString('no-NO', { weekday: 'long' }));
+    return `<h2 style="margin-top:4px">Fra ${esc(Health.name())}</h2>
+      <div class="list" style="margin-bottom:18px">${list.map((w) => `<div class="item">
+        <div style="flex:1;min-width:0"><div class="t">${esc(w.label)}</div>
+          <div class="s">${esc(when(w.date))} · ${esc(w.minutes)} min${w.km ? ' · ' + fmt(w.km) + ' km' : ''}${w.source ? ' · ' + esc(w.source) : ''}</div></div>
+        <button class="btn small ghost" data-action="health-skip" data-id="${esc(w.healthId)}">Skjul</button>
+        <button class="btn small" data-action="health-use" data-id="${esc(w.healthId)}">Legg til</button></div>`).join('')}</div>`;
+  }
+
   function viewOkter() {
     const s = sportOf();
     if (!sessDraft) sessDraft = { type: 'styrke', minutes: 60, rpe: 5, sprints: 0, rounds: 0, note: '' };
     const load = Math.round(sessDraft.rpe * sessDraft.minutes);
+    const fromHealth = sessDraft.healthId ? `<p class="hk-note">${HEART}${esc(sessDraft.label || 'Økt')} fra ${esc(Health.name())}. Velg hvor hard den føltes.</p>` : '';
     return `<div class="screen-head"><h1>Logg økt</h1></div>
+      ${sessDraft.healthId ? '' : workoutsCard()}
+      ${fromHealth}
       <form data-form="session" novalidate>
         <h2 style="margin-top:4px">Type</h2>
         <div class="chips">${Object.entries(SESSION_TYPES).map(([k, v]) => `<button type="button" class="chip" data-pick="type" data-value="${k}" aria-pressed="${sessDraft.type === k}">${esc(v)}</button>`).join('')}</div>
@@ -500,7 +545,7 @@
         ${s.combat
           ? `<h2>Runder</h2><div class="stepper"><button type="button" data-step="rounds" data-d="-1" aria-label="Færre">−</button><output>${sessDraft.rounds}</output><button type="button" data-step="rounds" data-d="1" aria-label="Flere">+</button></div>`
           : `<h2>Sprinter</h2><div class="stepper"><button type="button" data-step="sprints" data-d="-1" aria-label="Færre">−</button><output>${sessDraft.sprints}</output><button type="button" data-step="sprints" data-d="1" aria-label="Flere">+</button></div>`}
-        <div class="field"><span>Dato</span><input type="date" name="date" value="${today()}"></div>
+        <div class="field"><span>Dato</span><input type="date" name="date" value="${esc(sessDraft.date || today())}"></div>
         <div class="field"><span>Notat</span><textarea name="note" placeholder="Hvordan gikk det?">${esc(sessDraft.note)}</textarea></div>
         <button class="btn block" type="submit">Lagre økt</button>
       </form>`;
@@ -548,6 +593,7 @@
         ${row('folgere', 'Følgere og tilgang', pending ? `<span class="pill warn">${pending} venter</span>` : '›')}
         ${isFollower() ? '' : row('mal', 'Mål og skader')}
         ${isFollower() ? '' : row('uke', 'Ukeoppfølging')}
+        ${Health.supported() ? row('helse', Health.name(), Health.enabled() ? '<span class="pill">På</span>' : '›') : ''}
         ${isFollower() ? '' : row('vekt', 'Vekt og vektkutt')}
         ${isFollower() ? '' : row('plan', 'Profil og plan')}
         ${row('data', 'Konto og data', me && me.mustChangePassword ? '<span class="pill warn">Bytt passord</span>' : '›')}
@@ -562,6 +608,38 @@
   }
 
   const SUB = {
+    helse() {
+      if (!Health.supported()) return viewMerList();
+      const n = esc(Health.name());
+      const d = Health.today();
+      const on = Health.enabled();
+      return `${subHead(Health.name())}
+        <section class="card"><div class="hk-head">${HEART}<span>${on ? 'Tilkoblet' : 'Ikke tilkoblet'}</span></div>
+          ${on && d && Health.hasVitals(d) ? healthStatsHtml(d) : ''}
+          <p class="muted small" style="margin-top:8px">${on
+            ? 'Innsjekken fylles ut med nattens søvn, HRV og hvilepuls. Treningsøkter fra de siste 7 dagene kan legges til under Logg.'
+            : `Gi appen lov til å lese fra ${n}, så slipper du å skrive inn søvn og puls hver dag.`}</p>
+          ${on
+            ? '<button class="btn block ghost" data-action="health-refresh">Hent på nytt</button>'
+            : `<button class="btn block" data-action="health-connect">Koble til ${n}</button>`}
+        </section>
+        <h2>Dette leses</h2>
+        <div class="list">
+          <div class="item"><div><div class="t">Søvn</div><div class="s">Timer søvn i natt</div></div></div>
+          <div class="item"><div><div class="t">Pulsvariasjon (HRV)</div><div class="s">Snitt for natten. Fall under din normal trekker beredskapen.</div></div></div>
+          <div class="item"><div><div class="t">Hvilepuls</div><div class="s">5 slag eller mer over din normal trekker beredskapen.</div></div></div>
+          <div class="item"><div><div class="t">Vekt</div><div class="s">Siste veiing, til vektoppfølging</div></div></div>
+          <div class="item"><div><div class="t">Treningsøkter</div><div class="s">Type, varighet og distanse. Du velger selv hvor hard økten var.</div></div></div>
+        </div>
+        <p class="muted small" style="margin-top:12px">Appen skriver ingenting til ${n}. Tallene du lagrer i innsjekken synkes til kontoen din og vises i sammendraget for dem du har godkjent som følgere. De brukes aldri til reklame.</p>
+        ${Health.ios() ? `<section class="card" style="margin-top:14px"><h3>Apple Watch</h3>
+          <p class="small">Bruk klokken når du sover og trener. Den lagrer søvn, HRV, hvilepuls og økter i Apple Helse, og appen henter dem derfra. Du trenger ingen egen app på klokken.</p></section>` : ''}
+        ${on ? `<p class="muted small">${Health.ios()
+          ? 'Endre eller fjern tilgang: Innstillinger → Helse → Datatilgang og enheter → Performance Coach.'
+          : 'Endre eller fjern tilgang i Health Connect.'}</p>
+          ${Health.ios() ? '' : '<button class="btn block ghost" data-action="health-settings">Åpne Health Connect</button>'}
+          <button class="btn block ghost" style="margin-top:10px;color:var(--red)" data-action="health-disconnect">Slutt å hente data</button>` : ''}`;
+    },
     mal() {
       const goals = state.goals.map((g) => `<div class="item">
           <label class="row" style="justify-content:flex-start;gap:10px;cursor:pointer"><input type="checkbox" data-action="goal" data-id="${esc(g.id)}" ${g.done ? 'checked' : ''} style="width:20px;height:20px"><span class="t ${g.done ? 'muted' : ''}" style="${g.done ? 'text-decoration:line-through' : ''}">${esc(g.text)}</span></label>
@@ -758,7 +836,7 @@
           <ul class="tips">
             <li><b>Belastning</b> = session-RPE × minutter (Foster et al., 2001).</li>
             <li><b>Belastningsforhold</b> = akutt (7 dager) / kronisk (28 dager). Brukes som ett signal blant flere (Gabbett, 2016; Impellizzeri et al., 2020).</li>
-            <li><b>Beredskap</b> = søvn, energi, ømhet, humør og stress, med trekk for HRV-fall under baseline.</li>
+            <li><b>Beredskap</b> = søvn, energi, ømhet, humør og stress, med trekk for HRV-fall under baseline og forhøyet hvilepuls.</li>
             <li><b>Trafikklys</b>: rød ved smerte 7+ eller beredskap under 40. Gul ved smerte 4–6, beredskap under 60 eller belastningsforhold over 1,5.</li>
           </ul>
         </section>
@@ -833,6 +911,7 @@
     session(fd) {
       const minutes = sessDraft.minutes;
       const s = { id: uid(), date: String(fd.get('date') || today()), type: sessDraft.type, minutes, rpe: sessDraft.rpe, note: String(fd.get('note') || '') };
+      if (sessDraft.healthId) s.healthId = sessDraft.healthId;
       if (sportOf().combat) { if (sessDraft.rounds) s.rounds = sessDraft.rounds; }
       else if (sessDraft.sprints) s.sprints = sessDraft.sprints;
       state.sessions.push(s);
@@ -1002,6 +1081,15 @@
     wiz = { step: 0, draft: {} };
     const done = state.checkins.find((c) => c.date === today());
     if (done) wiz.draft = Object.assign({}, done);
+    const h = Health.enabled() ? Health.today() : null;
+    if (h) {
+      wiz.fromHealth = [];
+      const fill = (k, v) => { if (v != null && wiz.draft[k] == null) { wiz.draft[k] = v; wiz.fromHealth.push(k); } };
+      fill('sleepHours', h.sleepHours);
+      fill('hrv', h.hrv);
+      fill('restingHr', h.restingHr);
+      fill('bodyMassKg', h.weightKg);
+    }
     wiz.draft.pain = wiz.draft.pain || [];
     for (const p of wiz.draft.pain) wiz.draft['pain__' + (state.injuries.find((i) => i.area === p.area) || {}).id] = p.score;
   }
@@ -1019,9 +1107,10 @@
       sleepHours: d.sleepHours ?? null,
       sleepQuality: d.sleepQuality ?? null, fatigue: d.fatigue ?? null, soreness: d.soreness ?? null,
       mood: d.mood ?? null, stress: d.stress ?? null,
-      hrv: numOrNull(extra.hrv), bodyMassKg: numOrNull(extra.weight),
+      hrv: numOrNull(extra.hrv), restingHr: numOrNull(extra.restingHr), bodyMassKg: numOrNull(extra.weight),
       pain, note: String(extra.note || ''),
     };
+    if ((wiz.fromHealth && wiz.fromHealth.length) || (prev && prev.fromHealth)) c.fromHealth = true;
     state.checkins = state.checkins.filter((x) => x.date !== c.date).concat(c);
     touch();
     wiz = null;
@@ -1124,11 +1213,31 @@
     if (action === 'wiz-start') { startWizard(); tab = 'innsjekk'; render(); return; }
     if (action === 'wiz-cancel') { wiz = null; render(); return; }
     if (action === 'wiz-save') {
-      saveWizard({ hrv: $('#wiz-hrv').value, weight: $('#wiz-weight').value, note: $('#wiz-note').value });
+      saveWizard({ hrv: $('#wiz-hrv').value, restingHr: $('#wiz-rhr').value, weight: $('#wiz-weight').value, note: $('#wiz-note').value });
       render();
       return;
     }
     if (action === 'export') { exportJson(); return; }
+    if (action === 'health-connect' || action === 'health-refresh') {
+      btn.disabled = true;
+      try {
+        if (action === 'health-connect') await Health.connect(); else await Health.refresh(true);
+        const d = Health.today();
+        toast(Health.hasVitals(d) || (d && d.workouts.length) ? `Hentet fra ${Health.name()}` : 'Tilkoblet. Ingen data funnet ennå.');
+      } catch (err) { toast(err.message || 'Fikk ikke tilgang', true); }
+      render();
+      return;
+    }
+    if (action === 'health-disconnect') { Health.disconnect(); toast('Henter ikke lenger data'); render(); return; }
+    if (action === 'health-settings') { Health.plugin().openHealthConnectSettings().catch(() => {}); return; }
+    if (action === 'health-skip') { Health.skip(id); render(); return; }
+    if (action === 'health-use') {
+      const w = Health.pending().find((x) => x.healthId === id);
+      if (w) sessDraft = { type: w.type, minutes: w.minutes, rpe: 5, sprints: 0, rounds: 0, note: '', date: w.date, healthId: w.healthId, label: w.label };
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
     if (action === 'demo-start') {
       localStorage.setItem(DEMO_KEY, '1');
       tab = 'hjem';
@@ -1231,6 +1340,93 @@
     const r = await api('GET', '/api/me');
     me = r.user;
     localStorage.setItem(ME_KEY, JSON.stringify(me));
+  }
+
+  // ---------- Apple Helse / Health Connect ----------
+  // Leser søvn, HRV, hvilepuls, vekt og treningsøkter (også fra Apple Watch) når utøveren har gitt tilgang.
+  // Bare lesing. Dataene brukes til å fylle ut innsjekken og foreslå økter; utøveren bekrefter alltid selv.
+  const Health = {
+    READ: ['sleep', 'heartRateVariability', 'restingHeartRate', 'weight', 'workouts'],
+    data: null,
+    loading: null,
+    fetchedAt: 0,
+    error: null,
+    plugin() {
+      return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Health) || null;
+    },
+    supported() { return isNative() && !!this.plugin() && !isFollower(); },
+    ios() { return !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios'); },
+    name() { return this.ios() ? 'Apple Helse' : 'Health Connect'; },
+    enabled() { return this.supported() && localStorage.getItem(HEALTH_KEY) === '1'; },
+    skipped() { try { return JSON.parse(localStorage.getItem(HEALTH_SKIP_KEY)) || []; } catch (e) { return []; } },
+    skip(id) { localStorage.setItem(HEALTH_SKIP_KEY, JSON.stringify(this.skipped().concat(id).slice(-200))); },
+    async connect() {
+      const P = this.plugin();
+      if (!P) throw new Error('Bare tilgjengelig i mobilappen');
+      const a = await P.isAvailable();
+      if (!a || !a.available) {
+        throw new Error(this.ios() ? 'Apple Helse finnes ikke på denne enheten' : 'Installer Health Connect fra Google Play først');
+      }
+      await P.requestAuthorization({ read: this.READ });
+      localStorage.setItem(HEALTH_KEY, '1');
+      await this.refresh(true);
+    },
+    disconnect() {
+      localStorage.removeItem(HEALTH_KEY);
+      this.data = null;
+      this.fetchedAt = 0;
+    },
+    // Henter på nytt høyst hvert 5. minutt. Tegner skjermen på nytt når noe er endret.
+    auto() {
+      if (!this.enabled() || this.loading || Date.now() - this.fetchedAt < 5 * 60e3) return;
+      const before = JSON.stringify(this.data);
+      this.refresh().then(() => { if (JSON.stringify(this.data) !== before) render(); });
+    },
+    refresh(force) {
+      if (!this.enabled()) return Promise.resolve(null);
+      if (this.loading && !force) return this.loading;
+      const P = this.plugin();
+      const key = today();
+      const now = new Date();
+      const since = (days) => new Date(now.getTime() - days * 864e5).toISOString();
+      const read = (dataType, days, limit) => P.readSamples({ dataType, startDate: since(days), endDate: now.toISOString(), limit })
+        .then((r) => (r && r.samples) || []).catch(() => []);
+      this.fetchedAt = Date.now();
+      this.loading = Promise.all([
+        read('sleep', 2, 500),
+        read('heartRateVariability', 2, 300),
+        read('restingHeartRate', 3, 20),
+        read('weight', 7, 20),
+        P.queryWorkouts({ startDate: since(7), endDate: now.toISOString(), limit: 50 }).then((r) => (r && r.workouts) || []).catch(() => []),
+      ]).then(([sleep, hrv, rhr, weight, workouts]) => {
+        const w = PC.latestFrom(weight, key, 3);
+        const r = PC.latestFrom(rhr, key, 1);
+        this.data = {
+          date: key,
+          sleepHours: PC.sleepHoursFrom(sleep, key),
+          hrv: PC.averageFrom(hrv, key, now),
+          restingHr: r == null ? null : Math.round(r),
+          weightKg: w == null ? null : Math.round(w * 10) / 10,
+          workouts,
+        };
+        this.error = null;
+        return this.data;
+      }).catch((e) => { this.error = e.message || String(e); return null; })
+        .finally(() => { this.loading = null; });
+      return this.loading;
+    },
+    today() { return this.data && this.data.date === today() ? this.data : null; },
+    hasVitals(d) { return !!d && (d.sleepHours != null || d.hrv != null || d.restingHr != null); },
+    pending() { return this.enabled() && this.data ? PC.pendingWorkouts(this.data.workouts, state.sessions, this.skipped()) : []; },
+  };
+
+  function healthStatsHtml(d) {
+    const sleep = d.sleepHours == null ? '–' : `${Math.floor(d.sleepHours)} t ${Math.round((d.sleepHours % 1) * 60)} min`;
+    return `<div class="grid3">
+      <div class="stat"><div class="l">Søvn</div><div class="v">${sleep}</div></div>
+      <div class="stat"><div class="l">HRV</div><div class="v">${d.hrv == null ? '–' : esc(d.hrv) + '<small> ms</small>'}</div></div>
+      <div class="stat"><div class="l">Hvilepuls</div><div class="v">${d.restingHr == null ? '–' : esc(d.restingHr) + '<small> bpm</small>'}</div></div>
+    </div>`;
   }
 
   // ---------- Betaling (Coach Pro) ----------
@@ -1402,6 +1598,7 @@
       ? `<button class="card tap" data-go="mer" data-sub="data" style="border-color:var(--yellow);width:100%;text-align:left"><b>Velg nytt passord</b><div class="muted small">Du logget inn med et midlertidig passord. Trykk her for å bytte det.</div></button>`
       : '';
     paint(app, mustChange + fn());
+    Health.auto();
     if (tab === 'hjem' && isFollower() && followed == null) loadFollowed().then(render);
     if (keep) { const el = document.getElementById(keep); if (el && el.focus) el.focus(); }
   }
@@ -1456,6 +1653,10 @@
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { Health.fetchedAt = 0; Health.auto(); }
+  });
 
   boot();
 })();

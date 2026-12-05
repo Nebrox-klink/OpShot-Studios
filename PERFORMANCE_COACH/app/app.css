@@ -265,3 +265,20 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
 @media (min-width: 700px) {
   .app { padding-left: 24px; padding-right: 24px; }
 }
+
+/* ---------- Apple Helse / Health Connect ---------- */
+:root { --pink: #ff2d55; }
+@media (prefers-color-scheme: dark) { :root { --pink: #ff375f; } }
+.hk { width: 18px; height: 18px; fill: var(--pink); flex: none; }
+.hk-head { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--pink); margin-bottom: 10px; }
+.hk-note { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin: 10px 0 14px; }
+.hk-note .hk { width: 15px; height: 15px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 4px; }
+.grid3 .stat { background: var(--surface-2); box-shadow: none; padding: 10px 12px; border-radius: 10px; }
+.grid3 .stat .v { font-size: 20px; white-space: nowrap; }
+.grid3 .stat .v small { font-size: 13px; font-weight: 600; color: var(--muted); }
+.grid3 .stat .l:first-child { font-size: 13px; font-weight: 500; color: var(--muted); }
+.card.health-cta { display: flex; align-items: center; gap: 12px; }
+.card.health-cta .hk { width: 30px; height: 30px; padding: 6px; border-radius: 8px; background: color-mix(in srgb, var(--pink) 14%, transparent); }
+.card.health-cta > div { flex: 1; }
+.card.health-cta .chev { color: var(--faint); font-size: 20px; }
