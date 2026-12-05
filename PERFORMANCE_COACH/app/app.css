@@ -354,3 +354,17 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
 .plan-form[data-kind="notat"] .chips.only-notat { display: flex; }
 .plan-form[data-kind="trening"] .field.only-trening { display: grid; }
 .plan-form[data-kind="trening"] .not-maltid, .plan-form[data-kind="restitusjon"] .not-maltid { display: grid; }
+
+/* Abonnement og låste resultater */
+.pill.pro { color: #fff; background: var(--accent); }
+.tier.on { border: 2px solid var(--accent); }
+.tier .price { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 2px 0 8px; }
+.tier .checks { list-style: none; padding: 0; margin: 0 0 14px; }
+.tier .checks li { position: relative; padding: 4px 0 4px 24px; font-size: 15px; }
+.tier .checks li::before { content: '✓'; position: absolute; left: 2px; color: var(--green); font-weight: 700; }
+.card.tap.lockcard { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; }
+.lockcard .lk { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+.lockcard .lk svg { width: 20px; height: 20px; }
+.card.tap.freebar { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-radius: var(--radius); padding: 11px 14px; font-size: 14px; margin-bottom: 12px; width: 100%; text-align: left; color: var(--ink); }
+.freebar b { font-weight: 600; }
+.lockcard > div { flex: 1; min-width: 0; } .lockcard .chev { color: var(--muted); font-size: 22px; }

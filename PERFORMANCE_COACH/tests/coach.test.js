@@ -44,60 +44,81 @@ async function run() {
     }
     const coach = (await reg('trener', 'coach')).data;
     assert.equal(coach.user.role, 'coach');
-    assert.equal(coach.user.pro, false);
-    assert.equal(coach.user.limit, 1);
+    assert.equal(coach.user.tier, 'free');
+    assert.equal(coach.user.limit, 0);
 
-    // Gratis coach: én utøver
-    assert.equal((await connect(athletes[0], coach.token)).status, 201);
-    let r = await connect(athletes[1], coach.token);
+    // Uten Coaching kan coachen ikke følge noen
+    let r = await connect(athletes[0], coach.token);
     assert.equal(r.status, 402);
     assert.equal(r.data.code, 'upgrade_required');
+    assert.match(r.data.error, /Coaching/);
 
-    // Følger (familie): tre utøvere
+    // Følger (familie): tre utøvere, gratis. Gir ikke utøveren Pro.
     const fam = (await reg('mamma', 'folger')).data;
     for (let i = 0; i < 3; i++) assert.equal((await connect(athletes[i], fam.token)).status, 201);
     assert.equal((await connect(athletes[3], fam.token)).status, 402);
+    assert.equal((await call('GET', '/api/me', null, athletes[0].token)).data.user.tier, 'free');
 
     // Webhook: feil hemmelighet avvises
     assert.equal((await webhook({ type: 'INITIAL_PURCHASE', app_user_id: coach.user.id }, 'Bearer feil')).status, 401);
-    // Kjøp gir Pro
     const in30 = Date.now() + 30 * 24 * 3600 * 1000;
-    assert.equal((await webhook({ type: 'INITIAL_PURCHASE', app_user_id: coach.user.id, expiration_at_ms: in30 })).status, 200);
+
+    // Pro for en utøver (19,90)
+    await webhook({ type: 'INITIAL_PURCHASE', app_user_id: athletes[3].id, product_id: 'pro_monthly', entitlement_ids: ['pro'], expiration_at_ms: in30 });
+    r = await call('GET', '/api/me', null, athletes[3].token);
+    assert.equal(r.data.user.tier, 'pro');
+    assert.equal(r.data.user.coaching, false);
+
+    // Coaching for coachen (39,90)
+    assert.equal((await webhook({ type: 'INITIAL_PURCHASE', app_user_id: coach.user.id, product_id: 'coaching_monthly', entitlement_ids: ['coaching'], expiration_at_ms: in30 })).status, 200);
     r = await call('GET', '/api/me', null, coach.token);
-    assert.equal(r.data.user.pro, true);
-    assert.equal(r.data.user.limit, null, 'ingen grense med Pro');
-    for (let i = 1; i < 4; i++) assert.equal((await connect(athletes[i], coach.token)).status, 201);
+    assert.equal(r.data.user.tier, 'coaching');
+    assert.equal(r.data.user.pro, true, 'Coaching inkluderer Pro');
+    assert.equal(r.data.user.limit, null, 'ingen grense med Coaching');
+    for (let i = 0; i < 4; i++) assert.equal((await connect(athletes[i], coach.token)).status, 201);
     r = await call('GET', `/api/athletes/${athletes[3].id}/summary`, null, coach.token);
     assert.equal(r.status, 200);
 
+    // Utøvere som følges av en coach med Coaching får Pro inkludert
+    r = await call('GET', '/api/me', null, athletes[0].token);
+    assert.equal(r.data.user.tier, 'pro');
+    assert.equal(r.data.user.proVia, 'trener');
+    assert.equal((await call('PUT', '/api/data', { version: 1, sessions: [], checkins: [] }, athletes[0].token)).status, 200);
+
     // Ukjent bruker i webhook ignoreres uten feil
     assert.equal((await webhook({ type: 'RENEWAL', app_user_id: 'finnes-ikke', expiration_at_ms: in30 })).status, 200);
-    // Kansellering beholder Pro til utløp
-    await webhook({ type: 'CANCELLATION', app_user_id: coach.user.id, expiration_at_ms: in30 });
-    assert.equal((await call('GET', '/api/me', null, coach.token)).data.user.pro, true);
+    // Kansellering beholder Coaching til utløp
+    await webhook({ type: 'CANCELLATION', app_user_id: coach.user.id, product_id: 'coaching_monthly', expiration_at_ms: in30 });
+    assert.equal((await call('GET', '/api/me', null, coach.token)).data.user.coaching, true);
 
-    // Utløp: bare den eldste utøveren er tilgjengelig, de andre låses men slettes ikke
-    await webhook({ type: 'EXPIRATION', app_user_id: coach.user.id, expiration_at_ms: Date.now() - 1000 });
+    // Utløp: alle utøvere låses (slettes ikke), og utøverne mister Pro via coach
+    await webhook({ type: 'EXPIRATION', app_user_id: coach.user.id, product_id: 'coaching_monthly', entitlement_ids: ['coaching'], expiration_at_ms: Date.now() - 1000 });
     r = await call('GET', '/api/me', null, coach.token);
-    assert.equal(r.data.user.pro, false);
-    assert.equal((await call('GET', `/api/athletes/${athletes[0].id}/summary`, null, coach.token)).status, 200);
-    assert.equal((await call('GET', `/api/athletes/${athletes[3].id}/summary`, null, coach.token)).status, 402);
+    assert.equal(r.data.user.tier, 'free');
+    assert.equal((await call('GET', `/api/athletes/${athletes[0].id}/summary`, null, coach.token)).status, 402);
     r = await call('GET', '/api/links', null, coach.token);
     assert.equal(r.data.asFollower.length, 4);
-    assert.deepEqual(r.data.asFollower.map((l) => l.locked), [false, true, true, true]);
+    assert.deepEqual(r.data.asFollower.map((l) => l.locked), [true, true, true, true]);
+    assert.equal((await call('GET', '/api/me', null, athletes[0].token)).data.user.tier, 'free');
+    assert.equal((await call('GET', '/api/me', null, athletes[3].token)).data.user.tier, 'pro', 'eget Pro beholdes');
 
     // Fornyelse låser opp igjen
-    await webhook({ type: 'RENEWAL', app_user_id: coach.user.id, expiration_at_ms: in30 });
+    await webhook({ type: 'RENEWAL', app_user_id: coach.user.id, product_id: 'coaching_monthly', expiration_at_ms: in30 });
     assert.equal((await call('GET', `/api/athletes/${athletes[3].id}/summary`, null, coach.token)).status, 200);
 
-    // Admin kan gi og fjerne Pro, men bare for coach-kontoer
+    // Oppgradering fra Pro til Coaching (PRODUCT_CHANGE med nytt produkt)
+    await webhook({ type: 'PRODUCT_CHANGE', app_user_id: athletes[3].id, product_id: 'pro_monthly', new_product_id: 'coaching_monthly', expiration_at_ms: in30 });
+    assert.equal((await call('GET', '/api/me', null, athletes[3].token)).data.user.coaching, true);
+
+    // Admin kan gi og fjerne Pro og Coaching
     const admin = (await reg('admin', 'folger')).data;
     assert.equal((await call('POST', `/api/admin/users/${coach.user.id}/pro`, { days: 0 }, coach.token)).status, 403);
-    assert.equal((await call('POST', `/api/admin/users/${fam.user.id}/pro`, { days: 30 }, admin.token)).status, 400);
     assert.equal((await call('POST', `/api/admin/users/${coach.user.id}/pro`, { days: 0 }, admin.token)).status, 200);
-    assert.equal((await call('GET', '/api/me', null, coach.token)).data.user.pro, false);
-    assert.equal((await call('POST', `/api/admin/users/${coach.user.id}/pro`, { days: 365 }, admin.token)).status, 200);
-    assert.equal((await call('GET', '/api/me', null, coach.token)).data.user.pro, true);
+    assert.equal((await call('GET', '/api/me', null, coach.token)).data.user.coaching, false);
+    r = await call('POST', `/api/admin/users/${coach.user.id}/pro`, { days: 365 }, admin.token);
+    assert.equal(r.data.plan, 'coaching', 'coach-kontoer får Coaching som standard');
+    r = await call('POST', `/api/admin/users/${fam.user.id}/pro`, { plan: 'pro', days: 30 }, admin.token);
+    assert.equal(r.data.tier, 'pro');
 
     // CORS: mobilappens opprinnelse godtas, andre ikke
     let pre = await fetch(base + '/api/me', { method: 'OPTIONS', headers: { Origin: 'capacitor://localhost', 'Access-Control-Request-Method': 'GET' } });
@@ -106,7 +127,7 @@ async function run() {
     pre = await fetch(base + '/api/me', { headers: { Origin: 'https://ond.example' } });
     assert.equal(pre.headers.get('access-control-allow-origin'), null);
 
-    console.log('ok - coach-rolle, gratisgrenser, Pro via webhook, utløp og fornyelse, admin-tildeling, CORS');
+    console.log('ok - Gratis/Pro/Coaching, Pro via coach, webhook, utløp og fornyelse, oppgradering, admin-tildeling, CORS');
   } finally {
     server.close();
   }

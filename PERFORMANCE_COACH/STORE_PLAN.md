@@ -1,7 +1,7 @@
 # Plan: App Store og Google Play med coach-abonnement
 
-Mål: Performance Coach i App Store og Google Play. Utøvere bruker appen gratis.
-Coacher betaler 79,90 kr per måned for å følge og styre flere utøvere.
+Mål: Performance Coach i App Store og Google Play. Tre nivåer: Gratis (alle funksjoner, ingenting lagres),
+Pro 19,90 kr/mnd (lagrer alt, gir score og resultater) og Coaching 39,90 kr/mnd (personlig oppfølging av utøvere).
 
 Status 4. desember 2026: fase A (coach-modell), C (abonnement via RevenueCat) og D (Capacitor-prosjekt for iOS og Android)
 er bygget og testet. Fase B (database, e-post) er utsatt til det blir mange brukere. Det som gjenstår, er stegene i
@@ -20,11 +20,13 @@ Begge trekker MVA før utbetaling.
 
 | Per abonnent per måned | Kroner |
 |---|---|
-| Pris til kunde | 79,90 |
-| Minus 25 % MVA | ca. 63,92 |
-| Minus 15 % provisjon | **ca. 54,30 til dere** |
+| | Pro | Coaching |
+|---|---|---|
+| Pris til kunde | 19,90 | 39,90 |
+| Minus 25 % MVA | ca. 15,92 | ca. 31,92 |
+| Minus 15 % provisjon | **ca. 13,53 til dere** | **ca. 27,13 til dere** |
 
-Apple har faste prispunkter i NOK. Sjekk at 79,90 finnes, ellers velg nærmeste.
+Apple har faste prispunkter i NOK. Sjekk at 19,90 og 39,90 finnes, ellers velg nærmeste.
 
 **Utviklerkontoer.**
 - Apple Developer: 99 USD per år. For å publisere som firma kreves organisasjonsnummer og D-U-N-S-nummer.

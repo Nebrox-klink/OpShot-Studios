@@ -9,7 +9,7 @@ const { createServer } = require('../server/server.js');
 
 async function run() {
   const dataFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pc-plan-')), 'db.json');
-  const server = createServer({ dataFile, signupCode: '', admins: '' });
+  const server = createServer({ dataFile, signupCode: '', admins: 'mamma' });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   async function call(method, p, body, token) {
@@ -34,8 +34,13 @@ async function run() {
     const coach = await reg('trener', 'coach');
     const fam = await reg('mamma', 'folger');
 
-    // Egen plan
-    let r = await call('POST', '/api/plan', { date: '2026-12-07', kind: 'trening', title: 'Styrke underkropp', time: '17:00', minutes: 60, rpe: 7, sessionType: 'styrke' }, ath.token);
+    // Gratis: planen lagres bare på enheten
+    let r = await call('POST', '/api/plan', { date: '2026-12-07', title: 'x' }, ath.token);
+    assert.equal(r.status, 402);
+    await call('POST', `/api/admin/users/${ath.user.id}/pro`, { plan: 'pro', days: 30 }, fam.token);
+
+    // Egen plan (Pro)
+    r = await call('POST', '/api/plan', { date: '2026-12-07', kind: 'trening', title: 'Styrke underkropp', time: '17:00', minutes: 60, rpe: 7, sessionType: 'styrke' }, ath.token);
     assert.equal(r.status, 201);
     const own = r.data.item;
     assert.equal(own.createdBy, ath.user.id);
@@ -58,6 +63,7 @@ async function run() {
 
     // Følgere uten godkjenning ser ingenting
     assert.equal((await call('GET', `/api/athletes/${ath.user.id}/plan`, null, coach.token)).status, 403);
+    await call('POST', `/api/admin/users/${coach.user.id}/pro`, { plan: 'coaching', days: 30 }, fam.token);
     await connect(ath, coach);
     await connect(ath, fam);
 
@@ -90,6 +96,7 @@ async function run() {
     assert.equal(r.data.item.done, true, 'avkrysning beholdes');
 
     // Andre utøvere når ikke planen
+    await call('POST', `/api/admin/users/${other.user.id}/pro`, { plan: 'pro', days: 30 }, fam.token);
     assert.equal((await call('GET', `/api/athletes/${ath.user.id}/plan`, null, other.token)).status, 403);
     assert.equal((await call('PATCH', `/api/plan/${own.id}`, { done: true }, other.token)).status, 404);
 

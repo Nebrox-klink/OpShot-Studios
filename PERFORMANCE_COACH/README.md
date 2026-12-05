@@ -11,15 +11,17 @@ fungerer uten nett for daglig registrering. Den krever ingen app-butikk.
 
 ## Roller og abonnement
 
-| Rolle | Hva | Pris |
+| Abonnement | Hva | Pris |
 |---|---|---|
-| Utøver | Logger innsjekk, økter, tester. Velger hvem som får se. | Gratis |
-| Familie | Følger opptil 3 utøvere (sammendrag). | Gratis |
-| Coach | Teamoversikt sortert etter trafikklys. 1 utøver gratis. | Coach Pro 79,90 kr/mnd for ubegrenset |
+| Gratis | Alle funksjoner, men ingenting lagres: data med dato før i dag slettes, ingen synk, ingen score eller resultater. | 0 kr |
+| Pro | Lagrer og synker alt. Beredskapsscore, trafikklys, trender, progresjon, ukesummer og råd. | 19,90 kr/mnd |
+| Coaching | Alt i Pro + personlig oppfølging av ubegrenset antall utøvere (teamoversikt og ukeplaner). Utøverne får Pro inkludert. | 39,90 kr/mnd |
 
-Coach Pro kjøpes i mobilappen via App Store / Google Play (RevenueCat). Serveren får beskjed via webhook
-og er den som bestemmer hvem som har Pro. Når abonnementet utløper, beholdes koblingene, men bare den eldste utøveren er synlig.
-Admin kan gi Pro manuelt under Mer → Admin.
+Familie («Følger») er gratis og kan følge opptil 3 utøvere. Coacher trenger Coaching for å følge utøvere.
+
+Abonnementene kjøpes i mobilappen via App Store / Google Play (RevenueCat). Serveren får beskjed via webhook
+og er den som bestemmer hvem som har hva. Når Coaching utløper, beholdes koblingene, men de er låst.
+Admin kan gi Pro eller Coaching manuelt under Mer → Admin.
 
 ## Kjør lokalt
 
@@ -61,7 +63,7 @@ og sett `PC_SIGNUP_CODE` og `PC_ADMINS`. Tjenesten må gi HTTPS.
 | `PORT` | Port serveren lytter på (standard 8080). Settes av de fleste tjenester. |
 | `PC_DATA` | Sti til datafilen. Må ligge på varig disk. |
 | `PC_SIGNUP_CODE` | Familiekode for å lage konto. Uten den kan hvem som helst registrere seg. |
-| `PC_ADMINS` | Brukernavn (kommaseparert) som kan nullstille passord og gi Coach Pro. |
+| `PC_ADMINS` | Brukernavn (kommaseparert) som kan nullstille passord og gi Pro/Coaching. |
 | `PC_RC_WEBHOOK_AUTH` | Hemmelig verdi RevenueCat sender i Authorization-headeren. Uten den virker ikke kjøp. |
 | `PC_CORS_ORIGINS` | Ekstra opprinnelser som får kalle API-et (mobilappen er tillatt som standard). |
 
@@ -111,7 +113,7 @@ PERFORMANCE_COACH/
 │   ├── model.test.js
 │   ├── api.test.js
 │   ├── deploy.test.js    Familiekode, admin-nullstilling, passordbytte, sikkerhetshoder
-│   └── coach.test.js     Coach-rolle, grenser, Coach Pro via webhook, CORS
+│   └── coach.test.js     Gratis/Pro/Coaching, grenser, webhook, CORS
 ├── package.json, Dockerfile
 └── README.md             (render.yaml ligger i rotmappen til repoet)
 ```

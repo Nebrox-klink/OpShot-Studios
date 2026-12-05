@@ -15,7 +15,7 @@ if (!/^https:\/\/[^/]+$/.test(cfg.apiBase || '') || /ENDRE-MEG/.test(cfg.apiBase
   process.exit(1);
 }
 if (!cfg.revenuecat || !cfg.revenuecat.ios || !cfg.revenuecat.android) {
-  console.warn('MERK: RevenueCat-nøkler mangler i app.config.json. Appen virker, men Coach Pro kan ikke kjøpes.');
+  console.warn('MERK: RevenueCat-nøkler mangler i app.config.json. Appen virker, men Pro og Coaching kan ikke kjøpes.');
 }
 
 fs.rmSync(out, { recursive: true, force: true });

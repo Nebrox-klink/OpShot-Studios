@@ -1,6 +1,8 @@
 {
   "apiBase": "https://ENDRE-MEG.onrender.com",
   "revenuecat": { "ios": "", "android": "" },
-  "entitlement": "coach_pro",
-  "price": "79,90 kr/mnd"
+  "plans": {
+    "pro": { "entitlement": "pro", "offering": "pro", "price": "19,90 kr/mnd" },
+    "coaching": { "entitlement": "coaching", "offering": "coaching", "price": "39,90 kr/mnd" }
+  }
 }

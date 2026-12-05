@@ -20,8 +20,12 @@ const INVITE_TTL_MS = 7 * 24 * 3600 * 1000;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_TRIES = 10;
 const MAX_BODY = 2 * 1024 * 1024;
-// Hvor mange utøvere hver rolle kan følge. Coach Pro har ingen grense.
-const LIMITS = { folger: 3, coach: 1 };
+// Hvor mange utøvere hver rolle kan følge uten Coaching. Med Coaching er det ingen grense.
+// Abonnement: Gratis (ingenting lagres), Pro 19,90 (lagrer alt, score og resultater),
+// Coaching 39,90 (alt i Pro + personlig oppfølging av ubegrenset antall utøvere).
+// Utøvere som følges av en coach med Coaching får Pro inkludert.
+const LIMITS = { folger: 3, coach: 0 };
+const DAY_MS = 24 * 3600 * 1000;
 // Opprinnelser som mobilappen (Capacitor) bruker. Kan utvides med PC_CORS_ORIGINS.
 const DEFAULT_CORS = ['capacitor://localhost', 'https://localhost', 'http://localhost'];
 
@@ -51,7 +55,12 @@ function loadDb(file) {
   }
   // En ødelagt fil skal stoppe serveren, ikke bli overskrevet med en tom database.
   try {
-    return Object.assign(emptyDb(), JSON.parse(raw));
+    const db = Object.assign(emptyDb(), JSON.parse(raw));
+    // Før Coaching-abonnementet het det «Coach Pro» og lå i proUntil på coach-kontoer.
+    for (const u of db.users) {
+      if (u.role === 'coach' && u.proUntil && !u.coachingUntil) { u.coachingUntil = u.proUntil; u.proUntil = 0; }
+    }
+    return db;
   } catch (e) {
     throw new Error(`Kan ikke lese ${file}: ${e.message}. Gjenopprett fra sikkerhetskopi.`);
   }
@@ -270,12 +279,26 @@ function createServer(options = {}) {
   // Betaling: RevenueCat sender webhook med denne verdien i Authorization-headeren.
   const webhookAuth = String(options.webhookAuth != null ? options.webhookAuth : process.env.PC_RC_WEBHOOK_AUTH || '');
   const corsOrigins = new Set(DEFAULT_CORS.concat(String(process.env.PC_CORS_ORIGINS || '').split(',').map((x) => x.trim()).filter(Boolean)));
-  const isPro = (u) => u.role === 'coach' && (u.proUntil || 0) > Date.now();
-  const limitOf = (u) => (isPro(u) ? Infinity : LIMITS[u.role] || 0);
+  const hasCoaching = (u) => (u.coachingUntil || 0) > Date.now();
+  const limitOf = (u) => (u.role === 'coach' && hasCoaching(u) ? Infinity : LIMITS[u.role] || 0);
+  // Coachen med Coaching som gir en utøver Pro inkludert (første som finnes).
+  const sponsorOf = (u) => {
+    for (const l of db.links) {
+      if (l.athleteId !== u.id || l.status !== 'approved') continue;
+      const c = db.users.find((x) => x.id === l.followerId);
+      if (c && c.role === 'coach' && hasCoaching(c)) return c;
+    }
+    return null;
+  };
+  // 'coaching' | 'pro' | 'free'
+  const tierOf = (u) => (hasCoaching(u) ? 'coaching' : (u.proUntil || 0) > Date.now() || sponsorOf(u) ? 'pro' : 'free');
+  const isPro = (u) => tierOf(u) !== 'free';
   const publicUser = (u) => ({
     id: u.id, username: u.username, name: u.name, role: u.role, admin: isAdmin(u),
     mustChangePassword: !!u.mustChangePassword,
-    pro: isPro(u), proUntil: u.proUntil || null,
+    tier: tierOf(u), pro: isPro(u), coaching: hasCoaching(u),
+    proUntil: u.proUntil || null, coachingUntil: u.coachingUntil || null,
+    proVia: !(u.proUntil > Date.now()) && !hasCoaching(u) && sponsorOf(u) ? sponsorOf(u).name : null,
     limit: Number.isFinite(limitOf(u)) ? limitOf(u) : null,
   });
   // Koblingene en følger/coach har, eldste først. Bare de innenfor grensen gir tilgang.
@@ -424,10 +447,14 @@ function createServer(options = {}) {
       const target = db.users.find((x) => ids.includes(x.id));
       if (!target) return send(res, 200, { ok: true, ignored: 'ukjent bruker' });
       const exp = Number(ev.expiration_at_ms) || 0;
+      // Coaching-produktet/-tilgangen gir coachingUntil, alt annet proUntil.
+      const product = String(ev.new_product_id || ev.product_id || '');
+      const ents = Array.isArray(ev.entitlement_ids) ? ev.entitlement_ids : ev.entitlement_id ? [ev.entitlement_id] : [];
+      const field = ents.includes('coaching') || /coach/i.test(product) ? 'coachingUntil' : 'proUntil';
       if (['INITIAL_PURCHASE', 'RENEWAL', 'PRODUCT_CHANGE', 'UNCANCELLATION', 'NON_RENEWING_PURCHASE', 'SUBSCRIPTION_EXTENDED', 'TEMPORARY_ENTITLEMENT_GRANT'].includes(ev.type)) {
-        if (exp > (target.proUntil || 0)) target.proUntil = exp;
+        if (exp > (target[field] || 0)) target[field] = exp;
       } else if (ev.type === 'EXPIRATION') {
-        target.proUntil = Math.min(target.proUntil || 0, exp || Date.now());
+        target[field] = Math.min(target[field] || 0, exp || Date.now());
       } // CANCELLATION og BILLING_ISSUE: abonnementet gjelder til utløpsdato, som kommer som EXPIRATION.
       target.billingEvent = { type: ev.type, at: Date.now() };
       save();
@@ -437,22 +464,24 @@ function createServer(options = {}) {
     if (m === 'GET' && p === '/api/admin/users') {
       const u = requireUser(req);
       if (!isAdmin(u)) throw new HttpError(403, 'Bare admin');
-      const users = db.users.map((x) => ({ id: x.id, username: x.username, name: x.name, role: x.role, createdAt: x.createdAt, pro: isPro(x), proUntil: x.proUntil || null }));
+      const users = db.users.map((x) => ({ id: x.id, username: x.username, name: x.name, role: x.role, createdAt: x.createdAt, tier: tierOf(x), proUntil: x.proUntil || null, coachingUntil: x.coachingUntil || null }));
       return send(res, 200, { users });
     }
 
     const proMatch = /^\/api\/admin\/users\/([\w-]+)\/pro$/.exec(p);
     if (m === 'POST' && proMatch) {
-      // Gi Coach Pro manuelt (testing, gaver, samarbeid). days = 0 fjerner.
+      // Gi Pro eller Coaching manuelt (testing, gaver, samarbeid, Apples gjennomgang). days = 0 fjerner.
       const u = requireUser(req);
       if (!isAdmin(u)) throw new HttpError(403, 'Bare admin');
       const target = db.users.find((x) => x.id === proMatch[1]);
-      if (!target || target.role !== 'coach') throw new HttpError(400, 'Bare coach-kontoer kan ha Coach Pro');
+      if (!target) throw new HttpError(404, 'Fant ikke brukeren');
       const b = await readBody(req);
+      const plan = b.plan === 'coaching' || (b.plan == null && target.role === 'coach') ? 'coaching' : 'pro';
       const days = Math.max(0, Math.min(3650, Number(b.days) || 0));
-      target.proUntil = days ? Date.now() + days * 24 * 3600 * 1000 : 0;
+      const field = plan === 'coaching' ? 'coachingUntil' : 'proUntil';
+      target[field] = days ? Date.now() + days * DAY_MS : 0;
       save();
-      return send(res, 200, { proUntil: target.proUntil });
+      return send(res, 200, { plan, until: target[field], tier: tierOf(target) });
     }
 
     const resetMatch = /^\/api\/admin\/users\/([\w-]+)\/reset$/.exec(p);
@@ -477,6 +506,7 @@ function createServer(options = {}) {
 
     if (p === '/api/data' && m === 'PUT') {
       const u = requireUser(req);
+      if (!isPro(u)) return send(res, 402, { error: 'Gratisversjonen lagrer ingenting. Oppgrader til Pro for å lagre og synke.', code: 'upgrade_required' });
       const b = await readBody(req);
       if (!b || b.version !== 1 || !Array.isArray(b.sessions) || !Array.isArray(b.checkins)) {
         throw new HttpError(400, 'Ugyldig datastruktur');
@@ -510,7 +540,7 @@ function createServer(options = {}) {
       }
       if (linksOf(u).length >= limitOf(u)) {
         const msg = u.role === 'coach'
-          ? `Gratis coach kan følge ${LIMITS.coach} utøver. Oppgrader til Coach Pro for flere.`
+          ? 'Personlig oppfølging krever Coaching (39,90 kr/mnd). Da kan du følge så mange utøvere du vil.'
           : `Du kan følge opptil ${LIMITS.folger} utøvere. Coacher bruker en coach-konto.`;
         return send(res, 402, { error: msg, code: 'upgrade_required' });
       }
@@ -561,7 +591,7 @@ function createServer(options = {}) {
       if (planMatch[1] && planMatch[1] !== u.id) {
         const link = db.links.find((l) => l.athleteId === athleteId && l.followerId === u.id && l.status === 'approved');
         if (!link) throw new HttpError(403, 'Utøveren har ikke godkjent tilgang til deg');
-        if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Coach Pro for å se denne utøveren.');
+        if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Coaching for å se denne utøveren.');
         canWrite = u.role === 'coach';
       }
       const list = db.plans[athleteId] || (db.plans[athleteId] = []);
@@ -573,6 +603,9 @@ function createServer(options = {}) {
         return send(res, 200, { items: planRange(list, from, to), canWrite });
       }
       if (!canWrite) throw new HttpError(403, 'Bare utøveren og coacher kan endre planen');
+      if (athleteId === u.id && !isPro(u)) {
+        return send(res, 402, { error: 'Gratisversjonen lagrer ingenting. Oppgrader til Pro for å lagre planen.', code: 'upgrade_required' });
+      }
 
       if (m === 'POST' && !itemId) {
         const b = await readBody(req);
@@ -614,7 +647,7 @@ function createServer(options = {}) {
       const u = requireUser(req);
       const link = db.links.find((l) => l.athleteId === sumMatch[1] && l.followerId === u.id && l.status === 'approved');
       if (!link) throw new HttpError(403, 'Utøveren har ikke godkjent tilgang til deg');
-      if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Coach Pro for å se denne utøveren.');
+      if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Coaching for å se denne utøveren.');
       return send(res, 200, { summary: summaryOf(db, sumMatch[1]) });
     }
 
@@ -690,7 +723,7 @@ if (require.main === module) {
     console.log(`Performance Coach kjører på http://localhost:${port}`);
     console.log(`Data: ${DATA_FILE}`);
     if (!process.env.PC_SIGNUP_CODE) console.warn('ADVARSEL: PC_SIGNUP_CODE er ikke satt. Hvem som helst kan lage konto.');
-    if (!process.env.PC_RC_WEBHOOK_AUTH) console.warn('MERK: PC_RC_WEBHOOK_AUTH er ikke satt. Kjøp i appen oppdaterer ikke Coach Pro.');
+    if (!process.env.PC_RC_WEBHOOK_AUTH) console.warn('MERK: PC_RC_WEBHOOK_AUTH er ikke satt. Kjøp i appen oppdaterer ikke Pro og Coaching.');
     if (!process.env.PC_ADMINS) console.warn('ADVARSEL: PC_ADMINS er ikke satt. Ingen kan nullstille glemte passord.');
   });
   process.on('SIGTERM', () => server.close(() => process.exit(0)));

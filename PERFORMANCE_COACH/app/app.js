@@ -102,11 +102,20 @@
   };
   const fmt = (n, d = 1) => (n == null ? '–' : Number(n).toLocaleString('no-NO', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
   const sportOf = () => PC.SPORTS[state.athlete.sport] || PC.SPORTS.fotball;
-  // Følger (familie) og coach ser andre utøvere. Coach kan i tillegg ha Coach Pro.
+  // Følger (familie) og coach ser andre utøvere. Coach trenger Coaching for personlig oppfølging.
   const isFollower = () => !!me && (me.role === 'folger' || me.role === 'coach');
   const isCoach = () => !!me && me.role === 'coach';
   const ROLE_TEXT = { utover: 'Utøver', folger: 'Familie', coach: 'Coach' };
-  const CFG = window.PC_CONFIG || { apiBase: '', revenuecat: {}, entitlement: 'coach_pro', price: '79,90 kr/mnd' };
+  const CFG = window.PC_CONFIG || {};
+  CFG.plans = Object.assign({
+    pro: { entitlement: 'pro', offering: 'pro', price: '19,90 kr/mnd' },
+    coaching: { entitlement: 'coaching', offering: 'coaching', price: '39,90 kr/mnd' },
+  }, CFG.plans || {});
+  // Abonnement: 'free' (ingenting lagres, ingen score), 'pro' (lagrer alt, score og resultater),
+  // 'coaching' (alt i Pro + personlig oppfølging). Uten konto er man på Gratis.
+  const tier = () => (me ? me.tier || (me.pro ? 'pro' : 'free') : 'free');
+  const isPaid = () => tier() !== 'free';
+  const TIER_TEXT = { free: 'Gratis', pro: 'Pro', coaching: 'Coaching' };
   const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const hasData = (s) => (s.sessions.length + s.checkins.length + s.tests.length + s.goals.length + s.injuries.length) > 0;
   const sortDesc = (arr, key) => [...arr].sort((a, b) => String(b[key]).localeCompare(String(a[key])));
@@ -124,6 +133,43 @@
 
   function saveLocal() {
     localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+  }
+
+  // Gratis lagrer ingenting: alt med dato før i dag slettes fra enheten, og ingenting synkes.
+  function pruneFree() {
+    if (isPaid()) return;
+    const t = today();
+    const wk = weekStartOf(t);
+    let changed = false;
+    for (const k of ['sessions', 'checkins', 'tests']) {
+      const keep = (state[k] || []).filter((x) => !x.date || x.date >= t);
+      if (keep.length !== (state[k] || []).length) { state[k] = keep; changed = true; }
+    }
+    const rev = (state.reviews || []).filter((r) => !r.weekStart || r.weekStart >= wk);
+    if (rev.length !== (state.reviews || []).length) { state.reviews = rev; changed = true; }
+    const plan = (state.plan || []).filter((x) => x.date >= t);
+    if (plan.length !== (state.plan || []).length) { state.plan = plan; changed = true; }
+    if (!state._free) { state._free = true; changed = true; }
+    if (changed) saveLocal();
+  }
+
+  // Når en gratisbruker oppgraderer: slå sammen det som ligger på serveren fra før med det som er på enheten.
+  function mergeStates(remote, local) {
+    const out = normalize(remote);
+    for (const k of ['sessions', 'checkins', 'tests', 'goals', 'injuries', 'reviews']) {
+      const byId = new Map((out[k] || []).map((x) => [x.id, x]));
+      for (const x of local[k] || []) byId.set(x.id, x);
+      let list = [...byId.values()];
+      if (k === 'checkins') {
+        const byDate = new Map();
+        for (const x of list) byDate.set(x.date, x);
+        for (const x of local.checkins || []) byDate.set(x.date, x);
+        list = [...byDate.values()];
+      }
+      out[k] = list;
+    }
+    if (local.athlete && local.athlete.name) out.athlete = Object.assign({}, out.athlete, local.athlete);
+    return out;
   }
 
   function touch() {
@@ -157,7 +203,7 @@
   }
 
   function scheduleSync() {
-    if (!token) return;
+    if (!token || !isPaid()) return;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(pushData, 1500);
     setSync('Venter på synk…');
@@ -171,7 +217,7 @@
   }
 
   async function pushData() {
-    if (!token) return;
+    if (!token || !isPaid()) return;
     const payload = Object.assign({}, state);
     delete payload._pending;
     try {
@@ -190,9 +236,19 @@
 
   async function pullData() {
     if (!token) return;
+    if (!isPaid()) { setSync('Gratis: lagres ikke'); return; }
     try {
       const r = await api('GET', '/api/data');
       const remote = r.state;
+      if (state._free) {
+        // Første synk etter oppgradering: ta vare på både serverens og enhetens data.
+        state = remote ? mergeStates(remote, state) : state;
+        delete state._free;
+        state._pending = true;
+        saveLocal();
+        await pushData();
+        return;
+      }
       if (remote && (remote._updatedAt || 0) > (state._updatedAt || 0)) {
         state = normalize(remote);
         state._pending = false;
@@ -322,7 +378,7 @@
             <button type="button" class="chip" data-auth-role="folger" aria-pressed="${authRole === 'folger'}">Familie</button>
             <button type="button" class="chip" data-auth-role="coach" aria-pressed="${authRole === 'coach'}">Coach</button>
           </div>
-          <p class="muted small" style="margin-top:6px">${esc({ utover: 'Du logger trening og helse, og velger selv hvem som får se.', folger: 'Følg opptil 3 utøvere i familien gratis.', coach: `Følg 1 utøver gratis. Coach Pro (${CFG.price}) gir ubegrenset antall.` }[authRole])}</p></div>
+          <p class="muted small" style="margin-top:6px">${esc({ utover: 'Du logger trening og helse, og velger selv hvem som får se.', folger: 'Følg opptil 3 utøvere i familien gratis.', coach: `Personlig oppfølging av utøvere med Coaching (${CFG.plans.coaching.price}). Utøverne dine får Pro inkludert.` }[authRole])}</p></div>
           <label class="row" style="justify-content:flex-start;gap:10px;margin:6px 0 14px;align-items:flex-start;cursor:pointer">
             <input type="checkbox" name="consent" value="1" style="width:22px;height:22px;flex:none;margin-top:2px">
             <span class="small">Jeg er minst 13 år. Er jeg under 18, vet en foresatt om kontoen. Jeg godtar <a href="personvern.html" target="_blank" rel="noopener" style="color:var(--accent)">personvern og vilkår</a>.</span>
@@ -380,7 +436,7 @@
     loading: null,
     error: null,
     reset() { this.items = []; this.loadedKey = null; this.athleteId = null; this.error = null; },
-    local() { return !token; },
+    local() { return !token || (!isPaid() && !this.athleteId); },
     base() { return this.athleteId ? `/api/athletes/${this.athleteId}/plan` : '/api/plan'; },
     key() { return `${token ? 'srv' : 'local'}:${this.athleteId || 'me'}:${this.week}`; },
     range() { return [this.week, PC.addDays(this.week, 6)]; },
@@ -426,7 +482,7 @@
     // Planpunkter laget i lokal modus flyttes til kontoen ved første innlogging.
     async migrate() {
       const local = (state.plan || []).slice();
-      if (!local.length || isFollower()) return;
+      if (!local.length || isFollower() || !isPaid()) return;
       for (let i = 0; i < local.length; i += 60) {
         await api('POST', '/api/plan', { items: local.slice(i, i + 60).map((x) => this.clean(x)) });
       }
@@ -649,8 +705,51 @@
       </div>` : ''}`;
   }
 
+  const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.4" fill="currentColor"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+  // Kort som viser at noe krever Pro, med vei videre til abonnementssiden.
+  function proLock(title, text) {
+    return `<button class="card tap lockcard" data-go="mer" data-sub="pro">
+      <span class="lk">${LOCK}</span>
+      <div><div class="row" style="justify-content:flex-start;gap:8px"><b>${esc(title)}</b><span class="pill pro">Pro</span></div>
+      <div class="muted small">${esc(text)}</div></div><span class="chev">›</span></button>`;
+  }
+
+  function freeBanner() {
+    if (isPaid() || isFollower()) return '';
+    return `<button class="card tap freebar" data-go="mer" data-sub="pro"><b>Gratis</b> · ingenting lagres etter i dag.
+      <span>Pro lagrer alt og gir score og trender for ${esc(CFG.plans.pro.price)} ›</span></button>`;
+  }
+
+  // Hjem i Gratis: dagens innsjekk, plan og økter, uten score og trender.
+  function viewHjemFree() {
+    const t = today();
+    const c = state.checkins.find((x) => x.date === t);
+    const todays = state.sessions.filter((x) => x.date === t);
+    const facts = c ? [c.sleepHours != null ? `søvn ${fmt(c.sleepHours)} t` : '', c.hrv != null ? `HRV ${c.hrv}` : '', c.restingHr != null ? `hvilepuls ${c.restingHr}` : '']
+      .filter(Boolean).join(' · ') : '';
+    return `
+      <div class="screen-head">
+        <div><div class="greet">${esc(new Date().toLocaleDateString('no-NO', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
+          <h1>Hei, ${esc(state.athlete.name || (me && me.name) || 'der')}</h1></div>
+      </div>
+      ${freeBanner()}
+      <section class="card">
+        <h3>${c ? 'Innsjekk gjort i dag' : 'Ikke sjekket inn i dag'}</h3>
+        <p class="muted small">${c ? esc(facts || 'Svarene dine er registrert for i dag.') : 'Tar under ett minutt.'}</p>
+        ${c ? '' : '<button class="btn small" data-action="wiz-start" style="margin-top:8px">Start innsjekk</button>'}
+      </section>
+      ${proLock('Beredskapsscore og trafikklys', 'Dagsformen som score fra 0 til 100, med råd for dagen.')}
+      ${todayPlanHtml()}
+      <h2>Økter i dag</h2>
+      ${todays.length ? `<div class="list">${todays.map((x) => `<div class="item"><div><div class="t">${esc(SESSION_TYPES[x.type] || x.type)}</div>
+          <div class="s">${esc(x.minutes)} min · RPE ${esc(x.rpe)}</div></div></div>`).join('')}</div>`
+        : '<div class="empty">Ingen økter logget i dag.</div>'}
+      <div style="margin-top:14px">${proLock('Trender og belastning', 'Belastningsforhold, 14-dagers graf, ukesummer og progresjon over tid.')}</div>`;
+  }
+
   function viewHjem() {
     if (isFollower()) return viewFolgerHjem();
+    if (!isPaid()) return viewHjemFree();
     const S = PC.computeState(state, today());
     const r = S.readiness ? S.readiness.score : null;
     const streak = streakDays();
@@ -702,7 +801,7 @@
       : followed.length === 0 ? `<div class="empty">Du følger ingen ennå.<br>Gå til <b>Mer → Følgere</b> og skriv inn koden du har fått av utøveren.</div>`
       : sortTeam(followed).map((f) => {
         const s = f.summary;
-        if (f.locked) return `<button class="card tap" data-go="mer" data-sub="pro"><div class="row"><h3>${esc(s.name)}</h3><span class="badge ukjent">Låst</span></div><p class="muted small">Krever Coach Pro. Trykk for å fornye.</p></button>`;
+        if (f.locked) return `<button class="card tap" data-go="mer" data-sub="pro"><div class="row"><h3>${esc(s.name)}</h3><span class="badge ukjent">Låst</span></div><p class="muted small">Krever Coaching. Trykk for å fornye.</p></button>`;
         if (!s || s.empty) return `<button class="card tap" data-open-summary="${esc(f.athleteId)}"><div class="row"><h3>${esc(s ? s.name : 'Utøver')}</h3><span class="badge ukjent">Ingen data</span></div><p class="muted small">Utøveren har ikke synket data ennå.</p></button>`;
         return `<button class="card tap" data-open-summary="${esc(f.athleteId)}">
           <div class="row"><h3>${esc(s.name)}</h3><span class="badge ${esc(s.traffic)}">${esc(TRAFFIC_TEXT[s.traffic])}</span></div>
@@ -711,12 +810,12 @@
         </button>`;
       }).join('');
     return `
-      <div class="screen-head"><div><div class="greet">${isCoach() ? (me.pro ? 'Coach Pro' : 'Coach') : 'Familie'}</div><h1>${isCoach() ? 'Team' : 'Utøvere'}</h1></div>
+      <div class="screen-head"><div><div class="greet">${isCoach() ? (me.coaching ? 'Coaching' : 'Coach') : 'Familie'}</div><h1>${isCoach() ? 'Oppfølging' : 'Utøvere'}</h1></div>
         <button class="btn small ghost" data-action="refresh-follow">Oppdater</button></div>
       ${teamCounts()}
       <p class="muted">Du ser bare sammendrag av utøvere som har godkjent tilgangen din. Notater vises ikke.</p>
       ${cards}
-      ${isCoach() && !me.pro ? `<button class="card tap" data-go="mer" data-sub="pro" style="border-color:var(--accent);width:100%;text-align:left"><b>Flere utøvere?</b><div class="muted small">Coach Pro gir ubegrenset antall utøvere for ${esc(CFG.price)}.</div></button>` : ''}`;
+      ${isCoach() && !me.coaching ? `<button class="card tap" data-go="mer" data-sub="pro" style="border-color:var(--accent);width:100%;text-align:left"><b>Start personlig oppfølging</b><div class="muted small">Coaching (${esc(CFG.plans.coaching.price)}): følg så mange utøvere du vil, lag ukeplaner og se dagsformen deres. Utøverne får Pro inkludert.</div></button>` : ''}`;
   }
 
   const TRAFFIC_ORDER = { rød: 0, gul: 1, ukjent: 2, grønn: 3 };
@@ -788,7 +887,7 @@
         return `<div class="screen-head"><h1>Innsjekk</h1></div>
           ${healthCard()}
           <section class="card"><h3>Gjort i dag</h3>
-            <p class="muted">Beredskap ${PC.computeState(state, today()).readiness?.score ?? '–'}/100. Du kan oppdatere svarene dine.</p>
+            <p class="muted">${isPaid() ? `Beredskap ${PC.computeState(state, today()).readiness?.score ?? '–'}/100. ` : 'Svarene er registrert for i dag. '}Du kan oppdatere svarene dine.</p>
             <button class="btn" data-action="wiz-start">Oppdater innsjekk</button></section>`;
       }
       return `<div class="screen-head"><h1>Innsjekk</h1></div>
@@ -889,7 +988,7 @@
         <div class="row"><h3>${esc(PC.TESTS[progTest].label)}</h3></div>
         <div class="big" style="font-size:40px;font-weight:800;margin:6px 0">${last ? fmt(last.value, 2) : '–'} <span class="muted" style="font-size:16px">${esc(PC.TESTS[progTest].unit)}</span></div>
         <p class="muted small">${esc(deltaTxt)}</p>
-        <div style="margin-top:10px">${chart(series.map((x) => ({ date: x.date, y: x.value })), PC.TESTS[progTest].unit)}</div>
+        <div style="margin-top:10px">${isPaid() ? chart(series.map((x) => ({ date: x.date, y: x.value })), PC.TESTS[progTest].unit) : proLock('Graf og utvikling', 'Se alle målinger over tid og endring siden forrige.')}</div>
       </section>
       <h2>Målinger</h2>
       ${series.length ? `<div class="list">${sortDesc(series, 'date').slice(0, 8).map((x) => `<div class="item">
@@ -909,8 +1008,8 @@
     const row = (s, label, extra) => `<button class="setting" data-sub="${s}"><span>${esc(label)}</span><span>${extra || '›'}</span></button>`;
     return `<div class="screen-head"><h1>Mer</h1></div>
       <section class="card" style="padding:6px 16px">
-        <div class="setting" style="cursor:default"><span>${esc(me ? me.name : 'Lokal modus')}</span><span>${me ? esc(ROLE_TEXT[me.role] || 'Utøver') + (me.pro ? ' · Pro' : '') : 'Ikke innlogget'}</span></div>
-        ${isCoach() ? row('pro', 'Coach Pro', me.pro ? '<span class="pill">Aktiv</span>' : `<span class="pill warn">Oppgrader</span>`) : ''}
+        <div class="setting" style="cursor:default"><span>${esc(me ? me.name : 'Lokal modus')}</span><span>${me ? esc(ROLE_TEXT[me.role] || 'Utøver') : 'Ikke innlogget'}</span></div>
+        ${row('pro', 'Abonnement', isPaid() ? `<span class="pill pro">${esc(TIER_TEXT[tier()])}</span>` : '<span class="pill warn">Gratis · Oppgrader</span>')}
         ${row('folgere', 'Følgere og tilgang', pending ? `<span class="pill warn">${pending} venter</span>` : '›')}
         ${isFollower() ? '' : row('mal', 'Mål og skader')}
         ${isFollower() ? '' : row('uke', 'Ukeoppfølging')}
@@ -988,7 +1087,7 @@
            <p>Risiko: <span class="pill ${w.risk === 'ok' ? 'ok' : w.risk === 'lav' ? '' : 'warn'}">${esc(w.risk)}</span></p>`
         : '<p class="muted">Legg inn måltall og veiedato for å få status.</p>';
       return `${subHead('Vekt og vektkutt')}
-        <section class="card">${status}</section>
+        ${isPaid() ? `<section class="card">${status}</section>` : proLock('Status for vektkutt', 'Hvor mye som gjenstår, tempo per dag og risiko, basert på veiingene dine.')}
         <form class="card" data-form="weight" novalidate>
           <div class="field"><span>Måltall (kg)</span><input type="number" inputmode="decimal" step="0.1" name="targetWeightKg" value="${esc(state.athlete.targetWeightKg ?? '')}"></div>
           <div class="field"><span>Veiedato</span><input type="date" name="weighInDate" value="${esc(state.athlete.weighInDate || '')}"></div>
@@ -1008,7 +1107,8 @@
       const RATINGS = [['progresjon', 'Progresjon mot mål'], ['soevn', 'Søvn og restitusjon'], ['helse', 'Helse og skader'], ['motivasjon', 'Motivasjon']];
       const hist = sortDesc(state.reviews, 'weekStart').slice(0, 6);
       return `${subHead('Ukeoppfølging')}
-        <section class="card"><div class="grid2">
+        ${isPaid() ? '' : proLock('Ukesummer og historikk', 'Økter, belastning og innsjekker for uken, og tidligere uker.')}
+        <section class="card" ${isPaid() ? '' : 'hidden'}><div class="grid2">
           <div><div class="l muted small">Økter</div><div class="v" style="font-size:24px;font-weight:750">${ws.length}</div></div>
           <div><div class="l muted small">Belastning</div><div class="v" style="font-size:24px;font-weight:750">${fmt(load, 0)}</div></div>
           <div><div class="l muted small">Innsjekker</div><div class="v" style="font-size:24px;font-weight:750">${wc.length}/7</div></div>
@@ -1039,14 +1139,14 @@
           <section class="card">
             <h3>Følg en utøver</h3>
             <p class="muted small">Skriv inn koden du har fått. Utøveren må godkjenne forespørselen før du ser noe.
-              ${me.limit != null ? `Du kan følge ${me.limit} ${me.limit === 1 ? 'utøver' : 'utøvere'}${isCoach() ? ' gratis' : ''}.` : 'Coach Pro: ingen grense.'}</p>
+              ${me.limit == null ? 'Coaching: ingen grense.' : isCoach() ? 'Personlig oppfølging krever Coaching.' : `Du kan følge ${me.limit} ${me.limit === 1 ? 'utøver' : 'utøvere'}.`}</p>
             <form data-form="accept-code" novalidate class="field" style="margin-top:10px">
               <input type="text" name="code" autocapitalize="characters" placeholder="F.eks. 1A2B3C4D" maxlength="8" required>
               <button class="btn block" type="submit" style="margin-top:10px">Send forespørsel</button>
             </form>
           </section>
           <h2>Utøvere du følger</h2>
-          <div class="list">${mine.length ? mine.map((l) => `<div class="item"><div><div class="t">${esc(l.person)}</div><div class="s">${l.locked ? 'Låst – krever Coach Pro' : l.status === 'approved' ? 'Godkjent' : 'Venter på godkjenning'}</div></div>
+          <div class="list">${mine.length ? mine.map((l) => `<div class="item"><div><div class="t">${esc(l.person)}</div><div class="s">${l.locked ? 'Låst – krever Coaching' : l.status === 'approved' ? 'Godkjent' : 'Venter på godkjenning'}</div></div>
               <button class="btn small danger" data-action="unlink" data-id="${esc(l.id)}">${l.status === 'approved' ? 'Slutt å følge' : 'Trekk tilbake'}</button></div>`).join('') : '<div class="empty">Ingen ennå.</div>'}</div>`;
       }
       const asA = links ? links.asAthlete : [];
@@ -1111,26 +1211,49 @@
           </div></section>`;
     },
     pro() {
-      if (!isCoach()) return viewMerList();
-      const until = me.proUntil ? new Date(me.proUntil).toLocaleDateString('no-NO') : null;
-      const status = me.pro
-        ? `<section class="card" style="border-color:var(--green)"><h3>Coach Pro er aktiv</h3><p class="muted small">Gjelder til ${esc(until)}. Fornyes automatisk til du avslutter i ${isNative() ? 'butikken' : 'App Store eller Google Play'}.</p></section>`
-        : `<section class="card" style="border-color:var(--accent)"><h3>Coach Pro</h3><div style="font-size:30px;font-weight:800;margin:4px 0">${esc(CFG.price)}</div><p class="muted small">Avslutt når som helst. Betales gjennom App Store eller Google Play.</p></section>`;
-      const buy = me.pro ? '' : isNative()
-        ? `<button class="btn block" data-action="pro-buy">Start Coach Pro</button>`
-        : `<section class="card"><p class="small">Coach Pro kjøpes i mobilappen fra App Store eller Google Play. Logg inn med samme konto der, så gjelder abonnementet her også.</p></section>`;
-      return `${subHead('Coach Pro')}
-        ${status}
-        <section class="card"><h3>Dette får du</h3>
-          <ul class="tips">
-            <li>Følg så mange utøvere du vil (gratis: 1).</li>
-            <li>Teamoversikt sortert etter hvem som trenger oppfølging først.</li>
-            <li>Beredskap, belastning, skader og siste økter for hver utøver.</li>
-          </ul></section>
-        ${buy}
-        ${isNative() ? `<button class="btn block ghost" style="margin-top:10px" data-action="pro-restore">Gjenopprett kjøp</button>
+      const cur = tier();
+      const until = (ms) => (ms ? new Date(ms).toLocaleDateString('no-NO') : null);
+      const card = (id, name, price, items, cta) => {
+        const on = cur === id;
+        return `<section class="card tier ${on ? 'on' : ''}">
+          <div class="row"><h3>${esc(name)}</h3>${on ? '<span class="pill pro">Ditt abonnement</span>' : ''}</div>
+          <div class="price">${esc(price)}</div>
+          <ul class="checks">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+          ${on ? '' : cta || ''}
+        </section>`;
+      };
+      const buyBtn = (plan, label) => !me
+        ? `<button class="btn block" data-action="auth-open">Lag konto for å velge ${esc(label)}</button>`
+        : isNative() ? `<button class="btn block" data-action="pro-buy" data-plan="${plan}">Velg ${esc(label)}</button>`
+        : `<p class="muted small">Kjøpes i mobilappen (App Store eller Google Play). Logg inn med samme konto der.</p>`;
+      const via = me && me.proVia ? `<div class="ok-note"><b>Pro er inkludert</b> fordi ${esc(me.proVia)} følger deg med Coaching.</div>` : '';
+      const status = cur === 'coaching' ? `Coaching gjelder til ${esc(until(me.coachingUntil))}.`
+        : cur === 'pro' && !me.proVia ? `Pro gjelder til ${esc(until(me.proUntil))}.` : '';
+      return `${subHead('Abonnement')}
+        ${via}
+        ${status ? `<p class="muted small" style="margin:-4px 0 12px">${status} Fornyes automatisk til du avslutter.</p>` : ''}
+        ${card('free', 'Gratis', '0 kr', [
+          'Alle funksjoner: innsjekk, logg, ukeplan, tester og Apple Helse',
+          'Ingenting lagres: alt med dato før i dag slettes',
+          'Ingen score, trender eller synk',
+        ])}
+        ${card('pro', 'Pro', CFG.plans.pro.price, [
+          'Alt i Gratis',
+          'Lagrer og tracker alt, og synker mellom enheter',
+          'Beredskapsscore, trafikklys, belastning og dagens råd',
+          'Trender, progresjon og ukesummer over tid',
+          'Familie og coach kan følge deg',
+        ], isCoach() ? '' : buyBtn('pro', 'Pro'))}
+        ${card('coaching', 'Coaching', CFG.plans.coaching.price, [
+          'Alt i Pro',
+          'Personlig oppfølging av så mange utøvere du vil',
+          'Lag ukeplaner med økter, måltider og restitusjon for hver utøver',
+          'Oversikt over dagsform, belastning og skader, sortert etter hvem som trenger deg',
+          'Utøverne dine får Pro inkludert',
+        ], isCoach() ? buyBtn('coaching', 'Coaching') : '<p class="muted small">For trenere: lag en coach-konto for å bruke Coaching.</p>')}
+        ${isNative() && me ? `<button class="btn block ghost" style="margin-top:4px" data-action="pro-restore">Gjenopprett kjøp</button>
           <button class="btn block ghost" style="margin-top:10px" data-action="pro-manage">Administrer abonnement</button>` : ''}
-        <p class="muted small" style="margin-top:14px">Abonnementet fornyes hver måned til det avsluttes, senest 24 timer før ny periode. Se <a href="personvern.html" target="_blank" rel="noopener" style="color:var(--accent)">vilkår</a>.</p>`;
+        <p class="muted small" style="margin-top:14px">Abonnementene fornyes hver måned til de avsluttes, senest 24 timer før ny periode. Betales gjennom App Store eller Google Play. Se <a href="personvern.html" target="_blank" rel="noopener" style="color:var(--accent)">vilkår</a>.</p>`;
     },
     admin() {
       if (!me || !me.admin) return viewMerList();
@@ -1142,10 +1265,11 @@
         : '';
       const rows = adminUsers == null ? '<p class="muted">Laster…</p>'
         : adminUsers.map((u) => `<div class="item"><div style="flex:1"><div class="t">${esc(u.name)}</div>
-            <div class="muted small">@${esc(u.username)} · ${esc((ROLE_TEXT[u.role] || 'Utøver').toLowerCase())}${u.pro ? ' · Pro' : ''}</div></div>
+            <div class="muted small">@${esc(u.username)} · ${esc((ROLE_TEXT[u.role] || 'Utøver').toLowerCase())} · ${esc(TIER_TEXT[u.tier] || 'Gratis')}</div></div>
             <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
             ${u.id === me.id ? '<span class="pill">Deg</span>' : `<button class="btn small ghost" data-action="admin-reset" data-id="${esc(u.id)}" data-name="${esc(u.name)}">Nullstill passord</button>`}
-            ${u.role === 'coach' ? `<button class="btn small ghost" data-action="admin-pro" data-id="${esc(u.id)}" data-days="${u.pro ? 0 : 365}">${u.pro ? 'Fjern Pro' : 'Gi Pro 1 år'}</button>` : ''}
+            ${(() => { const plan = u.role === 'coach' ? 'coaching' : 'pro'; const has = (u[plan + 'Until'] || 0) > Date.now();
+              return `<button class="btn small ghost" data-action="admin-pro" data-id="${esc(u.id)}" data-plan="${plan}" data-days="${has ? 0 : 365}">${has ? 'Fjern ' : 'Gi '}${TIER_TEXT[plan]}${has ? '' : ' 1 år'}</button>`; })()}
             </div></div>`).join('');
       return `${subHead('Brukere og passord')}
         ${shown}
@@ -1276,7 +1400,7 @@
       state.sessions.push(s);
       touch();
       sessDraft = null;
-      return ['Økt lagret · belastning ' + Math.round(PC.sessionLoad(s))];
+      return [isPaid() ? 'Økt lagret · belastning ' + Math.round(PC.sessionLoad(s)) : 'Økt lagret for i dag'];
     },
     test(fd) {
       const value = numOrNull(fd.get('value'));
@@ -1474,7 +1598,7 @@
     touch();
     wiz = null;
     tab = 'hjem';
-    toast('Innsjekk lagret');
+    toast(isPaid() ? 'Innsjekk lagret' : 'Innsjekk lagret for i dag');
   }
 
   // ---------- Hendelser ----------
@@ -1726,17 +1850,23 @@
       return;
     } else if (action === 'admin-pro') {
       try {
-        await api('POST', `/api/admin/users/${id}/pro`, { days: Number(btn.dataset.days) });
+        await api('POST', `/api/admin/users/${id}/pro`, { plan: btn.dataset.plan, days: Number(btn.dataset.days) });
         await loadAdminUsers();
-        toast(Number(btn.dataset.days) ? 'Coach Pro gitt' : 'Coach Pro fjernet');
+        toast(`${TIER_TEXT[btn.dataset.plan]} ${Number(btn.dataset.days) ? 'gitt' : 'fjernet'}`);
       } catch (err) { toast(err.message, true); }
       render();
       return;
     } else if (action === 'pro-buy' || action === 'pro-restore') {
       btn.disabled = true;
       try {
-        const ok = action === 'pro-buy' ? await Billing.buy() : await Billing.restore();
-        if (ok) { await refreshMe(); toast(me.pro ? 'Coach Pro er aktiv' : 'Kjøpet er registrert. Det kan ta litt tid før det vises.'); }
+        const plan = btn.dataset.plan || (isCoach() ? 'coaching' : 'pro');
+        const ok = action === 'pro-buy' ? await Billing.buy(plan) : await Billing.restore();
+        if (ok) {
+          await refreshMe();
+          Plan.reset();
+          if (isPaid()) await pullData();
+          toast(isPaid() ? `${TIER_TEXT[tier()]} er aktiv` : 'Kjøpet er registrert. Det kan ta litt tid før det vises.');
+        }
         else if (action === 'pro-restore') toast('Fant ingen aktive kjøp', true);
       } catch (err) { toast(err.message, true); }
       render();
@@ -1856,7 +1986,7 @@
     </div>`;
   }
 
-  // ---------- Betaling (Coach Pro) ----------
+  // ---------- Betaling (Pro og Coaching) ----------
   // Bruker RevenueCat-pluginen i mobilappen. Serveren får beskjed via webhook og er den som
   // bestemmer om brukeren har Pro. Appen spør serveren etter kjøp.
   const Billing = {
@@ -1876,20 +2006,24 @@
       await this.ready;
       await P.logIn({ appUserID: me.id });
     },
-    active(info) {
+    // Har kjøpet gitt en av tilgangene (eller den som er nevnt)?
+    active(info, plan) {
       const ent = info && info.customerInfo ? info.customerInfo.entitlements : info && info.entitlements;
-      return !!(ent && ent.active && ent.active[CFG.entitlement]);
+      const names = plan ? [CFG.plans[plan].entitlement] : Object.values(CFG.plans).map((x) => x.entitlement);
+      return !!(ent && ent.active && names.some((n) => ent.active[n]));
     },
-    async buy() {
+    async buy(plan) {
       await this.init();
       const P = this.plugin();
       const offerings = await P.getOfferings();
-      const pkg = offerings.current && offerings.current.availablePackages && offerings.current.availablePackages[0];
+      // Én «offering» per abonnement i RevenueCat: «pro» og «coaching».
+      const off = (offerings.all && offerings.all[CFG.plans[plan].offering]) || null;
+      const pkg = off && off.availablePackages && off.availablePackages[0];
       if (!pkg) throw new Error('Fant ikke abonnementet i butikken. Prøv igjen senere.');
       try {
         const r = await P.purchasePackage({ aPackage: pkg });
-        await this.waitForServer();
-        return this.active(r);
+        await this.waitForServer(plan);
+        return this.active(r, plan);
       } catch (e) {
         if (e && (e.userCancelled || e.code === '1' || /cancel/i.test(e.message || ''))) return false;
         throw e;
@@ -1901,11 +2035,11 @@
       if (this.active(r)) await this.waitForServer();
       return this.active(r);
     },
-    async waitForServer() {
+    async waitForServer(plan) {
       // Webhooken kommer vanligvis innen sekunder.
       for (let i = 0; i < 10; i++) {
         await refreshMe();
-        if (me.pro) return;
+        if (plan === 'coaching' ? me.coaching : isPaid()) return;
         await new Promise((r) => setTimeout(r, 1500));
       }
     },
@@ -2013,7 +2147,7 @@
       if (k === 'okter') {
         return `<button class="plus ${on ? 'on' : ''}" data-tab="okter" aria-label="Logg økt" aria-current="${on ? 'page' : 'false'}">${icon('okter', on)}<span>Logg</span></button>`;
       }
-      const label = k === 'hjem' && isFollower() ? 'Team' : TAB_LABEL[k];
+      const label = k === 'hjem' && isFollower() ? (isCoach() ? 'Oppfølging' : 'Utøvere') : TAB_LABEL[k];
       return `<button data-tab="${k}" class="${on ? 'on' : ''}" aria-current="${on ? 'page' : 'false'}">${icon(k, on)}<span>${esc(label)}</span></button>`;
     }).join('');
   }
@@ -2027,6 +2161,7 @@
       return;
     }
     if (!tabsFor().includes(tab)) tab = 'hjem';
+    pruneFree();
     renderTabbar();
     const fn = VIEWS[tab] || viewHjem;
     const keep = document.activeElement && document.activeElement.id;

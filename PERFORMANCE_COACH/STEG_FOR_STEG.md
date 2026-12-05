@@ -47,12 +47,14 @@ Følg «Legg den ut på nett» i [README.md](README.md). Kort:
 **App Store Connect**
 - [ ] Certificates, Identifiers & Profiles → Identifiers → ny App ID med app-ID-en fra steg 1. Kryss av **In-App Purchase** og **HealthKit**.
 - [ ] App Store Connect → Apps → ny app med samme app-ID.
-- [ ] Appen → Subscriptions → ny gruppe «Coach Pro» → nytt abonnement:
-      Product ID `coach_pro_monthly`, varighet 1 måned, pris 79,90 kr (eller nærmeste prispunkt). Legg inn norsk navn og beskrivelse.
+- [ ] Appen → Subscriptions → ny gruppe «Performance Coach» med to abonnementer (samme gruppe, så man kan bytte mellom dem):
+      - Product ID `pro_monthly`, «Pro», 1 måned, 19,90 kr (eller nærmeste prispunkt). Nivå 2.
+      - Product ID `coaching_monthly`, «Coaching», 1 måned, 39,90 kr. Nivå 1 (høyest).
+      Legg inn norsk navn og beskrivelse for begge.
 
 **Google Play Console**
 - [ ] Lag appen (språk norsk, app, gratis).
-- [ ] Monetize → Subscriptions → nytt abonnement: Product ID `coach_pro_monthly`, base plan månedlig, 79,90 kr, auto-fornyelse.
+- [ ] Monetize → Subscriptions → to abonnementer: `pro_monthly` (19,90 kr) og `coaching_monthly` (39,90 kr), begge med base plan månedlig og auto-fornyelse.
       (Abonnement kan først opprettes etter at en byggversjon med betaling er lastet opp, se steg 7.)
 
 ## Steg 6 – RevenueCat (betalingslaget, 30 min)
@@ -61,9 +63,10 @@ RevenueCat er gratis til en viss månedlig omsetning. Sjekk gjeldende vilkår p�
 - [ ] Lag konto og prosjekt på [revenuecat.com](https://www.revenuecat.com).
 - [ ] Legg til **App Store-app** (følg veiledningen for App Store Connect API-nøkkel / In-App Purchase-nøkkel).
 - [ ] Legg til **Play Store-app** (følg veiledningen for tjenestekonto-JSON fra Google Cloud).
-- [ ] Products: importer `coach_pro_monthly` fra begge butikkene.
-- [ ] Entitlements: lag **`coach_pro`** og koble begge produktene til den. Navnet må være nøyaktig dette.
-- [ ] Offerings: lag `default` (current) med én pakke «Monthly» som inneholder begge produktene.
+- [ ] Products: importer `pro_monthly` og `coaching_monthly` fra begge butikkene.
+- [ ] Entitlements: lag **`pro`** (koble `pro_monthly`) og **`coaching`** (koble `coaching_monthly`). Navnene må være nøyaktig disse.
+- [ ] Offerings: lag **`pro`** med én pakke «Monthly» (`pro_monthly` fra begge butikkene) og **`coaching`** med én pakke «Monthly»
+      (`coaching_monthly`). Sett `pro` som current.
 - [ ] Integrations → **Webhooks**: URL `https://<din-server>/api/billing/revenuecat`,
       Authorization header = nøyaktig samme verdi som `PC_RC_WEBHOOK_AUTH` på Render.
 - [ ] API keys: kopier de offentlige SDK-nøklene (begynner med `appl_` og `goog_`) inn i `mobile/app.config.json`
@@ -112,10 +115,11 @@ Med Mac:
 
 På både iPhone og Android:
 - [ ] Lag utøverkonto, gjør innsjekk, logg økt.
-- [ ] Lag coach-konto på annen telefon, følg utøveren (1 gratis).
-- [ ] Prøv å følge en utøver til → appen viser Coach Pro.
+- [ ] Gratis: logg en økt, endre datoen på telefonen til i morgen → økten er borte, og Hjem viser ingen score.
+- [ ] Utøver: Mer → Abonnement → kjøp Pro med testbruker → scoren vises, og data lagres og synkes.
+- [ ] Lag coach-konto på annen telefon, prøv å følge utøveren → appen ber om Coaching.
 - [ ] Coach: Plan → legg inn en økt for utøveren. Utøver: Plan → økten står der «fra coach», kryss av og skriv en kommentar.
-- [ ] Kjøp Coach Pro med testbruker → status blir «aktiv» innen noen sekunder.
+- [ ] Kjøp Coaching med testbruker → status blir «aktiv» innen noen sekunder, og utøveren får «Pro inkludert».
 - [ ] Følg flere utøvere → teamoversikten sorterer rød øverst.
 - [ ] Slett appen, installer på nytt, logg inn → «Gjenopprett kjøp» fungerer.
 - [ ] Slett en testkonto under Mer → Konto og data.
@@ -127,7 +131,7 @@ På både iPhone og Android:
 
 **Begge butikkene**
 - [ ] Ikon 1024×1024: `mobile/assets/icon.png` (bytt gjerne til et profesjonelt ikon).
-- [ ] Skjermbilder: ta fra telefonen (Hjem, Innsjekk, Team, Coach Pro, Progresjon).
+- [ ] Skjermbilder: ta fra telefonen (Hjem, Innsjekk, Plan, Oppfølging, Abonnement).
 - [ ] Kort beskrivelse og lang beskrivelse. Ikke lov å forebygge skader eller stille diagnoser, beskriv det som treningsverktøy.
 - [ ] Personvernadresse: `https://<din-server>/personvern.html`. Support-e-post.
 - [ ] Aldersgrense: svar ærlig i spørreskjemaet. Appen samler helseinformasjon. Velg ikke «laget for barn».
@@ -149,15 +153,15 @@ På både iPhone og Android:
       Appen ber ikke om flere Health Connect-tillatelser enn disse fem.
 
 **Notat til Apples gjennomgang** (App Review Information)
-- [ ] Lag en demokonto for Apple: en coach med Pro (gi Pro under Mer → Admin) og en utøver med demodata som følges av coachen.
-      Skriv brukernavn og passord i feltet. Forklar kort: «Utøvere bruker appen gratis. Coacher kan følge én utøver gratis
-      og kjøpe Coach Pro (auto-fornyende månedlig) for flere. Apple Helse: Mer → Apple Helse → Koble til. Appen leser søvn,
+- [ ] Lag en demokonto for Apple: en coach med Coaching (Mer → Admin → Gi Coaching) og en utøver med demodata som følges av coachen.
+      Skriv brukernavn og passord i feltet. Forklar kort: «Gratis: alle funksjoner, men ingenting lagres. Pro (19,90 kr/mnd)
+      lagrer alt og gir score og resultater. Coaching (39,90 kr/mnd) gir personlig oppfølging av utøvere. Begge er auto-fornyende månedlig. Apple Helse: Mer → Apple Helse → Koble til. Appen leser søvn,
       HRV, hvilepuls, vekt og treningsøkter for å fylle ut innsjekken, og skriver ingenting.»
 
 ## Steg 11 – Send inn
 
 - [ ] Google: Production → Create release → last opp samme `.aab` → Send til gjennomgang (vanligvis 1–7 dager).
-- [ ] Apple: velg byggversjonen, legg ved abonnementet under «In-App Purchases and Subscriptions», Submit for Review (vanligvis 1–3 dager).
+- [ ] Apple: velg byggversjonen, legg ved begge abonnementene under «In-App Purchases and Subscriptions», Submit for Review (vanligvis 1–3 dager).
 - [ ] Avvisning er vanlig første gang. Send meg teksten fra avvisningen, så retter vi det.
 
 ---

@@ -9,7 +9,7 @@ const PC = require('../app/model.js');
 
 async function run() {
   const dataFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pc-test-')), 'db.json');
-  const server = createServer({ dataFile, signupCode: '', admins: '' });
+  const server = createServer({ dataFile, signupCode: '', admins: 'pappa' });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -53,6 +53,13 @@ async function run() {
     let d = await call('GET', '/api/data', null, athleteToken);
     assert.equal(d.data.state, null, 'ingen data ennå');
     const state = PC.makeDemo(PC.dayKey(new Date()));
+    // Gratis lagrer ingenting på serveren
+    r = await call('PUT', '/api/data', state, athleteToken);
+    assert.equal(r.status, 402);
+    assert.equal(r.data.code, 'upgrade_required');
+    assert.equal(me.data.user.tier, 'free');
+    r = await call('POST', `/api/admin/users/${me.data.user.id}/pro`, { plan: 'pro', days: 30 }, followerToken);
+    assert.equal(r.data.tier, 'pro');
     r = await call('PUT', '/api/data', state, athleteToken);
     assert.equal(r.status, 200);
     d = await call('GET', '/api/data', null, athleteToken);
