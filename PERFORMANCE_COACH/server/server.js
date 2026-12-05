@@ -408,6 +408,7 @@ function createServer(options = {}) {
   const publicUser = (u) => ({
     id: u.id, username: u.username, name: u.name, role: u.role, admin: isAdmin(u), moderator: isAdmin(u),
     mustChangePassword: !!u.mustChangePassword,
+    introPending: u.introPending === true,
     tier: tierOf(u), pro: isPro(u), coaching: hasCoaching(u),
     proUntil: u.proUntil || null, coachingUntil: u.coachingUntil || null,
     proVia: !(u.proUntil > Date.now()) && !hasCoaching(u) && sponsorOf(u) ? sponsorOf(u).name : null,
@@ -619,7 +620,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       if (typeof b.password !== 'string' || b.password.length < 8) throw new HttpError(400, 'Passordet må ha minst 8 tegn');
       if (db.users.some((u) => u.username === username)) throw new HttpError(409, 'Brukernavnet er tatt');
       const { salt, hash } = hashPassword(b.password);
-      const user = { id: crypto.randomUUID(), username, name, role, salt, hash, createdAt: new Date().toISOString(), consentAt: new Date().toISOString() };
+      const user = { id: crypto.randomUUID(), username, name, role, salt, hash, createdAt: new Date().toISOString(), consentAt: new Date().toISOString(), introPending: true };
       db.users.push(user);
       const token = issueSession(user.id);
       save();
@@ -650,6 +651,13 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
 
     if (m === 'GET' && p === '/api/me') {
       return send(res, 200, { user: publicUser(requireUser(req)) });
+    }
+
+    // Introduksjonen vises første gang en ny konto logger inn. Appen sier fra når den er sett eller hoppet over.
+    if (m === 'POST' && p === '/api/me/intro') {
+      const u = requireUser(req);
+      if (u.introPending) { delete u.introPending; save(); }
+      return send(res, 200, { user: publicUser(u) });
     }
 
     if (m === 'GET' && p === '/api/notifications') {

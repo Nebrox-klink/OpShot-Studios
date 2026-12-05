@@ -31,6 +31,13 @@ async function run() {
       type: 'INITIAL_PURCHASE', app_user_id: coach.user.id, entitlement_ids: ['coaching'], expiration_at_ms: Date.now() + 30 * 864e5, id: 'e1' } }, null, { Authorization: 'Bearer x' });
     assert.equal(wh.status, 200);
 
+    // Introduksjonen: ny konto skal se den én gang, og serveren husker at den er sett.
+    assert.equal(ida.user.introPending, true);
+    let intro = await call('POST', '/api/me/intro', null, ida.token);
+    assert.equal(intro.data.user.introPending, false);
+    assert.equal((await call('GET', '/api/me', null, ida.token)).data.user.introPending, false);
+    assert.equal((await call('POST', '/api/me/intro', null, null)).status, 401);
+
     // Ingen samtaler før koblingen er godkjent.
     assert.deepEqual((await call('GET', '/api/chat', null, ida.token)).data.threads, []);
     const inv = await call('POST', '/api/invites', null, ida.token);

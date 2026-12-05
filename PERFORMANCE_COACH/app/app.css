@@ -1116,3 +1116,21 @@ h2.grp.need { color: var(--red); }
 .cmp .yes { color: var(--green); font-weight: 800; }
 .cmp .no { color: var(--faint); }
 .cmp .txt { font-size: 12px; font-weight: 600; }
+
+/* Introduksjon første gang */
+.intro { position: fixed; inset: 0; z-index: 80; background: var(--bg); display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 14px) 22px calc(env(safe-area-inset-bottom) + 20px); animation: chatIn .26s cubic-bezier(.2,.9,.2,1); }
+.intro-top { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.intro-body { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 14px; max-width: 440px; margin: 0 auto; }
+.intro-ic { width: 112px; height: 112px; border-radius: 34px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); margin-bottom: 10px; }
+.intro-ic svg { width: 56px; height: 56px; }
+.intro-body h2 { margin: 0; font-size: 26px; line-height: 1.2; letter-spacing: -0.01em; }
+.intro-body h2 .pill { vertical-align: 4px; font-size: 12px; }
+.intro-body p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted); }
+.intro-body p b { color: var(--ink); }
+.intro-dots { display: flex; justify-content: center; gap: 6px; margin: 18px 0; }
+.intro-dots span { width: 7px; height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--muted) 40%, transparent); transition: width .2s; }
+.intro-dots span.on { width: 22px; background: var(--accent); }
+.intro-foot { display: flex; gap: 10px; flex-wrap: wrap; max-width: 440px; width: 100%; margin: 0 auto; }
+.intro-foot .btn { flex: 1 1 140px; min-height: 50px; }
+@media (prefers-reduced-motion: reduce) { .intro { animation: none; } .intro-dots span { transition: none; } }
+.intro-foot .btn.full { flex-basis: 100%; }

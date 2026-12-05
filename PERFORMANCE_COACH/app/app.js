@@ -334,6 +334,7 @@
     if (!isFollower() && state._pending) scheduleSync();
     render();
     Notif.start();
+    if (Intro.due()) Intro.open();
   }
 
   // ---------- Beregninger ----------
@@ -1635,6 +1636,7 @@
       </section>
       <h2>Om appen</h2>
       <section class="card" style="padding:6px 16px">
+        <button type="button" class="setting" data-action="intro-open"><span>Se introduksjonen</span><span>›</span></button>
         ${row('om', 'Om modellen og kilder')}
         <a class="setting" href="personvern.html" target="_blank" rel="noopener"><span>Personvern og vilkår</span><span>›</span></a>
       </section>
@@ -3097,6 +3099,109 @@
   // ---------- Chat mellom coach og utøver ----------
   // Én samtale per kobling, som i en meldingsapp: åpnes over alt annet, lukkes med ‹ eller tilbakeknappen.
   // Egne meldinger kan endres eller slettes (trykk på dem). Henter nye meldinger hvert 4. sekund mens den er åpen.
+  // ---------- Introduksjon ----------
+  // Vises første gang en ny konto logger inn: noen korte skjermer om hvordan appen virker.
+  // Kan åpnes igjen fra Mer → Se introduksjonen. Utøvere og coacher får hver sin versjon.
+  const INTRO_ICON = {
+    hei: '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>',
+    logg: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+    plan: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    form: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
+    folg: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M12 15.5s-3.5-2-3.5-4.3a1.8 1.8 0 0 1 3.5-.6 1.8 1.8 0 0 1 3.5.6c0 2.3-3.5 4.3-3.5 4.3z"/>',
+    klar: '<circle cx="12" cy="12" r="9"/><path d="M7.5 12.5l3 3 6-6.5"/>',
+    mer: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+    folk: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .8 3.2 2.5 3.6 5.2"/>',
+    kode: '<rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+    lys: '<rect x="8" y="2.5" width="8" height="19" rx="4"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/>',
+    profil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.2-6.5 8-6.5s7 2 8 6.5"/>',
+  };
+  const Intro = {
+    on: false, i: 0, slides: [], tx: null,
+    key() { return 'pc.intro.' + (me && me.id); },
+    due() { return !!(me && me.introPending && !localStorage.getItem(this.key())); },
+    build() {
+      const pro = unlocked() ? '' : ' <span class="pill pro">Pro</span>';
+      if (isFollower()) {
+        return [
+          { ic: 'hei', t: 'Velkommen, coach', p: 'Restro gjør det enkelt å følge utøverne dine 1:1: se hvordan de har det, lag planer og skriv sammen. Her er det viktigste på ett minutt.' },
+          { ic: 'kode', t: 'Legg til en utøver', p: 'Utøveren lager en kode under Oppfølging → Coach og tilgang. Du skriver inn koden, og utøveren godkjenner deg. Ingen ser noe uten at utøveren sier ja.' },
+          { ic: 'lys', t: 'Hvem trenger deg i dag?', p: 'Oversikten sorterer utøverne for deg. Rødt: trenger hvile. Gult: følg med. Grønt: klar for trening. Du ser også hvem som ikke har sjekket inn.' },
+          { ic: 'profil', t: 'Utøverprofilen', p: 'Trykk på en utøver for å se dagsformen forklart i klartekst, dagens innsjekk, de siste 14 dagene, skader og mål.' },
+          { ic: 'folg', t: 'Chat og tilbakemelding', p: 'Trykk Svar eller Kommenter ved en innsjekk, økt eller skade, så havner det rett i chatten. Med ett trykk kan du minne om innsjekken.' },
+          { ic: 'plan', t: 'Planlegging', p: 'Under Plan lager du ukeplaner med økter, øvelser og måltider for hver utøver, og maler du kan bruke om igjen.' },
+          { ic: 'klar', t: 'Klar!', p: 'Innstillinger, språk, utseende og abonnement finner du under Mer. Du kan se denne introduksjonen igjen der.', end: true },
+        ];
+      }
+      return [
+        { ic: 'hei', t: 'Velkommen til Restro', p: 'Appen hjelper deg å trene smart og hvile riktig. Her er det viktigste på ett minutt.' },
+        { ic: 'logg', t: 'Logg det du gjør', p: 'Trykk på + nederst for å logge en økt eller mat. Du kan også ta opp økten mens du trener, med puls fra klokke eller pulsbelte.' },
+        { ic: 'plan', t: 'Planlegg uka', p: 'Under Plan legger du inn økter, måltider og hvile. Har du en coach, kan coachen legge inn planen for deg.' },
+        { ic: 'form', t: 'Sjekk inn hver morgen' + pro, p: 'Svar på noen korte spørsmål om søvn, overskudd og stølhet. Du får en dagsform fra 0 til 100 og et trafikklys: grønt betyr tren som planlagt, gult betyr følg med, rødt betyr ta det rolig.' },
+        { ic: 'folg', t: 'Oppfølging' + pro, p: 'Her samles mål, skader, tester, vekt, syklus og klokker. Følger en coach deg, chatter dere her også. Trykk på et svar for å endre det.' },
+        { ic: 'klar', t: 'Klar!', p: 'Innstillinger, språk, utseende og abonnement finner du under Mer. Du kan se denne introduksjonen igjen der.' + (unlocked() ? '' : ' Gratis gir deg Logg og Plan.'), end: true },
+      ];
+    },
+    open() {
+      this.on = true; this.i = 0; this.slides = this.build();
+      let r = $('#intro-root');
+      if (!r) {
+        r = document.createElement('div'); r.id = 'intro-root'; document.body.appendChild(r);
+        r.addEventListener('click', (e) => { const b = e.target.closest('[data-intro]'); if (b) this.act(b.dataset.intro); });
+        r.addEventListener('touchstart', (e) => { this.tx = e.touches[0].clientX; }, { passive: true });
+        r.addEventListener('touchend', (e) => {
+          if (this.tx == null) return;
+          const dx = e.changedTouches[0].clientX - this.tx; this.tx = null;
+          if (dx < -50) this.act('next'); else if (dx > 50) this.act('prev');
+        });
+      }
+      document.body.classList.add('intro-open');
+      this.paint();
+      setTimeout(() => { const b = $('#intro-root [data-intro="next"], #intro-root [data-intro="go"]'); if (b) b.focus(); }, 60);
+    },
+    paint() {
+      const r = $('#intro-root'); if (!r) return;
+      const s = this.slides[this.i]; const n = this.slides.length; const last = this.i === n - 1;
+      const first = isFollower() ? 'Legg til første utøver' : unlocked() ? 'Gjør første innsjekk' : 'Logg første økt';
+      let box = r.querySelector('.intro');
+      if (!box) { r.innerHTML = '<div class="intro" role="dialog" aria-modal="true" aria-label="Introduksjon til appen"></div>'; box = r.querySelector('.intro'); }
+      box.innerHTML = `
+        <div class="intro-top"><span class="muted small">${this.i + 1} av ${n}</span>${last ? '' : '<button type="button" class="btn small ghost" data-intro="skip">Hopp over</button>'}</div>
+        <div class="intro-body" aria-live="polite">
+          <div class="intro-ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${INTRO_ICON[s.ic]}</svg></div>
+          <h2>${s.t}</h2>
+          <p>${s.p}</p>
+        </div>
+        <div class="intro-dots" aria-hidden="true">${this.slides.map((_, k) => `<span class="${k === this.i ? 'on' : ''}"></span>`).join('')}</div>
+        <div class="intro-foot">
+          ${last ? `<button type="button" class="btn full" data-intro="go">${first}</button>` : ''}
+          ${this.i > 0 ? '<button type="button" class="btn ghost" data-intro="prev">Tilbake</button>' : ''}
+          ${last ? '<button type="button" class="btn ghost" data-intro="done">Gå til appen</button>'
+            : '<button type="button" class="btn" data-intro="next">Neste</button>'}
+        </div>`;
+    },
+    act(a) {
+      if (a === 'next' && this.i < this.slides.length - 1) { this.i++; this.paint(); }
+      else if (a === 'prev' && this.i > 0) { this.i--; this.paint(); }
+      else if (a === 'skip' || a === 'done') this.finish();
+      else if (a === 'go') {
+        this.finish(true);
+        if (isFollower()) { tab = 'hjem'; sub = null; render(); setTimeout(() => { const i = $('#app input[name="code"]'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 120); }
+        else { tab = unlocked() ? 'innsjekk' : 'okter'; sub = null; render(); }
+      }
+    },
+    finish(quiet) {
+      this.on = false;
+      const r = $('#intro-root'); if (r) r.remove();
+      document.body.classList.remove('intro-open');
+      if (me && me.introPending) {
+        localStorage.setItem(this.key(), '1');
+        me.introPending = false; localStorage.setItem(ME_KEY, JSON.stringify(me));
+        api('POST', '/api/me/intro').catch(() => {});
+      }
+      if (!quiet) render();
+    },
+  };
+
   const QUICK = {
     coach: ['Bra jobba! 💪', 'Hvordan kjennes kroppen?', 'Ta det rolig i dag', 'Husk søvn og mat 🙂'],
     utover: ['Takk! 🙏', 'Kjennes bra 👍', 'Litt sliten i dag', 'Kan vi justere planen?'],
@@ -4962,6 +5067,7 @@
     const id = btn.dataset.id;
     if (action === 'chat-open') { closeSheet(); Chat.open(id); return; }
     if (action === 'pro-pick') { proPick = id; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+    if (action === 'intro-open') { Intro.open(); return; }
     if (action === 'chat-list') { await Chat.loadThreads(); openSheet('chats'); return; }
     if (action === 'athlete-open') { openAthlete(id); return; }
     if (action === 'chat-athlete') { Chat.openWith(id); return; }
@@ -5747,6 +5853,7 @@
 
   // Ett steg tilbake: 3D-visning, så ark, så innsjekk/underside, så Hjem. Gir false når det ikke er noe å gå tilbake fra.
   function goBack(full) {
+    if (Intro.on) { Intro.finish(); return true; }
     if (Chat.link) {
       if (Chat.editing) Chat.action('chat-edit-cancel');
       else if (Chat.sel) { Chat.sel = null; Chat.paint(); } else Chat.close();
@@ -5909,6 +6016,7 @@
         Notif.start();
         if (location.hash === '#koble') { tab = 'mer'; sub = 'koble'; history.replaceState(null, '', location.pathname); }
         Connect.load().then(render);
+        if (Intro.due()) Intro.open();
       } catch (e) {
         if (e.status === 401) clearSession();
         else setSync('Offline – bruker lokale data');
