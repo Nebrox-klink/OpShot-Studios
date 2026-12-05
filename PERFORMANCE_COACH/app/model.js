@@ -1318,6 +1318,82 @@
   }
 
 
+  // ---------- Puls og pulssoner (opptak fra pulsbelte eller klokke over Bluetooth) ----------
+
+  // Fem soner i prosent av makspuls, fra grønn (rolig) til rød (maks).
+  const HR_ZONES = [
+    { k: 1, name: 'Rolig', lo: 0.5, hi: 0.6, color: '#34c759' },
+    { k: 2, name: 'Lett', lo: 0.6, hi: 0.7, color: '#a8d86e' },
+    { k: 3, name: 'Moderat', lo: 0.7, hi: 0.8, color: '#ffcc00' },
+    { k: 4, name: 'Hard', lo: 0.8, hi: 0.9, color: '#ff9500' },
+    { k: 5, name: 'Maks', lo: 0.9, hi: 1, color: '#ff3b30' },
+  ];
+  // Egen makspuls hvis satt, ellers anslag fra alder (Tanaka: 208 − 0,7 × alder), ellers 190.
+  function maxHrOf(athlete, year) {
+    const own = num(athlete && athlete.maxHr);
+    if (own != null && own >= 120 && own <= 230) return Math.round(own);
+    const by = num(athlete && athlete.birthYear);
+    if (by != null && by > 1900 && year) return Math.round(208 - 0.7 * (year - by));
+    return 190;
+  }
+  // 0 = under sone 1, ellers 1–5. Over makspuls teller som sone 5.
+  function hrZone(bpm, maxHr) {
+    if (!(bpm > 0) || !(maxHr > 0)) return 0;
+    const p = bpm / maxHr;
+    for (let i = HR_ZONES.length - 1; i >= 0; i--) if (p >= HR_ZONES[i].lo) return HR_ZONES[i].k;
+    return 0;
+  }
+  // Heart Rate Measurement (Bluetooth 0x2A37): bit 0 i første byte sier om pulsen er 8 eller 16 bit.
+  function parseHrMeasurement(bytes) {
+    if (!bytes || bytes.length < 2) return null;
+    const bpm = bytes[0] & 1 ? bytes[1] | (bytes[2] << 8) : bytes[1];
+    return bpm > 20 && bpm < 250 ? bpm : null;
+  }
+  function hexToBytes(hex) {
+    const clean = String(hex || '').replace(/[^0-9a-f]/gi, '');
+    const out = [];
+    for (let i = 0; i + 1 < clean.length; i += 2) out.push(parseInt(clean.slice(i, i + 2), 16));
+    return out;
+  }
+  // samples: [{ t: sekunder fra start, bpm }] (bpm kan være null når sensoren mister kontakten).
+  // Tid i hver sone teller hullet til neste måling, høyst 5 sekunder, så et brudd ikke blåses opp.
+  function hrSummary(samples, maxHr) {
+    const list = (samples || []).filter((x) => x && x.t >= 0);
+    const zones = [0, 0, 0, 0, 0, 0];
+    let sum = 0, secs = 0, max = null, min = null;
+    for (let i = 0; i < list.length; i++) {
+      const x = list[i];
+      if (!(x.bpm > 0)) continue;
+      const next = list[i + 1];
+      const dt = next ? Math.min(5, Math.max(0, next.t - x.t)) : 1;
+      zones[hrZone(x.bpm, maxHr)] += dt;
+      sum += x.bpm * dt; secs += dt;
+      max = max == null ? x.bpm : Math.max(max, x.bpm);
+      min = min == null ? x.bpm : Math.min(min, x.bpm);
+    }
+    return {
+      duration: list.length ? list[list.length - 1].t : 0,
+      avg: secs ? Math.round(sum / secs) : null, max, min,
+      zones: zones.map((z) => Math.round(z)), maxHr,
+    };
+  }
+  // Komprimerer til høyst n punkter (snitt per bøtte) før økta lagres.
+  function hrDownsample(samples, n) {
+    const list = (samples || []).filter((x) => x && x.bpm > 0);
+    n = n || 600;
+    if (list.length <= n) return list.map((x) => ({ t: Math.round(x.t), bpm: Math.round(x.bpm) }));
+    const span = list[list.length - 1].t - list[0].t || 1;
+    const out = [];
+    let b = 0, acc = 0, cnt = 0, tAcc = 0;
+    for (const x of list) {
+      const k = Math.min(n - 1, Math.floor(((x.t - list[0].t) / span) * n));
+      if (k !== b && cnt) { out.push({ t: Math.round(tAcc / cnt), bpm: Math.round(acc / cnt) }); acc = 0; cnt = 0; tAcc = 0; }
+      b = k; acc += x.bpm; tAcc += x.t; cnt++;
+    }
+    if (cnt) out.push({ t: Math.round(tAcc / cnt), bpm: Math.round(acc / cnt) });
+    return out;
+  }
+
   // ---------- Menstruasjonssyklus ----------
   // Ut fra loggede mensstarter: syklusdag, fase og neste forventede mens. Syklus- og menslengde er median
   // av de siste (normalt 21–45 og 2–8 dager), ellers 28 og 5. Eggløsning ca. 14 dager før neste mens.
@@ -1662,6 +1738,7 @@
     MARKERS, assessAthlete,
     CYCLE_PHASES, cycleInfo, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
     NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, processingInsight, ACTIVITY, energyNeeds, ingredientGrams, dishNutrition,
+    HR_ZONES, maxHrOf, hrZone, parseHrMeasurement, hexToBytes, hrSummary, hrDownsample,
     AMOUNT_UNITS, unitKey, unitsFor, unitGrams, parseAmount, gramsAs, amountText, qtyText,
   };
 });

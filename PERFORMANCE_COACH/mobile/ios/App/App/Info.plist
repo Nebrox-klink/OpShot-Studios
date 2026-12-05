@@ -4,6 +4,8 @@
 <dict>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Restro leser søvn, pulsvariasjon (HRV), hvilepuls, vekt og treningsøkter fra Apple Helse for å fylle ut den daglige innsjekken og foreslå økter. Du bekrefter alltid tallene selv.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Restro kobler til pulsbeltet eller klokken din over Bluetooth for å vise live puls og pulssoner mens du tar opp en økt.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Restro bruker kameraet til å skanne strekkoder og QR-koder på matvarer, så du slipper å søke dem opp. Bildene lagres ikke.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

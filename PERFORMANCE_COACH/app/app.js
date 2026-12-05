@@ -1107,10 +1107,11 @@
     const max = Math.max(...list.map((s) => PC.sessionLoad(s)), 1);
     return `<div class="sessstrip">${list.map((s) => {
       const l = PC.sessionLoad(s);
-      return `<div class="sess ty-${esc(s.type)}"><div class="sess-b" style="--h:${Math.round(20 + 80 * l / max)}%"></div>
+      const tag = s.hr ? 'button' : 'div';
+      return `<${tag} class="sess ty-${esc(s.type)}${s.hr ? ' tap' : ''}"${s.hr ? ` type="button" data-open-sheet="hr" data-id="${esc(s.id)}"` : ''}><div class="sess-b" style="--h:${Math.round(20 + 80 * l / max)}%"></div>
         <div class="sess-t">${esc(SESSION_TYPES[s.type] || s.type)}</div>
-        <div class="sess-s">${esc(shortDate(s.date))} · ${esc(s.minutes)} min · RPE ${esc(s.rpe)}</div>
-        <div class="sess-l">${fmt(l, 0)}</div></div>`;
+        <div class="sess-s">${esc(shortDate(s.date))} · ${esc(s.minutes)} min · RPE ${esc(s.rpe)}${s.hr ? ` · ♥ ${esc(s.hr.avg)}` : ''}</div>
+        <div class="sess-l">${fmt(l, 0)}</div></${tag}>`;
     }).join('')}</div>`;
   }
 
@@ -1339,6 +1340,9 @@
       ${sessDraft.healthId || sessDraft.planId ? '' : logSeg()}
       ${sessDraft.healthId || sessDraft.planId ? '' : workoutsCard()}
       ${fromHealth}${fromPlan}
+      ${sessDraft.healthId ? '' : sessDraft.hr ? `<div class="card hr-card"><div class="row"><b><span style="color:var(--red)">♥</span> ${esc(tr('Pulsopptak'))}</b><button type="button" class="linkbtn" data-action="hrrec-drop">${esc(tr('Fjern'))}</button></div>
+        <p class="muted small" style="margin:2px 0 6px">${fmtDur(sessDraft.hr.duration)} · ${esc(tr('snitt'))} ${sessDraft.hr.avg} · ${esc(tr('maks'))} ${sessDraft.hr.max} bpm</p>${hrGraph(sessDraft.hr.series, sessDraft.hr.maxHr, { id: 'draft', h: 120 })}</div>`
+        : `<button type="button" class="rec-entry" data-action="hrrec-open"><span class="rec-ic" aria-hidden="true">♥</span><span><b>${esc(tr('Ta opp økt med puls'))}</b><small>${esc(tr('Live puls og pulssoner fra pulsbelte eller klokke'))}</small></span><span class="chev" aria-hidden="true">›</span></button>`}
       <form data-form="session" novalidate>
         <h2 style="margin-top:4px">Type</h2>
         <div class="chips">${Object.entries(SESSION_TYPES).map(([k, v]) => `<button type="button" class="chip" data-pick="type" data-value="${k}" aria-pressed="${sessDraft.type === k}">${esc(v)}</button>`).join('')}</div>
@@ -2529,6 +2533,299 @@
 
   const VIEWS = { hjem: viewHjem, plan: viewPlan, innsjekk: viewInnsjekk, okter: viewOkter, mer: viewMer };
 
+  // ---------- Opptak av økt med live puls (Bluetooth) ----------
+  // Leser standard pulsmåling (Heart Rate Service 0x180D) fra pulsbelte eller klokke som sender puls.
+  // I mobilappen via BluetoothLe-pluginen, i Chrome via Web Bluetooth. Ett punkt per sekund mens opptaket går.
+  const HR_SVC = '0000180d-0000-1000-8000-00805f9b34fb';
+  const HR_CHR = '00002a37-0000-1000-8000-00805f9b34fb';
+  const REC_KEY = 'pc.rec';
+  const fmtDur = (sec) => {
+    sec = Math.max(0, Math.round(sec));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
+  };
+  const Rec = {
+    open: false, min: false, status: 'idle', // idle | running | paused | done
+    startAt: 0, pausedMs: 0, pauseAt: 0, samples: [], bpm: null, bpmAt: 0, type: 'kondisjon',
+    dev: null, conn: 'none', // none | connecting | on | lost
+    timer: null, wake: null, savedAt: 0, webDev: null, retries: 0,
+    ble() { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BluetoothLe) || null; },
+    canBle() { return isNative() ? !!this.ble() : !!(navigator.bluetooth && navigator.bluetooth.requestDevice); },
+    maxHr() { return PC.maxHrOf(state.athlete, Number(today().slice(0, 4))); },
+    elapsed() {
+      if (!this.startAt) return 0;
+      const now = Date.now();
+      return Math.max(0, (now - this.startAt - this.pausedMs - (this.status === 'paused' ? now - this.pauseAt : 0)) / 1000);
+    },
+    live() { return this.bpm && Date.now() - this.bpmAt < 5000 ? this.bpm : null; },
+    onBpm(b) {
+      if (b == null) return;
+      this.bpm = b; this.bpmAt = Date.now(); this.retries = 0;
+      if (this.conn !== 'on') { this.conn = 'on'; paintRec(); } else if (this.status !== 'running') paintRec(true);
+    },
+    show() {
+      this.open = true; this.min = false; this.enter = true;
+      if (this.status === 'idle') this.type = (sessDraft && sessDraft.type) || 'kondisjon';
+      paintRec();
+    },
+    hide() { if (this.status === 'running' || this.status === 'paused') { this.min = true; } else { this.open = false; } paintRec(); },
+    async connect() {
+      if (!this.canBle()) { toast(isNative() ? 'Bluetooth er ikke med i denne versjonen av appen' : 'Nettleseren støtter ikke Bluetooth. Bruk mobilappen.', true); return; }
+      this.conn = 'connecting'; paintRec();
+      try {
+        if (isNative()) {
+          const P = this.ble();
+          await P.initialize({ androidNeverForLocation: true });
+          const d = await P.requestDevice({ services: [HR_SVC] });
+          this.dev = { id: d.deviceId, name: d.name || tr('Pulsmåler') };
+        } else {
+          const d = await navigator.bluetooth.requestDevice({ filters: [{ services: ['heart_rate'] }] });
+          this.webDev = d;
+          d.addEventListener('gattserverdisconnected', () => this.lost());
+          this.dev = { id: d.id, name: d.name || tr('Pulsmåler') };
+        }
+        await this.attach();
+        toast(tr('Koblet til') + ' ' + this.dev.name);
+      } catch (e) {
+        this.conn = this.dev ? 'lost' : 'none';
+        const msg = String((e && (e.message || e.name)) || e);
+        if (!/cancel|NotFound|avbrutt|chooser/i.test(msg)) toast(tr('Fikk ikke koblet til pulsmåleren') + (msg ? ': ' + msg : ''), true);
+      }
+      paintRec();
+    },
+    // Kobler til og starter pulsmeldinger for enheten vi har valgt (også ved ny tilkobling etter brudd).
+    async attach() {
+      if (isNative()) {
+        const P = this.ble(); const id = this.dev.id;
+        await P.addListener('disconnected|' + id, () => this.lost());
+        await P.connect({ deviceId: id });
+        await P.addListener(`notification|${id}|${HR_SVC}|${HR_CHR}`, (ev) => this.onBpm(PC.parseHrMeasurement(PC.hexToBytes(ev && ev.value))));
+        await P.startNotifications({ deviceId: id, service: HR_SVC, characteristic: HR_CHR });
+      } else {
+        const srv = await this.webDev.gatt.connect();
+        const ch = await (await srv.getPrimaryService('heart_rate')).getCharacteristic('heart_rate_measurement');
+        ch.addEventListener('characteristicvaluechanged', (e) => {
+          const v = e.target.value;
+          this.onBpm(PC.parseHrMeasurement(Array.from(new Uint8Array(v.buffer, v.byteOffset, v.byteLength))));
+        });
+        await ch.startNotifications();
+      }
+      this.conn = 'on';
+    },
+    // Mistet kontakt (belte for løst, utenfor rekkevidde): prøv igjen hvert 3. sekund så lenge opptaket er åpent.
+    lost() {
+      if (!this.dev || this.conn === 'none') return;
+      this.conn = 'lost'; paintRec();
+      if (this.retries++ > 40 || !this.open) return;
+      setTimeout(() => { if (this.conn === 'lost' && this.dev) this.attach().then(() => paintRec()).catch(() => this.lost()); }, 3000);
+    },
+    async disconnect() {
+      const d = this.dev; this.dev = null; this.conn = 'none'; this.bpm = null;
+      try {
+        if (d && isNative()) await this.ble().disconnect({ deviceId: d.id });
+        else if (this.webDev && this.webDev.gatt.connected) this.webDev.gatt.disconnect();
+      } catch (e) { /* allerede frakoblet */ }
+      this.webDev = null;
+    },
+    async keepAwake(on) {
+      try {
+        if (on && !this.wake && navigator.wakeLock) { this.wake = await navigator.wakeLock.request('screen'); this.wake.addEventListener('release', () => { this.wake = null; }); }
+        if (!on && this.wake) { await this.wake.release(); this.wake = null; }
+      } catch (e) { /* ikke støttet */ }
+    },
+    start() {
+      this.status = 'running'; this.startAt = Date.now(); this.pausedMs = 0; this.samples = [];
+      this.run(); paintRec();
+    },
+    run() {
+      clearInterval(this.timer);
+      this.timer = setInterval(() => this.tick(), 1000);
+      this.keepAwake(true);
+    },
+    pause() { if (this.status !== 'running') return; this.status = 'paused'; this.pauseAt = Date.now(); clearInterval(this.timer); this.persist(); paintRec(); },
+    resume() { if (this.status !== 'paused') return; this.pausedMs += Date.now() - this.pauseAt; this.status = 'running'; this.run(); paintRec(); },
+    finish() {
+      if (this.status === 'running') this.pause();
+      clearInterval(this.timer); this.keepAwake(false);
+      this.status = 'done'; this.min = false; this.open = true;
+      localStorage.removeItem(REC_KEY);
+      paintRec();
+    },
+    reset() {
+      clearInterval(this.timer); this.keepAwake(false);
+      Object.assign(this, { status: 'idle', startAt: 0, pausedMs: 0, pauseAt: 0, samples: [], min: false });
+      localStorage.removeItem(REC_KEY);
+    },
+    tick() {
+      if (this.status !== 'running') return;
+      const t = Math.round(this.elapsed());
+      const last = this.samples[this.samples.length - 1];
+      if (!last || last.t !== t) this.samples.push({ t, bpm: this.live() });
+      if (Date.now() - this.savedAt > 15e3) this.persist();
+      paintRec(true);
+    },
+    // Lagres underveis, så et opptak overlever at appen lukkes eller telefonen starter på nytt.
+    persist() {
+      this.savedAt = Date.now();
+      try {
+        localStorage.setItem(REC_KEY, JSON.stringify({ startAt: this.startAt, pausedMs: this.pausedMs, pauseAt: this.status === 'paused' ? this.pauseAt : Date.now(), type: this.type,
+          s: this.samples.map((x) => [x.t, x.bpm || 0]) }));
+      } catch (e) { /* fullt lager */ }
+    },
+    restore() {
+      try {
+        const r = JSON.parse(localStorage.getItem(REC_KEY) || 'null');
+        if (!r || !r.startAt) return;
+        Object.assign(this, { status: 'paused', startAt: r.startAt, pausedMs: r.pausedMs || 0, pauseAt: r.pauseAt || Date.now(), type: r.type || 'kondisjon',
+          samples: (r.s || []).map(([t, b]) => ({ t, bpm: b || null })), open: true, min: true });
+      } catch (e) { localStorage.removeItem(REC_KEY); }
+    },
+    summary() { return PC.hrSummary(this.samples, this.maxHr()); },
+    // Til loggskjemaet: tid, pulsdata og en RPE foreslått ut fra snittpulsen.
+    save() {
+      const S = this.summary();
+      const dur = this.samples.length ? this.samples[this.samples.length - 1].t : Math.round(this.elapsed());
+      const pct = S.avg ? S.avg / S.maxHr : 0;
+      sessDraft = Object.assign(sessDraft || { sprints: 0, rounds: 0, note: '' }, {
+        type: this.type, minutes: Math.max(1, Math.round(dur / 60)),
+        rpe: !pct ? ((sessDraft && sessDraft.rpe) || 5) : pct < 0.6 ? 2 : pct < 0.7 ? 3 : pct < 0.78 ? 5 : pct < 0.85 ? 6 : pct < 0.9 ? 7 : 8,
+        hr: S.avg ? { avg: S.avg, max: S.max, maxHr: S.maxHr, zones: S.zones, duration: dur, device: this.dev ? this.dev.name : null, series: PC.hrDownsample(this.samples, 600) } : null,
+      });
+      this.disconnect(); this.reset(); this.open = false;
+      tab = 'okter'; logMode = 'okt';
+      paintRec(); render();
+      toast(S.avg ? 'Sjekk hvor hard økta føltes, og lagre' : 'Tiden er fylt inn. Lagre økta.');
+    },
+    discard() { this.disconnect(); this.reset(); this.open = false; paintRec(); },
+  };
+
+  // Pulsgraf med fargede soner bak (grønn til rød). Streken får fargen til sonen den ligger i.
+  function hrGraph(samples, maxHr, opts) {
+    const o = opts || {};
+    const W = 340, H = o.h || 170, PL = 4, PR = 26, PT = 6, PB = 18;
+    const pts = PC.hrDownsample(samples, 420);
+    const bpms = pts.map((x) => x.bpm);
+    const lo = Math.floor(Math.min(maxHr * 0.5, ...(bpms.length ? bpms : [maxHr])) / 5) * 5 - 3;
+    const hi = Math.max(maxHr, ...(bpms.length ? bpms : [0])) + 3;
+    const dur = Math.max(o.dur || 0, pts.length ? pts[pts.length - 1].t : 0, 60);
+    const x = (t) => PL + (t / dur) * (W - PL - PR);
+    const y = (b) => PT + (1 - (b - lo) / (hi - lo)) * (H - PT - PB);
+    const bands = PC.HR_ZONES.map((z) => {
+      const y1 = y(Math.min(hi, z.k === 5 ? hi : z.hi * maxHr)), y2 = y(Math.max(lo, z.lo * maxHr));
+      return y2 > y1 ? `<rect x="${PL}" y="${y1.toFixed(1)}" width="${W - PL - PR}" height="${(y2 - y1).toFixed(1)}" fill="${z.color}" opacity=".16"></rect>
+        <text x="${W - PR + 4}" y="${((y1 + y2) / 2 + 4).toFixed(1)}" fill="${z.color}" class="hrg-z">Z${z.k}</text>` : '';
+    }).join('');
+    const id = 'hrg' + (o.id || '');
+    const stops = [];
+    PC.HR_ZONES.forEach((z) => {
+      const a = Math.max(0, Math.min(1, (y(z.lo * maxHr) - PT) / (H - PT - PB))), b = Math.max(0, Math.min(1, (y(z.k === 5 ? hi : z.hi * maxHr) - PT) / (H - PT - PB)));
+      stops.push(`<stop offset="${b.toFixed(3)}" stop-color="${z.color}"></stop><stop offset="${a.toFixed(3)}" stop-color="${z.color}"></stop>`);
+    });
+    stops.reverse();
+    // Brudd i kurven der sensoren mistet kontakten (mer enn 10 s uten puls).
+    const segs = []; let cur = [];
+    const raw = (samples || []).length > 420 ? pts : (samples || []).filter((p) => p.bpm > 0);
+    raw.forEach((p, i) => { if (cur.length && p.t - raw[i - 1].t > 10) { segs.push(cur); cur = []; } cur.push(p); });
+    if (cur.length) segs.push(cur);
+    const lines = segs.map((sg) => `<polyline points="${sg.map((p) => x(p.t).toFixed(1) + ',' + y(p.bpm).toFixed(1)).join(' ')}" fill="none" stroke="url(#${id})" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></polyline>`).join('');
+    const lastP = raw[raw.length - 1];
+    const dot = o.live && lastP ? `<circle cx="${x(lastP.t).toFixed(1)}" cy="${y(lastP.bpm).toFixed(1)}" r="5.5" fill="${(PC.HR_ZONES[PC.hrZone(lastP.bpm, maxHr) - 1] || { color: '#8e8e93' }).color}" stroke="var(--surface)" stroke-width="2"></circle>` : '';
+    return `<svg class="hrg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tr('Puls over tid med pulssoner'))}">
+      <defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${PT}" x2="0" y2="${H - PB}">${stops.join('')}</linearGradient></defs>
+      ${bands}${lines}${dot}
+      <text x="${PL}" y="${H - 4}" class="hrg-t">0:00</text><text x="${W - PR}" y="${H - 4}" class="hrg-t" text-anchor="end">${fmtDur(dur)}</text>
+      ${raw.length ? '' : `<text x="${(W - PR) / 2}" y="${H / 2}" class="hrg-t" text-anchor="middle">${esc(tr('Pulsen vises her'))}</text>`}
+    </svg>`;
+  }
+  function zoneBars(zones) {
+    const total = zones.reduce((a, b) => a + b, 0) || 1;
+    return `<div class="zbars">${PC.HR_ZONES.slice().reverse().map((z) => {
+      const sec = zones[z.k] || 0;
+      return `<div class="zbar"><span class="zl" style="color:${z.color}">Z${z.k}</span><span class="zn">${esc(tr(z.name))}</span>
+        <span class="zt"><i style="width:${Math.round((sec / total) * 100)}%;background:${z.color}"></i></span><span class="zs">${fmtDur(sec)}</span></div>`;
+    }).join('')}</div>`;
+  }
+  function recLive() {
+    const max = Rec.maxHr(); const b = Rec.live(); const zk = PC.hrZone(b, max); const z = PC.HR_ZONES[zk - 1];
+    return `<div class="rec-big">
+        <div><div class="rec-lbl">${esc(tr('Tid'))}</div><div class="rec-time">${fmtDur(Rec.elapsed())}</div></div>
+        <div style="text-align:right"><div class="rec-lbl">${esc(tr('Puls'))}</div><div class="rec-bpm" style="color:${z ? z.color : 'var(--ink)'}">${b || '–'}<small> bpm</small></div></div>
+      </div>
+      ${Rec.status === 'idle' && Rec.conn !== 'on' ? '' : `<div class="rec-zone" style="--zc:${z ? z.color : 'var(--grey)'}">${b ? (z ? `${esc(tr('Sone'))} ${z.k} · ${esc(tr(z.name))}` : esc(tr('Under sone 1'))) + ` · ${Math.round((b / max) * 100)} %` : esc(tr(Rec.conn === 'on' ? 'Venter på puls…' : 'Ingen pulsmåler'))}</div>`}
+      ${Rec.status === 'idle' ? '' : hrGraph(Rec.samples, max, { live: true, dur: Rec.elapsed() }) + zoneBars(Rec.summary().zones)}`;
+  }
+  function recConn() {
+    if (Rec.conn === 'on' && Rec.dev) return `<div class="rec-conn on"><span class="dotlive"></span>${esc(Rec.dev.name)} <button type="button" class="linkbtn" data-action="hrrec-disconnect">${esc(tr('Koble fra'))}</button></div>`;
+    if (Rec.conn === 'connecting') return `<div class="rec-conn"><span class="muted">${esc(tr('Kobler til…'))}</span></div>`;
+    if (Rec.conn === 'lost') return `<div class="rec-conn lost">${esc(tr('Mistet kontakt med pulsmåleren. Prøver igjen…'))} <button type="button" class="linkbtn" data-action="hrrec-connect">${esc(tr('Velg på nytt'))}</button></div>`;
+    if (!Rec.canBle()) return `<div class="dev-note"><p>${esc(tr(isNative() ? 'Bluetooth er ikke med i denne versjonen av appen. Oppdater appen.' : /iPhone|iPad/.test(navigator.userAgent) ? 'Safari på iPhone støtter ikke Bluetooth. Bruk Restro-appen for å ta opp puls.' : 'Denne nettleseren støtter ikke Bluetooth. Bruk Restro-appen eller Chrome.'))}</p></div>`;
+    return `<button type="button" class="btn block ghost rec-pair" data-action="hrrec-connect"><span aria-hidden="true">♥</span> ${esc(tr('Koble til pulsmåler'))}</button>`;
+  }
+  function recHtml() {
+    if (!Rec.open) return '';
+    if (Rec.min) {
+      return Rec.status === 'running' || Rec.status === 'paused'
+        ? `<button type="button" id="rec-pill" class="rec-pill" data-action="hrrec-show"><span class="dotlive${Rec.status === 'paused' ? ' paused' : ''}"></span><b id="rec-pill-t">${fmtDur(Rec.elapsed())}</b><span id="rec-pill-b">${Rec.live() ? Rec.live() + ' bpm' : ''}</span><span>${esc(tr(Rec.status === 'paused' ? 'På pause' : 'Opptak'))}</span></button>` : '';
+    }
+    const max = Rec.maxHr();
+    const typeChips = `<div class="chips rec-types">${Object.entries(SESSION_TYPES).map(([k, v]) => `<button type="button" class="chip" data-action="hrrec-type" data-id="${k}" aria-pressed="${Rec.type === k}">${esc(tr(v))}</button>`).join('')}</div>`;
+    let body = '';
+    if (Rec.status === 'done') {
+      const S = Rec.summary();
+      body = `<div class="rec-sum">
+          <div><b>${fmtDur(S.duration)}</b><small>${esc(tr('Tid'))}</small></div>
+          <div><b>${S.avg || '–'}</b><small>${esc(tr('Snittpuls'))}</small></div>
+          <div><b>${S.max || '–'}</b><small>${esc(tr('Makspuls'))}</small></div></div>
+        ${hrGraph(Rec.samples, max, { id: 'sum' })}
+        ${zoneBars(S.zones)}
+        <div class="hrr-ctl"><button type="button" class="btn ghost" data-action="hrrec-discard">${esc(tr('Forkast'))}</button>
+          <button type="button" class="btn" data-action="hrrec-save">${esc(tr('Lagre økt'))}</button></div>`;
+    } else {
+      body = `${recConn()}<div id="rec-live">${recLive()}</div>`;
+      if (Rec.status === 'idle') {
+        body += `<h3 class="rec-h">${esc(tr('Type økt'))}</h3>${typeChips}
+          <div class="hrr-ctl"><button type="button" class="btn block rec-go" data-action="hrrec-start">${esc(tr('Start opptak'))}</button></div>
+          <label class="field rec-max"><span>${esc(tr('Makspuls'))}</span><input type="number" inputmode="numeric" min="120" max="230" id="rec-maxhr" value="${esc(state.athlete.maxHr || '')}" placeholder="${max}"></label>
+          <p class="muted small" style="margin-top:-8px">${esc(tr(state.athlete.maxHr ? 'Sonene regnes ut fra makspulsen din.' : 'Anslått fra alderen din. Skriv inn din egen hvis du vet den, så blir sonene riktigere.'))}</p>
+          <p class="muted small">${esc(tr('Virker med pulsbelter som Polar H10, Garmin HRM og Wahoo TICKR, og med klokker som kan sende puls over Bluetooth, som Garmin, Polar, Suunto og Coros. Slå på «Send puls» på klokken. Apple Watch trenger en egen app for å sende puls.'))}</p>`;
+      } else {
+        body += `<div class="hrr-ctl">${Rec.status === 'running'
+          ? `<button type="button" class="btn ghost" data-action="hrrec-pause">${esc(tr('Pause'))}</button>`
+          : `<button type="button" class="btn ghost" data-action="hrrec-resume">${esc(tr('Fortsett'))}</button>`}
+          <button type="button" class="btn danger" data-action="hrrec-finish">${esc(tr('Avslutt'))}</button></div>`;
+      }
+    }
+    const busy = Rec.status === 'running' || Rec.status === 'paused';
+    const enter = Rec.enter; Rec.enter = false;
+    return `<div class="rec${enter ? ' enter' : ''}" role="dialog" aria-modal="true" aria-label="${esc(tr('Opptak av økt'))}">
+      <div class="rec-head"><h2>${esc(tr(Rec.status === 'done' ? 'Ferdig' : 'Opptak'))} <span class="muted">· ${esc(tr(SESSION_TYPES[Rec.type] || ''))}</span></h2>
+        <button type="button" class="iconbtn" data-action="hrrec-hide" aria-label="${esc(tr(busy ? 'Skjul' : 'Lukk'))}">${busy ? '⌄' : '✕'}</button></div>
+      ${body}</div>`;
+  }
+  // Tegner opptaket. lite = bare tallene og grafen (hvert sekund), så knapper og felt ikke tegnes på nytt.
+  function paintRec(lite) {
+    let root = document.getElementById('rec-root');
+    if (!root) { root = document.createElement('div'); root.id = 'rec-root'; document.body.appendChild(root); }
+    if (lite) {
+      const live = document.getElementById('rec-live');
+      if (live && Rec.open && !Rec.min) { live.innerHTML = recLive(); return; }
+      const pt = document.getElementById('rec-pill-t');
+      if (pt && Rec.min) { pt.textContent = fmtDur(Rec.elapsed()); document.getElementById('rec-pill-b').textContent = Rec.live() ? Rec.live() + ' bpm' : ''; return; }
+    }
+    root.innerHTML = recHtml();
+    document.body.classList.toggle('rec-on', Rec.open && !Rec.min);
+  }
+  // Etter en økt: grafen og sonene, åpnet fra økta.
+  function hrSessionHtml(hr) {
+    return `<div class="rec-sum">
+        <div><b>${fmtDur(hr.duration || 0)}</b><small>${esc(tr('Tid'))}</small></div>
+        <div><b>${hr.avg || '–'}</b><small>${esc(tr('Snittpuls'))}</small></div>
+        <div><b>${hr.max || '–'}</b><small>${esc(tr('Makspuls'))}</small></div></div>
+      ${hrGraph(hr.series || [], hr.maxHr || 190, { id: 'sess' })}
+      ${zoneBars(hr.zones || [0, 0, 0, 0, 0, 0])}
+      <p class="muted small">${esc(tr('Soner ut fra makspuls'))} ${hr.maxHr || ''}${hr.device ? ' · ' + esc(hr.device) : ''}</p>`;
+  }
+
   // ---------- Ark (bottom sheet) ----------
 
   // Moderator: én bruker. Gi eller fjern Pro/Coaching, endre rolle, moderator og passord.
@@ -3349,6 +3646,11 @@
     } else if (kind === 'form') {
       title = 'Form: kort og lang sikt';
       body = formSheet();
+    } else if (kind === 'hr') {
+      const x = state.sessions.find((q) => q.id === extra);
+      if (!x || !x.hr) return;
+      title = `${tr(SESSION_TYPES[x.type] || x.type)} · ${shortDate(x.date)}`;
+      body = hrSessionHtml(x.hr);
     } else if (kind === 'device') {
       ({ title, body } = deviceSheet(extra));
     } else if (kind === 'varsler') {
@@ -3476,6 +3778,7 @@
       const minutes = sessDraft.minutes;
       const s = { id: uid(), date: String(fd.get('date') || today()), type: sessDraft.type, minutes, rpe: sessDraft.rpe, note: String(fd.get('note') || '') };
       if (sessDraft.healthId) s.healthId = sessDraft.healthId;
+      if (sessDraft.hr) s.hr = sessDraft.hr;
       if (sessDraft.planId) {
         s.planId = sessDraft.planId;
         Plan.update(sessDraft.planId, { done: true, sessionId: s.id }).then(render).catch((e) => toast(e.message, true));
@@ -4065,6 +4368,21 @@
       } catch (err) { toast(err.message || 'Fikk ikke tilgang', true); }
       btn.disabled = false;
       render();
+      return;
+    }
+    if (action && action.startsWith('hrrec-')) {
+      if (action === 'hrrec-open' || action === 'hrrec-show') Rec.show();
+      else if (action === 'hrrec-hide') Rec.hide();
+      else if (action === 'hrrec-connect') await Rec.connect();
+      else if (action === 'hrrec-disconnect') { await Rec.disconnect(); paintRec(); }
+      else if (action === 'hrrec-type') { Rec.type = id; paintRec(); }
+      else if (action === 'hrrec-start') Rec.start();
+      else if (action === 'hrrec-pause') Rec.pause();
+      else if (action === 'hrrec-resume') Rec.resume();
+      else if (action === 'hrrec-finish') { if (Rec.elapsed() < 10 || confirm(tr('Avslutte opptaket?'))) Rec.finish(); }
+      else if (action === 'hrrec-save') Rec.save();
+      else if (action === 'hrrec-discard') { if (confirm(tr('Forkaste opptaket? Det kan ikke angres.'))) Rec.discard(); }
+      else if (action === 'hrrec-drop') { if (sessDraft) sessDraft.hr = null; render(); }
       return;
     }
     if (action === 'dev-plat') { devPlat = id; openSheet('device', btn.dataset.dev); return; }
@@ -4667,6 +4985,7 @@
 
   // Ett steg tilbake: 3D-visning, så ark, så innsjekk/underside, så Hjem. Gir false når det ikke er noe å gå tilbake fra.
   function goBack(full) {
+    if (Rec.open && !Rec.min) { Rec.hide(); return true; }
     const ex = $('#ex-root');
     if (ex && ex.innerHTML.trim()) { closeExercise(); return true; }
     if ($('#sheet-root').innerHTML.trim()) { closeSheet(); return true; }
@@ -4676,6 +4995,13 @@
     if (tab !== 'hjem') { AI.reset(); tab = 'hjem'; render(); return true; }
     return false;
   }
+  document.addEventListener('change', (e) => {
+    if (e.target && e.target.id === 'rec-maxhr') {
+      const v = Number(e.target.value);
+      if (v >= 120 && v <= 230) state.athlete.maxHr = Math.round(v); else delete state.athlete.maxHr;
+      touch(); paintRec();
+    }
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target && e.target.id === 'ai-q-all') { e.preventDefault(); AI.run('all', e.target.value); }
     if (e.key === 'Escape' && goBack(false)) e.preventDefault();
@@ -4792,7 +5118,9 @@
   // ---------- Oppstart ----------
 
   async function boot() {
+    Rec.restore();
     render();
+    paintRec();
     api('GET', '/api/health').then((h) => {
       signupRequired = !!h.signupCodeRequired;
       if (!token) render();
@@ -4820,6 +5148,7 @@
   }
 
   document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Rec.status === 'running') { Rec.keepAwake(true); Rec.tick(); }
     if (document.visibilityState === 'visible') { Health.fetchedAt = 0; Health.auto(); Connect.at = 0; Connect.auto(); Notif.load(); }
   });
 

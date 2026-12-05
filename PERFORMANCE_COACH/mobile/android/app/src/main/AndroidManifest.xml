@@ -37,6 +37,10 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!-- Bluetooth: pulsbelte eller klokke under opptak av økt. Appen bruker ikke Bluetooth til å finne posisjon,
+         så Android 12+ spør ikke om posisjon (neverForLocation, se BluetoothLe.initialize i app.js). -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s" />
+
     <!-- Health Connect: appen leser søvn, HRV, hvilepuls, vekt, treningsøkter, skritt, oksygenmetning og pustefrekvens
          (samme liste som Health.READ i app.js; en type appen ber om, men som er fjernet her, blir aldri gitt).
          Helsepluginen ber om flere tillatelser; de fjernes her, for Google Play krever begrunnelse for hver av dem. -->
