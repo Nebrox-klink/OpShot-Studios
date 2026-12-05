@@ -103,12 +103,17 @@
     const n = Number(String(v).replace(',', '.'));
     return isFinite(n) ? n : null;
   };
-  const fmt = (n, d = 1) => (n == null ? '–' : Number(n).toLocaleString('no-NO', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
+  const fmt = (n, d = 1) => (n == null ? '–' : Number(n).toLocaleString(LOC, { maximumFractionDigits: d, minimumFractionDigits: 0 }));
   const sportOf = () => PC.SPORTS[state.athlete.sport] || PC.SPORTS.fotball;
   // Roller: utøver og coach. Coach trenger Coaching for personlig oppfølging.
   // Moderator (admin) kan alt begge kan, og velger selv hvilken visning som vises.
   const MOD_VIEW_KEY = 'pc.modView';
   // Utseende: system (følger telefonen), lys eller mørk. Selve byttet gjøres i theme.js.
+  // Språk: tall og datoer følger språket som er valgt (i18n.js). Teksten oversettes der.
+  const LOC = (window.PCI18N && window.PCI18N.locale) || 'nb-NO';
+  const LANG = (window.PCI18N && window.PCI18N.lang) || 'nb';
+  const tr = (s) => (window.PCI18N ? window.PCI18N.t(s) : s);
+  const langSelect = (extra) => `<select data-lang-set translate="no" aria-label="Språk / Language"${extra || ''}>${Object.entries((window.PCI18N && window.PCI18N.names) || { nb: 'Norsk' }).map(([k, l]) => `<option value="${k}"${(window.PCI18N ? window.PCI18N.lang : 'nb') === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
   const themePref = () => (window.PCTheme ? window.PCTheme.get() : 'system');
   const isMod = () => !!me && !!(me.moderator || me.admin);
   const modView = () => (localStorage.getItem(MOD_VIEW_KEY) === 'coach' ? 'coach' : 'utover');
@@ -240,7 +245,7 @@
       state._pending = false;
       saveLocal();
       online = true;
-      setSync('Synket ' + new Date().toLocaleTimeString('no-NO', { hour: '2-digit', minute: '2-digit' }));
+      setSync('Synket ' + new Date().toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }));
     } catch (e) {
       if (e.status === 0) { online = false; setSync('Offline – synker når du er tilbake'); }
       else if (e.status === 401) { setSync('Logget ut – logg inn igjen'); }
@@ -271,7 +276,7 @@
         await pushData();
         return;
       }
-      setSync('Synket ' + new Date().toLocaleTimeString('no-NO', { hour: '2-digit', minute: '2-digit' }));
+      setSync('Synket ' + new Date().toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }));
     } catch (e) {
       if (e.status === 401) { clearSession(); render(); return; }
       setSync(e.status === 0 ? 'Offline – bruker lokale data' : 'Synk feilet: ' + e.message);
@@ -339,7 +344,7 @@
         <circle class="bar" cx="64" cy="64" r="${r}" fill="none" stroke-width="16" stroke-linecap="round"
           stroke="url(#${gid})" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${pct ? off.toFixed(1) : C.toFixed(1)}"></circle>
       </svg>
-      <div class="val"><div><b>${score == null ? '–' : score}</b><span>beredskap</span></div></div>
+      <div class="val"><div><b>${score == null ? '–' : score}</b><span>dagsform</span></div></div>
     </div>`;
   }
 
@@ -376,7 +381,8 @@
     return `<div class="auth">
       <img class="logo" src="icon.svg" alt="">
       <h1>Restro</h1>
-      <p class="lead">Beredskap, belastning og ukeplan. For utøvere og coacher.</p>
+      <p class="lead">Dagsform, belastning og ukeplan. For utøvere og coacher.</p>
+      <div class="auth-lang">${langSelect()}</div>
       <div class="seg" role="group" aria-label="Velg innlogging">
         <button type="button" data-auth-mode="login" aria-pressed="${!isReg}">Logg inn</button>
         <button type="button" data-auth-mode="register" aria-pressed="${isReg}">Ny konto</button>
@@ -442,7 +448,7 @@
     const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
     return Math.ceil(((t - y) / 864e5 + 1) / 7);
   }
-  const shortDate = (key, opts) => new Date(key + 'T12:00:00').toLocaleDateString('no-NO', opts || { day: 'numeric', month: 'short' });
+  const shortDate = (key, opts) => new Date(key + 'T12:00:00').toLocaleDateString(LOC, opts || { day: 'numeric', month: 'short' });
 
   const Plan = {
     week: null,          // mandag i uken som vises
@@ -619,7 +625,7 @@
       const its = Plan.day(d);
       const kinds = [...new Set(its.map((x) => x.kind))].slice(0, 4);
       return `<button class="dcell ${d === todayK ? 'today' : ''}" data-action="plan-jump" data-id="${d}">
-        <span class="dn">${DAY_NAMES[i].slice(0, 2)}</span><span class="dd">${Number(d.slice(8))}</span>
+        <span class="dn">${esc(tr(DAY_NAMES[i]).slice(0, 2))}</span><span class="dd">${Number(d.slice(8))}</span>
         <span class="dots">${kinds.map((k) => `<i style="background:${PLAN_KINDS[k].color}"></i>`).join('')}</span></button>`;
     }).join('');
     const body = Plan.loadedKey !== Plan.key() ? '<p class="muted">Laster…</p>'
@@ -628,7 +634,7 @@
         const its = Plan.day(d);
         return `<section class="pday" id="day-${d}">
           <div class="pday-h"><h2>${DAY_NAMES[i]} <span class="muted">${esc(shortDate(d))}</span>${d === todayK ? ' <span class="pill">I dag</span>' : ''}</h2>
-            ${Plan.canWrite ? `<button class="addbtn" data-open-sheet="plan-new" data-id="${d}" aria-label="Legg til ${DAY_NAMES[i].toLowerCase()}">+</button>` : ''}</div>
+            ${Plan.canWrite ? `<button class="addbtn" data-open-sheet="plan-new" data-id="${d}" aria-label="Legg til ${LANG === 'nb' ? DAY_NAMES[i].toLowerCase() : DAY_NAMES[i]}">+</button>` : ''}</div>
           ${its.length ? `<div class="list plist">${its.map(planItemHtml).join('')}</div>`
             : `<div class="pempty">${Plan.canWrite ? `<button class="back" data-open-sheet="plan-new" data-id="${d}">Ingenting planlagt · Legg til</button>` : 'Ingenting planlagt'}</div>`}
         </section>`;
@@ -793,7 +799,7 @@
           <div style="font-size:20px;font-weight:700">${esc(x.title)}</div></div></div>
         ${planMeta(x) ? `<p class="muted small" style="margin:10px 0 0">${esc(planMeta(x))}</p>` : ''}
         ${x.details ? `<div class="pdesc">${esc(x.details)}</div>` : ''}
-        ${x.done ? `<p class="small" style="color:var(--green);font-weight:600;margin-top:12px">✓ Gjort${x.doneAt ? ' ' + esc(new Date(x.doneAt).toLocaleDateString('no-NO', { weekday: 'long', hour: '2-digit', minute: '2-digit' })) : ''}</p>` : ''}
+        ${x.done ? `<p class="small" style="color:var(--green);font-weight:600;margin-top:12px">✓ Gjort${x.doneAt ? ' ' + esc(new Date(x.doneAt).toLocaleDateString(LOC, { weekday: 'long', hour: '2-digit', minute: '2-digit' })) : ''}</p>` : ''}
       </div>
       ${isAthlete && Plan.canWrite ? `
         ${x.kind === 'trening' && !x.sessionId ? `<button class="btn block" data-action="plan-log" data-id="${esc(x.id)}">Logg økten</button>` : ''}
@@ -834,7 +840,7 @@
       .filter(Boolean).join(' · ') : '';
     return `
       <div class="screen-head">
-        <div><div class="greet">${esc(new Date().toLocaleDateString('no-NO', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
+        <div><div class="greet">${esc(new Date().toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
           <h1>Hei, ${esc(state.athlete.name || (me && me.name) || 'der')}</h1></div>
         ${Notif.bell()}
       </div>
@@ -844,7 +850,7 @@
         <p class="muted small">${c ? esc(facts || 'Svarene dine er registrert for i dag.') : 'Tar under ett minutt.'}</p>
         ${c ? '' : '<button class="btn small" data-action="wiz-start" style="margin-top:8px">Start innsjekk</button>'}
       </section>
-      ${proLock('Beredskapsscore og trafikklys', 'Dagsformen som score fra 0 til 100, med råd for dagen.')}
+      ${proLock('Dagsformscore og trafikklys', 'Dagsformen som score fra 0 til 100, med råd for dagen.')}
       ${todayPlanHtml()}
       ${foodHomeCard()}
       <h2>Økter i dag</h2>
@@ -866,7 +872,7 @@
     const w = S.weight;
     return `
       <div class="screen-head">
-        <div><div class="greet">${esc(new Date().toLocaleDateString('no-NO', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
+        <div><div class="greet">${esc(new Date().toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
           <h1>Hei, ${esc(state.athlete.name || me?.name || 'der')}</h1></div>
         <div class="head-right">${streak > 0 ? `<span class="streak" aria-label="${streak} dager på rad">${FLAME}${streak}</span>` : ''}${Notif.bell()}</div>
       </div>
@@ -889,7 +895,7 @@
       ${foodHomeCard()}
       <h2>Dagens råd</h2>
       <ul class="tips">${S.recs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-      <h2>Beredskap, 14 dager</h2>
+      <h2>Dagsform, 14 dager</h2>
       <section class="card">${chart(S.readinessTrend, '/100')}</section>
       <h2>Siste økter</h2>
       ${recent.length ? `<div class="list">${recent.map((s) => `<div class="item">
@@ -913,7 +919,7 @@
         if (!s || s.empty) return `<button class="card tap" data-open-summary="${esc(f.athleteId)}"><div class="row"><h3>${esc(s ? s.name : 'Utøver')}</h3><span class="badge ukjent">Ingen data</span></div><p class="muted small">Utøveren har ikke synket data ennå.</p></button>`;
         return `<button class="card tap" data-open-summary="${esc(f.athleteId)}">
           <div class="row"><h3>${esc(s.name)}</h3><span class="badge ${esc(s.traffic)}">${esc(TRAFFIC_TEXT[s.traffic])}</span></div>
-          <p class="muted small">Beredskap ${s.readiness == null ? '–' : s.readiness + '/100'} · belastning ${esc(s.zone)} · sist innsjekk ${esc(s.lastCheckin || 'aldri')}</p>
+          <p class="muted small">Dagsform ${s.readiness == null ? '–' : s.readiness + '/100'} · belastning ${esc(s.zone)} · sist innsjekk ${esc(s.lastCheckin || 'aldri')}</p>
           ${s.activeInjuries.length ? `<p class="small">⚠︎ ${esc(s.activeInjuries.map((i) => i.area).join(', '))}</p>` : ''}
         </button>`;
       }).join('');
@@ -945,7 +951,7 @@
     return `
       <div class="row"><span class="badge ${esc(s.traffic)}">${esc(TRAFFIC_TEXT[s.traffic])}</span><span class="muted small">Sist innsjekk ${esc(s.lastCheckin || 'aldri')}</span></div>
       <div class="grid2" style="margin-top:14px">
-        <div class="stat"><div class="l">Beredskap</div><div class="v">${s.readiness == null ? '–' : s.readiness + '/100'}</div></div>
+        <div class="stat"><div class="l">Dagsform</div><div class="v">${s.readiness == null ? '–' : s.readiness + '/100'}</div></div>
         <div class="stat"><div class="l">Belastningsforhold</div><div class="v">${fmt(s.acwr, 2)}</div><div class="l">${esc(s.zone)}</div></div>
         <div class="stat"><div class="l">Siste 7 dager</div><div class="v">${fmt(s.weekLoad, 0)}</div></div>
         <div class="stat"><div class="l">Aktive skader</div><div class="v">${s.activeInjuries.length}</div></div>
@@ -995,7 +1001,7 @@
         return `<div class="screen-head"><h1>Innsjekk</h1></div>
           ${healthCard()}
           <section class="card"><h3>Gjort i dag</h3>
-            <p class="muted">${isPaid() ? `Beredskap ${PC.computeState(state, today()).readiness?.score ?? '–'}/100. ` : 'Svarene er registrert for i dag. '}Du kan oppdatere svarene dine.</p>
+            <p class="muted">${isPaid() ? `Dagsform ${PC.computeState(state, today()).readiness?.score ?? '–'}/100. ` : 'Svarene er registrert for i dag. '}Du kan oppdatere svarene dine.</p>
             <button class="btn" data-action="wiz-start">Oppdater innsjekk</button></section>`;
       }
       return `<div class="screen-head"><h1>Innsjekk</h1></div>
@@ -1043,7 +1049,7 @@
   function workoutsCard() {
     const list = Health.pending().slice(0, 5);
     if (!list.length) return '';
-    const when = (d) => (d === today() ? 'i dag' : d === PC.addDays(today(), -1) ? 'i går' : new Date(d + 'T12:00:00').toLocaleDateString('no-NO', { weekday: 'long' }));
+    const when = (d) => (d === today() ? 'i dag' : d === PC.addDays(today(), -1) ? 'i går' : new Date(d + 'T12:00:00').toLocaleDateString(LOC, { weekday: 'long' }));
     return `<h2 style="margin-top:4px">Fra ${esc(Health.name())}</h2>
       <div class="list" style="margin-bottom:18px">${list.map((w) => `<div class="item">
         <div style="flex:1;min-width:0"><div class="t">${esc(w.label)}</div>
@@ -1122,6 +1128,7 @@
         ${isMod() ? `<div class="setting" style="cursor:default"><span>Visning</span><span class="seg" role="group" aria-label="Velg visning" style="margin:0;min-width:170px">
           <button type="button" data-mod-view="utover" aria-pressed="${modView() === 'utover'}">Utøver</button>
           <button type="button" data-mod-view="coach" aria-pressed="${modView() === 'coach'}">Coach</button></span></div>` : ''}
+        <div class="setting" style="cursor:default"><span>Språk</span>${langSelect(' class="lang-select"')}</div>
         <div class="setting" style="cursor:default"><span>Utseende</span><span class="seg seg3" role="group" aria-label="Utseende">
           ${[['system', 'System'], ['light', 'Lys'], ['dark', 'Mørk']].map(([k, l]) => `<button type="button" data-theme-set="${k}" aria-pressed="${themePref() === k}">${l}</button>`).join('')}</span></div>
         ${isMod() ? row('admin', 'Moderator: brukere og tilgang', '<span class="pill pro">Mod</span>') : ''}
@@ -1163,8 +1170,8 @@
         <h2>Dette leses</h2>
         <div class="list">
           <div class="item"><div><div class="t">Søvn</div><div class="s">Timer søvn i natt</div></div></div>
-          <div class="item"><div><div class="t">Pulsvariasjon (HRV)</div><div class="s">Snitt for natten. Fall under din normal trekker beredskapen.</div></div></div>
-          <div class="item"><div><div class="t">Hvilepuls</div><div class="s">5 slag eller mer over din normal trekker beredskapen.</div></div></div>
+          <div class="item"><div><div class="t">Pulsvariasjon (HRV)</div><div class="s">Snitt for natten. Fall under din normal trekker ned dagsformen.</div></div></div>
+          <div class="item"><div><div class="t">Hvilepuls</div><div class="s">5 slag eller mer over din normal trekker ned dagsformen.</div></div></div>
           <div class="item"><div><div class="t">Vekt</div><div class="s">Siste veiing, til vektoppfølging</div></div></div>
           <div class="item"><div><div class="t">Treningsøkter</div><div class="s">Type, varighet og distanse. Du velger selv hvor hard økten var.</div></div></div>
         </div>
@@ -1269,7 +1276,7 @@
         <section class="card">
           <h3>Del tilgang</h3>
           <p class="muted small">Lag en engangskode til coachen din. Koden gjelder i 7 dager. Du godkjenner før noen ser data.</p>
-          ${invite ? `<div class="code">${esc(invite.code)}</div><p class="muted small" style="text-align:center">Utløper ${new Date(invite.expires).toLocaleDateString('no-NO')}</p>` : ''}
+          ${invite ? `<div class="code">${esc(invite.code)}</div><p class="muted small" style="text-align:center">Utløper ${new Date(invite.expires).toLocaleDateString(LOC)}</p>` : ''}
           <button class="btn block" style="margin-top:8px" data-action="invite">${invite ? 'Lag ny kode' : 'Lag kode'}</button>
           <p class="muted small" style="margin-top:12px">Er du under 18 år, bør foresatt være enig før dere deler koden. Du kan fjerne tilgang når som helst.</p>
         </section>
@@ -1334,7 +1341,7 @@
     },
     pro() {
       const cur = tier();
-      const until = (ms) => (ms ? new Date(ms).toLocaleDateString('no-NO') : null);
+      const until = (ms) => (ms ? new Date(ms).toLocaleDateString(LOC) : null);
       const card = (id, name, price, items, cta) => {
         const on = cur === id;
         return `<section class="card tier ${on ? 'on' : ''}">
@@ -1363,7 +1370,7 @@
         ${card('pro', 'Pro', CFG.plans.pro.price, [
           'Alt i Gratis',
           'Lagrer og tracker alt, og synker mellom enheter',
-          'Beredskapsscore, trafikklys, belastning og dagens råd',
+          'Dagsformscore, trafikklys, belastning og dagens råd',
           'Trender, progresjon og ukesummer over tid',
           'Coachen din kan følge deg',
         ], isCoach() || isMod() ? '' : buyBtn('pro', 'Pro'))}
@@ -1412,8 +1419,8 @@
           <ul class="tips">
             <li><b>Belastning</b> = session-RPE × minutter (Foster et al., 2001).</li>
             <li><b>Belastningsforhold</b> = akutt (7 dager) / kronisk (28 dager). Brukes som ett signal blant flere (Gabbett, 2016; Impellizzeri et al., 2020).</li>
-            <li><b>Beredskap</b> = søvn, energi, ømhet, humør og stress, med trekk for HRV-fall under baseline og forhøyet hvilepuls.</li>
-            <li><b>Trafikklys</b>: rød ved smerte 7+ eller beredskap under 40. Gul ved smerte 4–6, beredskap under 60 eller belastningsforhold over 1,5.</li>
+            <li><b>Dagsform</b> = søvn, energi, ømhet, humør og stress, med trekk for HRV-fall under baseline og forhøyet hvilepuls.</li>
+            <li><b>Trafikklys</b>: rød ved smerte 7+ eller dagsform under 40. Gul ved smerte 4–6, dagsform under 60 eller belastningsforhold over 1,5.</li>
           </ul>
         </section>
         <section class="card">
@@ -1689,7 +1696,7 @@
     const d = Food.date || today();
     const entries = Food.entries(d);
     const label = d === today() ? 'I dag' : d === PC.addDays(today(), -1) ? 'I går'
-      : new Date(d + 'T12:00').toLocaleDateString('no-NO', { weekday: 'long', day: 'numeric', month: 'long' });
+      : new Date(d + 'T12:00').toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' });
     const meals = Object.entries(PC.MEALS).map(([k, name]) => {
       const list = entries.filter((x) => x.meal === k);
       const kc = PC.foodTotals(list).sum.kcal || 0;
@@ -2087,7 +2094,7 @@
 
   // Moderator: én bruker. Gi eller fjern Pro/Coaching, endre rolle, moderator og passord.
   function adminUserSheet(u) {
-    const until = (t) => (t && t > Date.now() ? 'til ' + new Date(t).toLocaleDateString('no-NO') : '');
+    const until = (t) => (t && t > Date.now() ? 'til ' + new Date(t).toLocaleDateString(LOC) : '');
     const plan = (key, label, desc) => {
       const t = u[key + 'Until'];
       const has = t && t > Date.now();
@@ -2099,7 +2106,7 @@
           ${has ? `<button type="button" class="chip" style="color:var(--red)" data-action="admin-pro" data-id="${esc(u.id)}" data-plan="${key === 'coaching' ? 'coaching' : 'pro'}" data-days="0">Fjern</button>` : ''}</div></section>`;
     };
     const self = u.id === me.id;
-    return `<p class="muted small" style="margin-top:-6px">@${esc(u.username)} · ${esc(TIER_TEXT[u.tier] || 'Gratis')}${u.proVia ? ` (Pro via ${esc(u.proVia)})` : ''}${u.createdAt ? ' · med siden ' + new Date(u.createdAt).toLocaleDateString('no-NO') : ''}</p>
+    return `<p class="muted small" style="margin-top:-6px">@${esc(u.username)} · ${esc(TIER_TEXT[u.tier] || 'Gratis')}${u.proVia ? ` (Pro via ${esc(u.proVia)})` : ''}${u.createdAt ? ' · med siden ' + new Date(u.createdAt).toLocaleDateString(LOC) : ''}</p>
       <section class="card" style="padding:14px"><h3 style="margin:0 0 10px">Rolle</h3>
         <div class="seg" role="group" aria-label="Rolle" style="margin:0">
           <button type="button" data-action="admin-role" data-id="${esc(u.id)}" data-role="utover" aria-pressed="${u.role !== 'coach'}">Utøver</button>
@@ -2932,7 +2939,7 @@
       } catch (err) { toast(err.message, true); }
       return;
     } else if (action === 'approve') {
-      if (!confirm(`Godkjenne at ${btn.dataset.name} ser beredskap, belastning, skader og siste økter? Du kan fjerne tilgangen når som helst.`)) return;
+      if (!confirm(`Godkjenne at ${btn.dataset.name} ser dagsform, belastning, skader og siste økter? Du kan fjerne tilgangen når som helst.`)) return;
       await linkCall('POST', `/api/links/${id}/approve`, 'Tilgang godkjent');
       return;
     } else if (action === 'unlink') {
@@ -3069,7 +3076,7 @@
         if (min < 1) return 'nå';
         if (min < 60) return `${min} min siden`;
         if (min < 1440) return `${Math.round(min / 60)} t siden`;
-        return new Date(ms).toLocaleDateString('no-NO', { day: 'numeric', month: 'short' });
+        return new Date(ms).toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
       };
       return `<div class="list notif-list">${this.items.map((x) => `<button class="item notif ${x.read ? '' : 'unread'}" data-notif="${esc(x.id)}">
           <span class="ni" aria-hidden="true">${NOTIF_ICON[x.type] || '🔔'}</span>
@@ -3357,6 +3364,8 @@
   });
 
   document.addEventListener('change', (e) => {
+    const langSel = e.target.closest && e.target.closest('[data-lang-set]');
+    if (langSel && window.PCI18N) { window.PCI18N.set(langSel.value); return; }
     const t = e.target;
     if (t.id === 'rec-img' && t.files && t.files[0]) { Recipe.ocrImage(t.files[0]); t.value = ''; return; }
     if (t.dataset.recSel != null && Recipe.lines) {

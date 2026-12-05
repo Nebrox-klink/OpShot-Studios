@@ -10,6 +10,11 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  // Oversetter en tekstbit når appen kjører på et annet språk enn norsk (i18n.js). I Node: uendret.
+  const I18N = () => (typeof window !== 'undefined' && window.PCI18N) || null;
+  const T = (s) => (I18N() ? I18N().t(s) : s);
+  const LANG = () => (I18N() ? I18N().lang : 'nb');
+
   // ---------- Konfigurasjon ----------
 
   const TYPES = {
@@ -153,7 +158,7 @@
     return { monotony: round2(m), strain: Math.round(sum * m), weekLoad: Math.round(sum) };
   }
 
-  // ---------- Beredskap ----------
+  // ---------- Dagsform (readiness) ----------
 
   // Innsjekk: alle subjektive felt skåres 1–5 der 5 er best.
   // Søvntimer gir egen skåre. HRV-fall og forhøyet hvilepuls mot 7-dagers baseline gir trekk i poeng.
@@ -182,7 +187,7 @@
     return { score: Math.round(clamp(score + adj, 0, 100)), adj };
   }
 
-  // Trafikklys: rød/gul/grønn. Smerte og beredskap har prioritet over ACWR.
+  // Trafikklys: rød/gul/grønn. Smerte og dagsform har prioritet over ACWR.
   function traffic({ readiness: r, maxPain, ratio }) {
     if (r == null && maxPain == null && ratio == null) return 'ukjent';
     const pain = maxPain ?? 0;
@@ -237,9 +242,9 @@
       out.push(`Smerte ${s.maxPain}/10: velg smertefrie eller lav-smerte varianter og følg opp i morgen.`);
     }
     if (r != null && r < 40) {
-      out.push(`Lav beredskap (${r}/100): bytt til restitusjon, mobilitet eller teknikk med lav intensitet.`);
+      out.push(`Lav dagsform (${r}/100): bytt til restitusjon, mobilitet eller teknikk med lav intensitet.`);
     } else if (r != null && r < 60) {
-      out.push(`Moderat beredskap (${r}/100): reduser volum med ca. 20–30 % og unngå maksimale løft og sprinter.`);
+      out.push(`Moderat dagsform (${r}/100): reduser volum med ca. 20–30 % og unngå maksimale løft og sprinter.`);
     }
     const ratio = s.load.ratio;
     if (ratio != null && ratio > 1.5) {
@@ -633,6 +638,7 @@
     const v = (k) => (n[k] != null && isFinite(n[k]) ? Number(n[k]) : null);
     const g1 = (x) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10).toString().replace('.', ',');
     const grams = Number(ctx.grams) > 0 ? Number(ctx.grams) : 100;
+    // Teksten settes sammen av biter; hver bit oversettes for seg når et annet språk er valgt (i18n.js).
     const need = Number(ctx.kcal) > 0 ? Number(ctx.kcal) : 2000;
     const needText = Number(ctx.kcal) > 0 ? 'dagsbehovet ditt' : 'et vanlig dagsbehov';
     const satMax = need * 0.1 / 9; // anbefalt maks mettet fett: 10 % av energien (NNR 2023)
@@ -643,10 +649,10 @@
       const kp = kcal * grams / 100;
       const share = kp / need;
       const pct = share < 0.01 ? '<1' : String(Math.round(share * 100));
-      const dense = kcal > 400 ? `Energitett (${Math.round(kcal)} kcal per 100 g). ` : '';
-      const amount = `${Math.round(kp)} kcal i ${g1(grams)} g er ${pct} % av ${needText} (${Math.round(need)} kcal)`;
+      const dense = kcal > 400 ? T(`Energitett (${Math.round(kcal)} kcal per 100 g).`) + ' ' : '';
+      const amount = T(`${Math.round(kp)} kcal i ${g1(grams)} g er ${pct} % av ${needText} (${Math.round(need)} kcal)`);
       const tone = share <= 0.05 ? 'green' : share <= 0.12 ? 'lightgreen' : share <= 0.25 ? 'yellow' : 'red';
-      const tail = tone === 'red' ? '. Mye av dagen i én porsjon.' : '.';
+      const tail = tone === 'red' ? '. ' + T('Mye av dagen i én porsjon.') : '.';
       out.push({ k: 'kcal', label: 'Energi', tone, text: dense + amount + tail });
     }
     if (prot != null) {
@@ -658,20 +664,20 @@
       else out.push({ k: 'prot', label: 'Protein', tone: 'yellow', text: `Nesten ikke protein: ${g1(prot)} g.` });
     }
     if (carb != null) {
-      const parts = [carb >= 40 ? `Mye karbohydrater: ${g1(carb)} g` : carb <= 5 ? `Lite karbohydrater: ${g1(carb)} g` : `${g1(carb)} g karbohydrater`];
+      const parts = [T(carb >= 40 ? `Mye karbohydrater: ${g1(carb)} g` : carb <= 5 ? `Lite karbohydrater: ${g1(carb)} g` : `${g1(carb)} g karbohydrater`)];
       // Utgangspunkt i sukker, fiber trekker opp. Mye sukker blir aldri bedre enn moderat.
       let score = sugar == null ? 2 : sugar <= 5 ? 2 : sugar <= 22.5 ? 1 : 0;
-      if (sugar != null && sugar > 22.5) parts.push(`mye sukker (${g1(sugar)} g)`);
-      else if (sugar != null && sugar > 5) parts.push(`noe sukker (${g1(sugar)} g)`);
-      else if (sugar != null && carb > 5) parts.push('lite sukker');
-      if (fiber != null && fiber >= 6) { parts.push(`fiberrik (${g1(fiber)} g)`); score += 1; }
-      else if (fiber != null && fiber >= 3) { parts.push(`kilde til fiber (${g1(fiber)} g)`); if (score < 2) score += 1; }
+      if (sugar != null && sugar > 22.5) parts.push(T(`mye sukker (${g1(sugar)} g)`));
+      else if (sugar != null && sugar > 5) parts.push(T(`noe sukker (${g1(sugar)} g)`));
+      else if (sugar != null && carb > 5) parts.push(T('lite sukker'));
+      if (fiber != null && fiber >= 6) { parts.push(T(`fiberrik (${g1(fiber)} g)`)); score += 1; }
+      else if (fiber != null && fiber >= 3) { parts.push(T(`kilde til fiber (${g1(fiber)} g)`)); if (score < 2) score += 1; }
       if (carb <= 5 && (sugar == null || sugar <= 5)) score = Math.max(score, 2);
       if (sugar != null && sugar > 22.5) score = fiber != null && fiber >= 6 ? 1 : 0;
       out.push({ k: 'carb', label: 'Karbohydrater', tone: toneOf(score), text: joinNo(parts) + '.' });
     }
     if (fat != null) {
-      const parts = [fat > 17.5 ? `Mye fett: ${g1(fat)} g` : fat <= 3 ? `Lite fett: ${g1(fat)} g` : `${g1(fat)} g fett`];
+      const parts = [T(fat > 17.5 ? `Mye fett: ${g1(fat)} g` : fat <= 3 ? `Lite fett: ${g1(fat)} g` : `${g1(fat)} g fett`)];
       const unsat = mufa != null || pufa != null ? (mufa || 0) + (pufa || 0) : null;
       // Fettkvaliteten (andel mettet fett) er utgangspunktet. Mettet fett i mengden du spiser,
       // sett mot maks 10 % av dagsbehovet, trekker opp når det er lite. Umettet fett og omega-3 trekker opp.
@@ -684,17 +690,17 @@
         if (sat * grams / 100 <= satMax * 0.1) score += 1;
       }
       if (unsat != null && fat > 3 && unsat >= fat * 0.6) {
-        parts.push(unsat >= 10 ? `mye umettet fett (${g1(unsat)} g)` : `mest umettet fett (${g1(unsat)} g)`);
-        if (sat != null && sat > 5 && sat / fat > 0.2) parts.push(`men også ${g1(sat)} g mettet fett`);
+        parts.push(T(unsat >= 10 ? `mye umettet fett (${g1(unsat)} g)` : `mest umettet fett (${g1(unsat)} g)`));
+        if (sat != null && sat > 5 && sat / fat > 0.2) parts.push(T(`men også ${g1(sat)} g mettet fett`));
         score += 1;
-      } else if (sat != null && sat > 5) parts.push(`mye mettet fett (${g1(sat)} g)`);
-      else if (sat != null && fat > 3 && sat <= 1.5) parts.push('lite mettet fett');
-      if (o3 != null && o3 >= 0.6) { parts.push(`mye omega-3 (${g1(o3)} g)`); score += 1; }
+      } else if (sat != null && sat > 5) parts.push(T(`mye mettet fett (${g1(sat)} g)`));
+      else if (sat != null && fat > 3 && sat <= 1.5) parts.push(T('lite mettet fett'));
+      if (o3 != null && o3 >= 0.6) { parts.push(T(`mye omega-3 (${g1(o3)} g)`)); score += 1; }
       let extra = '';
       if (sat != null && fat > 3) {
         const sp = Math.round(sat * grams / 100 / satMax * 100);
         if (sp >= 100) score -= 2; else if (sp >= 50) score -= 1;
-        if (sp >= 20) extra = ` ${g1(grams)} g gir ${sp} % av anbefalt maks mettet fett ${Number(ctx.kcal) > 0 ? 'for deg' : 'per dag'}.`;
+        if (sp >= 20) extra = ' ' + T(`${g1(grams)} g gir ${sp} % av anbefalt maks mettet fett ${Number(ctx.kcal) > 0 ? 'for deg' : 'per dag'}.`);
       }
       out.push({ k: 'fat', label: 'Fett', tone: toneOf(score), text: joinNo(parts) + '.' + extra });
     }
@@ -708,14 +714,16 @@
     for (const x of NUTRIENTS) {
       if (!x.ref || x.group === 'makro' || v(x.k) == null) continue;
       const pct = v(x.k) / x.ref;
-      const name = x.label.replace(/ \(.*\)$/, '').replace(/^Vitamin /, 'vitamin ').toLowerCase().replace(/^vitamin (\w+)/, (m, a) => 'vitamin ' + a.toUpperCase());
+      const label = T(x.label).replace(/ \(.*\)$/, '');
+      // Tysk skriver substantiv med stor forbokstav; ellers små bokstaver, men vitaminbokstaven stor.
+      const name = LANG() === 'de' ? label : label.toLowerCase().replace(/^(\S+) (\w+)$/, (m, w, a) => (a.length <= 3 ? w + ' ' + a.toUpperCase() : m));
       if (pct >= 0.3) rich.push(name); else if (pct >= 0.15) source.push(name);
     }
     if (rich.length || source.length) {
       const t = [];
-      if (rich.length) t.push('Rik på ' + joinNo(rich.slice(0, 5)));
-      if (source.length) t.push((rich.length ? 'kilde til ' : 'Kilde til ') + joinNo(source.slice(0, 4)));
-      out.push({ k: 'micro', label: 'Vitaminer og mineraler', tone: rich.length >= 2 ? 'green' : 'lightgreen', text: t.join(', og ') + '.' });
+      if (rich.length) t.push(T('Rik på') + ' ' + joinNo(rich.slice(0, 5)));
+      if (source.length) t.push(T(rich.length ? 'kilde til' : 'Kilde til') + ' ' + joinNo(source.slice(0, 4)));
+      out.push({ k: 'micro', label: 'Vitaminer og mineraler', tone: rich.length >= 2 ? 'green' : 'lightgreen', text: t.join(', ' + T('og') + ' ') + '.' });
     }
     return out;
   }
@@ -723,7 +731,7 @@
   function joinNo(list) {
     if (list.length <= 1) return list.join('');
     const last = list[list.length - 1];
-    return list.slice(0, -1).join(', ') + (/^men /.test(last) ? ', ' : ' og ') + last;
+    return list.slice(0, -1).join(', ') + (/^(men|but|pero|ali|aber) /.test(last) ? ', ' : ' ' + T('og') + ' ') + last;
   }
 
   // Forslag til dagsmål for en utøver: ca. 33 kcal per kg, protein 1,6 g/kg, fett 30 % av energien, resten karbohydrater.

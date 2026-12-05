@@ -1,6 +1,6 @@
 # Restro
 
-Mobilapp for oppfølging av utøvere: beredskap, belastning, økter, tester, mål, skader, vekt (kampsport)
+Mobilapp for oppfølging av utøvere: dagsform, belastning, økter, tester, mål, skader, vekt (kampsport)
 og ukentlig trenerdialog. Coachen ser et sammendrag og kan lage ukeplaner, etter at utøveren har godkjent tilgangen.
 
 Appen er en progressiv web-app (PWA). Den kan legges til på hjemskjermen på iPhone og Android og
@@ -13,7 +13,7 @@ fungerer uten nett for daglig registrering. Den krever ingen app-butikk.
 | Abonnement | Hva | Pris |
 |---|---|---|
 | Gratis | Alle funksjoner, men ingenting lagres: data med dato før i dag slettes, ingen synk, ingen score eller resultater. | 0 kr |
-| Pro | Lagrer og synker alt. Beredskapsscore, trafikklys, trender, progresjon, ukesummer og råd. | 19,90 kr/mnd |
+| Pro | Lagrer og synker alt. Dagsformscore, trafikklys, trender, progresjon, ukesummer og råd. | 19,90 kr/mnd |
 | Coaching | Alt i Pro + personlig oppfølging av ubegrenset antall utøvere (teamoversikt og ukeplaner). Utøverne får Pro inkludert. | 39,90 kr/mnd |
 
 Roller: **Utøver** og **Coach**. Familiemedlemmer bruker en vanlig utøverkonto (eldre «Familie»-kontoer er gjort om til utøvere).
@@ -87,13 +87,14 @@ jevnlig (Render tar også øyeblikksbilder av disken).
 
 | Fane | Innhold |
 |---|---|
-| **Hjem** | Beredskapsring, trafikklys, streak, belastningsforhold, dagens plan, dagens råd, 14-dagers graf, siste økter. Coacher ser kort per utøver (fanen heter Oppfølging). |
+| **Hjem** | Dagsformring, trafikklys, streak, belastningsforhold, dagens plan, dagens råd, 14-dagers graf, siste økter. Coacher ser kort per utøver (fanen heter Oppfølging). |
 | **Plan** | Ukekalender med treningsøkter, måltider, restitusjon og kommentarer. Kryss av når det er gjort, logg en planlagt økt med ett trykk, gjenta punkter ukentlig, kopier hele uken, eller lagre uken som **ukesmal** og legg den inn i valgfrie uker fremover (opptil 12 uker frem, 30 maler per bruker). Coachen kan legge inn i utøverens plan; utøveren krysser av og kommenterer. |
 | **Innsjekk** | Ett spørsmål om gangen: søvn, energi, ømhet, humør, stress, smerte i aktive skader. Valgfri HRV, hvilepuls og vekt. |
 | **Apple Helse / Health Connect** | I mobilappen: søvn, HRV, hvilepuls og vekt (også fra Apple Watch) fyller ut innsjekken. Treningsøkter fra klokken kan legges til i Logg med ett trykk. Bare lesing. |
 | **Logg** (+) | **Økt:** økttype, varighet, RPE-slider med live belastning, sprinter (fotball) eller runder (kampsport). **Mat:** matdagbok per måltid. Søk på navn eller skann strekkode/QR-kode, velg mengde eller porsjon, og appen regner ut kalorier, protein, karbo, fett, fiber, vitaminer og mineraler. Dagsmål med personlig forslag ut fra alder, høyde, vekt, hverdagsaktivitet, trening, søvn og idrett. |
 | **Mer** | Tester og progresjon (graf per test), følgere og tilgang, mål og skader, vekt og vektkutt, ukeoppfølging, profil og plan, konto og data, kilder. |
 | **Utseende** | Under Mer: System (følger telefonen), Lys eller Mørk. Lagres på enheten (`app/theme.js`), settes før appen tegnes, og styrer også statuslinjen i mobilappen. |
+| **Språk** | Norsk, English, Español, Srpskohrvatski og Deutsch, under Mer → Språk og på innloggingssiden. Første gang velges språket fra telefonen (norsk hvis norsk står i telefonens språkliste). Tall og datoer følger språket. Matnavn fra Matvaretabellen og personvernsiden er på norsk. |
 | **Trykk** | Knapper, rader, kort, faner og valg får tydelig farge og krymper litt mens man trykker (minst 0,2 s), og mobilappen gir en lett vibrasjon. |
 
 ## Kosthold og matvaresøk
@@ -161,11 +162,19 @@ Varslene vises mens appen er åpen. Push-varsler når appen er lukket krever App
 1. Utøveren går til **Mer → Følgere og tilgang** og trykker **Lag kode**. Koden gjelder i 7 dager og kan brukes én gang.
 2. Coachen (med Coaching) skriver inn koden under **Mer → Følgere og tilgang**.
 3. Utøveren ser forespørselen og trykker **Godkjenn**. Først da ser coachen noe.
-4. Coachen ser bare sammendrag: trafikklys, beredskap, belastningsforhold, skader, råd og siste økter.
+4. Coachen ser bare sammendrag: trafikklys, dagsform, belastningsforhold, skader, råd og siste økter.
    Notater, rådata og vekthistorikk vises ikke.
 5. Utøveren kan fjerne tilgangen når som helst.
 
 ## Arkitektur
+
+**Språk.** Appen er skrevet på norsk. `app/i18n.js` oversetter teksten på skjermen etter at den er tegnet: tekstnoder og
+`placeholder`, `title`, `aria-label` og `alt`, pluss `confirm()`. Ordlisten `app/i18n-data.js` har én rad per tekst:
+`[norsk, engelsk, spansk, serbokroatisk, tysk]`. `{}` i den norske teksten er en verdi som settes inn (navn, tall, datoer),
+og verdien oversettes også hvis den finnes i ordlisten. En oversettelse kan bruke `{0}`, `{1}` … for å velge rekkefølge eller
+utelate en verdi. Ordlisten lastes bare når et annet språk enn norsk er valgt. Ny tekst i appen: legg til en rad nederst i
+`i18n-data.js`; `tests/i18n.test.js` sjekker at radene er komplette. Feilmeldinger og varsler fra serveren oversettes på samme
+måte i appen. Elementer med `translate="no"` røres ikke.
 
 ```
 PERFORMANCE_COACH/
@@ -174,6 +183,7 @@ PERFORMANCE_COACH/
 │   ├── app.css           Mørkt, mobil-først design
 │   ├── app.js            Visninger, innsjekk-wizard, skjemaer, synk, ark
 │   ├── model.js          Beregningsmodell (ren JS, deles med serveren)
+│   ├── i18n.js, i18n-data.js   Språkvalg og ordliste (engelsk, spansk, serbokroatisk, tysk)
 │   ├── manifest.webmanifest, sw.js, icon*.png/svg   PWA og offline-skall
 ├── server/
 │   ├── server.js         HTTP-server uten avhengigheter: konto, synk, invitasjon, sammendrag
@@ -222,7 +232,7 @@ slik at den fungerer offline. Ved konflikt vinner den nyeste endringen.
 
 ## Designgrunnlag
 
-Designet er basert på mønstre som går igjen i de mest brukte trenings- og restitusjonsappene: beredskapsring
+Designet er basert på mønstre som går igjen i de mest brukte trenings- og restitusjonsappene: dagsformring (readiness)
 (WHOOP, Oura), én-spørsmål-om-gangen-innsjekk, streaks og rolig mørkt tema (Strava, Nike Training Club),
 bunnmeny med sentral handling, og delt tilgang med godkjenning (TrainingPeaks-stil coaching).
 
@@ -238,7 +248,7 @@ Beregningene er dokumentert i koden og følger samme prinsipper som tidligere ve
 - **Belastning:** session-RPE × minutter (Foster et al., 2001).
 - **Belastningsforhold (ACWR):** akutt 7 dager / kronisk 28 dager, med EWMA. Vises først etter 21 dager med data.
   ACWR-tolkning er omdiskutert (Gabbett, 2016; Impellizzeri et al., 2020).
-- **Beredskap:** søvn, energi, ømhet, humør og stress, med trekk for HRV-fall under baseline og hvilepuls 5+ slag over 7-dagers snitt (Hooper & Mackinnon, 1995).
+- **Dagsform (readiness):** søvn, energi, ømhet, humør og stress, med trekk for HRV-fall under baseline og hvilepuls 5+ slag over 7-dagers snitt (Hooper & Mackinnon, 1995).
 - **Periodisering:** blokkmodell (Issurin, 2010; Bompa & Haff, 2009), taper (Bosquet et al., 2007).
 - **Vektkutt:** veiledende terskler, se Reale et al. (2017) og Haff & Triplett (2016).
 - **Kosthold:** næringsinnhold fra Matvaretabellen (Mattilsynet) og Open Food Facts. Dagsbehov fra Nordic Nutrition Recommendations 2023. Proteinforslag 1,6 g/kg (Morton et al., 2018).
