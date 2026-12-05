@@ -58,7 +58,7 @@ function gzipped(full, buf) {
 // ---------- Lagring ----------
 
 function emptyDb() {
-  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {}, connections: [] };
+  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {}, connections: [], messages: [], chatRead: {} };
 }
 
 function loadDb(file) {
@@ -176,9 +176,10 @@ function summaryOf(db, athleteId) {
   const athlete = db.users.find((u) => u.id === athleteId);
   const state = db.data[athleteId];
   if (!athlete || !state) return { name: athlete ? athlete.name : 'Ukjent', empty: true };
+  const today = PC.dayKey(new Date());
   let S;
   try {
-    S = PC.computeState(state, PC.dayKey(new Date()));
+    S = PC.computeState(state, today);
   } catch (e) {
     // Ødelagte data hos én utøver skal ikke stoppe coachens oversikt.
     console.error(`summaryOf ${athleteId}:`, e.message);
@@ -203,11 +204,59 @@ function summaryOf(db, athleteId) {
     } : null,
     activeInjuries: S.activeInjuries.map((i) => ({ area: i.area, severity: i.severity, status: i.status })),
     recentSessions: (state.sessions || [])
-      .slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
-      .map((s) => ({ date: s.date, type: s.type, minutes: s.minutes, rpe: s.rpe })),
+      .slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8)
+      .map((s) => ({ date: s.date, type: s.type, minutes: s.minutes, rpe: s.rpe, hrAvg: s.hr && numOrNull(s.hr.avg) })),
     recs: S.recs,
+    // Til utøverprofilen hos coachen: hele siste innsjekk (med notatet til trener), 14 dager med
+    // dagsform og belastning, og siste ukeoppfølging. Private notater på økter deles ikke.
+    checkin: lastCheckin ? {
+      date: lastCheckin.date,
+      sleepHours: numOrNull(lastCheckin.sleepHours), sleepQuality: numOrNull(lastCheckin.sleepQuality),
+      fatigue: numOrNull(lastCheckin.fatigue), soreness: numOrNull(lastCheckin.soreness),
+      mood: numOrNull(lastCheckin.mood), stress: numOrNull(lastCheckin.stress),
+      note: typeof lastCheckin.note === 'string' ? lastCheckin.note.slice(0, 500) : '',
+    } : null,
+    trend: trendOf(state, today),
+    weekSessions: (state.sessions || []).filter((x) => x.date > PC.addDays(today, -7) && x.date <= today).length,
+    review: lastReview(state),
+    goals: (state.goals || []).filter((g) => !g.done).slice(0, 5).map((g) => String(g.text || '').slice(0, 120)),
+    plan: planWeekOf(db, athleteId, today),
     empty: false,
   };
+}
+
+// Dagsform og belastning dag for dag de siste 14 dagene (null der det ikke finnes innsjekk).
+function trendOf(state, today) {
+  const out = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = PC.addDays(today, -i);
+    let ready = null;
+    if ((state.checkins || []).some((c) => c.date === d)) {
+      try { const S = PC.computeState(state, d); ready = S.readiness ? S.readiness.score : null; } catch (e) { ready = null; }
+    }
+    const load = (state.sessions || []).filter((x) => x.date === d).reduce((a, x) => a + PC.sessionLoad(x), 0);
+    out.push({ date: d, readiness: ready, load: Math.round(load) });
+  }
+  return out;
+}
+
+function lastReview(state) {
+  const r = (state.reviews || []).slice().sort((a, b) => String(b.weekStart).localeCompare(String(a.weekStart)))[0];
+  if (!r) return null;
+  const t = (v) => String(v || '').slice(0, 400);
+  return { weekStart: r.weekStart, ratings: r.ratings || {}, highlights: t(r.highlights), problems: t(r.problems), nextFocus: t(r.nextFocus) };
+}
+
+// Ukens plan: hvor mye som er gjort, og det som kommer.
+function planWeekOf(db, athleteId, today) {
+  const d = new Date(today + 'T12:00:00');
+  const from = PC.addDays(today, -((d.getDay() + 6) % 7));
+  const to = PC.addDays(from, 6);
+  const list = (db.plans[athleteId] || []).filter((x) => x.date >= from && x.date <= to);
+  const next = list.filter((x) => x.date >= today && !x.done)
+    .sort((a, b) => a.date.localeCompare(b.date) || String(a.time || '99').localeCompare(String(b.time || '99'))).slice(0, 3)
+    .map((x) => ({ date: x.date, time: x.time || '', title: x.title, kind: x.kind }));
+  return { from, total: list.length, done: list.filter((x) => x.done).length, next };
 }
 
 // ---------- Ukeplan ----------
@@ -320,6 +369,7 @@ function createServer(options = {}) {
   const file = options.dataFile || DATA_FILE;
   const db = loadDb(file);
   const loginTries = new Map();
+  const chatTries = new Map();
   const signupTries = new Map();
   const foodTries = new Map();
   // Matvaresøk (Matvaretabellen + Open Food Facts). Tabellen lagres ved siden av databasen.
@@ -390,6 +440,11 @@ function createServer(options = {}) {
   // Koblingene en følger/coach har, eldste først. Bare de innenfor grensen gir tilgang.
   const linksOf = (u) => db.links.filter((l) => l.followerId === u.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const withinLimit = (u, link) => linksOf(u).findIndex((l) => l.id === link.id) < limitOf(u);
+  // Chat er åpen når coachen har Coaching og utøveren er innenfor grensen. Utøveren kan alltid svare.
+  const chatOpen = (u, link) => {
+    const coach = db.users.find((x) => x.id === link.followerId);
+    return !!coach && withinLimit(coach, link);
+  };
 
   function limited(map, key, max) {
     const now = Date.now();
@@ -647,6 +702,8 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       db.sessions = db.sessions.filter((s) => s.userId !== u.id);
       db.invites = db.invites.filter((i) => i.athleteId !== u.id);
       db.links = db.links.filter((l) => l.athleteId !== u.id && l.followerId !== u.id);
+      db.messages = db.messages.filter((x) => db.links.some((l) => l.id === x.linkId));
+      for (const k of Object.keys(db.chatRead)) if (k.startsWith(u.id + ':')) delete db.chatRead[k];
       db.notifications = db.notifications.filter((x) => x.userId !== u.id);
       connect.forget(db, u.id);
       delete db.data[u.id];
@@ -770,6 +827,13 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       db.data[u.id] = Object.assign(b, { _updatedAt: updatedAt });
       // Rødt lys: si fra til coachene, én gang per dag.
       const day = PC.dayKey(new Date());
+      // Notat til trener i dagens innsjekk: coachene får beskjed når det er nytt eller endret.
+      const ci = (b.checkins || []).find((c) => c && c.date === day);
+      const note = ci && typeof ci.note === 'string' ? ci.note.trim().slice(0, 300) : '';
+      if (note && u.noteNotified !== day + ':' + sha(note).slice(0, 12)) {
+        u.noteNotified = day + ':' + sha(note).slice(0, 12);
+        for (const f of followersOf(u.id)) notify(f.id, 'checkin', `${u.name} skrev i innsjekken`, note, { tab: 'hjem', athleteId: u.id });
+      }
       if (u.redNotified !== day && followersOf(u.id).length) {
         const sum = summaryOf(db, u.id);
         if (sum.traffic === 'rød') {
@@ -810,7 +874,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       invite.used = true;
       const link = { id: crypto.randomUUID(), athleteId: invite.athleteId, followerId: u.id, status: 'pending', createdAt: new Date().toISOString() };
       db.links.push(link);
-      notify(invite.athleteId, 'request', 'Ny forespørsel', `${u.name} vil følge deg. Godkjenn eller avslå under Følgere og tilgang.`, { tab: 'mer', sub: 'folgere' });
+      notify(invite.athleteId, 'request', 'Ny forespørsel', `${u.name} vil følge deg. Godkjenn eller avslå under Oppfølging → Coach og tilgang.`, { tab: 'innsjekk', sub: 'folgere' });
       save();
       return send(res, 201, { link });
     }
@@ -841,6 +905,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       }
       if (m === 'DELETE') {
         db.links = db.links.filter((l) => l.id !== link.id);
+        db.messages = db.messages.filter((x) => x.linkId !== link.id);
         save();
         return send(res, 200, { ok: true });
       }
@@ -956,6 +1021,82 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         return send(res, 200, { ok: true });
       }
       throw new HttpError(405, 'Ikke støttet');
+    }
+
+    // ---------- Chat mellom coach og utøver ----------
+    // Én samtale per godkjent kobling. Bare avsenderen kan endre eller slette egne meldinger.
+    if (m === 'GET' && p === '/api/chat') {
+      const u = requireUser(req);
+      const threads = db.links.filter((l) => l.status === 'approved' && (l.athleteId === u.id || l.followerId === u.id))
+        .filter((l) => chatOpen(u, l))
+        .map((l) => {
+          const other = l.athleteId === u.id ? l.followerId : l.athleteId;
+          const msgs = db.messages.filter((x) => x.linkId === l.id);
+          const last = msgs[msgs.length - 1] || null;
+          const read = db.chatRead[`${u.id}:${l.id}`] || 0;
+          return {
+            linkId: l.id, personId: other, person: nameOf(db, other), role: l.athleteId === u.id ? 'coach' : 'utover',
+            last: last ? { text: last.deleted ? '' : last.text, from: last.from, at: last.at, deleted: !!last.deleted } : null,
+            unread: msgs.filter((x) => x.from !== u.id && x.at > read && !x.deleted).length,
+          };
+        })
+        .sort((a, b) => ((b.last && b.last.at) || 0) - ((a.last && a.last.at) || 0));
+      return send(res, 200, { threads });
+    }
+    const chatMatch = /^\/api\/chat\/([\w-]+)(?:\/([\w-]+))?$/.exec(p);
+    if (chatMatch) {
+      const u = requireUser(req);
+      const link = db.links.find((l) => l.id === chatMatch[1] && l.status === 'approved' && (l.athleteId === u.id || l.followerId === u.id));
+      if (!link) throw new HttpError(404, 'Fant ikke samtalen');
+      if (!chatOpen(u, link)) throw new HttpError(402, 'Chat med utøvere krever Coaching.');
+      const other = link.athleteId === u.id ? link.followerId : link.athleteId;
+      const msgId = chatMatch[2];
+      const view = (x) => ({ id: x.id, from: x.from, text: x.deleted ? '' : x.text, ref: x.deleted ? null : x.ref || null, at: x.at, editedAt: x.editedAt || null, deleted: !!x.deleted });
+      if (m === 'GET' && !msgId) {
+        const list = db.messages.filter((x) => x.linkId === link.id);
+        const key = `${u.id}:${link.id}`;
+        if (list.length && url.searchParams.get('read') !== '0') db.chatRead[key] = Math.max(db.chatRead[key] || 0, list[list.length - 1].at);
+        const otherRead = db.chatRead[`${other}:${link.id}`] || 0;
+        return send(res, 200, { messages: list.slice(-300).map(view), otherRead, person: nameOf(db, other) });
+      }
+      if (m === 'POST' && !msgId) {
+        const b = await readBody(req);
+        const text = str(b.text, 2000);
+        if (!text) throw new HttpError(400, 'Skriv en melding');
+        const tries = limited(chatTries, u.id, 200);
+        tries.push(Date.now());
+        const ref = b.ref && typeof b.ref === 'object' ? { kind: str(b.ref.kind, 20), label: str(b.ref.label, 140) } : null;
+        const at = Math.max(Date.now(), ...db.messages.filter((x) => x.linkId === link.id).map((x) => x.at + 1));
+        const msg = { id: crypto.randomBytes(9).toString('base64url'), linkId: link.id, from: u.id, text, ref: ref && ref.label ? ref : null, at };
+        db.messages.push(msg);
+        db.chatRead[`${u.id}:${link.id}`] = at;
+        // Høyst 2000 meldinger per samtale.
+        const mine = db.messages.filter((x) => x.linkId === link.id);
+        if (mine.length > 2000) { const drop = new Set(mine.slice(0, mine.length - 2000).map((x) => x.id)); db.messages = db.messages.filter((x) => !drop.has(x.id)); }
+        // Ett varsel per samtale til mottakeren har lest: et nytt erstatter det forrige uleste.
+        db.notifications = db.notifications.filter((x) => !(x.userId === other && x.type === 'chat' && !x.read && x.target && x.target.chat === link.id));
+        notify(other, 'chat', `Melding fra ${u.name}`, text, { chat: link.id });
+        save();
+        return send(res, 201, { message: view(msg) });
+      }
+      const msg = msgId && db.messages.find((x) => x.id === msgId && x.linkId === link.id);
+      if (!msg) throw new HttpError(404, 'Fant ikke meldingen');
+      if (msg.from !== u.id) throw new HttpError(403, 'Du kan bare endre dine egne meldinger');
+      if (m === 'PATCH') {
+        const b = await readBody(req);
+        const text = str(b.text, 2000);
+        if (!text) throw new HttpError(400, 'Meldingen kan ikke være tom');
+        if (msg.deleted) throw new HttpError(400, 'Meldingen er slettet');
+        if (text !== msg.text) { msg.text = text; msg.editedAt = Date.now(); }
+        save();
+        return send(res, 200, { message: view(msg) });
+      }
+      if (m === 'DELETE') {
+        msg.deleted = true; msg.text = ''; msg.ref = null;
+        save();
+        return send(res, 200, { message: view(msg) });
+      }
+      throw new HttpError(405, 'Metode ikke støttet');
     }
 
     const sumMatch = /^\/api\/athletes\/([\w-]+)\/summary$/.exec(p);

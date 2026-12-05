@@ -1405,14 +1405,18 @@
     sen: { label: 'Mensen er forsinket', note: 'Syklusen er lengre enn vanlig. Det kan skyldes stress, mye trening eller for lite energi. Snakk med lege hvis det skjer ofte.' },
   };
   const median = (a) => { const b = a.slice().sort((x, y) => x - y); const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
-  function cycleInfo(periods, today) {
+  // opts: { cycleLen, periodLen } fra oppsettet. Brukes til det finnes nok loggede sykluser.
+  function cycleInfo(periods, today, opts) {
     const list = (periods || []).filter((x) => x && /^\d{4}-\d\d-\d\d$/.test(x.start) && x.start <= today).sort((a, b) => a.start.localeCompare(b.start));
     if (!list.length) return null;
+    const o = opts || {};
     const lens = [];
     for (let i = 1; i < list.length; i++) { const d = daysBetween(list[i - 1].start, list[i].start); if (d >= 21 && d <= 45) lens.push(d); }
-    const length = lens.length ? Math.round(median(lens.slice(-6))) : 28;
+    const setLen = Number(o.cycleLen) >= 21 && Number(o.cycleLen) <= 45 ? Math.round(o.cycleLen) : 28;
+    const setPl = Number(o.periodLen) >= 2 && Number(o.periodLen) <= 8 ? Math.round(o.periodLen) : 5;
+    const length = lens.length ? Math.round(median(lens.slice(-6))) : setLen;
     const pl = list.filter((x) => x.end && x.end >= x.start).map((x) => daysBetween(x.start, x.end) + 1).filter((d) => d >= 2 && d <= 8);
-    const periodLen = pl.length ? Math.round(median(pl.slice(-6))) : 5;
+    const periodLen = pl.length ? Math.round(median(pl.slice(-6))) : setPl;
     const last = list[list.length - 1];
     const day = daysBetween(last.start, today) + 1;
     const ov = length - 14;
@@ -1421,7 +1425,44 @@
     return {
       day, length, periodLen, phase, label: CYCLE_PHASES[phase].label, note: CYCLE_PHASES[phase].note,
       lastStart: last.start, nextStart: next, daysToNext: daysBetween(today, next), ovulationDay: ov, known: lens.length,
+      lengths: lens.slice(-6),
     };
+  }
+
+  // Råd for hver fase, til syklussiden: trening, kropp, mat og humør.
+  const CYCLE_GUIDE = {
+    mens: { train: 'Tren etter dagsformen. Lett kondisjon og teknikk passer fint de tyngste dagene.', body: 'Kramper og lav energi er vanlig de første dagene. Varme og bevegelse kan lindre.', food: 'Spis jernrikt (rødt kjøtt, belgfrukter, grønne blader) og drikk godt.', mood: 'Mange er mer innadvendte nå. Gi deg selv litt rom.' },
+    follikular: { train: 'Gode dager for intensitet, styrke og personlige rekorder. Kroppen restituerer godt.', body: 'Østrogenet stiger. Mange har mer energi og sover bedre.', food: 'Vanlig kosthold. Nok karbohydrater til de harde øktene.', mood: 'Ofte godt humør og høy motivasjon.' },
+    eggloesning: { train: 'Energien er ofte på topp. Varm godt opp: noen studier peker på litt slakkere leddbånd nå.', body: 'Litt ømhet i magen eller brystene kan forekomme.', food: 'Vanlig kosthold med nok protein.', mood: 'Mange føler seg sosiale og sterke.' },
+    luteal: { train: 'Tren som planlagt, men vær obs på at harde økter kan kjennes tyngre mot slutten. Prioriter søvn.', body: 'Høyere hvilepuls og kroppstemperatur er normalt. Noen blir oppblåste.', food: 'Mange er sultnere: litt mer energi, gjerne med protein og fiber. Magnesium kan hjelpe noen.', mood: 'Humøret kan svinge mer de siste dagene før mensen.' },
+    sen: { train: 'Tren etter dagsformen. Lite energi over tid kan gi uteblitt mens.', body: 'Syklusen er lengre enn vanlig. Det kan skyldes stress, mye trening eller for lite energi.', food: 'Sørg for at du spiser nok i forhold til treningen.', mood: 'Snakk med lege hvis mensen uteblir ofte.' },
+  };
+  const CYCLE_SYMPTOMS = [['kramper', 'Kramper'], ['hodepine', 'Hodepine'], ['oppblast', 'Oppblåst'], ['brystomhet', 'Ømme bryster'], ['lavenergi', 'Lite energi'], ['hoyenergi', 'Mye energi'], ['humor', 'Humørsvingninger'], ['sovn', 'Dårlig søvn'], ['sug', 'Søtsug'], ['hud', 'Uren hud']];
+
+  // Status for hver dag mellom from og to: logget mens, forventet mens, eggløsningsvindu. Til syklus-kalenderen.
+  function cycleDays(periods, from, to, today, opts) {
+    const c = cycleInfo(periods, today, opts);
+    const out = {};
+    const list = (periods || []).filter((x) => x && x.start);
+    for (let d = from; d <= to; d = addDays(d, 1)) {
+      let st = null;
+      for (const p of list) {
+        const end = p.end || (p.start <= today ? addDays(p.start, (c ? c.periodLen : 5) - 1) : p.start);
+        if (d >= p.start && d <= (end > today && !p.end ? today : end)) { st = 'mens'; break; }
+      }
+      if (!st && c && d > today) {
+        // Forventede sykluser fremover, fra siste kjente start.
+        const k = daysBetween(c.lastStart, d);
+        const dayIn = (k % c.length) + 1;
+        if (k >= 0 && dayIn <= c.periodLen && k >= c.length) st = 'mens-ventet';
+        else if (k >= 0 && dayIn >= c.ovulationDay - 1 && dayIn <= c.ovulationDay + 1) st = 'egg-ventet';
+      } else if (!st && c && d >= c.lastStart && d <= today) {
+        const dayIn = daysBetween(c.lastStart, d) + 1;
+        if (dayIn >= c.ovulationDay - 1 && dayIn <= c.ovulationDay + 1) st = 'egg';
+      }
+      out[d] = st;
+    }
+    return out;
   }
 
   // ---------- Koble til: nøkkeltall fra andre apper ----------
@@ -1736,7 +1777,7 @@
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
     MARKERS, assessAthlete,
-    CYCLE_PHASES, cycleInfo, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
+    CYCLE_PHASES, CYCLE_GUIDE, CYCLE_SYMPTOMS, cycleInfo, cycleDays, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
     NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, processingInsight, ACTIVITY, energyNeeds, ingredientGrams, dishNutrition,
     HR_ZONES, maxHrOf, hrZone, parseHrMeasurement, hexToBytes, hrSummary, hrDownsample,
     AMOUNT_UNITS, unitKey, unitsFor, unitGrams, parseAmount, gramsAs, amountText, qtyText,

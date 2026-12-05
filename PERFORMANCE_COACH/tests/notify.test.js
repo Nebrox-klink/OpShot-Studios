@@ -47,7 +47,7 @@ async function run() {
     assert.equal(n.unread, 1);
     assert.equal(n.items[0].type, 'request');
     assert.match(n.items[0].body, /Lars vil følge deg/);
-    assert.deepEqual(n.items[0].target, { tab: 'mer', sub: 'folgere' });
+    assert.deepEqual(n.items[0].target, { tab: 'innsjekk', sub: 'folgere' });
 
     // Godkjenning → coachen får varsel
     await call('POST', `/api/links/${link.id}/approve`, null, ath.token);

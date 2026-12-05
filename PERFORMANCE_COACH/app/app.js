@@ -21,15 +21,17 @@
   };
   const SESSION_TYPES = PC.TYPES;
   const TRAFFIC_TEXT = { grønn: 'Grønn', gul: 'Gul', rød: 'Rød', ukjent: 'Ingen data' };
-  // Utøver: Hjem, Plan, Logg (midten), Innsjekk, Mer. Coach: Oppfølging, Plan, Mer. Moderator (admin) bytter mellom dem.
+  // Utøver: Hjem, Plan, Logg (midten), Oppfølging, Mer. Coach: Oppfølging, Plan, Mer. Moderator (admin) bytter mellom dem.
+  // Fanen «innsjekk» heter Oppfølging: dagens innsjekk, chat med coach, mål, tester, vekt, syklus og tilkoblinger.
+  // Mer er bare innstillinger: abonnement, profil, konto, språk og utseende.
   const ATHLETE_TABS = ['hjem', 'plan', 'okter', 'innsjekk', 'mer'];
   const FOLLOWER_TABS = ['hjem', 'plan', 'mer'];
   // Ikoner i SF Symbols-stil: kontur når fanen ikke er valgt, fylt når den er valgt.
   const ICONS = {
     hjem: ['<path d="M3.5 10.6 12 3.8l8.5 6.8V20a1 1 0 0 1-1 1H15v-6.2H9V21H4.5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
       '<path d="M3.5 10.6 12 3.8l8.5 6.8V20a1 1 0 0 1-1 1H15v-6.2H9V21H4.5a1 1 0 0 1-1-1z" fill="currentColor"/>'],
-    innsjekk: ['<path d="M12 20.3s-7.8-4.6-9.3-9.6C1.6 7 4 4 7.2 4c2 0 3.6 1.1 4.8 2.9C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7 21.3 10.7c-1.5 5-9.3 9.6-9.3 9.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
-      '<path d="M12 20.3s-7.8-4.6-9.3-9.6C1.6 7 4 4 7.2 4c2 0 3.6 1.1 4.8 2.9C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7 21.3 10.7c-1.5 5-9.3 9.6-9.3 9.6z" fill="currentColor"/>'],
+    innsjekk: ['<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-4.6 3.6a.6.6 0 0 1-1-.5V17A2.5 2.5 0 0 1 4 14.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 13.2s-3.4-2-3.9-4.1c-.4-1.5.6-2.7 1.9-2.7.8 0 1.5.4 2 1.2.5-.8 1.2-1.2 2-1.2 1.3 0 2.3 1.2 1.9 2.7-.5 2.1-3.9 4.1-3.9 4.1z" fill="currentColor"/>',
+      '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-4.6 3.6a.6.6 0 0 1-1-.5V17A2.5 2.5 0 0 1 4 14.5z" fill="currentColor"/><path d="M12 13.2s-3.4-2-3.9-4.1c-.4-1.5.6-2.7 1.9-2.7.8 0 1.5.4 2 1.2.5-.8 1.2-1.2 2-1.2 1.3 0 2.3 1.2 1.9 2.7-.5 2.1-3.9 4.1-3.9 4.1z" fill="#fff"/>'],
     okter: ['<circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 7v10M7 12h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
       '<circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 7v10M7 12h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'],
     progresjon: ['<rect x="3.5" y="12" width="4" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="10" y="7.5" width="4" height="12.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="16.5" y="3.5" width="4" height="16.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/>',
@@ -42,7 +44,9 @@
   const FLAME = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8.3 1c.4 2.2 3.9 4 3.9 8a4.2 4.2 0 0 1-8.4 0c0-1.6.8-2.8 1.7-3.6.1 1.2.6 2 1.4 2.4C6.6 5.6 7.4 3 8.3 1z"/></svg>';
   const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6z"/><path d="M9.5 19a2.5 2.5 0 0 0 5 0"/></svg>';
   const HEART = '<svg class="hk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.6-9.3-9.6C1.6 7 4 4 7.2 4c2 0 3.6 1.1 4.8 2.9C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7 21.3 10.7c-1.5 5-9.3 9.6-9.3 9.6z"/></svg>';
-  const TAB_LABEL = { hjem: 'Hjem', plan: 'Plan', innsjekk: 'Innsjekk', okter: 'Logg', mer: 'Mer' };
+  const TAB_LABEL = { hjem: 'Hjem', plan: 'Plan', innsjekk: 'Oppfølging', okter: 'Logg', mer: 'Mer' };
+  // Sider som hører til Oppfølging (ikke Mer). Gamle lenker med data-go="mer" sendes hit.
+  const FOLG_SUBS = ['folgere', 'mal', 'uke', 'koble', 'helse', 'vekt', 'progresjon', 'syklus'];
 
   // ---------- Tilstand ----------
 
@@ -92,6 +96,7 @@
   let adminQuery = '';
   let syncTimer = null;
   let pendingTimer = null;
+  let afterSubmit = null;
 
   // ---------- Hjelpere ----------
 
@@ -133,6 +138,8 @@
   // 'coaching' (alt i Pro + personlig oppfølging). Uten konto er man på Gratis.
   const tier = () => (me ? me.tier || (me.pro ? 'pro' : 'free') : 'free');
   const isPaid = () => tier() !== 'free';
+  // Gratis: Logg og Plan. Resten (innsjekk, oppfølging, trender, tilkoblinger, AI) krever Pro.
+  const unlocked = () => isPaid() || isMod();
   const TIER_TEXT = { free: 'Gratis', pro: 'Pro', coaching: 'Coaching' };
   const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const hasData = (s) => (s.sessions.length + s.checkins.length + s.tests.length + s.goals.length + s.injuries.length) > 0;
@@ -153,7 +160,7 @@
     localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
   }
 
-  // Gratis lagrer ingenting: alt med dato før i dag slettes fra enheten, og ingenting synkes.
+  // Gratis lagrer ingenting: alt med dato før i dag slettes fra enheten, planen etter 24 timer, og ingenting synkes.
   function pruneFree() {
     if (isPaid()) return;
     const t = today();
@@ -167,7 +174,8 @@
     if (rev.length !== (state.reviews || []).length) { state.reviews = rev; changed = true; }
     // Matdagboken lagres ikke på Gratis. Matvaresøket og vurderingen virker likevel.
     if ((state.foods || []).length || (state.foodRecent || []).length || (state.dishes || []).length) { state.foods = []; state.foodRecent = []; state.dishes = []; changed = true; }
-    const plan = (state.plan || []).filter((x) => x.date >= t);
+    // Planen slettes 24 timer etter at den ble lagt inn (og alltid når dagen er passert).
+    const plan = (state.plan || []).filter((x) => x.date >= t && !(x.createdAt && Date.now() - x.createdAt > 864e5));
     if (plan.length !== (state.plan || []).length) { state.plan = plan; changed = true; }
     if (!state._free) { state._free = true; changed = true; }
     if (changed) saveLocal();
@@ -190,6 +198,7 @@
     }
     if ((!out.foodRecent || !out.foodRecent.length) && local.foodRecent) out.foodRecent = local.foodRecent;
     if ((!out.periods || !out.periods.length) && local.periods) out.periods = local.periods;
+    if (!out.cycleLog && local.cycleLog) out.cycleLog = local.cycleLog;
     if (local.athlete && local.athlete.name) out.athlete = Object.assign({}, out.athlete, local.athlete);
     return out;
   }
@@ -292,6 +301,7 @@
 
   function clearSession() {
     Plan.reset();
+    Chat.reset();
     Templates.list = null;
     Notif.reset();
     token = null;
@@ -672,7 +682,8 @@
         <button class="setting" data-action="plan-copy" data-id="4"><span>Gjenta uken de neste 4 ukene</span><span>›</span></button>`
           : `<button class="setting" data-action="plan-copy-prev"><span>Hent fra forrige uke</span><span>›</span></button>`}
       </div>` : ''}
-      ${follower && !Plan.canWrite ? '<p class="muted small" style="margin-top:14px">Du kan se planen. Bare utøveren og coacher kan endre den.</p>' : ''}`;
+      ${follower && !Plan.canWrite ? '<p class="muted small" style="margin-top:14px">Du kan se planen. Bare utøveren og coacher kan endre den.</p>' : ''}
+      ${!follower && !unlocked() ? `<p class="muted small" style="margin-top:14px;text-align:center">Gratis: planen slettes 24 timer etter at den er lagt inn. <button class="back small" data-go="mer" data-sub="pro">Lagre den med Pro ›</button></p>` : ''}`;
   }
 
   // ---------- Kalender i planen ----------
@@ -906,8 +917,8 @@
 
   function freeBanner() {
     if (isPaid() || isFollower()) return '';
-    return `<button class="card tap freebar" data-go="mer" data-sub="pro"><b>Gratis</b> · ingenting lagres etter i dag.
-      <span>Pro lagrer alt og gir score og trender for ${esc(CFG.plans.pro.price)} ›</span></button>`;
+    return `<button class="card tap freebar" data-go="mer" data-sub="pro"><b>Gratis</b> · Logg og Plan. Ingenting lagres over tid.
+      <span>Pro lagrer alt og låser opp innsjekk, oppfølging og trender for ${esc(CFG.plans.pro.price)} ›</span></button>`;
   }
 
   // Hjem i Gratis: dagens innsjekk, plan og økter, uten score og trender.
@@ -932,7 +943,6 @@
             <div class="fl long"><i></i><div><div class="fl-t">Lang sikt</div><div class="fl-v"><span>grunnform</span></div></div></div>
             <div class="fh-sum">Formscore, trafikklys og råd med Pro ›</div></div></div>
       </button>
-      ${c ? '' : '<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-4px 0 16px">Start innsjekk</button>'}
       ${topicTiles(S, false)}
       ${todayPlanHtml()}
       <h2>Økter i dag</h2>
@@ -1049,7 +1059,7 @@
       sleep == null ? 'Logg i innsjekken' : 'siste natt',
       `<svg viewBox="0 0 130 70">${stars}<path class="moon" d="M100 18a22 22 0 1 0 22 30 18 18 0 1 1-22-30z"></path>
         <path class="zz" d="M20 58h8l-8 8h8"></path></svg>`));
-    tiles.push(tile('tl-heart', Health.supported() ? 'data-go="mer" data-sub="helse"' : 'data-tab="innsjekk"', 'Puls og HRV',
+    tiles.push(tile('tl-heart', Health.supported() ? 'data-go="innsjekk" data-sub="helse"' : 'data-tab="innsjekk"', 'Puls og HRV',
       hrv != null ? esc(hrv) : rhr != null ? esc(rhr) : '–', hrv != null ? 'ms' : rhr != null ? 'bpm' : '',
       hrv != null ? (rhr != null ? 'HRV · hvilepuls ' + rhr : 'HRV') : rhr != null ? 'hvilepuls' : 'Fra klokken eller innsjekk',
       `<svg viewBox="0 0 130 70"><polyline class="ecg" pathLength="1" points="0,40 30,40 38,40 44,20 50,58 56,10 62,46 68,40 90,40 96,32 102,40 130,40"></polyline></svg>`));
@@ -1073,13 +1083,13 @@
         <path class="flame f2" d="M98 30c2 6 9 9 9 17a9 9 0 0 1-18 0c0-4 2-6 4-8 0 3 2 5 3 5-1-6 1-10 2-14z"></path></svg>`));
     if (paid && !isFollower()) {
       const inj = S.activeInjuries.length;
-      tiles.push(tile('tl-inj', 'data-go="mer" data-sub="mal"', 'Skader', String(inj), '', inj ? S.activeInjuries.map((x) => x.area).slice(0, 2).join(', ') : 'ingen aktive',
+      tiles.push(tile('tl-inj', 'data-go="innsjekk" data-sub="mal"', 'Skader', String(inj), '', inj ? S.activeInjuries.map((x) => x.area).slice(0, 2).join(', ') : 'ingen aktive',
         `<svg viewBox="0 0 130 70"><g class="body"><circle cx="100" cy="12" r="7"></circle><path d="M100 20v24M100 26l-14 10M100 26l14 10M100 44l-9 22M100 44l9 22"></path></g>
           ${inj ? '<circle class="ping" cx="109" cy="56" r="4"></circle><circle class="ping p2" cx="109" cy="56" r="4"></circle>' : ''}</svg>`));
-      if (S.weight) tiles.push(tile('tl-weight', 'data-go="mer" data-sub="vekt"', 'Vekt', fmt(S.weight.nowKg), 'kg', `mål ${fmt(S.weight.targetKg)} kg`,
+      if (S.weight) tiles.push(tile('tl-weight', 'data-go="innsjekk" data-sub="vekt"', 'Vekt', fmt(S.weight.nowKg), 'kg', `mål ${fmt(S.weight.targetKg)} kg`,
         `<svg viewBox="0 0 130 70"><path class="scale" d="M76 60a26 26 0 0 1 52 0"></path><line class="needle" x1="102" y1="60" x2="102" y2="38"></line></svg>`));
       const tests = (state.tests || []).length;
-      tiles.push(tile('tl-tests', 'data-go="mer" data-sub="progresjon"', 'Tester', String(tests), tests === 1 ? 'måling' : 'målinger', 'progresjon over tid',
+      tiles.push(tile('tl-tests', 'data-go="innsjekk" data-sub="progresjon"', 'Tester', String(tests), tests === 1 ? 'måling' : 'målinger', 'progresjon over tid',
         `<svg viewBox="0 0 130 70"><polyline class="spark" pathLength="1" points="70,58 84,50 96,54 108,34 122,22"></polyline><circle class="sparkdot" cx="122" cy="22" r="4"></circle></svg>`));
     }
     return `<div class="tiles" role="list">${tiles.join('')}</div>`;
@@ -1149,6 +1159,7 @@
         <div class="head-right">${streak > 0 ? `<span class="streak" aria-label="${streak} dager på rad">${FLAME}${streak}</span>` : ''}${Notif.bell()}</div>
       </div>
       ${newUser ? `<div class="ok-note"><b>Velkommen!</b> Start med innsjekk, logg en økt, og legg inn en test når du er klar.</div>` : ''}
+      ${Chat.homeHtml()}
       ${formHero(S, anim)}
       ${topicTiles(S, true)}
       ${connectCard()}
@@ -1168,26 +1179,201 @@
       : `<p class="muted small" style="margin-top:18px;text-align:center">Lokal modus. <button class="back small" data-go="mer" data-sub="data">Logg inn for å synke</button></p>`;
   }
 
+  // ---------- Coach: Oppfølging og utøverprofil ----------
+  // Oversikten sorterer etter hvem som trenger coachen nå. Et trykk åpner profilen: dagsform forklart i klartekst,
+  // dagens innsjekk, 14 dager med dagsform og belastning, plan, økter, skader, mål og ukeoppfølging.
+  // Alt kan kommenteres rett inn i chatten.
+  let coachAthlete = null;
+  const STATUS = {
+    rød: ['Trenger hvile eller en lett dag', 'Dagsformen er lav eller smerten høy. Bytt ut harde økter i dag.'],
+    gul: ['Følg med og juster ved behov', 'Noen signaler er svakere enn vanlig. Hold planen, men vær klar til å dempe.'],
+    grønn: ['Klar for planlagt trening', 'Dagsformen er god og belastningen er under kontroll.'],
+    ukjent: ['Ikke sjekket inn i dag', 'Uten dagens innsjekk vet du ikke hvordan utøveren har det.'],
+  };
+  const acwrText = (r) => (r == null ? 'For lite data ennå (trenger noen uker med økter)'
+    : r < 0.8 ? 'Lavere enn vanlig: rom for mer' : r <= 1.3 ? 'Innenfor trygg sone (0,8–1,3)'
+    : r <= 1.5 ? 'Litt høyt: følg med' : 'Høyt: økt skaderisiko, vurder å trappe ned');
+  const readyWord = (v) => (v == null ? '–' : v >= 75 ? 'God' : v >= 60 ? 'Ok' : v >= 40 ? 'Redusert' : 'Lav');
+  const relDay = (d) => (!d ? 'aldri' : d === today() ? 'i dag' : d === PC.addDays(today(), -1) ? 'i går' : `${PC.daysBetween(d, today())} dager siden`);
+  const traffOf = (s) => (!s || s.empty ? 'ukjent' : s.lastCheckin !== today() ? 'ukjent' : s.traffic || 'ukjent');
+
+  function miniSpark(trend) {
+    const pts = (trend || []).map((x, i) => [i, x.readiness]).filter((x) => x[1] != null);
+    if (pts.length < 2) return '';
+    const w = 64, h = 22;
+    const d = pts.map(([i, v], k) => `${k ? 'L' : 'M'}${((i / 13) * w).toFixed(1)},${(h - 2 - (v / 100) * (h - 4)).toFixed(1)}`).join('');
+    return `<svg class="mspark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}"/></svg>`;
+  }
+
+  function athleteCard(f) {
+    const s = f.summary || {};
+    const th = Chat.byPerson(f.athleteId);
+    const unread = th && th.unread ? `<span class="cr-badge">${th.unread > 9 ? '9+' : th.unread}</span>` : '';
+    if (f.locked) {
+      return `<button class="card tap ath" data-go="mer" data-sub="pro"><span class="avatar">${esc(initialsOf(s.name))}</span>
+        <span class="ath-main"><b>${esc(s.name)}</b><span class="ath-status muted">Låst: krever Coaching</span></span><span class="chev">›</span></button>`;
+    }
+    const t = traffOf(s);
+    const meta = s.empty ? ['Har ikke synket data ennå']
+      : [`Innsjekk ${relDay(s.lastCheckin)}`, `${s.weekSessions ?? 0} ${(s.weekSessions ?? 0) === 1 ? 'økt' : 'økter'} siste 7 d`].concat(s.activeInjuries && s.activeInjuries.length ? [`⚠︎ ${s.activeInjuries.map((i) => i.area).join(', ')}`] : []);
+    return `<button class="card tap ath" data-action="athlete-open" data-id="${esc(f.athleteId)}">
+      <span class="avatar t-${esc(t)}">${esc(initialsOf(s.name))}</span>
+      <span class="ath-main"><span class="ath-top"><b>${esc(s.name)}</b>${unread}</span>
+        <span class="ath-status s-${esc(t)}">${esc(STATUS[t][0])}</span>
+        <span class="ath-meta">${meta.map(esc).join(' · ')}</span></span>
+      <span class="ath-score"><b>${s.readiness == null || t === 'ukjent' ? '–' : s.readiness}</b>${miniSpark(s.trend)}</span></button>`;
+  }
+
   function viewFolgerHjem() {
-    const cards = followed == null ? '<p class="muted">Laster…</p>'
-      : followed.length === 0 ? `<div class="empty">Du følger ingen ennå.<br>Gå til <b>Mer → Følgere</b> og skriv inn koden du har fått av utøveren.</div>`
-      : sortTeam(followed).map((f) => {
-        const s = f.summary;
-        if (f.locked) return `<button class="card tap" data-go="mer" data-sub="pro"><div class="row"><h3>${esc(s.name)}</h3><span class="badge ukjent">Låst</span></div><p class="muted small">Krever Coaching. Trykk for å fornye.</p></button>`;
-        if (!s || s.empty) return `<button class="card tap" data-open-summary="${esc(f.athleteId)}"><div class="row"><h3>${esc(s ? s.name : 'Utøver')}</h3><span class="badge ukjent">Ingen data</span></div><p class="muted small">Utøveren har ikke synket data ennå.</p></button>`;
-        return `<button class="card tap" data-open-summary="${esc(f.athleteId)}">
-          <div class="row"><h3>${esc(s.name)}</h3><span class="badge ${esc(s.traffic)}">${esc(TRAFFIC_TEXT[s.traffic])}</span></div>
-          <p class="muted small">Dagsform ${s.readiness == null ? '–' : s.readiness + '/100'} · belastning ${esc(s.zone)} · sist innsjekk ${esc(s.lastCheckin || 'aldri')}</p>
-          ${s.activeInjuries.length ? `<p class="small">⚠︎ ${esc(s.activeInjuries.map((i) => i.area).join(', '))}</p>` : ''}
-        </button>`;
-      }).join('');
-    return `
-      <div class="screen-head"><div><div class="greet">${isMod() ? 'Moderator' : me.coaching ? 'Coaching' : 'Coach'}</div><h1>Oppfølging</h1></div>
-        <div class="head-right"><button class="btn small ghost" data-action="refresh-follow">Oppdater</button>${Notif.bell()}</div></div>
-      ${teamCounts()}
-      <p class="muted">Du ser bare sammendrag av utøvere som har godkjent tilgangen din. Notater vises ikke.</p>
-      ${cards}
-      ${isCoach() && !me.coaching ? `<button class="card tap" data-go="mer" data-sub="pro" style="border-color:var(--accent);width:100%;text-align:left"><b>Start personlig oppfølging</b><div class="muted small">Coaching (${esc(CFG.plans.coaching.price)}): følg så mange utøvere du vil, lag ukeplaner og se dagsformen deres. Utøverne får Pro inkludert.</div></button>` : ''}`;
+    if (sub) return SUB[sub] ? SUB[sub]() : (sub = null, viewFolgerHjem());
+    if (Chat.threads == null) Chat.loadThreads().then(() => { if (tab === 'hjem' && !sub) render(); });
+    const head = `<div class="screen-head"><div><div class="greet">${isMod() ? 'Moderator' : me.coaching ? 'Coaching' : 'Coach'}</div><h1>Oppfølging</h1></div>
+      <div class="head-right"><button class="iconbtn" data-action="refresh-follow" aria-label="Oppdater">↻</button>${Notif.bell()}</div></div>`;
+    const addCard = `<section class="card add-ath"><h3>Legg til utøver</h3>
+        <p class="muted small">Utøveren lager en kode under <b>Oppfølging → Coach og tilgang</b> og godkjenner deg etterpå.</p>
+        <form data-form="accept-code" novalidate class="row" style="gap:8px;margin-top:8px">
+          <input type="text" name="code" autocapitalize="characters" placeholder="Kode, f.eks. 1A2B3C4D" maxlength="8" required style="flex:1">
+          <button class="btn" type="submit">Legg til</button></form></section>`;
+    const upsell = isCoach() && !me.coaching && !isMod()
+      ? `<button class="card tap upsell" data-go="mer" data-sub="pro"><b>Start personlig oppfølging</b><span class="muted small">Coaching (${esc(CFG.plans.coaching.price)}): følg så mange utøvere du vil, chat 1:1, lag ukeplaner og se dagsformen deres. Utøverne får Pro inkludert.</span></button>` : '';
+    if (followed == null) return `${head}<p class="muted">Laster…</p>`;
+    if (!followed.length) {
+      return `${head}${upsell}
+        <div class="empty-hero"><span class="eh-ic" aria-hidden="true">👋</span><b>Ingen utøvere ennå</b>
+          <ol class="steps-list"><li>Be utøveren åpne <b>Oppfølging → Coach og tilgang</b> og lage en kode.</li><li>Skriv inn koden under.</li><li>Når utøveren godkjenner, ser du dagsform, innsjekk og plan, og dere kan chatte.</li></ol></div>
+        ${addCard}
+        <p class="muted small" style="text-align:center"><button class="back small" data-sub="folgere">Forespørsler og tilgang ›</button></p>`;
+    }
+    const groups = { need: [], todo: [], ready: [], locked: [] };
+    for (const f of sortTeam(followed)) {
+      const t = traffOf(f.summary);
+      if (f.locked) groups.locked.push(f);
+      else if (t === 'rød' || t === 'gul') groups.need.push(f);
+      else if (t === 'ukjent') groups.todo.push(f);
+      else groups.ready.push(f);
+    }
+    const unread = Chat.unread();
+    const sec = (title, list, cls) => (list.length ? `<h2 class="grp ${cls || ''}">${esc(title)} <span class="muted">${list.length}</span></h2>${list.map(athleteCard).join('')}` : '');
+    return `${head}${upsell}
+      <div class="team-sum">
+        <div><b>${followed.filter((f) => !f.locked).length}</b><span>utøvere</span></div>
+        <div class="${groups.need.length ? 'warn' : ''}"><b>${groups.need.length}</b><span>trenger deg</span></div>
+        <div><b>${groups.todo.length}</b><span>uten innsjekk</span></div>
+        <button type="button" data-action="chat-list" class="${unread ? 'warn' : ''}"><b>${unread}</b><span>uleste</span></button>
+      </div>
+      ${sec('Trenger deg nå', groups.need, 'need')}
+      ${sec('Ikke sjekket inn i dag', groups.todo)}
+      ${sec('Klar for trening', groups.ready, 'ready')}
+      ${sec('Låst', groups.locked)}
+      ${addCard}
+      <p class="muted small" style="text-align:center"><button class="back small" data-sub="folgere">Forespørsler og tilgang ›</button></p>`;
+  }
+
+  // 14 dager: søyler for belastning, linje for dagsform (0–100).
+  function trendChart(trend) {
+    if (!trend || !trend.length) return '';
+    const W = 320, H = 120, P = 18, bw = (W - 2 * P) / trend.length;
+    const maxLoad = Math.max(1, ...trend.map((x) => x.load));
+    const bars = trend.map((x, i) => {
+      const h = (x.load / maxLoad) * (H - 2 * P);
+      return x.load ? `<rect x="${(P + i * bw + bw * 0.18).toFixed(1)}" y="${(H - P - h).toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${h.toFixed(1)}" rx="2.5" class="tl-bar"/>` : '';
+    }).join('');
+    const pts = trend.map((x, i) => [P + i * bw + bw / 2, x.readiness]).filter((p) => p[1] != null);
+    const y = (v) => H - P - (v / 100) * (H - 2 * P);
+    const line = pts.length > 1 ? `<path class="tl-line" d="${pts.map(([px, v], k) => `${k ? 'L' : 'M'}${px.toFixed(1)},${y(v).toFixed(1)}`).join('')}"/>` : '';
+    const dots = pts.map(([px, v]) => `<circle class="tl-dot" cx="${px.toFixed(1)}" cy="${y(v).toFixed(1)}" r="3"/>`).join('');
+    const lbl = (i) => `<text x="${(P + i * bw + bw / 2).toFixed(1)}" y="${H - 3}" text-anchor="middle" class="tl-x">${esc(shortDate(trend[i].date))}</text>`;
+    return `<svg class="tl" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dagsform og belastning siste 14 dager">
+      <line x1="${P}" x2="${W - P}" y1="${y(60)}" y2="${y(60)}" class="tl-ref"/>
+      ${bars}${line}${dots}${lbl(0)}${lbl(6)}${lbl(13)}</svg>
+      <div class="tl-leg"><span><i class="lg-line"></i>Dagsform</span><span><i class="lg-bar"></i>Belastning</span><span><i class="lg-ref"></i>60 = ok</span></div>`;
+  }
+
+  function viewAthlete() {
+    const f = (followed || []).find((x) => x.athleteId === coachAthlete);
+    if (!f) { sub = null; return viewFolgerHjem(); }
+    const s = f.summary || {};
+    const t = traffOf(s);
+    const th = Chat.byPerson(f.athleteId);
+    const id = esc(f.athleteId);
+    const head = `<div class="screen-head"><button class="back" data-sub="">‹ Oppfølging</button></div>
+      <div class="ath-head"><span class="avatar lg t-${esc(t)}">${esc(initialsOf(s.name))}</span>
+        <div style="flex:1;min-width:0"><h1 style="margin:0">${esc(s.name)}</h1><div class="muted small">Sist innsjekk ${esc(relDay(s.lastCheckin))}</div></div></div>
+      <div class="ath-actions">
+        <button class="btn" data-action="chat-athlete" data-id="${id}">💬 Melding${th && th.unread ? ` <span class="cr-badge">${th.unread}</span>` : ''}</button>
+        <button class="btn ghost" data-action="plan-athlete" data-id="${id}">📅 Ukeplan</button></div>`;
+    if (s.empty) return `${head}<div class="empty">${esc(s.name)} har ikke synket data ennå. Data vises når utøveren har Pro (eller får det gjennom deg) og har sjekket inn eller logget en økt.</div>`;
+    const ref = (kind, label) => `data-action="chat-ref" data-id="${id}" data-kind="${esc(kind)}" data-label="${esc(label)}"`;
+    const c = s.checkin && s.checkin.date === s.lastCheckin ? s.checkin : null;
+    const status = `<section class="card ath-status-card t-${esc(t)}">
+        <div class="asc-top">${ringSvg(t === 'ukjent' ? null : s.readiness, t)}
+          <div><span class="badge ${esc(s.traffic && t !== 'ukjent' ? s.traffic : 'ukjent')}">${esc(t === 'ukjent' ? 'Ingen innsjekk i dag' : TRAFFIC_TEXT[s.traffic])}</span>
+            <h3 style="margin:8px 0 4px">${esc(STATUS[t][0])}</h3><p class="muted small" style="margin:0">${esc(STATUS[t][1])}</p></div></div>
+        ${t === 'ukjent' ? `<button class="btn block ghost" style="margin-top:12px" data-action="chat-remind" data-id="${id}">Minn om innsjekken</button>`
+          : s.recs && s.recs.length ? `<p class="small asc-rec">💡 ${esc(s.recs[0])}</p>` : ''}</section>`;
+    const ci = c ? `<h2>Innsjekk ${esc(relDay(c.date))}</h2>
+        <section class="card">${checkinGrid(c)}
+          ${c.note ? `<div class="ci-quote"><span>«${esc(c.note)}»</span><button class="linkbtn" ${ref('checkin', `Innsjekk ${shortDate(c.date)}: «${c.note.slice(0, 80)}»`)}>Svar</button></div>`
+            : `<button class="linkbtn" ${ref('checkin', `Innsjekk ${shortDate(c.date)}`)}>Kommenter innsjekken</button>`}
+          ${s.vitals && (s.vitals.hrv != null || s.vitals.restingHr != null) ? `<div style="margin-top:10px">${healthStatsHtml(s.vitals)}</div>` : ''}</section>` : '';
+    const stats = `<h2>Belastning</h2>
+      <section class="card">
+        <div class="kv"><span>Dagsform</span><b>${s.readiness == null ? '–' : `${s.readiness}/100 · ${readyWord(s.readiness)}`}</b></div>
+        <div class="kv"><span>Belastningsforhold</span><b>${fmt(s.acwr, 2)}</b></div>
+        <p class="muted small kv-note">${esc(acwrText(s.acwr))}</p>
+        <div class="kv"><span>Belastning siste 7 dager</span><b>${fmt(s.weekLoad, 0)}</b></div>
+        <div class="kv"><span>Økter siste 7 dager</span><b>${s.weekSessions ?? 0}</b></div>
+        <h4 class="sec" style="margin-top:14px">Siste 14 dager</h4>
+        ${trendChart(s.trend)}</section>`;
+    const pl = s.plan;
+    const plan = pl ? `<h2>Ukeplan</h2><section class="card">
+        ${pl.total ? `<div class="row"><b>${pl.done}/${pl.total} gjort</b><span class="muted small">uke ${isoWeek(pl.from)}</span></div>
+          <div class="pbar" style="margin:8px 0 10px"><i style="width:${Math.round((pl.done / pl.total) * 100)}%"></i></div>
+          ${pl.next.length ? `<div class="list">${pl.next.map((x) => `<div class="item"><div>${kindIcon(x.kind)}</div><div style="flex:1;min-width:0"><div class="t">${esc(x.title)}</div><div class="s">${esc(shortDate(x.date))}${x.time ? ' · ' + esc(x.time) : ''}</div></div></div>`).join('')}</div>` : '<p class="muted small">Alt i uken er gjort.</p>'}`
+          : '<p class="muted small" style="margin-top:0">Ingenting planlagt denne uken.</p>'}
+        <button class="btn block ghost" style="margin-top:10px" data-action="plan-athlete" data-id="${id}">${pl.total ? 'Åpne ukeplanen' : 'Lag ukeplan'}</button></section>` : '';
+    const sess = `<h2>Siste økter</h2>${s.recentSessions && s.recentSessions.length ? `<div class="list">${s.recentSessions.map((x) => {
+        const label = `${SESSION_TYPES[x.type] || x.type} · ${shortDate(x.date)} · ${x.minutes} min · RPE ${x.rpe}`;
+        return `<div class="item"><div style="flex:1;min-width:0"><div class="t">${esc(SESSION_TYPES[x.type] || x.type)}</div>
+          <div class="s">${esc(shortDate(x.date))} · ${esc(x.minutes)} min · RPE ${esc(x.rpe)}${x.hrAvg ? ` · ♥ ${esc(x.hrAvg)}` : ''}</div></div>
+          <button class="btn small ghost" ${ref('session', label)}>Kommenter</button></div>`;
+      }).join('')}</div>` : '<p class="muted">Ingen økter registrert.</p>'}`;
+    const inj = s.activeInjuries && s.activeInjuries.length ? `<h2>Skader</h2><div class="list">${s.activeInjuries.map((i) => `<div class="item"><div style="flex:1"><div class="t">${esc(i.area)}</div><div class="s">${esc(i.status)} · smerte ${esc(i.severity)}/10</div></div>
+        <button class="btn small ghost" ${ref('injury', `Skade: ${i.area}`)}>Spør</button></div>`).join('')}</div>` : '';
+    const goals = s.goals && s.goals.length ? `<h2>Mål</h2><div class="list">${s.goals.map((g) => `<div class="item"><div class="t">🎯 ${esc(g)}</div></div>`).join('')}</div>` : '';
+    const r = s.review;
+    const RL = { progresjon: 'Progresjon', soevn: 'Søvn', helse: 'Helse', motivasjon: 'Motivasjon' };
+    const review = r ? `<h2>Ukeoppfølging</h2><section class="card">
+        <div class="muted small">Uke ${isoWeek(r.weekStart)}</div>
+        ${Object.keys(r.ratings || {}).length ? `<div class="chips" style="margin:8px 0">${Object.entries(r.ratings).filter(([, v]) => v != null && v !== '').map(([k, v]) => `<span class="pill">${esc(RL[k] || k)} ${esc(v)}/10</span>`).join('')}</div>` : ''}
+        ${r.highlights ? `<p class="small"><b>Høydepunkter:</b> ${esc(r.highlights)}</p>` : ''}
+        ${r.problems ? `<p class="small"><b>Utfordringer:</b> ${esc(r.problems)}</p>` : ''}
+        ${r.nextFocus ? `<p class="small"><b>Fokus neste uke:</b> ${esc(r.nextFocus)}</p>` : ''}
+        <button class="btn block ghost" ${ref('review', `Ukeoppfølging uke ${isoWeek(r.weekStart)}`)}>Gi tilbakemelding på uken</button></section>` : '';
+    const recs = s.recs && s.recs.length > 1 ? `<h2>Råd fra modellen</h2><ul class="tips">${s.recs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+    return `${head}${status}${ci}${stats}${plan}${sess}${inj}${goals}${review}${recs}
+      <p class="muted small" style="margin-top:16px">Private notater på økter og syklusdata deles ikke med coacher.</p>`;
+  }
+
+  async function openAthlete(id) {
+    Chat.close(true);
+    closeSheet();
+    if (isMod() && !isFollower()) await switchModView('coach');
+    if (followed == null) await loadFollowed();
+    tab = 'hjem'; sub = 'utover'; coachAthlete = id; AI.reset();
+    render(); window.scrollTo(0, 0);
+    // Hent ferskt sammendrag for akkurat denne utøveren.
+    try {
+      const r = await api('GET', `/api/athletes/${id}/summary`);
+      const f = (followed || []).find((x) => x.athleteId === id);
+      if (f) { f.summary = r.summary; if (tab === 'hjem' && sub === 'utover' && coachAthlete === id) render(); }
+    } catch (e) { /* viser det vi har */ }
+  }
+
+  // Alle samtaler (coach): fra «uleste» på oversikten.
+  function chatListSheet() {
+    const list = Chat.threads || [];
+    return list.length ? list.map((t) => Chat.rowHtml(t, '')).join('') : '<div class="empty">Ingen samtaler ennå.</div>';
   }
 
   const TRAFFIC_ORDER = { rød: 0, gul: 1, ukjent: 2, grønn: 3 };
@@ -1205,23 +1391,6 @@
       <span class="badge rød">${c.rød} rød</span><span class="badge gul">${c.gul} gul</span><span class="badge grønn">${c.grønn} grønn</span></div>`;
   }
 
-  function summarySheetHtml(s) {
-    return `
-      <div class="row"><span class="badge ${esc(s.traffic)}">${esc(TRAFFIC_TEXT[s.traffic])}</span><span class="muted small">Sist innsjekk ${esc(s.lastCheckin || 'aldri')}</span></div>
-      <div class="grid2" style="margin-top:14px">
-        <div class="stat"><div class="l">Dagsform</div><div class="v">${s.readiness == null ? '–' : s.readiness + '/100'}</div></div>
-        <div class="stat"><div class="l">Belastningsforhold</div><div class="v">${fmt(s.acwr, 2)}</div><div class="l">${esc(s.zone)}</div></div>
-        <div class="stat"><div class="l">Siste 7 dager</div><div class="v">${fmt(s.weekLoad, 0)}</div></div>
-        <div class="stat"><div class="l">Aktive skader</div><div class="v">${s.activeInjuries.length}</div></div>
-      </div>
-      ${s.vitals && Health.hasVitals(s.vitals) ? `<h2>Siste innsjekk${s.vitals.fromHealth ? ' · fra helseappen' : ''}</h2>${healthStatsHtml(s.vitals)}` : ''}
-      <h2>Råd</h2>
-      <ul class="tips">${s.recs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-      ${s.activeInjuries.length ? `<h2>Skader</h2><div class="list">${s.activeInjuries.map((i) => `<div class="item"><div class="t">${esc(i.area)}</div><div class="s">${esc(i.status)} · ${esc(i.severity)}/10</div></div>`).join('')}</div>` : ''}
-      <h2>Siste økter</h2>
-      ${s.recentSessions.length ? `<div class="list">${s.recentSessions.map((x) => `<div class="item"><div><div class="t">${esc(SESSION_TYPES[x.type] || x.type)}</div><div class="s">${esc(shortDate(x.date))} · ${esc(x.minutes)} min · RPE ${esc(x.rpe)}</div></div></div>`).join('')}</div>` : '<p class="muted">Ingen økter registrert.</p>'}`;
-  }
-
   // Innsjekk: ett spørsmål om gangen.
   function wizSteps() {
     const steps = [{ id: 'sleepHours', kind: 'hours', q: 'Hvor mange timer sov du?' }];
@@ -1237,7 +1406,7 @@
   function healthCard() {
     if (!Health.supported()) return '';
     if (!Health.enabled()) {
-      return `<button class="card tap health-cta" data-go="mer" data-sub="helse">${HEART}
+      return `<button class="card tap health-cta" data-go="innsjekk" data-sub="helse">${HEART}
         <div><b>Koble til ${esc(Health.name())}</b><div class="muted small">Fyll ut søvn, HRV og hvilepuls automatisk${Health.ios() ? ' fra Apple Watch' : ''}.</div></div><span class="chev">›</span></button>`;
     }
     const d = Health.today();
@@ -1253,34 +1422,81 @@
   }
 
   // Dagens svar som små ruter, 1–5 der 5 er best (grønn), så man ser innsjekken uten å åpne den.
-  function checkinGrid(c) {
+  function checkinGrid(c, editable) {
     const cells = [['sleepHours', 'Søvn'], ['sleepQuality', 'Søvnkvalitet'], ['fatigue', 'Overskudd'], ['soreness', 'Stølhet'], ['mood', 'Humør'], ['stress', 'Stress']]
       .filter(([k]) => Number(c[k]) > 0)
       .map(([k, l]) => {
         const v = Number(c[k]);
         const lvl = k === 'sleepHours' ? (v >= 7 ? 'ok' : v >= 6 ? 'mid' : 'low') : v >= 4 ? 'ok' : v >= 3 ? 'mid' : 'low';
-        return `<div class="ci-cell ci-${lvl}"><b>${k === 'sleepHours' ? fmt(v, 1) + ' ' + tr('t') : v + '/5'}</b><small>${esc(tr(l))}</small></div>`;
+        const inner = `<b>${k === 'sleepHours' ? fmt(v, 1) + ' ' + tr('t') : v + '/5'}</b><small>${esc(tr(l))}</small>`;
+        return editable ? `<button type="button" class="ci-cell ci-${lvl}" data-action="wiz-edit" data-id="${k}" aria-label="${esc(tr('Endre'))} ${esc(tr(l))}">${inner}</button>`
+          : `<div class="ci-cell ci-${lvl}">${inner}</div>`;
       });
     return cells.length ? `<div class="ci-grid">${cells.join('')}</div>` : '';
   }
 
   function viewInnsjekk() {
-    if (!wiz) {
-      const done = state.checkins.find((c) => c.date === today());
-      if (done && !wiz) {
-        return `<div class="screen-head"><h1>Innsjekk</h1></div>
-          ${healthCard()}
-          <section class="card"><h3>Gjort i dag</h3>
-            <p class="muted">${isPaid() ? `Dagsform ${PC.computeState(state, today()).readiness?.score ?? '–'}/100. ` : 'Svarene er registrert for i dag. '}Du kan oppdatere svarene dine.</p>
-            ${checkinGrid(done)}
-            <button class="btn" data-action="wiz-start">Oppdater innsjekk</button></section>`;
-      }
-      return `<div class="screen-head"><h1>Innsjekk</h1></div>
-        ${healthCard()}
-        <section class="card"><h3>Hvordan har du det i dag?</h3>
-          <p class="muted">Tar under ett minutt. Svar på ett spørsmål om gangen.${Health.hasVitals(Health.today()) ? ` Søvn, HRV og hvilepuls fylles ut fra ${esc(Health.name())}.` : ''}</p>
-          <button class="btn block" data-action="wiz-start">Start innsjekk</button></section>`;
+    if (sub) return SUB[sub] && (unlocked() || sub === 'folgere') ? SUB[sub]() : viewFolg();
+    if (wiz && unlocked()) return viewWizard();
+    wiz = null;
+    return viewFolg();
+  }
+
+  // Oppfølging (utøver): dagens innsjekk, samtalen med coachen og alt som følges over tid, samlet ett sted.
+  function viewFolg() {
+    const head = `<div class="screen-head"><div><div class="greet">${esc(new Date().toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' }))}</div><h1>Oppfølging</h1></div>${Notif.bell()}</div>`;
+    const row = (sb, ic, label, extra) => `<button class="setting frow" data-sub="${sb}"><span class="fic" aria-hidden="true">${ic}</span><span class="frl">${esc(label)}</span><span>${extra || '›'}</span></button>`;
+    const pending = links ? links.asAthlete.filter((l) => l.status === 'pending').length : 0;
+    const coachRow = row('folgere', '👥', 'Coach og tilgang', pending ? `<span class="pill warn">${pending} venter</span>` : '›');
+    if (!unlocked()) {
+      return `${head}
+        <button type="button" class="card tap lockhero" data-go="mer" data-sub="pro">
+          <span class="lk">${LOCK}</span>
+          <b>Oppfølging er med i Pro</b>
+          <span class="muted small">Daglig innsjekk med dagsform, chat med coachen, mål og skader, tester, vekt, syklus og klokker. Gratis gir Logg og Plan.</span>
+          <span class="btn block" style="margin-top:12px">Se hva som er med ›</span>
+        </button>
+        <h2>Coach</h2>
+        <section class="card" style="padding:6px 16px">${coachRow}</section>
+        <p class="muted small">Følger en coach deg med Coaching, får du Pro inkludert.</p>`;
     }
+    const done = state.checkins.find((c) => c.date === today());
+    const score = done ? PC.computeState(state, today()).readiness?.score : null;
+    const checkin = done
+      ? `<section class="card"><div class="row"><h3 style="margin:0">Dagens innsjekk</h3><span class="pill ok">Gjort</span></div>
+          <p class="muted small" style="margin:6px 0 10px">Dagsform <b>${score ?? '–'}/100</b>. Trykk på et svar for å endre det.</p>
+          ${checkinGrid(done, true)}
+          ${done.note ? `<p class="small ci-note">«${esc(done.note)}»</p>` : ''}
+          <button class="btn block ghost" data-action="wiz-start">Gå gjennom hele på nytt</button></section>`
+      : `<section class="card ci-cta"><h3>Hvordan har du det i dag?</h3>
+          <p class="muted small">Under ett minutt. Svarene gir dagsformen din${Chat.hasCoach() ? ' og sendes til coachen' : ''}.${Health.hasVitals(Health.today()) ? ` Søvn, HRV og hvilepuls hentes fra ${esc(Health.name())}.` : ''}</p>
+          <button class="btn block cta-pulse" data-action="wiz-start">Start innsjekk</button></section>`;
+    const c = cycleNow();
+    const cyc = c ? `<button class="card tap cyc-mini" data-sub="syklus"><span class="cm-day">${esc(tr('Dag'))} ${c.day}</span>
+        <span style="flex:1;min-width:0"><b>${esc(tr(c.label))}</b><span class="muted small">${esc(c.daysToNext > 0 ? `${tr('Neste mens om')} ${c.daysToNext} ${tr(c.daysToNext === 1 ? 'dag' : 'dager')}` : c.daysToNext === 0 ? tr('Mensen ventes i dag') : tr('Mensen er forsinket'))}</span></span><span class="chev">›</span></button>` : '';
+    const goalsOpen = state.goals.filter((g) => !g.done).length;
+    const inj = state.injuries.filter((i) => i.status !== 'gjenopptatt').length;
+    return `${head}
+      ${Chat.cardHtml()}
+      ${healthCard()}
+      ${checkin}
+      ${cyc}
+      <h2>Følg opp</h2>
+      <section class="card" style="padding:6px 16px">
+        ${row('uke', '🗓️', 'Ukeoppfølging')}
+        ${row('mal', '🎯', 'Mål og skader', goalsOpen || inj ? `<span class="pill">${goalsOpen} mål${inj ? ` · ${inj} skade${inj > 1 ? 'r' : ''}` : ''}</span>` : '›')}
+        ${row('progresjon', '📈', 'Tester og progresjon')}
+        ${row('vekt', '⚖️', 'Vekt og vektkutt')}
+        ${state.athlete.sex === 'kvinne' ? (cycleOn() ? row('syklus', '🌙', 'Syklus') : `<button class="setting frow" data-open-sheet="cycle-setup"><span class="fic" aria-hidden="true">🌙</span><span class="frl">Følg syklusen</span><span class="pill">Sett opp</span></button>`) : ''}
+      </section>
+      <h2>Tilkoblinger</h2>
+      <section class="card" style="padding:6px 16px">
+        ${row('koble', '⌚', 'Klokker og apper', connectedNames().length ? `<span class="pill">${connectedNames().length} tilkoblet</span>` : '›')}
+        ${coachRow}
+      </section>`;
+  }
+
+  function viewWizard() {
     const steps = wizSteps();
     const step = steps[wiz.step];
     const pct = Math.round((wiz.step / steps.length) * 100);
@@ -1309,12 +1525,13 @@
         <div class="field"><span>Notat til trener</span><textarea id="wiz-note">${esc(wiz.draft.note || '')}</textarea></div>
         <button class="btn block" data-action="wiz-save">Lagre innsjekk</button>`;
     }
-    return `<div class="screen-head"><button class="back" data-action="wiz-cancel">Avbryt</button><span class="muted small">${wiz.step + 1} / ${steps.length}</span></div>
-      <div class="steps"><i style="width:${pct}%"></i></div>
+    if (wiz.single) body = body.replace('data-wiz-next>Neste<', 'data-wiz-next>Lagre<');
+    return `<div class="screen-head"><button class="back" data-action="wiz-cancel">Avbryt</button><span class="muted small">${wiz.single ? 'Endre svar' : `${wiz.step + 1} / ${steps.length}`}</span></div>
+      ${wiz.single ? '' : `<div class="steps"><i style="width:${pct}%"></i></div>`}
       <div class="question">${esc(step.q)}</div>
       ${step.area ? `<p class="muted">${esc(step.area)}</p>` : ''}
       ${body}
-      ${wiz.step > 0 ? `<button class="back" style="margin-top:14px" data-wiz-back>‹ Tilbake</button>` : ''}`;
+      ${wiz.step > 0 && !wiz.single ? `<button class="back" style="margin-top:14px" data-wiz-back>‹ Tilbake</button>` : ''}`;
   }
 
   function workoutsCard() {
@@ -1394,39 +1611,93 @@
   }
 
   function viewMerList() {
-    const pending = links && !isFollower() ? links.asAthlete.filter((l) => l.status === 'pending').length : 0;
-    const row = (s, label, extra) => `<button class="setting" data-sub="${s}"><span>${esc(label)}</span><span>${extra || '›'}</span></button>`;
+    const row = (sb, label, extra) => `<button class="setting" data-sub="${sb}"><span>${esc(label)}</span><span>${extra || '›'}</span></button>`;
+    const initials = ((me && me.name) || state.athlete.name || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
     return `<div class="screen-head"><h1>Mer</h1></div>
+      <section class="card me-card">
+        <span class="avatar">${esc(initials)}</span>
+        <div style="flex:1;min-width:0"><b>${esc(me ? me.name : 'Lokal modus')}</b>
+          <div class="muted small">${me ? `@${esc(me.username)} · ${esc(roleText(me))}` : 'Ikke innlogget'}</div></div>
+        <button class="pill ${isPaid() ? 'pro' : 'warn'}" data-sub="pro">${esc(isPaid() ? TIER_TEXT[tier()] : 'Gratis')}</button>
+      </section>
+      <h2>Innstillinger</h2>
       <section class="card" style="padding:6px 16px">
-        <div class="setting" style="cursor:default"><span>${esc(me ? me.name : 'Lokal modus')}</span><span>${me ? esc(roleText(me)) : 'Ikke innlogget'}</span></div>
         ${isMod() ? `<div class="setting" style="cursor:default"><span>Visning</span><span class="seg" role="group" aria-label="Velg visning" style="margin:0;min-width:170px">
           <button type="button" data-mod-view="utover" aria-pressed="${modView() === 'utover'}">Utøver</button>
           <button type="button" data-mod-view="coach" aria-pressed="${modView() === 'coach'}">Coach</button></span></div>` : ''}
         <div class="setting" style="cursor:default"><span>Språk</span>${langSelect(' class="lang-select"')}</div>
         <div class="setting" style="cursor:default"><span>Utseende</span><span class="seg seg3" role="group" aria-label="Utseende">
           ${[['system', 'System'], ['light', 'Lys'], ['dark', 'Mørk']].map(([k, l]) => `<button type="button" data-theme-set="${k}" aria-pressed="${themePref() === k}">${l}</button>`).join('')}</span></div>
-        ${isMod() ? row('admin', 'Moderator: brukere og tilgang', '<span class="pill pro">Mod</span>') : ''}
         ${row('pro', 'Abonnement', isPaid() ? `<span class="pill pro">${esc(TIER_TEXT[tier()])}</span>` : '<span class="pill warn">Gratis · Oppgrader</span>')}
-        ${row('folgere', 'Følgere og tilgang', pending ? `<span class="pill warn">${pending} venter</span>` : '›')}
-        ${isFollower() ? '' : row('mal', 'Mål og skader')}
-        ${isFollower() ? '' : row('uke', 'Ukeoppfølging')}
-        ${isFollower() ? '' : row('koble', 'Koble til', connectedNames().length ? `<span class="pill">${connectedNames().length}</span>` : '›')}
-        ${Health.supported() ? row('helse', Health.name(), Health.enabled() ? '<span class="pill">På</span>' : '›') : ''}
-        ${isFollower() ? '' : row('vekt', 'Vekt og vektkutt')}
-        ${isFollower() ? '' : row('plan', 'Profil og plan')}
+        ${isFollower() ? '' : row('plan', 'Profil og trening')}
         ${row('data', 'Konto og data', me && me.mustChangePassword ? '<span class="pill warn">Bytt passord</span>' : '›')}
-        ${isFollower() ? '' : row('progresjon', 'Tester og progresjon')}
+        ${isMod() ? row('admin', 'Moderator: brukere og tilgang', '<span class="pill pro">Mod</span>') : ''}
+      </section>
+      <h2>Om appen</h2>
+      <section class="card" style="padding:6px 16px">
         ${row('om', 'Om modellen og kilder')}
         <a class="setting" href="personvern.html" target="_blank" rel="noopener"><span>Personvern og vilkår</span><span>›</span></a>
-      </section>`;
+      </section>
+      <p class="muted small" style="text-align:center;margin-top:16px">${isFollower() ? 'Utøvere, chat og tilgang finner du under Oppfølging.' : 'Innsjekk, mål, tester, syklus, klokker og coach finner du under Oppfølging.'}</p>`;
   }
 
   function subHead(title) {
-    return `<div class="screen-head"><button class="back" data-sub="">‹ Mer</button></div><h1 style="margin:0 0 14px">${esc(title)}</h1>`;
+    const back = tab === 'mer' ? 'Mer' : 'Oppfølging';
+    return `<div class="screen-head"><button class="back" data-sub="">‹ ${esc(back)}</button></div><h1 style="margin:0 0 14px">${esc(title)}</h1>`;
   }
+
+  // Abonnementssiden: hva hvert abonnement gir, gruppert, og en tabell som sammenligner dem.
+  let proPick = null;
+  const PLAN_INFO = {
+    free: {
+      who: 'For å prøve appen', tag: 'Logg økter og mat og planlegg uken. Ingenting lagres over tid.',
+      groups: [['Med i Gratis', ['Logg økter med type, tid og hvor hardt det var (RPE)', 'Opptak av økt med live puls og pulssoner over Bluetooth', 'Matdagbok med matvaresøk og strekkodeskanner', 'Ukeplan med økter, måltider og restitusjon (slettes etter 24 timer)']]],
+      locked: ['Lagring og synk: alt med dato før i dag slettes', 'Daglig innsjekk, dagsform og trafikklys', 'Oppfølging: mål, skader, tester, vekt, syklus og ukeoppfølging', 'Klokker og apper, AI-coach og chat med coach'],
+    },
+    pro: {
+      who: 'For deg som trener selv', tag: 'Alt lagres, og du får hele oppfølgingen: dagsform, trender, mål og syklus, koblet til klokka di.',
+      groups: [
+        ['Alt i Gratis, pluss', ['Alt lagres og synkes mellom enhetene dine', 'Ukeplan som lagres, med ukesmaler og kopiering']],
+        ['Daglig oppfølging', ['Innsjekk på under ett minutt, med dagsform 0–100 og trafikklys', 'Belastning og belastningsforhold (ACWR) med dagens råd', 'Trender over 14 dager, tester og progresjon']],
+        ['Oppfølging over tid', ['Mål og skader med smertelogg', 'Vekt og vektkutt med risikovurdering', 'Ukeoppfølging med vurdering og historikk', 'Syklus: fase, råd, kalender, prognose og symptomer']],
+        ['Koblet sammen', ['Apple Helse, Health Connect og alle klokker: Garmin, Polar, Samsung, Huawei, Suunto, Coros, Fitbit og flere', 'Strava og Whoop', 'AI-coach: helhetsvurdering av restitusjon, kosthold og aktivitet', 'Chat med coachen din, og coachen kan følge deg']],
+      ],
+    },
+    coaching: {
+      who: 'For trenere og coacher', tag: 'Personlig 1:1-oppfølging av så mange utøvere du vil, med chat, planer og full oversikt.',
+      groups: [
+        ['Alt i Pro, pluss', ['Følg så mange utøvere du vil', 'Utøverne dine får Pro inkludert']],
+        ['Oversikt', ['Lagoversikt sortert etter hvem som trenger deg nå', 'Utøverprofil: dagsform forklart i klartekst, dagens innsjekk, 14-dagers trend, belastning, skader, mål og ukeoppfølging', 'Varsler ved rødt lys, nye notater i innsjekken, fullførte økter og kommentarer']],
+        ['1:1-oppfølging', ['Chat med hver utøver: endre og slett meldinger, ferdige svar og «sett»', 'Kommenter økter, innsjekker, skader og ukeoppfølging rett i chatten', 'Minn utøveren på innsjekken med ett trykk']],
+        ['Planlegging', ['Lag ukeplaner med økter, øvelser, måltider og restitusjon for hver utøver', 'Ukesmaler du kan bruke på alle utøverne', 'Se hva som er gjort og hva utøveren har kommentert', 'Full AI-coach med søk og spørsmål']],
+      ],
+    },
+  };
+  const COMPARE = [
+    ['Logg og plan'],
+    ['Logg økter og mat', true, true, true],
+    ['Puls-opptak med soner', true, true, true],
+    ['Ukeplan', '24 t', true, true],
+    ['Lagring og synk', false, true, true],
+    ['Oppfølging'],
+    ['Innsjekk og dagsform', false, true, true],
+    ['Trender og belastning', false, true, true],
+    ['Mål, skader, tester og vekt', false, true, true],
+    ['Syklus', false, true, true],
+    ['Klokker, Strava og Whoop', false, true, true],
+    ['AI-coach', false, 'Vurdering', 'Full'],
+    ['Chat med coach', false, true, true],
+    ['For coacher'],
+    ['Følg utøvere', false, false, 'Ubegrenset'],
+    ['Utøverprofil og lagoversikt', false, false, true],
+    ['Lag planer for utøvere', false, false, true],
+    ['Utøverne får Pro', false, false, true],
+  ];
 
   const SUB = {
     koble() { return viewKoble(); },
+    utover() { return isFollower() ? viewAthlete() : viewFolg(); },
+    syklus() { return viewSyklus(); },
     progresjon() { return isFollower() ? viewMerList() : viewProgresjon(); },
     helse() {
       if (!Health.supported()) return viewMerList();
@@ -1533,7 +1804,7 @@
       const pendingCount = links ? links.asAthlete.filter((l) => l.status === 'pending').length : 0;
       if (isFollower()) {
         const mine = links ? links.asFollower : [];
-        return `${subHead('Følgere og tilgang')}
+        return `${subHead('Utøvere og tilgang')}
           <section class="card">
             <h3>Følg en utøver</h3>
             <p class="muted small">Skriv inn koden du har fått. Utøveren må godkjenne forespørselen før du ser noe.
@@ -1548,7 +1819,7 @@
               <button class="btn small danger" data-action="unlink" data-id="${esc(l.id)}">${l.status === 'approved' ? 'Slutt å følge' : 'Trekk tilbake'}</button></div>`).join('') : '<div class="empty">Ingen ennå.</div>'}</div>`;
       }
       const asA = links ? links.asAthlete : [];
-      return `${subHead('Følgere og tilgang')}
+      return `${subHead('Coach og tilgang')}
         <section class="card">
           <h3>Del tilgang</h3>
           <p class="muted small">Lag en engangskode til coachen din. Koden gjelder i 7 dager. Du godkjenner før noen ser data.</p>
@@ -1574,7 +1845,7 @@
             <div class="seg seg3" role="group" aria-label="Kjønn">${[['kvinne', 'Kvinne'], ['mann', 'Mann'], ['', 'Vil ikke oppgi']].map(([k, l]) => `<button type="button" data-sex="${k}" aria-pressed="${(a.sex || '') === k}">${l}</button>`).join('')}</div>
             <small>Brukes til energibehov og, hvis du vil, menstruasjonssyklus.</small></div>
           <label class="switchrow cycle-opt" ${a.sex === 'kvinne' ? '' : 'hidden'}>
-            <span><b>Følg menstruasjonssyklus</b><small>Syklusdag, fase og neste mens vises under Koble til og på hjemskjermen. Kan slås av når som helst.</small></span>
+            <span><b>Følg menstruasjonssyklus</b><small>Settes opp med tre korte spørsmål. Fase, råd, kalender og prognose finner du under Oppfølging → Syklus.</small></span>
             <input type="checkbox" class="switch" name="cycle" value="1" ${a.cycle ? 'checked' : ''}></label>
           ${sportPicker(a)}
           <div class="field"><span>Mål med treningen</span><select name="goal">${optionHtml(PC.GOALS, PC.goalOf(a))}</select>
@@ -1626,45 +1897,42 @@
     pro() {
       const cur = tier();
       const until = (ms) => (ms ? new Date(ms).toLocaleDateString(LOC) : null);
-      const card = (id, name, price, items, cta) => {
-        const on = cur === id;
-        return `<section class="card tier ${on ? 'on' : ''}">
-          <div class="row"><h3>${esc(name)}</h3>${on ? '<span class="pill pro">Ditt abonnement</span>' : ''}</div>
-          <div class="price">${esc(price)}</div>
-          <ul class="checks">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-          ${on ? '' : cta || ''}
-        </section>`;
-      };
+      const pick = proPick || (cur !== 'free' ? cur : isCoach() ? 'coaching' : 'pro');
+      const P = PLAN_INFO[pick];
       const buyBtn = (plan, label) => !me
         ? `<button class="btn block" data-action="auth-open">Lag konto for å velge ${esc(label)}</button>`
-        : isNative() ? `<button class="btn block" data-action="pro-buy" data-plan="${plan}">Velg ${esc(label)}</button>`
-        : `<p class="muted small">Kjøpes i mobilappen (App Store eller Google Play). Logg inn med samme konto der.</p>`;
+        : isNative() ? `<button class="btn block cta-pulse" data-action="pro-buy" data-plan="${plan}">Velg ${esc(label)} · ${esc(CFG.plans[plan].price)}</button>`
+        : `<p class="muted small" style="text-align:center">Kjøpes i mobilappen (App Store eller Google Play). Logg inn med samme konto der.</p>`;
+      const cta = pick === cur ? `<div class="ok-note" style="margin:0"><b>Dette er abonnementet ditt.</b></div>`
+        : pick === 'free' ? ''
+        : isMod() ? ''
+        : pick === 'pro' ? (isCoach() ? '<p class="muted small" style="text-align:center">Pro er for utøvere. Som coach velger du Coaching.</p>' : buyBtn('pro', 'Pro'))
+        : isCoach() ? buyBtn('coaching', 'Coaching') : '<p class="muted small" style="text-align:center">Coaching er for trenere: lag en coach-konto for å følge utøvere. Følger en coach deg med Coaching, får du Pro inkludert.</p>';
       const via = me && me.proVia ? `<div class="ok-note"><b>Pro er inkludert</b> fordi ${esc(me.proVia)} følger deg med Coaching.</div>` : '';
       const status = isMod() ? 'Du er moderator: alle funksjoner er inkludert, uten abonnement.'
-        : cur === 'coaching' ? `Coaching gjelder til ${esc(until(me.coachingUntil))}.`
-        : cur === 'pro' && !me.proVia ? `Pro gjelder til ${esc(until(me.proUntil))}.` : '';
+        : cur === 'coaching' ? `Coaching gjelder til ${esc(until(me.coachingUntil))}. Fornyes automatisk til du avslutter.`
+        : cur === 'pro' && !me.proVia ? `Pro gjelder til ${esc(until(me.proUntil))}. Fornyes automatisk til du avslutter.`
+        : cur === 'free' ? 'Du bruker Gratis: Logg og Plan. Oppgrader for å lagre alt og låse opp oppfølgingen.' : '';
+      const cell = (v) => (v === true ? '<span class="yes" aria-label="Med">✓</span>' : v === false ? '<span class="no" aria-label="Ikke med">–</span>' : `<span class="txt">${esc(v)}</span>`);
       return `${subHead('Abonnement')}
         ${via}
-        ${status ? `<p class="muted small" style="margin:-4px 0 12px">${status} Fornyes automatisk til du avslutter.</p>` : ''}
-        ${card('free', 'Gratis', '0 kr', [
-          'Alle funksjoner: innsjekk, logg, ukeplan, tester og Apple Helse',
-          'Ingenting lagres: alt med dato før i dag slettes',
-          'Ingen score, trender eller synk',
-        ])}
-        ${card('pro', 'Pro', CFG.plans.pro.price, [
-          'Alt i Gratis',
-          'Lagrer og tracker alt, og synker mellom enheter',
-          'Dagsformscore, trafikklys, belastning og dagens råd',
-          'Trender, progresjon og ukesummer over tid',
-          'Coachen din kan følge deg',
-        ], isCoach() || isMod() ? '' : buyBtn('pro', 'Pro'))}
-        ${card('coaching', 'Coaching', CFG.plans.coaching.price, [
-          'Alt i Pro',
-          'Personlig oppfølging av så mange utøvere du vil',
-          'Lag ukeplaner med økter, måltider og restitusjon for hver utøver',
-          'Oversikt over dagsform, belastning og skader, sortert etter hvem som trenger deg',
-          'Utøverne dine får Pro inkludert',
-        ], isMod() ? '' : isCoach() ? buyBtn('coaching', 'Coaching') : '<p class="muted small">For trenere: lag en coach-konto for å bruke Coaching.</p>')}
+        <section class="card plan-now"><div class="row"><span class="muted small">Ditt abonnement</span><span class="pill ${cur === 'free' ? 'warn' : 'pro'}">${esc(isMod() ? 'Moderator' : TIER_TEXT[cur])}</span></div>
+          ${status ? `<p class="small" style="margin:6px 0 0">${status}</p>` : ''}</section>
+        <div class="seg seg3 plan-seg" role="tablist" aria-label="Velg abonnement">
+          ${['free', 'pro', 'coaching'].map((k) => `<button type="button" role="tab" data-action="pro-pick" data-id="${k}" aria-pressed="${pick === k}">${esc(TIER_TEXT[k])}</button>`).join('')}</div>
+        <section class="card plan-card p-${pick}">
+          <div class="pc-top"><div><h3 style="margin:0">${esc(TIER_TEXT[pick])}</h3><span class="muted small">${esc(P.who)}</span></div>
+            <div class="price">${esc(pick === 'free' ? '0 kr' : CFG.plans[pick].price)}</div></div>
+          <p class="small pc-tag">${esc(P.tag)}</p>
+          ${P.groups.map(([h, items]) => `<h4 class="sec">${esc(h)}</h4><ul class="checks">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}
+          ${P.locked ? `<h4 class="sec">Ikke med</h4><ul class="checks off">${P.locked.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+          ${cta}
+        </section>
+        <h2>Sammenlign</h2>
+        <section class="card cmp-card"><table class="cmp">
+          <thead><tr><th></th><th>Gratis</th><th>Pro</th><th>Coaching</th></tr></thead>
+          <tbody>${COMPARE.map((r) => (r.length === 1 ? `<tr class="cmp-h"><td colspan="4">${esc(r[0])}</td></tr>`
+            : `<tr><td>${esc(r[0])}</td><td>${cell(r[1])}</td><td>${cell(r[2])}</td><td>${cell(r[3])}</td></tr>`)).join('')}</tbody></table></section>
         ${isNative() && me ? `<button class="btn block ghost" style="margin-top:4px" data-action="pro-restore">Gjenopprett kjøp</button>
           <button class="btn block ghost" style="margin-top:10px" data-action="pro-manage">Administrer abonnement</button>` : ''}
         <p class="muted small" style="margin-top:14px">Abonnementene fornyes hver måned til de avsluttes, senest 24 timer før ny periode. Betales gjennom App Store eller Google Play. Se <a href="personvern.html" target="_blank" rel="noopener" style="color:var(--accent)">vilkår</a>.</p>`;
@@ -2826,6 +3094,227 @@
       <p class="muted small">${esc(tr('Soner ut fra makspuls'))} ${hr.maxHr || ''}${hr.device ? ' · ' + esc(hr.device) : ''}</p>`;
   }
 
+  // ---------- Chat mellom coach og utøver ----------
+  // Én samtale per kobling, som i en meldingsapp: åpnes over alt annet, lukkes med ‹ eller tilbakeknappen.
+  // Egne meldinger kan endres eller slettes (trykk på dem). Henter nye meldinger hvert 4. sekund mens den er åpen.
+  const QUICK = {
+    coach: ['Bra jobba! 💪', 'Hvordan kjennes kroppen?', 'Ta det rolig i dag', 'Husk søvn og mat 🙂'],
+    utover: ['Takk! 🙏', 'Kjennes bra 👍', 'Litt sliten i dag', 'Kan vi justere planen?'],
+  };
+  const Chat = {
+    threads: null, link: null, person: '', msgs: [], otherRead: 0, timer: null, busy: false,
+    sel: null, editing: null, ref: null, loadingThreads: null,
+    reset() { this.close(true); this.threads = null; },
+    hasCoach() { return !!(this.threads && this.threads.some((t) => t.role === 'coach')); },
+    unread() { return (this.threads || []).reduce((a, t) => a + t.unread, 0); },
+    thread(linkId) { return (this.threads || []).find((t) => t.linkId === linkId); },
+    byPerson(id) { return (this.threads || []).find((t) => t.personId === id); },
+    async loadThreads() {
+      if (!token) { this.threads = []; return; }
+      if (this.loadingThreads) return this.loadingThreads;
+      this.loadingThreads = (async () => {
+        try { this.threads = (await api('GET', '/api/chat')).threads; } catch (e) { this.threads = this.threads || []; }
+        finally { this.loadingThreads = null; }
+      })();
+      return this.loadingThreads;
+    },
+    // Kortet øverst på Oppfølging (utøver): samtalen med coachen, eller hvordan man får en.
+    cardHtml() {
+      if (this.threads == null) { this.loadThreads().then(() => { if (tab === 'innsjekk' && !sub) render(); }); return ''; }
+      const list = this.threads.filter((t) => t.role === 'coach');
+      if (!list.length) {
+        return `<button class="card tap coach-cta" data-sub="folgere"><span class="avatar ghost">＋</span>
+          <span style="flex:1;min-width:0"><b>Har du en coach?</b><span class="muted small">Del en kode, så kan dere chatte og følge opp her.</span></span><span class="chev">›</span></button>`;
+      }
+      return list.map((t) => this.rowHtml(t, 'Coach')).join('');
+    },
+    // På Hjem: bare når det finnes uleste meldinger.
+    homeHtml() {
+      if (this.threads == null) { if (token) this.loadThreads().then(() => { if (tab === 'hjem' && this.unread()) render(); }); return ''; }
+      return this.threads.filter((t) => t.unread).map((t) => `<button class="card tap chat-home" data-action="chat-open" data-id="${esc(t.linkId)}">
+        <span class="avatar sm">${esc(initialsOf(t.person))}</span><span style="flex:1;min-width:0"><b>${t.unread === 1 ? 'Ny melding' : `${t.unread} nye meldinger`} fra ${esc(t.person)}</b>
+        <span class="muted small cr-last">${esc(t.last && !t.last.deleted ? t.last.text : '')}</span></span><span class="cr-badge">${t.unread > 9 ? '9+' : t.unread}</span></button>`).join('');
+    },
+    rowHtml(t, roleLabel) {
+      const last = t.last ? (t.last.deleted ? 'Meldingen ble slettet' : (t.last.from === (me && me.id) ? 'Du: ' : '') + t.last.text) : 'Ingen meldinger ennå. Si hei!';
+      return `<button class="card tap chat-row${t.unread ? ' unread' : ''}" data-action="chat-open" data-id="${esc(t.linkId)}">
+        <span class="avatar">${esc(initialsOf(t.person))}</span>
+        <span class="cr-main"><span class="cr-top"><b>${esc(t.person)}</b>${roleLabel ? `<span class="muted small">${esc(roleLabel)}</span>` : ''}<span class="cr-when">${t.last ? esc(agoShort(t.last.at)) : ''}</span></span>
+          <span class="cr-last">${esc(last)}</span></span>
+        ${t.unread ? `<span class="cr-badge">${t.unread > 9 ? '9+' : t.unread}</span>` : '<span class="chev">›</span>'}</button>`;
+    },
+    async open(linkId, opts) {
+      const o = opts || {};
+      if (!this.threads) await this.loadThreads();
+      const t = this.thread(linkId);
+      this.link = linkId; this.person = t ? t.person : o.person || ''; this.msgs = []; this.sel = null; this.editing = null;
+      this.ref = o.ref || null;
+      this.draft = o.text || '';
+      this.mount();
+      await this.fetch(true);
+      clearInterval(this.timer);
+      this.timer = setInterval(() => { if (document.visibilityState === 'visible') this.fetch(); }, 4000);
+      if (t && t.unread) { t.unread = 0; Notif.readChat(linkId); }
+      setTimeout(() => { const i = $('#chat-in'); if (i && !isNative()) i.focus(); }, 80);
+    },
+    async openWith(personId, opts) {
+      if (!this.threads) await this.loadThreads();
+      const t = this.byPerson(personId);
+      if (!t) { toast('Chat er ikke tilgjengelig ennå. Utøveren må godkjenne deg først.', true); return; }
+      return this.open(t.linkId, opts);
+    },
+    close(silent) {
+      clearInterval(this.timer); this.timer = null;
+      const r = $('#chat-root');
+      if (r) r.remove();
+      const was = this.link;
+      this.link = null; this.msgs = []; this.sel = null; this.editing = null; this.ref = null;
+      document.body.classList.remove('chat-open');
+      if (was && !silent) { this.loadThreads().then(render); }
+    },
+    async fetch(first) {
+      if (!this.link) return;
+      const id = this.link;
+      try {
+        const r = await api('GET', `/api/chat/${id}`);
+        if (id !== this.link) return;
+        const changed = JSON.stringify(r.messages) !== JSON.stringify(this.msgs) || r.otherRead !== this.otherRead;
+        this.person = r.person || this.person;
+        this.msgs = r.messages; this.otherRead = r.otherRead;
+        if (changed || first) this.paint(first);
+      } catch (e) {
+        if (first) { this.close(true); toast(e.message, true); }
+      }
+    },
+    mount() {
+      let r = $('#chat-root');
+      if (!r) { r = document.createElement('div'); r.id = 'chat-root'; document.body.appendChild(r); }
+      document.body.classList.add('chat-open');
+      const role = me && isFollower() ? 'coach' : 'utover';
+      r.innerHTML = `<div class="chat" role="dialog" aria-modal="true" aria-label="Chat med ${esc(this.person)}">
+        <div class="chat-head"><button class="iconbtn" data-action="chat-close" aria-label="Tilbake">‹</button>
+          <span class="avatar sm">${esc(initialsOf(this.person))}</span><b>${esc(this.person)}</b>
+          ${isFollower() && this.thread(this.link) ? `<button class="btn small ghost" data-action="athlete-open" data-id="${esc(this.thread(this.link).personId)}">Profil</button>` : ''}</div>
+        <div class="chat-list" id="chat-list"><p class="muted small" style="text-align:center">Laster…</p></div>
+        <div class="chat-foot">
+          <div id="chat-ctx"></div>
+          <div class="chat-quick" id="chat-quick">${QUICK[role].map((q) => `<button type="button" class="chip" data-action="chat-quick" data-id="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+          <form class="chat-form" data-chat-form>
+            <textarea id="chat-in" rows="1" maxlength="2000" placeholder="Skriv en melding" aria-label="Melding">${esc(this.draft || '')}</textarea>
+            <button class="chat-send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l.1 6.5L15 12 3.5 13.9z" fill="currentColor"/></svg></button>
+          </form></div></div>`;
+      this.paintCtx();
+      this.grow();
+    },
+    paintCtx() {
+      const el = $('#chat-ctx');
+      if (!el) return;
+      const q = $('#chat-quick');
+      if (this.editing) {
+        el.innerHTML = `<div class="chat-ctx"><span><b>Endrer melding</b></span><button type="button" class="linkbtn" data-action="chat-edit-cancel">Avbryt</button></div>`;
+      } else if (this.ref) {
+        el.innerHTML = `<div class="chat-ctx"><span class="cref">${esc(this.ref.label)}</span><button type="button" class="iconbtn sm" data-action="chat-ref-clear" aria-label="Fjern">✕</button></div>`;
+      } else el.innerHTML = '';
+      if (q) q.hidden = !!this.editing || !!(($('#chat-in') || {}).value || '').trim();
+    },
+    grow() {
+      const i = $('#chat-in');
+      if (!i) return;
+      i.style.height = 'auto';
+      i.style.height = Math.min(140, i.scrollHeight) + 'px';
+    },
+    listHtml() {
+      if (!this.msgs.length) return `<div class="chat-empty"><span class="avatar lg">${esc(initialsOf(this.person))}</span><b>${esc(this.person)}</b><p class="muted small">Her kan dere skrive sammen. Trykk på en melding du har sendt for å endre eller slette den.</p></div>`;
+      let lastDay = null;
+      const mine = (x) => me && x.from === me.id;
+      const lastMine = [...this.msgs].reverse().find((x) => mine(x) && !x.deleted);
+      return this.msgs.map((x) => {
+        const d = new Date(x.at);
+        const day = PC.dayKey(d);
+        const sep = day !== lastDay ? `<div class="chat-day">${esc(day === today() ? tr('I dag') : day === PC.addDays(today(), -1) ? tr('I går') : d.toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' }))}</div>` : '';
+        lastDay = day;
+        const time = d.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
+        const cls = `bub ${mine(x) ? 'me' : 'them'}${x.deleted ? ' del' : ''}${this.sel === x.id ? ' sel' : ''}`;
+        const body = x.deleted ? `<i>${esc(tr('Meldingen ble slettet'))}</i>`
+          : `${x.ref ? `<span class="cref">${esc(x.ref.label)}</span>` : ''}<span class="bt">${esc(x.text)}</span>`;
+        const meta = `<span class="bm">${esc(time)}${x.editedAt && !x.deleted ? ' · ' + esc(tr('endret')) : ''}</span>`;
+        const acts = this.sel === x.id && mine(x) && !x.deleted ? `<div class="bub-acts"><button type="button" data-action="chat-edit" data-id="${esc(x.id)}">Endre</button><button type="button" data-action="chat-copy" data-id="${esc(x.id)}">Kopier</button><button type="button" class="danger" data-action="chat-del" data-id="${esc(x.id)}">Slett</button></div>` : '';
+        const seen = lastMine && x.id === lastMine.id ? `<div class="chat-seen">${esc(tr(this.otherRead >= x.at ? 'Sett' : 'Sendt'))}</div>` : '';
+        return `${sep}<div class="brow ${mine(x) ? 'me' : 'them'}"><button type="button" class="${cls}" ${mine(x) && !x.deleted ? `data-action="chat-sel" data-id="${esc(x.id)}"` : 'tabindex="-1"'}>${body}${meta}</button></div>${acts}${seen}`;
+      }).join('');
+    },
+    paint(scroll) {
+      const el = $('#chat-list');
+      if (!el) return;
+      const near = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+      el.innerHTML = this.listHtml();
+      if (scroll || near) el.scrollTop = el.scrollHeight;
+      this.paintCtx();
+    },
+    async send() {
+      const i = $('#chat-in');
+      const text = i ? i.value.trim() : '';
+      if (!text || this.busy || !this.link) return;
+      this.busy = true;
+      try {
+        if (this.editing) {
+          const r = await api('PATCH', `/api/chat/${this.link}/${this.editing}`, { text });
+          const k = this.msgs.findIndex((x) => x.id === this.editing);
+          if (k >= 0) this.msgs[k] = r.message;
+          this.editing = null;
+        } else {
+          const r = await api('POST', `/api/chat/${this.link}`, { text, ref: this.ref });
+          this.msgs.push(r.message);
+          this.ref = null;
+        }
+        i.value = ''; this.sel = null;
+        this.grow();
+        this.paint(true);
+        haptic();
+      } catch (e) { toast(e.message, true); }
+      finally { this.busy = false; }
+    },
+    async action(a, id) {
+      const x = this.msgs.find((m) => m.id === id);
+      if (a === 'chat-close') { this.close(); return; }
+      if (a === 'chat-sel') { this.sel = this.sel === id ? null : id; this.paint(); return; }
+      if (a === 'chat-quick') { const i = $('#chat-in'); if (i) { i.value = id; this.send(); } return; }
+      if (a === 'chat-ref-clear') { this.ref = null; this.paintCtx(); return; }
+      if (a === 'chat-edit-cancel') { this.editing = null; const i = $('#chat-in'); if (i) i.value = ''; this.grow(); this.paintCtx(); return; }
+      if (!x) return;
+      if (a === 'chat-edit') {
+        this.editing = id; this.sel = null;
+        const i = $('#chat-in');
+        if (i) { i.value = x.text; this.grow(); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+        this.paint(); return;
+      }
+      if (a === 'chat-copy') { try { await navigator.clipboard.writeText(x.text); toast('Kopiert'); } catch (e) { toast('Fikk ikke kopiere', true); } this.sel = null; this.paint(); return; }
+      if (a === 'chat-del') {
+        if (!confirm('Slette meldingen? Den forsvinner for begge.')) return;
+        try {
+          const r = await api('DELETE', `/api/chat/${this.link}/${id}`);
+          const k = this.msgs.findIndex((m) => m.id === id);
+          if (k >= 0) this.msgs[k] = r.message;
+          this.sel = null; this.paint();
+        } catch (e) { toast(e.message, true); }
+      }
+    },
+  };
+  const initialsOf = (name) => String(name || '?').trim().split(/\s+/).map((w) => w[0] || '').slice(0, 2).join('').toUpperCase() || '?';
+  const agoShort = (ms) => {
+    const min = Math.round((Date.now() - ms) / 60000);
+    if (min < 1) return tr('nå');
+    if (min < 60) return `${min} min`;
+    if (min < 1440 && PC.dayKey(new Date(ms)) === today()) return new Date(ms).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
+    if (PC.dayKey(new Date(ms)) === PC.addDays(today(), -1)) return tr('i går');
+    return new Date(ms).toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
+  };
+  document.addEventListener('input', (e) => { if (e.target && e.target.id === 'chat-in') { Chat.grow(); Chat.paintCtx(); } });
+  document.addEventListener('submit', (e) => { if (e.target && e.target.matches && e.target.matches('[data-chat-form]')) { e.preventDefault(); Chat.send(); } });
+  document.addEventListener('keydown', (e) => {
+    if (e.target && e.target.id === 'chat-in' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !isNative()) { e.preventDefault(); Chat.send(); }
+  });
+
   // ---------- Ark (bottom sheet) ----------
 
   // Moderator: én bruker. Gi eller fjern Pro/Coaching, endre rolle, moderator og passord.
@@ -2916,7 +3405,7 @@
     },
   };
   const cycleOn = () => state.athlete.sex === 'kvinne' && !!state.athlete.cycle;
-  function cycleNow() { return cycleOn() ? PC.cycleInfo(state.periods, today()) : null; }
+  function cycleNow() { return cycleOn() ? PC.cycleInfo(state.periods, today(), { cycleLen: state.athlete.cycleLen, periodLen: state.athlete.periodLen }) : null; }
 
   // ---------- AI-coach (Claude på serveren) ----------
   // Nivå fra serveren: 'full' (Coaching og utøvere med coach), 'tracking' (Pro: bare vurdering), 'none' (Gratis).
@@ -3073,7 +3562,7 @@
     const keys = chosenMetrics();
     const names = connectedNames();
     const has = keys.some((k) => M[k]);
-    return `<button type="button" class="card tap connect-card" data-go="mer" data-sub="koble">
+    return `<button type="button" class="card tap connect-card" data-go="innsjekk" data-sub="koble">
       <div class="cc-head"><h3>Koble til</h3>
         <span class="cc-srcs">${names.length ? names.map((n) => `<span>${srcDot(n)}${esc(n)}</span>`).join('') : `<span class="muted">${esc(tr('Apple Watch, Garmin, Polar, Samsung og alle andre klokker'))}</span>`}</span>
         <span class="chev" aria-hidden="true">›</span></div>
@@ -3094,27 +3583,165 @@
       <text x="70" y="86" text-anchor="middle" class="c-of">${esc(tr('av'))} ${L}</text></svg>`;
   }
 
-  function cycleSection() {
+  // ---------- Syklus: oppsett, fase, råd, kalender og symptomer ----------
+  // Slås på med et kort oppsett (siste mens, menslengde, sykluslengde). Deretter viser siden fase og råd for
+  // trening, kropp, mat og humør, en kalender med logget og forventet mens, og daglig logg av blødning og symptomer.
+  // Syklusdata deles aldri med coacher.
+  const FLOW = ['Ingen', 'Lett', 'Middels', 'Kraftig'];
+  let cycMonth = null;
+  const cycleOpts = () => ({ cycleLen: state.athlete.cycleLen, periodLen: state.athlete.periodLen });
+  const hormonal = () => ['piller', 'spiral'].includes(state.athlete.cycleHormonal);
+
+  function cycleSetupHtml() {
+    const a = state.athlete;
+    const last = (state.periods || []).slice().sort((x, y) => y.start.localeCompare(x.start))[0];
+    const pl = a.periodLen || 5, cl = a.cycleLen || 28;
+    const stepper = (k, v, lo, hi) => `<div class="stepper sm"><button type="button" data-cyc-step="${k}" data-d="-1" data-lo="${lo}" data-hi="${hi}" aria-label="Færre">−</button>
+      <output id="cyc-${k}">${v} ${esc(tr('dager'))}</output><button type="button" data-cyc-step="${k}" data-d="1" data-lo="${lo}" data-hi="${hi}" aria-label="Flere">+</button>
+      <input type="hidden" name="${k}" value="${v}"></div>`;
+    return `<form data-form="cycle-setup" novalidate>
+      <p class="muted small" style="margin-top:0">Tre raske spørsmål, så regner appen ut syklusdag, fase og når neste mens kommer. Alt kan endres senere.</p>
+      <div class="field"><span>Første dag av siste mens</span>
+        <input type="date" name="start" required max="${today()}" min="${PC.addDays(today(), -90)}" value="${esc(last ? last.start : '')}"></div>
+      <div class="field"><span>Hvor mange dager varer mensen vanligvis?</span>${stepper('periodLen', pl, 2, 8)}</div>
+      <div class="field"><span>Hvor lang er syklusen din? (fra én mens starter til neste)</span>${stepper('cycleLen', cl, 21, 45)}
+        <label class="checkrow"><input type="checkbox" name="unsure" value="1" ${a.cycleLen ? '' : 'checked'}> Vet ikke, bruk 28 dager til appen har lært</label></div>
+      <div class="field"><span>Bruker du hormonell prevensjon?</span>
+        <select name="hormonal">${optionHtml({ nei: 'Nei', piller: 'Ja: p-piller, plaster eller ring', spiral: 'Ja: hormonspiral, p-stav eller sprøyte', '': 'Vil ikke oppgi' }, a.cycleHormonal || 'nei')}</select>
+        <small>Med hormonell prevensjon er eggløsning og faser mindre forutsigbare. Appen viser da blødning, symptomer og prognose for neste blødning.</small></div>
+      <button class="btn block" type="submit">${cycleOn() ? 'Lagre' : 'Start syklusoppfølging'}</button>
+      <p class="muted small" style="margin-bottom:0">Syklusdata lagres på kontoen din og deles ikke med coacher.</p></form>`;
+  }
+
+  function cycleLogFor(d) { return (state.cycleLog || {})[d] || { flow: 0, sym: [] }; }
+  function cycleLogHtml(d) {
+    const L = cycleLogFor(d);
+    return `<div class="seg seg4 cyc-flow" role="group" aria-label="Blødning">${FLOW.map((l, i) => `<button type="button" data-action="cyc-flow" data-date="${d}" data-id="${i}" aria-pressed="${(L.flow || 0) === i}">${esc(l)}</button>`).join('')}</div>
+      <div class="chips cyc-sym">${PC.CYCLE_SYMPTOMS.map(([k, l]) => `<button type="button" class="chip" data-action="cyc-sym" data-date="${d}" data-id="${k}" aria-pressed="${(L.sym || []).includes(k)}">${esc(l)}</button>`).join('')}</div>`;
+  }
+
+  function cycleDayHtml(d) {
+    if (d > today()) {
+      const st = PC.cycleDays(state.periods, d, d, today(), cycleOpts())[d];
+      return `<p>${st === 'mens-ventet' ? 'Mensen ventes rundt denne dagen.' : st === 'egg-ventet' && !hormonal() ? 'Eggløsning ventes rundt denne dagen.' : 'Ingen prognose for denne dagen.'}</p>
+        <p class="muted small">Prognosen blir mer presis for hver mens du logger.</p>`;
+    }
+    const inPeriod = (state.periods || []).find((p) => d >= p.start && (!p.end || d <= p.end) && PC.daysBetween(p.start, d) < 10);
+    return `<h4 class="sec" style="margin-top:0">Blødning</h4>${cycleLogHtml(d)}
+      <div class="row" style="gap:8px;margin-top:14px">
+        ${inPeriod && inPeriod.start !== d ? `<button class="btn ghost" style="flex:1" data-action="cyc-end" data-date="${d}" data-id="${esc(inPeriod.start)}">Mensen sluttet denne dagen</button>` : ''}
+        ${inPeriod ? (inPeriod.start === d ? `<button class="btn ghost danger" style="flex:1" data-action="cycle-del" data-id="${esc(d)}">Fjern mensstart</button>` : '')
+          : `<button class="btn" style="flex:1" data-action="cyc-start" data-date="${d}">Mensen startet denne dagen</button>`}</div>`;
+  }
+
+  function cycleCal() {
+    const t = today();
+    const m = cycMonth || t.slice(0, 8) + '01';
+    const d0 = new Date(m + 'T12:00:00');
+    const n = new Date(d0.getFullYear(), d0.getMonth() + 1, 0).getDate();
+    const last = m.slice(0, 8) + String(n).padStart(2, '0');
+    const st = PC.cycleDays(state.periods, m, last, t, cycleOpts());
+    const lead = (d0.getDay() + 6) % 7;
+    const cells = Array.from({ length: lead }, () => '<span></span>').join('') + Array.from({ length: n }, (_, i) => {
+      const d = m.slice(0, 8) + String(i + 1).padStart(2, '0');
+      let k = st[d] || '';
+      if (hormonal() && (k === 'egg' || k === 'egg-ventet')) k = '';
+      const L = (state.cycleLog || {})[d];
+      return `<button type="button" class="cd ${k} ${d === t ? 'today' : ''} ${L && (L.flow || (L.sym && L.sym.length)) ? 'logged' : ''}" data-open-sheet="cycle-day" data-id="${d}" aria-label="${esc(shortDate(d, { day: 'numeric', month: 'long' }))}">${i + 1}</button>`;
+    }).join('');
+    return `<section class="card ccal">
+      <div class="ccal-h"><button class="iconbtn" data-action="cyc-month" data-id="-1" aria-label="Forrige måned">‹</button>
+        <b>${esc(d0.toLocaleDateString(LOC, { month: 'long', year: 'numeric' }))}</b>
+        <button class="iconbtn" data-action="cyc-month" data-id="1" aria-label="Neste måned">›</button></div>
+      <div class="ccal-g">${DAY_NAMES.map((x) => `<span class="cw">${esc(tr(x).slice(0, 2))}</span>`).join('')}${cells}</div>
+      <div class="cyc-legend"><span><i class="k-mens"></i>${esc(tr('Mens'))}</span><span><i class="k-mv"></i>${esc(tr('Forventet mens'))}</span>${hormonal() ? '' : `<span><i class="k-egg"></i>${esc(tr('Eggløsning (ca.)'))}</span>`}<span><i class="k-log"></i>${esc(tr('Logget'))}</span></div>
+      <p class="muted small" style="margin:6px 0 0">Trykk på en dag for å logge blødning og symptomer.</p></section>`;
+  }
+
+  // Vanligste symptomer per fase, fra loggen.
+  function cycleInsights(c) {
+    const log = state.cycleLog || {};
+    const byPhase = {};
+    const sorted = (state.periods || []).map((p) => p.start).sort();
+    for (const [d, L] of Object.entries(log)) {
+      if (!L.sym || !L.sym.length) continue;
+      const start = sorted.filter((x) => x <= d).pop();
+      if (!start) continue;
+      const info = PC.cycleInfo(state.periods, d, cycleOpts());
+      if (!info) continue;
+      const ph = info.phase;
+      byPhase[ph] = byPhase[ph] || {};
+      for (const k of L.sym) byPhase[ph][k] = (byPhase[ph][k] || 0) + 1;
+    }
+    const name = Object.fromEntries(PC.CYCLE_SYMPTOMS);
+    const rows = Object.entries(byPhase).map(([ph, cnt]) => {
+      const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => name[k]).join(', ');
+      return `<div class="kv"><span>${esc(tr(PC.CYCLE_PHASES[ph].label))}</span><b>${esc(top)}</b></div>`;
+    }).join('');
+    const avg = c.lengths.length ? Math.round(c.lengths.reduce((a, b) => a + b, 0) / c.lengths.length) : null;
+    return `<section class="card">
+      <div class="kv"><span>Syklus</span><b>${avg ? `${avg} ${tr('dager')} (${c.lengths.length} ${tr(c.lengths.length === 1 ? 'syklus' : 'sykluser')})` : `${c.length} ${tr('dager')} · ${tr('fra oppsettet')}`}</b></div>
+      ${c.lengths.length >= 2 ? `<div class="kv"><span>Variasjon</span><b>${Math.min(...c.lengths)}–${Math.max(...c.lengths)} ${tr('dager')}</b></div>` : ''}
+      <div class="kv"><span>Mens</span><b>${c.periodLen} ${tr('dager')}</b></div>
+      ${rows ? `<h4 class="sec" style="margin-top:12px">Det du ofte merker</h4>${rows}` : '<p class="muted small" style="margin:8px 0 0">Logg symptomer noen dager, så ser du hva som går igjen i hver fase.</p>'}</section>`;
+  }
+
+  function viewSyklus() {
+    if (!cycleOn()) {
+      return `${subHead('Syklus')}
+        <section class="card"><h3>Følg syklusen sammen med treningen</h3>
+          <p class="muted small">Se hvilken fase du er i, hva den betyr for trening, kropp, mat og humør, og når neste mens kommer.</p>
+          <button class="btn block" data-open-sheet="cycle-setup">Sett opp</button></section>`;
+    }
     const c = cycleNow();
-    const list = (state.periods || []).slice().sort((a, b) => b.start.localeCompare(a.start)).slice(0, 6);
+    if (!c) return `${subHead('Syklus')}<section class="card"><p>Legg inn første dag av siste mens for å komme i gang.</p><button class="btn block" data-open-sheet="cycle-setup">Sett opp</button></section>`;
+    const g = PC.CYCLE_GUIDE[c.phase];
+    const list = (state.periods || []).slice().sort((a, b) => b.start.localeCompare(a.start));
     const open = list[0] && !list[0].end && PC.daysBetween(list[0].start, today()) < 10 ? list[0] : null;
-    return `<h2>Syklus</h2>
+    const tile = (ic, t, x) => `<div class="cg-tile"><span aria-hidden="true">${ic}</span><b>${esc(tr(t))}</b><p>${esc(tr(x))}</p></div>`;
+    return `${subHead('Syklus')}
       <section class="card cycle-card">
-        ${c ? `<div class="cycle-top">${cycleRing(c)}<div><div class="cc-l">${esc(tr(c.label))}</div>
-            <div class="cyc-next">${c.daysToNext > 0 ? `${esc(tr('Neste mens om'))} <b>${c.daysToNext}</b> ${esc(tr(c.daysToNext === 1 ? 'dag' : 'dager'))}` : c.daysToNext === 0 ? esc(tr('Mensen ventes i dag')) : esc(tr('Mensen er forsinket'))}</div>
-            <p class="small" style="margin:6px 0 0">${esc(tr(c.note))}</p></div></div>
-            <div class="cyc-legend"><span><i class="c-mens"></i>${esc(tr('Mens'))}</span><span><i class="c-fol"></i>${esc(tr('Follikulær'))}</span><span><i class="c-ov"></i>${esc(tr('Eggløsning'))}</span><span><i class="c-lut"></i>${esc(tr('Luteal'))}</span></div>
-            ${c.known < 2 ? `<p class="muted small">${esc(tr('Syklusen regnes som 28 dager til du har logget to–tre mensstarter.'))}</p>` : ''}`
-          : `<p class="small" style="margin-top:0">${esc(tr('Logg første dag av mensen, så regner appen ut syklusdag, fase og neste mens.'))}</p>`}
-        <div class="row" style="gap:8px;margin-top:10px;align-items:flex-end">
-          <div class="field" style="flex:1;margin:0"><span>${esc(tr('Dato'))}</span><input type="date" id="cycle-date" value="${today()}" max="${today()}"></div>
-          ${open ? `<button type="button" class="btn ghost" data-action="cycle-end" data-id="${esc(open.start)}">Mensen sluttet</button>` : ''}
-          <button type="button" class="btn" data-action="cycle-add">Mensen startet</button></div>
-        ${list.length ? `<div class="list" style="margin-top:12px">${list.map((x) => `<div class="item"><div><div class="t">${esc(shortDate(x.start, { day: 'numeric', month: 'long', year: 'numeric' }))}</div>
-          <div class="s">${x.end ? `${PC.daysBetween(x.start, x.end) + 1} ${esc(tr('dager'))}` : esc(tr('Pågår eller ikke avsluttet'))}</div></div>
-          <button class="btn small ghost" data-action="cycle-del" data-id="${esc(x.start)}" aria-label="Slett">✕</button></div>`).join('')}</div>` : ''}
-        <p class="muted small" style="margin:10px 0 0">${esc(tr('Flo og Stardust har ingen åpen kobling som andre apper kan hente fra. Logg mensen her, så vises syklusen sammen med resten.'))}</p>
-      </section>`;
+        <div class="cycle-top">${cycleRing(c)}<div><div class="cc-l">${esc(tr(hormonal() && c.phase !== 'mens' && c.phase !== 'sen' ? 'Mellom blødninger' : c.label))}</div>
+          <div class="cyc-next">${c.daysToNext > 0 ? `${esc(tr('Neste mens om'))} <b>${c.daysToNext}</b> ${esc(tr(c.daysToNext === 1 ? 'dag' : 'dager'))}` : c.daysToNext === 0 ? esc(tr('Mensen ventes i dag')) : esc(tr('Mensen er forsinket'))}</div>
+          <p class="small" style="margin:6px 0 0">${esc(tr(c.note))}</p></div></div>
+        <div class="cyc-legend"><span><i class="c-mens"></i>${esc(tr('Mens'))}</span><span><i class="c-fol"></i>${esc(tr('Follikulær'))}</span><span><i class="c-ov"></i>${esc(tr('Eggløsning'))}</span><span><i class="c-lut"></i>${esc(tr('Luteal'))}</span></div>
+        <div class="row" style="gap:8px;margin-top:10px">
+          ${open ? `<button type="button" class="btn ghost" style="flex:1" data-action="cyc-end" data-date="${today()}" data-id="${esc(open.start)}">Mensen sluttet i dag</button>`
+            : `<button type="button" class="btn" style="flex:1" data-action="cyc-start" data-date="${today()}">Mensen startet i dag</button>`}</div>
+      </section>
+      <h2>${esc(tr('I denne fasen'))}</h2>
+      <div class="cg-grid">${tile('🏃', 'Trening', g.train)}${tile('🌡️', 'Kropp', g.body)}${tile('🥗', 'Mat', g.food)}${tile('🙂', 'Humør', g.mood)}</div>
+      <h2>${esc(tr('I dag'))}</h2>
+      <section class="card">${cycleLogHtml(today())}</section>
+      <h2>${esc(tr('Kalender'))}</h2>
+      ${cycleCal()}
+      <h2>${esc(tr('Innsikt'))}</h2>
+      ${cycleInsights(c)}
+      ${list.length ? `<h2>${esc(tr('Tidligere mens'))}</h2><div class="list">${list.slice(0, 8).map((x) => `<div class="item"><div><div class="t">${esc(shortDate(x.start, { day: 'numeric', month: 'long', year: 'numeric' }))}</div>
+        <div class="s">${x.end ? `${PC.daysBetween(x.start, x.end) + 1} ${esc(tr('dager'))}` : esc(tr('Pågår eller ikke avsluttet'))}</div></div>
+        <button class="btn small ghost" data-action="cycle-del" data-id="${esc(x.start)}" aria-label="Slett">✕</button></div>`).join('')}</div>` : ''}
+      <div class="list" style="margin-top:18px">
+        <button class="setting" data-open-sheet="cycle-setup"><span>Endre syklusoppsett</span><span>›</span></button>
+        <button class="setting" data-action="cycle-off" style="color:var(--red)"><span>Slå av syklusoppfølging</span><span></span></button></div>
+      <p class="muted small" style="margin-top:12px">Syklusdata deles ikke med coacher. Appen er ikke prevensjon og ikke et medisinsk verktøy.</p>`;
+  }
+
+  // Logger blødning for en dag. Første blødning som ikke hører til en logget mens, starter en ny.
+  function cycleSetFlow(d, flow) {
+    state.cycleLog = Object.assign({}, state.cycleLog);
+    const L = Object.assign({ flow: 0, sym: [] }, state.cycleLog[d]);
+    L.flow = flow;
+    state.cycleLog[d] = L;
+    if (flow >= 2 || (flow === 1 && (state.periods || []).some((p) => PC.daysBetween(p.start, d) >= 0 && PC.daysBetween(p.start, d) < 10))) {
+      state.periods = (state.periods || []).slice();
+      const near = state.periods.find((p) => PC.daysBetween(p.start, d) >= 0 && PC.daysBetween(p.start, d) < 10 && (!p.end || p.end >= d || PC.daysBetween(p.end, d) <= 1));
+      if (near) { if (near.end && near.end < d) near.end = d; }
+      else {
+        const after = state.periods.find((p) => PC.daysBetween(d, p.start) > 0 && PC.daysBetween(d, p.start) <= 3);
+        if (after) after.start = d; else if (flow >= 2 && !state.periods.some((p) => Math.abs(PC.daysBetween(p.start, d)) < 10)) state.periods.push({ start: d });
+      }
+    }
+    touch();
   }
 
   // ---------- Klokker og pulsmålere ----------
@@ -3225,7 +3852,7 @@
         : row(devPlatform() === 'ios' ? 'Apple Helse' : 'Health Connect', 'Apple Helse og Health Connect kobles til i mobilappen.', `<button class="btn small ghost" data-open-sheet="device" data-id="${devPlatform() === 'ios' ? 'apple' : 'other'}">${esc(tr('Slik gjør du'))}</button>`)}
       ${prov('whoop', 'Søvn med søvnfaser, HRV, hvilepuls, oksygenmetning, hudtemperatur og økter. Ikke Whoop sine egne poeng (strain og recovery).')}
       ${prov('strava', 'Økter med type, tid, distanse, høydemeter og puls.')}
-      ${row('Syklus', cycleOn() ? 'Slått på. Logg mensen under.' : 'Slå på under Profil og plan (kvinne).', cycleOn() ? '<span class="pill">På</span>' : `<button class="btn small ghost" data-sub="plan">${esc(tr('Profil'))}</button>`)}
+      ${state.athlete.sex === 'kvinne' ? row('Syklus', cycleOn() ? 'Fase, prognose, symptomer og råd.' : 'Følg syklusen sammen med treningen.', cycleOn() ? `<button class="btn small ghost" data-sub="syklus">${esc(tr('Åpne'))}</button>` : `<button class="btn small" data-open-sheet="cycle-setup">${esc(tr('Sett opp'))}</button>`) : ''}
     </div>`;
   }
 
@@ -3266,7 +3893,6 @@
       <p class="muted small" style="margin:-4px 2px 10px">${esc(tr('Velg fem tall.'))} <b id="mcount">${chosen.length}/5</b></p>
       <div class="chips mchips">${all.map((k) => { const on = chosen.includes(k); return `<button type="button" class="chip" data-action="metric-toggle" data-id="${k}" aria-pressed="${on}" ${!on && chosen.length >= 5 ? 'disabled' : ''}>${esc(PC.METRICS[k].label)}${M[k] ? '' : ' <span class="muted">·</span>'}</button>`; }).join('')}</div>
       <div class="cc-grid cc-big">${chosen.map((k, i) => metricTile(k, M[k], i)).join('')}</div>
-      ${cycleOn() ? cycleSection() : ''}
       ${W ? whoopTable(W) : ''}
       ${workoutsList()}
       <p class="muted small" style="margin-top:16px">${esc(tr('Tilgangen til Whoop og Strava lagres bare på serveren og kan trekkes tilbake her. Dataene vises ikke for følgere og brukes aldri til reklame.'))}</p>`;
@@ -3657,11 +4283,15 @@
       title = 'Varsler';
       body = Notif.listHtml();
       Notif.markAllRead();
-    } else if (kind === 'summary') {
-      const f = followed && followed.find((x) => x.athleteId === extra);
-      title = f && f.summary ? f.summary.name : 'Utøver';
-      body = (f && f.summary && !f.summary.empty ? summarySheetHtml(f.summary) : '<p class="muted">Ingen data å vise ennå.</p>')
-        + (f && !f.locked ? `<button class="btn block" style="margin-top:18px" data-action="plan-athlete" data-id="${esc(extra)}">Ukeplan${isCoach() ? ': se og legg inn' : ''}</button>` : '');
+    } else if (kind === 'chats') {
+      title = 'Meldinger';
+      body = chatListSheet();
+    } else if (kind === 'cycle-setup') {
+      title = 'Følg syklusen';
+      body = cycleSetupHtml();
+    } else if (kind === 'cycle-day') {
+      title = shortDate(extra, { weekday: 'long', day: 'numeric', month: 'long' });
+      body = cycleDayHtml(extra);
     }
     root.innerHTML = `<div class="sheet-backdrop" data-close-backdrop>
       <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
@@ -3676,6 +4306,9 @@
     closeExercise();
     AI.reset('food', 'exercise');
     $('#sheet-root').innerHTML = '';
+    // Avbrutt syklusoppsett: bryteren i profilen går tilbake til av.
+    const cb = document.querySelector('form[data-form="athlete"] input[name="cycle"]');
+    if (cb && cb.checked && !(state.periods || []).length) cb.checked = false;
   }
 
   // ---------- Skjemahandlere ----------
@@ -3847,10 +4480,35 @@
       const hc = numOrNull(fd.get('heightCm'));
       state.athlete.heightCm = hc && hc >= 120 && hc <= 230 ? Math.round(hc) : null;
       state.athlete.sex = ['mann', 'kvinne'].includes(fd.get('sex')) ? fd.get('sex') : null;
-      state.athlete.cycle = state.athlete.sex === 'kvinne' && fd.get('cycle') === '1';
+      const wantCycle = state.athlete.sex === 'kvinne' && fd.get('cycle') === '1';
+      // Syklusen settes opp før den slås på: uten en mensstart kan ingenting regnes ut.
+      if (wantCycle && !(state.periods || []).length) afterSubmit = () => openSheet('cycle-setup');
+      state.athlete.cycle = wantCycle && !!(state.periods || []).length;
       state.athlete.activity = PC.ACTIVITY[fd.get('activity')] ? String(fd.get('activity')) : 'lav';
       touch();
       return ['Profil lagret'];
+    },
+    'cycle-setup'(fd) {
+      const d = String(fd.get('start') || '');
+      if (!/^\d{4}-\d\d-\d\d$/.test(d)) return ['Velg første dag av siste mens', true];
+      if (d > today()) return ['Datoen kan ikke være frem i tid', true];
+      if (PC.daysBetween(d, today()) > 90) return ['Velg en dato innen de siste tre månedene', true];
+      const a = state.athlete;
+      const pl = Math.max(2, Math.min(8, Math.round(Number(fd.get('periodLen')) || 5)));
+      const cl = Math.max(21, Math.min(45, Math.round(Number(fd.get('cycleLen')) || 28)));
+      a.periodLen = pl;
+      if (fd.get('unsure') === '1') delete a.cycleLen; else a.cycleLen = cl;
+      a.cycleHormonal = ['nei', 'piller', 'spiral'].includes(fd.get('hormonal')) ? String(fd.get('hormonal')) : '';
+      a.sex = 'kvinne';
+      a.cycle = true;
+      state.periods = (state.periods || []).slice();
+      const end = PC.addDays(d, pl - 1);
+      const near = state.periods.find((p) => Math.abs(PC.daysBetween(p.start, d)) < 10);
+      if (near) { near.start = d; if (end < today()) near.end = end; }
+      else state.periods.push(end < today() ? { start: d, end } : { start: d });
+      touch();
+      tab = 'innsjekk'; sub = 'syklus';
+      return ['Syklusen er satt opp'];
     },
     async 'accept-code'(fd) {
       const code = String(fd.get('code') || '').toUpperCase().replace(/\s/g, '');
@@ -3919,6 +4577,7 @@
     if (view === modView()) return;
     localStorage.setItem(MOD_VIEW_KEY, view === 'coach' ? 'coach' : 'utover');
     Plan.reset();
+    Chat.reset();
     followed = null;
     render();
     await loadLinks();
@@ -4008,9 +4667,10 @@
     if ((wiz.fromHealth && wiz.fromHealth.length) || (prev && prev.fromHealth)) c.fromHealth = true;
     state.checkins = state.checkins.filter((x) => x.date !== c.date).concat(c);
     touch();
+    const single = wiz.single;
     wiz = null;
     tab = 'hjem';
-    toast(isPaid() ? 'Innsjekk lagret' : 'Innsjekk lagret for i dag');
+    toast(single ? 'Svaret er endret' : 'Innsjekk lagret');
   }
 
   // ---------- Hendelser ----------
@@ -4053,6 +4713,14 @@
 
   document.addEventListener('click', (e) => {
     const t = e.target;
+    if (t.closest('#chat-root')) {
+      const a = t.closest('[data-action]');
+      if (!a) return;
+      e.preventDefault();
+      if (a.dataset.action === 'athlete-open') { openAthlete(a.dataset.id); return; }
+      Chat.action(a.dataset.action, a.dataset.id);
+      return;
+    }
     if (t.closest('[data-ex-close]') || (t.matches('[data-ex-close-backdrop]') && e.target === t)) { closeExercise(); return; }
     if (t.closest('#ex-root')) { exViewClick(t); return; }
     const sx = t.closest('[data-sex]');
@@ -4062,6 +4730,17 @@
       form.elements.sex.value = sx.dataset.sex;
       form.querySelectorAll('[data-sex]').forEach((b) => b.setAttribute('aria-pressed', String(b === sx)));
       const c = form.querySelector('.cycle-opt'); if (c) c.hidden = sx.dataset.sex !== 'kvinne';
+      return;
+    }
+    const cs = t.closest('[data-cyc-step]');
+    if (cs) {
+      e.preventDefault();
+      const k = cs.dataset.cycStep;
+      const inp = cs.closest('form').elements[k];
+      const v = Math.max(Number(cs.dataset.lo), Math.min(Number(cs.dataset.hi), Number(inp.value) + Number(cs.dataset.d)));
+      inp.value = v;
+      const out = document.getElementById('cyc-' + k); if (out) out.textContent = `${v} ${tr('dager')}`;
+      if (k === 'cycleLen') { const u = cs.closest('form').elements.unsure; if (u) u.checked = false; }
       return;
     }
     const sp = t.closest('[data-sport]');
@@ -4083,7 +4762,10 @@
       if (go.dataset.go !== tab) AI.reset();
       tab = go.dataset.go;
       sub = go.dataset.sub || null;
+      if (FOLG_SUBS.includes(sub)) tab = isFollower() ? 'hjem' : 'innsjekk';
       if (tab === 'innsjekk') wiz = null;
+      if (sub === 'folgere') loadLinks().then(render);
+      if (sub === 'pro') refreshMe().then(render).catch(() => {});
       render();
       return;
     }
@@ -4091,10 +4773,11 @@
     if (tabBtn) {
       e.preventDefault();
       if (tab === 'innsjekk' && tabBtn.dataset.tab !== 'innsjekk') wiz = null;
-      if (tab === 'mer' && tabBtn.dataset.tab !== 'mer') sub = null;
       AI.reset();
+      sub = null;
       tab = tabBtn.dataset.tab;
-      if (tab === 'mer') { sub = null; loadLinks().then(render); }
+      if (tab === 'mer' || tab === 'innsjekk') loadLinks().then(render);
+      if (tab === 'innsjekk' || (tab === 'hjem' && isFollower())) Chat.loadThreads().then(render);
       if (tab === 'hjem' && isFollower()) { loadFollowed().then(render); }
       if (tab === 'hjem' && !isFollower() && Plan.week) Plan.week = weekStartOf(today());
       render();
@@ -4129,7 +4812,7 @@
       return;
     }
     const openSum = t.closest('[data-open-summary]');
-    if (openSum) { openSheet('summary', openSum.dataset.openSummary); return; }
+    if (openSum) { openAthlete(openSum.dataset.openSummary); return; }
     const openSh = t.closest('[data-open-sheet]');
     if (openSh) { openSheet(openSh.dataset.openSheet, openSh.dataset.id); return; }
     const preset = t.closest('[data-plan-preset]');
@@ -4194,6 +4877,14 @@
   });
 
   function advanceWizard() {
+    if (wiz.single) {
+      // Ett svar endret fra Oppfølging: lagre med en gang og bli der.
+      const d = wiz.draft;
+      saveWizard({ hrv: d.hrv, restingHr: d.restingHr, weight: d.bodyMassKg, note: d.note });
+      tab = 'innsjekk';
+      render();
+      return;
+    }
     const steps = wizSteps();
     if (wiz.step >= steps.length - 1) { render(); return; }
     wiz.step++;
@@ -4269,7 +4960,20 @@
   async function handleAction(btn, e) {
     const action = btn.dataset.action;
     const id = btn.dataset.id;
-    if (action === 'wiz-start') { startWizard(); tab = 'innsjekk'; render(); return; }
+    if (action === 'chat-open') { closeSheet(); Chat.open(id); return; }
+    if (action === 'pro-pick') { proPick = id; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+    if (action === 'chat-list') { await Chat.loadThreads(); openSheet('chats'); return; }
+    if (action === 'athlete-open') { openAthlete(id); return; }
+    if (action === 'chat-athlete') { Chat.openWith(id); return; }
+    if (action === 'chat-ref') { Chat.openWith(id, { ref: { kind: btn.dataset.kind, label: btn.dataset.label } }); return; }
+    if (action === 'chat-remind') { Chat.openWith(id, { text: 'Hei! Husker du innsjekken i dag? 🙂' }); return; }
+    if (action === 'wiz-start' || action === 'wiz-edit') {
+      tab = 'innsjekk'; sub = null;
+      if (!unlocked()) { wiz = null; render(); return; }
+      startWizard();
+      if (action === 'wiz-edit') { const i = wizSteps().findIndex((x) => x.id === id); if (i >= 0) { wiz.step = i; wiz.single = true; } }
+      render(); window.scrollTo(0, 0); return;
+    }
     if (action === 'wiz-cancel') { wiz = null; render(); return; }
     if (action === 'wiz-save') {
       saveWizard({ hrv: $('#wiz-hrv').value, restingHr: $('#wiz-rhr').value, weight: $('#wiz-weight').value, note: $('#wiz-note').value });
@@ -4444,6 +5148,51 @@
       if (!confirm(tr('Slette denne mensen?'))) return;
       state.periods = (state.periods || []).filter((p) => p.start !== id);
       touch();
+      closeSheet();
+      render();
+      return;
+    }
+    if (action === 'cyc-flow' || action === 'cyc-sym' || action === 'cyc-start' || action === 'cyc-end') {
+      const d = btn.dataset.date || today();
+      if (d > today()) return;
+      if (action === 'cyc-flow') cycleSetFlow(d, Number(id) || 0);
+      else if (action === 'cyc-sym') {
+        state.cycleLog = Object.assign({}, state.cycleLog);
+        const L = Object.assign({ flow: 0, sym: [] }, state.cycleLog[d]);
+        L.sym = L.sym.includes(id) ? L.sym.filter((x) => x !== id) : L.sym.concat(id);
+        state.cycleLog[d] = L;
+        touch();
+      } else if (action === 'cyc-start') {
+        if ((state.periods || []).some((p) => Math.abs(PC.daysBetween(p.start, d)) < 10)) { toast('Det er allerede logget en mens nær denne datoen', true); return; }
+        cycleSetFlow(d, Math.max(2, cycleLogFor(d).flow || 0));
+        toast('Lagret');
+      } else {
+        const x = (state.periods || []).find((p) => p.start === id);
+        if (!x || d < x.start) { toast('Sluttdatoen må være etter start', true); return; }
+        x.end = d;
+        touch();
+        toast('Lagret');
+      }
+      const sheetDay = $('#sheet-root .sheet') && btn.closest('.sheet') ? d : null;
+      render();
+      if (sheetDay) openSheet('cycle-day', sheetDay);
+      return;
+    }
+    if (action === 'cyc-month') {
+      const base = cycMonth || today().slice(0, 8) + '01';
+      const dt = new Date(base + 'T12:00:00');
+      dt.setMonth(dt.getMonth() + Number(id));
+      cycMonth = PC.dayKey(dt).slice(0, 8) + '01';
+      const y = window.scrollY;
+      render();
+      window.scrollTo(0, y);
+      return;
+    }
+    if (action === 'cycle-off') {
+      if (!confirm(tr('Slå av syklusoppfølgingen? Det du har logget, blir liggende.'))) return;
+      state.athlete.cycle = false;
+      touch();
+      sub = null;
       render();
       return;
     }
@@ -4490,7 +5239,7 @@
     } else if (action === 'refresh-follow') {
       followed = null;
       render();
-      await loadFollowed();
+      await Promise.all([loadFollowed(), Chat.loadThreads()]);
     } else if (action === 'invite') {
       try {
         const inv = await api('POST', '/api/invites');
@@ -4583,7 +5332,7 @@
   // Serveren lager varsler (forespørsler, godkjenninger, plan, rødt lys, abonnement). Appen henter dem hvert
   // 30. sekund når den er åpen, viser et banner øverst for nye, og en liste bak bjelleikonet på Hjem.
   const NOTIF_SEEN_KEY = 'pc.notifSeen';
-  const NOTIF_ICON = { request: '👋', approved: '✅', plan: '📅', 'plan-done': '✅', 'plan-note': '💬', red: '🔴', billing: '⭐' };
+  const NOTIF_ICON = { request: '👋', approved: '✅', plan: '📅', 'plan-done': '✅', 'plan-note': '💬', red: '🔴', billing: '⭐', chat: '💬', checkin: '📝' };
   const Notif = {
     items: [],
     unread: 0,
@@ -4607,6 +5356,9 @@
       let r;
       try { r = await api('GET', '/api/notifications'); } catch (e) { return; }
       const seen = Number(localStorage.getItem(NOTIF_SEEN_KEY)) || 0;
+      // En melding i samtalen som er åpen nå, er allerede lest.
+      const openChat = r.items.filter((x) => !x.read && x.type === 'chat' && Chat.link && x.target && x.target.chat === Chat.link);
+      if (openChat.length) { openChat.forEach((x) => { x.read = true; }); r.unread = Math.max(0, r.unread - openChat.length); api('POST', '/api/notifications/read', { ids: openChat.map((x) => x.id) }).catch(() => {}); }
       const fresh = r.items.filter((x) => !x.read && x.createdAt > seen);
       this.items = r.items;
       this.unread = r.unread;
@@ -4623,7 +5375,18 @@
       if (types.has('request') || types.has('approved')) await loadLinks();
       if (isFollower() && (types.has('approved') || types.has('red'))) await loadFollowed();
       if (types.has('plan') || types.has('plan-done') || types.has('plan-note')) Plan.loadedKey = null;
+      if (types.has('chat')) await Chat.loadThreads();
+      if (isFollower() && types.has('checkin')) await loadFollowed();
       if (!$('#sheet-root').innerHTML) render();
+    },
+    // Varsler om meldinger i en samtale som nettopp ble åpnet, merkes som lest.
+    readChat(linkId) {
+      const ids = this.items.filter((x) => !x.read && x.type === 'chat' && x.target && x.target.chat === linkId).map((x) => x.id);
+      if (!ids.length) return;
+      this.items.forEach((x) => { if (ids.includes(x.id)) x.read = true; });
+      this.unread = Math.max(0, this.unread - ids.length);
+      this.paintBell();
+      api('POST', '/api/notifications/read', { ids }).catch(() => {});
     },
     start() {
       clearInterval(this.timer);
@@ -4686,20 +5449,19 @@
         api('POST', '/api/notifications/read', { ids: [id] }).catch(() => {});
       }
       const t = x.target || { tab: 'hjem' };
+      if (t.chat) { await Chat.open(t.chat); return; }
+      if (t.athleteId && (isFollower() || isMod()) && (t.tab || 'hjem') === 'hjem') { await openAthlete(t.athleteId); return; }
       if (t.athleteId && !isFollower() && isMod()) await switchModView('coach');
       tab = t.tab || 'hjem';
       sub = t.sub || null;
-      if (tab === 'mer' && sub === 'folgere') await loadLinks();
+      if (FOLG_SUBS.includes(sub)) tab = isFollower() ? 'hjem' : 'innsjekk';
+      if (sub === 'folgere') await loadLinks();
       if (tab === 'plan') {
         if (t.athleteId && isFollower()) Plan.athleteId = t.athleteId;
         if (t.date) Plan.week = weekStartOf(t.date);
         Plan.loadedKey = null;
       }
       render();
-      if (tab === 'hjem' && t.athleteId && isFollower()) {
-        if (followed == null) await loadFollowed();
-        openSheet('summary', t.athleteId);
-      }
     },
   };
 
@@ -4985,6 +5747,11 @@
 
   // Ett steg tilbake: 3D-visning, så ark, så innsjekk/underside, så Hjem. Gir false når det ikke er noe å gå tilbake fra.
   function goBack(full) {
+    if (Chat.link) {
+      if (Chat.editing) Chat.action('chat-edit-cancel');
+      else if (Chat.sel) { Chat.sel = null; Chat.paint(); } else Chat.close();
+      return true;
+    }
     if (Rec.open && !Rec.min) { Rec.hide(); return true; }
     const ex = $('#ex-root');
     if (ex && ex.innerHTML.trim()) { closeExercise(); return true; }
@@ -4996,6 +5763,11 @@
     return false;
   }
   document.addEventListener('change', (e) => {
+    // Profil: syklusen slås på via oppsettet.
+    if (e.target && e.target.name === 'cycle' && e.target.form && e.target.form.dataset.form === 'athlete' && e.target.checked && !(state.periods || []).length) {
+      openSheet('cycle-setup');
+      return;
+    }
     if (e.target && e.target.id === 'rec-maxhr') {
       const v = Number(e.target.value);
       if (v >= 120 && v <= 230) state.athlete.maxHr = Math.round(v); else delete state.athlete.maxHr;
@@ -5037,8 +5809,9 @@
       closeSheet();
       if (name === 'session') { tab = sessFromPlan ? 'plan' : 'hjem'; sessFromPlan = false; }
       if (name === 'test' || name === 'goal' || name === 'injury') sub = name === 'test' ? 'progresjon' : 'mal';
-      if (name === 'test') tab = 'mer';
+      if (name === 'test' || name === 'goal' || name === 'injury') tab = 'innsjekk';
       render();
+      if (afterSubmit) { const f = afterSubmit; afterSubmit = null; f(); }
     } catch (err) {
       if (name === 'auth') $('#auth-err').textContent = err.message;
       else toast(err.message, true);
