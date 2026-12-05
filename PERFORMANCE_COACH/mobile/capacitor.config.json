@@ -2,10 +2,10 @@
   "appId": "no.restro.app",
   "appName": "Restro",
   "webDir": "www",
-  "backgroundColor": "#f2f2f7",
+  "backgroundColor": "#f5f3ef",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#f2f2f7"
+    "backgroundColor": "#f5f3ef"
   },
   "android": {
     "allowMixedContent": false

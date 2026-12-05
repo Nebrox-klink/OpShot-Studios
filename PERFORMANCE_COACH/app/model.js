@@ -1437,6 +1437,66 @@
     luteal: { train: 'Tren som planlagt, men vær obs på at harde økter kan kjennes tyngre mot slutten. Prioriter søvn.', body: 'Høyere hvilepuls og kroppstemperatur er normalt. Noen blir oppblåste.', food: 'Mange er sultnere: litt mer energi, gjerne med protein og fiber. Magnesium kan hjelpe noen.', mood: 'Humøret kan svinge mer de siste dagene før mensen.' },
     sen: { train: 'Tren etter dagsformen. Lite energi over tid kan gi uteblitt mens.', body: 'Syklusen er lengre enn vanlig. Det kan skyldes stress, mye trening eller for lite energi.', food: 'Sørg for at du spiser nok i forhold til treningen.', mood: 'Snakk med lege hvis mensen uteblir ofte.' },
   };
+  // ---------- Overgangsalder ----------
+  // For kvinner som ikke har mens lenger. I stedet for faser gis råd for trening, kropp, mat, søvn, humør
+  // og hormoner, pluss råd etter alder, hormonbehandling og symptomene hun logger. Ikke medisinske råd.
+  const MENO_STAGES = {
+    nylig: { label: 'I overgangen', note: 'Under ett år siden siste mens. Kroppen er fortsatt i endring, og plagene er ofte sterkest nå.' },
+    etter: { label: 'Etter overgangsalderen', note: 'Mer enn ett år siden siste mens. Hormonene har roet seg på et lavere nivå.' },
+    ukjent: { label: 'Overgangsalder', note: 'Mensen har stoppet. Rådene under passer uansett hvor lenge siden det er.' },
+  };
+  const MENO_GUIDE = {
+    train: 'Styrketrening 2–3 ganger i uka er det viktigste du kan gjøre. Tunge løft og hopp bygger muskler og skjelett. Ha gjerne en kort, hard intervalløkt i uka også.',
+    body: 'Mindre østrogen gjør at muskler og skjelett svekkes raskere enn før. Det kan også ta litt lengre tid å restituere etter harde økter.',
+    food: 'Spis protein til hvert måltid, omtrent en håndflate. Kalk (meieri, grønne blader) og D-vitamin er viktig for skjelettet.',
+    sleep: 'Søvnen blir ofte lettere. Kjølig soverom, faste tider og lite alkohol hjelper. Harde økter tidlig på dagen er lettere å sove på.',
+    mood: 'Humøret kan svinge mer, og noen kjenner seg mer slitne eller glemsomme. Det er vanlig og går ofte over. Trening hjelper på humøret.',
+    hormones: 'Østrogen og progesteron synker. Det påvirker temperatur, søvn, skjelett, hjerte og hvordan kroppen bruker sukker. Kroppen blir mindre følsom for insulin, og styrke og fiber hjelper.',
+  };
+  const MENO_SYMPTOMS = [['hetetokt', 'Hetetokter'], ['nattesvette', 'Nattesvette'], ['sovn', 'Dårlig søvn'], ['ledd', 'Stive eller vonde ledd'],
+    ['humor', 'Humørsvingninger'], ['taake', 'Hjernetåke'], ['lavenergi', 'Lite energi'], ['hodepine', 'Hodepine']];
+  const MENO_SYMPTOM_TIPS = {
+    hetetokt: 'Tren gjerne kjølig: tidlig på dagen, lette klær og godt med drikke. Kaffe, alkohol og sterk mat kan utløse hetetokter hos noen.',
+    nattesvette: 'Kjølig soverom, lag-på-lag med dyner og drikke ved senga. Varig nattesvette som ødelegger søvnen er verdt å ta opp med lege.',
+    sovn: 'Legg harde økter tidlig på dagen, og ta en rolig dag når søvnen har vært dårlig. Faste tider hjelper mer enn lang tid i senga.',
+    ledd: 'Stive ledd er vanlig når østrogenet synker. Varm godt opp, bruk styrke og bevegelighet, og velg skånsomme økter de verste dagene.',
+    humor: 'Trening, dagslys og søvn hjelper på humøret. Blir du langvarig nedstemt, snakk med lege.',
+    taake: 'Hjernetåke er vanlig og går som regel over. Søvn, trening og pauser hjelper. Skriv ned treningsplanen så du slipper å huske den.',
+    lavenergi: 'Sjekk at du spiser nok, særlig protein og karbohydrater rundt trening. Er du sliten over tid, kan lege sjekke stoffskiftet og jern.',
+    hodepine: 'Drikk godt og spis jevnt. Hyppig hodepine bør sjekkes av lege.',
+  };
+  // input: { age, stage, hrt } → råd etter alder og hormoner: [{ title, text, warn }]
+  function menoTips(input) {
+    const o = input || {};
+    const age = Number(o.age) > 0 ? Number(o.age) : null;
+    const out = [];
+    if (age == null) out.push({ title: 'Legg inn fødselsår', text: 'Da får du råd som passer for alderen din. Fødselsåret legger du inn under Profil.' });
+    else if (age < 40) out.push({ warn: true, title: 'Under 40 år', text: 'Når mensen stopper før 40 år, bør det alltid sjekkes av lege. Hos unge utøvere er den vanligste grunnen for lite energi i forhold til treningen (RED-S), ikke overgangsalder.' });
+    else if (age < 45) out.push({ warn: true, title: '40–44 år', text: 'Dette er tidligere enn vanlig. Snakk med lege, både for å finne årsaken og fordi lavt østrogen tidlig påvirker skjelett og hjerte. For mye trening og for lite mat kan også stoppe mensen.' });
+    else if (age <= 55) out.push({ title: '45–55 år', text: 'Den vanlige alderen for overgangsalder. Nå lønner det seg mest å bygge muskler og skjelett: tunge løft, hopp og nok protein.' });
+    else if (age < 65) out.push({ title: '56–64 år', text: 'Skjelett og hjerte trenger ekstra oppmerksomhet. Fortsett med styrke og legg inn balanse. Spør lege om beintetthetsmåling hvis du har hatt brudd eller er i risikogruppe.' });
+    else out.push({ title: '65 år og eldre', text: 'Styrke og balanse hver uke forebygger fall og brudd. Kroppen trenger mer protein enn før, og restitusjonen tar lengre tid. Det er aldri for sent å bli sterkere.' });
+    if (o.stage === 'nylig') out.push({ title: 'I overgangen', text: 'Hormonene kan svinge mye det første året. Plagene varierer fra uke til uke, så tren etter dagsformen og logg symptomer for å se mønsteret.' });
+    if (o.hrt === 'ja') out.push({ title: 'Hormonbehandling', text: 'Hormonbehandling kan dempe plager og beskytte skjelettet. Tren og spis som anbefalt likevel, og følg opp med lege jevnlig.' });
+    else if (o.hrt === 'nei') out.push({ title: 'Behandling', text: 'Har du mye plager med hetetokter, søvn eller humør, finnes det hjelp. Spør lege om både hormonell og ikke-hormonell behandling.' });
+    out.push({ title: 'Stoffskiftet', text: 'Sliten, frossen eller endringer i vekt kan også komme fra stoffskiftet. Det er vanligere hos kvinner etter 50, og en enkel blodprøve hos lege sjekker det.' });
+    out.push({ warn: true, title: 'Blødning igjen?', text: 'Blødning etter at mensen har vært borte i over et år skal alltid sjekkes av lege.' });
+    return out;
+  }
+  // Symptomene som går igjen de siste dagene, med råd. log: { 'YYYY-MM-DD': { sym: [] } }
+  function menoSummary(log, today, days) {
+    const n = days || 30;
+    const from = addDays(today, -(n - 1));
+    const cnt = {}; let logged = 0;
+    for (const [d, L] of Object.entries(log || {})) {
+      if (d < from || d > today || !L || !Array.isArray(L.sym) || !L.sym.length) continue;
+      logged++;
+      for (const k of L.sym) if (MENO_SYMPTOM_TIPS[k]) cnt[k] = (cnt[k] || 0) + 1;
+    }
+    const name = Object.fromEntries(MENO_SYMPTOMS);
+    const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, c]) => ({ id: k, label: name[k], days: c, tip: MENO_SYMPTOM_TIPS[k] }));
+    return { logged, top };
+  }
   // ---------- Kartlegging ----------
   // Enkle spørsmål første gang utøveren logger inn, delt i seks områder. Språket skal kunne forstås av
   // både en 12-åring og en 50-åring. Hvert svar gir 0 (bra), 1 (følg med) eller 2 (bør tas tak i);
@@ -1487,7 +1547,7 @@
         { id: 'fryser', q: 'Fryser du lettere enn de rundt deg?', opts: ['Nei', 'Litt', 'Ja'] },
         { id: 'vekttap', q: 'Har du gått ned i vekt uten at du ville det de siste månedene?', opts: ['Nei', 'Litt', 'Ja, en del'] },
         { id: 'mens', q: 'Kommer mensen omtrent hver måned?', who: 'kvinne',
-          opts: ['Ja', 'Litt ujevnt', 'Den har stoppet i 3 måneder eller mer', 'Har ikke fått mens ennå', 'Bruker prevensjon som stopper den'], score: [0, 1, 2, null, null] },
+          opts: ['Ja', 'Litt ujevnt', 'Den har stoppet i 3 måneder eller mer', 'Har ikke fått mens ennå', 'Bruker prevensjon som stopper den', 'Har ikke mens lenger (overgangsalder)'], score: [0, 1, 2, null, null, null] },
         { id: 'driv', q: 'Har du mindre lyst og driv enn før, uten at du vet hvorfor?', opts: ['Nei', 'Litt', 'Ja'] },
       ],
       tips: {
@@ -1907,7 +1967,7 @@
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
     MARKERS, assessAthlete,
-    CYCLE_PHASES, CYCLE_GUIDE, CYCLE_SYMPTOMS, cycleInfo, cycleDays, PROFILE, profileQuestions, profileSummary, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
+    CYCLE_PHASES, CYCLE_GUIDE, CYCLE_SYMPTOMS, MENO_STAGES, MENO_GUIDE, MENO_SYMPTOMS, MENO_SYMPTOM_TIPS, menoTips, menoSummary, cycleInfo, cycleDays, PROFILE, profileQuestions, profileSummary, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
     NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, processingInsight, ACTIVITY, energyNeeds, ingredientGrams, dishNutrition,
     HR_ZONES, maxHrOf, hrZone, parseHrMeasurement, hexToBytes, hrSummary, hrDownsample,
     AMOUNT_UNITS, unitKey, unitsFor, unitGrams, parseAmount, gramsAs, amountText, qtyText,

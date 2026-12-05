@@ -12,12 +12,12 @@
     var root = document.documentElement;
     root.setAttribute('data-theme', dark ? 'dark' : 'light');
     var metas = document.querySelectorAll('meta[name="theme-color"]');
-    for (var i = 0; i < metas.length; i++) { metas[i].removeAttribute('media'); metas[i].setAttribute('content', dark ? '#000000' : '#f2f2f7'); }
+    for (var i = 0; i < metas.length; i++) { metas[i].removeAttribute('media'); metas[i].setAttribute('content', dark ? '#0e0d10' : '#f5f3ef'); }
     // Statuslinjen i mobilappen følger valget.
     var SB = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
     if (SB) {
       try { SB.setStyle({ style: dark ? 'DARK' : 'LIGHT' }); } catch (e) { /* eldre app uten tillegget */ }
-      try { if (window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android') SB.setBackgroundColor({ color: dark ? '#000000' : '#f2f2f7' }); } catch (e) { /* */ }
+      try { if (window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android') SB.setBackgroundColor({ color: dark ? '#0e0d10' : '#f5f3ef' }); } catch (e) { /* */ }
     }
   }
   apply();

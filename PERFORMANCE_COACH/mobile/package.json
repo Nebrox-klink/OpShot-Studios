@@ -8,7 +8,7 @@
     "sync": "npm run www && cap sync",
     "android": "npm run sync && cap open android",
     "ios": "npm run sync && cap open ios",
-    "icons": "capacitor-assets generate --iconBackgroundColor '#0b0d10' --splashBackgroundColor '#0b0d10'"
+    "icons": "capacitor-assets generate --iconBackgroundColor '#f9f5eb' --splashBackgroundColor '#f9f5eb' --splashBackgroundColorDark '#0b0d10'"
   },
   "dependencies": {
     "@capacitor-community/bluetooth-le": "^8.4.0",

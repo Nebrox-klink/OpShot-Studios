@@ -199,6 +199,7 @@
     if ((!out.foodRecent || !out.foodRecent.length) && local.foodRecent) out.foodRecent = local.foodRecent;
     if ((!out.periods || !out.periods.length) && local.periods) out.periods = local.periods;
     if (!out.cycleLog && local.cycleLog) out.cycleLog = local.cycleLog;
+    if (!out.menoLog && local.menoLog) out.menoLog = local.menoLog;
     if (local.profile && (!out.profile || String(local.profile.at || '') >= String(out.profile.at || ''))) out.profile = local.profile;
     if (local.athlete && local.athlete.name) out.athlete = Object.assign({}, out.athlete, local.athlete);
     return out;
@@ -399,7 +400,7 @@
   function viewAuth() {
     const isReg = authMode === 'register';
     return `<div class="auth">
-      <img class="logo" src="icon.svg" alt="">
+      <img class="logo" src="icon-192.png" alt="">
       <h1>Restro</h1>
       <p class="lead">Dagsform, belastning og ukeplan. For utøvere og coacher.</p>
       <div class="auth-lang">${langSelect()}</div>
@@ -1477,7 +1478,7 @@
           <p class="muted small">Under ett minutt. Svarene gir dagsformen din${Chat.hasCoach() ? ' og sendes til coachen' : ''}.${Health.hasVitals(Health.today()) ? ` Søvn, HRV og hvilepuls hentes fra ${esc(Health.name())}.` : ''}</p>
           <button class="btn block cta-pulse" data-action="wiz-start">Start innsjekk</button></section>`;
     const c = cycleNow();
-    const cyc = c ? `<button class="card tap cyc-mini" data-sub="syklus"><span class="cm-day">${esc(tr('Dag'))} ${c.day}</span>
+    const cyc = menoOn() ? menoMiniHtml() : c ? `<button class="card tap cyc-mini" data-sub="syklus"><span class="cm-day">${esc(tr('Dag'))} ${c.day}</span>
         <span style="flex:1;min-width:0"><b>${esc(tr(c.label))}</b><span class="muted small">${esc(c.daysToNext > 0 ? `${tr('Neste mens om')} ${c.daysToNext} ${tr(c.daysToNext === 1 ? 'dag' : 'dager')}` : c.daysToNext === 0 ? tr('Mensen ventes i dag') : tr('Mensen er forsinket'))}</span></span><span class="chev">›</span></button>` : '';
     const goalsOpen = state.goals.filter((g) => !g.done).length;
     const inj = state.injuries.filter((i) => i.status !== 'gjenopptatt').length;
@@ -1493,7 +1494,7 @@
         ${row('mal', '🎯', 'Mål og skader', goalsOpen || inj ? `<span class="pill">${goalsOpen} mål${inj ? ` · ${inj} skade${inj > 1 ? 'r' : ''}` : ''}</span>` : '›')}
         ${row('progresjon', '📈', 'Tester og progresjon')}
         ${row('vekt', '⚖️', 'Vekt og vektkutt')}
-        ${state.athlete.sex === 'kvinne' ? (cycleOn() ? row('syklus', '🌙', 'Syklus') : `<button class="setting frow" data-open-sheet="cycle-setup"><span class="fic" aria-hidden="true">🌙</span><span class="frl">Følg syklusen</span><span class="pill">Sett opp</span></button>`) : ''}
+        ${state.athlete.sex === 'kvinne' ? (cycleOn() ? row('syklus', '🌙', menoOn() ? 'Overgangsalder' : 'Syklus') : `<button class="setting frow" data-open-sheet="cycle-setup"><span class="fic" aria-hidden="true">🌙</span><span class="frl">Følg syklusen</span><span class="pill">Sett opp</span></button>`) : ''}
       </section>
       <h2>Tilkoblinger</h2>
       <section class="card" style="padding:6px 16px">
@@ -3202,7 +3203,7 @@
       touch();
       this.close();
       toast('Kartleggingen er lagret');
-      if (state.athlete.sex === 'kvinne' && this.share && !cycleOn()) { render(); openSheet('cycle-setup'); return; }
+      if (state.athlete.sex === 'kvinne' && this.share && !cycleOn()) { render(); openSheet(answers['hormon.mens'] === 5 ? 'meno-setup' : 'cycle-setup'); return; }
       render();
     },
     close() {
@@ -3263,6 +3264,11 @@
   function coachCycleHtml(s) {
     const c = s.cycle;
     if (!c) return '';
+    if (c.meno) return `<h2>Overgangsalder</h2><section class="card"><b>${esc(tr(c.label))}</b>${c.age ? `<span class="muted small"> · ${c.age} ${esc(tr('år'))}</span>` : ''}
+      ${c.hrt ? '<p class="small muted" style="margin:6px 0 0">Bruker hormonbehandling.</p>' : ''}
+      <p class="small" style="margin:8px 0 0">${esc(tr(c.guide))}</p>
+      <p class="small" style="margin:8px 0 0">${esc(tr(c.coach))}</p>
+      <p class="muted small" style="margin:6px 0 0">Delt av utøveren. Symptomer deles ikke.</p></section>`;
     if (c.none) return `<h2>Syklus</h2><section class="card"><p class="muted small" style="margin:0">Deles med deg, men ingen mens er logget ennå.</p></section>`;
     return `<h2>Syklus</h2><section class="card"><div class="row"><b>Dag ${c.day} · ${esc(tr(c.label))}</b>
       <span class="muted small">${c.daysToNext > 0 ? `Neste mens om ${c.daysToNext} ${c.daysToNext === 1 ? 'dag' : 'dager'}` : c.daysToNext === 0 ? 'Mensen ventes i dag' : 'Mensen er forsinket'}</span></div>
@@ -3683,7 +3689,8 @@
     },
   };
   const cycleOn = () => state.athlete.sex === 'kvinne' && !!state.athlete.cycle;
-  function cycleNow() { return cycleOn() ? PC.cycleInfo(state.periods, today(), { cycleLen: state.athlete.cycleLen, periodLen: state.athlete.periodLen }) : null; }
+  const menoOn = () => cycleOn() && state.athlete.cycleMode === 'overgang';
+  function cycleNow() { return cycleOn() && !menoOn() ? PC.cycleInfo(state.periods, today(), { cycleLen: state.athlete.cycleLen, periodLen: state.athlete.periodLen }) : null; }
 
   // ---------- AI-coach (Claude på serveren) ----------
   // Nivå fra serveren: 'full' (Coaching og utøvere med coach), 'tracking' (Pro: bare vurdering), 'none' (Gratis).
@@ -3799,7 +3806,7 @@
   function connectSrc() {
     return { health: Health.enabled() ? Health.data : null, healthName: Health.name(), whoop: Connect.get('whoop'), strava: Connect.get('strava'), cycle: cycleNow(), cycleSource: 'Syklus', checkins: state.checkins };
   }
-  function chosenMetrics() { return PC.pickMetrics(state.athlete.connectMetrics, cycleOn()); }
+  function chosenMetrics() { return PC.pickMetrics(state.athlete.connectMetrics, cycleOn() && !menoOn()); }
   function metricValue(k, m) {
     if (!m) return '–';
     const v = m.value;
@@ -3889,7 +3896,8 @@
         <small>Med hormonell prevensjon er eggløsning og faser mindre forutsigbare. Appen viser da blødning, symptomer og prognose for neste blødning.</small></div>
       <button class="btn block" type="submit">${cycleOn() ? 'Lagre' : 'Start syklusoppfølging'}</button>
       <label class="checkrow"><input type="checkbox" name="share" value="1" ${a.cycleShare ? 'checked' : ''}> Del syklusen med coachen min</label>
-      <p class="muted small" style="margin-bottom:0">Deler du, ser coachen fase, syklusdag og når neste mens kommer, så treningen kan tilpasses. Symptomer og logg deles aldri. Du kan slå det av når som helst.</p></form>`;
+      <p class="muted small" style="margin-bottom:0">Deler du, ser coachen fase, syklusdag og når neste mens kommer, så treningen kan tilpasses. Symptomer og logg deles aldri. Du kan slå det av når som helst.</p>
+      <button type="button" class="btn ghost block" style="margin-top:12px" data-open-sheet="meno-setup">Har du ikke mens lenger? Velg overgangsalder</button></form>`;
   }
 
   function cycleLogFor(d) { return (state.cycleLog || {})[d] || { flow: 0, sym: [] }; }
@@ -3965,12 +3973,75 @@
       ${rows ? `<h4 class="sec" style="margin-top:12px">Det du ofte merker</h4>${rows}` : '<p class="muted small" style="margin:8px 0 0">Logg symptomer noen dager, så ser du hva som går igjen i hver fase.</p>'}</section>`;
   }
 
+  // ---------- Overgangsalder ----------
+  // For kvinner som ikke har mens lenger: råd i stedet for faser, råd etter alder og hormonbehandling,
+  // og en daglig symptomlogg som gir råd for det som går igjen. Deles med coach bare ved avkrysning.
+  function menoAge() { const by = Number(state.athlete.birthYear); return by > 1900 ? Number(today().slice(0, 4)) - by : null; }
+  function menoSetupHtml() {
+    const a = state.athlete;
+    return `<form data-form="meno-setup" novalidate>
+      <p class="muted small" style="margin-top:0">For deg som ikke har mens lenger. Du får råd om trening, kropp, mat, søvn og hormoner, tilpasset alderen din.</p>
+      <div class="field"><span>Når hadde du mens sist?</span>
+        <select name="stage">${optionHtml({ nylig: tr('For under ett år siden'), etter: tr('For mer enn ett år siden'), ukjent: tr('Vet ikke') }, a.menoStage || 'etter')}</select></div>
+      ${a.birthYear ? '' : `<div class="field"><span>Fødselsår</span><input type="number" name="birthYear" inputmode="numeric" min="1920" max="${new Date().getFullYear() - 25}" placeholder="1970"><small>Brukes til råd som passer alderen din.</small></div>`}
+      <div class="field"><span>Bruker du hormonbehandling (østrogen)?</span>
+        <select name="hrt">${optionHtml({ nei: tr('Nei'), ja: tr('Ja: tabletter, plaster, gel eller spray'), '': tr('Vil ikke oppgi') }, a.menoHrt == null ? 'nei' : a.menoHrt)}</select></div>
+      <button class="btn block" type="submit">${menoOn() ? 'Lagre' : 'Start'}</button>
+      <label class="checkrow"><input type="checkbox" name="share" value="1" ${a.cycleShare ? 'checked' : ''}> Del med coachen min</label>
+      <p class="muted small" style="margin-bottom:0">Deler du, ser coachen at du er i eller etter overgangsalderen, og hva det betyr for treningen. Symptomer deles aldri.</p></form>`;
+  }
+  function menoLogHtml(d) {
+    const L = (state.menoLog || {})[d] || { sym: [] };
+    return `<div class="chips cyc-sym">${PC.MENO_SYMPTOMS.map(([k, l]) => `<button type="button" class="chip" data-action="meno-sym" data-date="${d}" data-id="${k}" aria-pressed="${(L.sym || []).includes(k)}">${esc(tr(l))}</button>`).join('')}</div>`;
+  }
+  function menoMiniHtml() {
+    const st = PC.MENO_STAGES[state.athlete.menoStage] || PC.MENO_STAGES.ukjent;
+    const top = PC.menoSummary(state.menoLog, today(), 14).top[0];
+    return `<button class="card tap cyc-mini" data-sub="syklus"><span class="cm-day" aria-hidden="true">🌙</span>
+      <span style="flex:1;min-width:0"><b>${esc(tr(st.label))}</b><span class="muted small">${top ? `${esc(tr('Mest plaget av'))} ${esc(tr(top.label).toLowerCase())}` : esc(tr('Logg hvordan du har det i dag'))}</span></span><span class="chev">›</span></button>`;
+  }
+  function viewOvergang() {
+    const a = state.athlete;
+    const st = PC.MENO_STAGES[a.menoStage] || PC.MENO_STAGES.ukjent;
+    const G = PC.MENO_GUIDE;
+    const sum = PC.menoSummary(state.menoLog, today(), 30);
+    const tips = PC.menoTips({ age: menoAge(), stage: a.menoStage, hrt: a.menoHrt });
+    const tile = (ic, t, x) => `<div class="cg-tile"><span aria-hidden="true">${ic}</span><b>${esc(tr(t))}</b><p>${esc(tr(x))}</p></div>`;
+    const tip = (t) => `<div class="meno-tip${t.warn ? ' warn' : ''}"><b>${esc(tr(t.title))}</b><p>${esc(tr(t.text))}</p></div>`;
+    const age = menoAge();
+    return `${subHead('Overgangsalder')}
+      <section class="card cycle-card meno-card"><div class="meno-top"><span class="meno-ic" aria-hidden="true">🌙</span><div>
+        <div class="cc-l">${esc(tr(st.label))}</div>
+        <div class="muted small">${age ? `${age} ${esc(tr('år'))}` : ''}${age && a.menoHrt === 'ja' ? ' · ' : ''}${a.menoHrt === 'ja' ? esc(tr('Hormonbehandling')) : ''}</div></div></div>
+        <p class="small" style="margin:10px 0 0">${esc(tr(st.note))}</p></section>
+      <h2>${esc(tr('Råd for deg'))}</h2>
+      <div class="cg-grid">${tile('🏋️', 'Trening', G.train)}${tile('🦴', 'Kropp', G.body)}${tile('🥗', 'Mat', G.food)}${tile('😴', 'Søvn', G.sleep)}${tile('🙂', 'Humør', G.mood)}${tile('🧬', 'Hormoner', G.hormones)}</div>
+      <h2>${esc(tr('Alder og hormoner'))}</h2>
+      <section class="card meno-tips">${tips.map(tip).join('')}</section>
+      <h2>${esc(tr('I dag'))}</h2>
+      <section class="card"><p class="muted small" style="margin-top:0">Hva kjenner du i dag? Trykk på det som passer.</p>${menoLogHtml(today())}</section>
+      <h2>${esc(tr('Det du ofte merker'))}</h2>
+      <section class="card meno-tips">${sum.top.length ? sum.top.map((x) => `<div class="meno-tip"><b>${esc(tr(x.label))} · ${x.days} ${esc(tr(x.days === 1 ? 'dag' : 'dager'))}</b><p>${esc(tr(x.tip))}</p></div>`).join('')
+        + '<p class="muted small" style="margin:8px 0 0">Siste 30 dager.</p>'
+        : '<p class="muted small" style="margin:0">Logg symptomer noen dager, så får du råd for det som går igjen.</p>'}</section>
+      <div class="list" style="margin-top:18px">
+        <button class="setting" data-open-sheet="meno-setup"><span>Endre oppsett</span><span>›</span></button>
+        <label class="setting"><span>Del med coachen min</span><input type="checkbox" class="switch" data-cycle-share ${a.cycleShare ? 'checked' : ''}></label>
+        <button class="setting" data-open-sheet="cycle-setup"><span>Har mens igjen? Bytt til syklus</span><span>›</span></button>
+        <button class="setting" data-action="cycle-off" style="color:var(--red)"><span>Slå av</span><span></span></button></div>
+      <p class="muted small" style="margin-top:12px">${a.cycleShare ? 'Coachen din ser at du er i eller etter overgangsalderen, og råd for treningen. Symptomer deles ikke.' : 'Dette deles ikke med coacher.'} Rådene er generelle og erstatter ikke lege.</p>`;
+  }
+
   function viewSyklus() {
+    if (menoOn()) return viewOvergang();
     if (!cycleOn()) {
       return `${subHead('Syklus')}
         <section class="card"><h3>Følg syklusen sammen med treningen</h3>
           <p class="muted small">Se hvilken fase du er i, hva den betyr for trening, kropp, mat og humør, og når neste mens kommer.</p>
-          <button class="btn block" data-open-sheet="cycle-setup">Sett opp</button></section>`;
+          <button class="btn block" data-open-sheet="cycle-setup">Sett opp</button></section>
+        <section class="card"><h3>Har du ikke mens lenger?</h3>
+          <p class="muted small">Få råd om trening, kropp, mat, søvn og hormoner i og etter overgangsalderen, tilpasset alderen din.</p>
+          <button class="btn ghost block" data-open-sheet="meno-setup">Velg overgangsalder</button></section>`;
     }
     const c = cycleNow();
     if (!c) return `${subHead('Syklus')}<section class="card"><p>Legg inn første dag av siste mens for å komme i gang.</p><button class="btn block" data-open-sheet="cycle-setup">Sett opp</button></section>`;
@@ -4132,7 +4203,7 @@
         : row(devPlatform() === 'ios' ? 'Apple Helse' : 'Health Connect', 'Apple Helse og Health Connect kobles til i mobilappen.', `<button class="btn small ghost" data-open-sheet="device" data-id="${devPlatform() === 'ios' ? 'apple' : 'other'}">${esc(tr('Slik gjør du'))}</button>`)}
       ${prov('whoop', 'Søvn med søvnfaser, HRV, hvilepuls, oksygenmetning, hudtemperatur og økter. Ikke Whoop sine egne poeng (strain og recovery).')}
       ${prov('strava', 'Økter med type, tid, distanse, høydemeter og puls.')}
-      ${state.athlete.sex === 'kvinne' ? row('Syklus', cycleOn() ? 'Fase, prognose, symptomer og råd.' : 'Følg syklusen sammen med treningen.', cycleOn() ? `<button class="btn small ghost" data-sub="syklus">${esc(tr('Åpne'))}</button>` : `<button class="btn small" data-open-sheet="cycle-setup">${esc(tr('Sett opp'))}</button>`) : ''}
+      ${state.athlete.sex === 'kvinne' ? row(menoOn() ? 'Overgangsalder' : 'Syklus', menoOn() ? 'Råd, symptomer og tips etter alder.' : cycleOn() ? 'Fase, prognose, symptomer og råd.' : 'Følg syklusen sammen med treningen.', cycleOn() ? `<button class="btn small ghost" data-sub="syklus">${esc(tr('Åpne'))}</button>` : `<button class="btn small" data-open-sheet="cycle-setup">${esc(tr('Sett opp'))}</button>`) : ''}
     </div>`;
   }
 
@@ -4162,7 +4233,7 @@
     if (!Connect.status && token && !Connect.loading) Connect.load().then(render);
     const M = PC.connectMetrics(connectSrc(), today());
     const chosen = chosenMetrics();
-    const all = Object.keys(PC.METRICS).filter((k) => cycleOn() || (k !== 'cycle' && k !== 'nextPeriod'));
+    const all = Object.keys(PC.METRICS).filter((k) => (cycleOn() && !menoOn()) || (k !== 'cycle' && k !== 'nextPeriod'));
     const W = Connect.get('whoop');
     return `${subHead('Koble til')}
       <p class="muted small" style="margin:-6px 2px 14px">${esc(tr('Data fra appene du bruker, vist sammen med din egen trening. Bare tall som er nyttige for treningen hentes.'))}</p>
@@ -4569,6 +4640,9 @@
     } else if (kind === 'cycle-setup') {
       title = 'Følg syklusen';
       body = cycleSetupHtml();
+    } else if (kind === 'meno-setup') {
+      title = 'Overgangsalder';
+      body = menoSetupHtml();
     } else if (kind === 'cycle-day') {
       title = shortDate(extra, { weekday: 'long', day: 'numeric', month: 'long' });
       body = cycleDayHtml(extra);
@@ -4768,6 +4842,23 @@
       touch();
       return ['Profil lagret'];
     },
+    'meno-setup'(fd) {
+      const a = state.athlete;
+      a.menoStage = ['nylig', 'etter'].includes(fd.get('stage')) ? String(fd.get('stage')) : 'ukjent';
+      const by = numOrNull(fd.get('birthYear'));
+      if (fd.has('birthYear') && fd.get('birthYear') !== '') {
+        if (!by || by < 1920 || by > new Date().getFullYear() - 25) return ['Skriv et gyldig fødselsår', true];
+        a.birthYear = Math.round(by);
+      }
+      a.menoHrt = ['ja', 'nei'].includes(fd.get('hrt')) ? String(fd.get('hrt')) : '';
+      a.cycleShare = !!fd.get('share');
+      a.sex = 'kvinne';
+      a.cycle = true;
+      a.cycleMode = 'overgang';
+      touch();
+      tab = 'innsjekk'; sub = 'syklus';
+      return ['Lagret'];
+    },
     'cycle-setup'(fd) {
       const d = String(fd.get('start') || '');
       if (!/^\d{4}-\d\d-\d\d$/.test(d)) return ['Velg første dag av siste mens', true];
@@ -4782,6 +4873,7 @@
       a.cycleShare = !!fd.get('share');
       a.sex = 'kvinne';
       a.cycle = true;
+      a.cycleMode = 'syklus';
       state.periods = (state.periods || []).slice();
       const end = PC.addDays(d, pl - 1);
       const near = state.periods.find((p) => Math.abs(PC.daysBetween(p.start, d)) < 10);
@@ -5433,6 +5525,19 @@
       touch();
       closeSheet();
       render();
+      return;
+    }
+    if (action === 'meno-sym') {
+      const d = btn.dataset.date || today();
+      if (d > today()) return;
+      state.menoLog = Object.assign({}, state.menoLog);
+      const L = Object.assign({ sym: [] }, state.menoLog[d]);
+      L.sym = L.sym.includes(id) ? L.sym.filter((x) => x !== id) : L.sym.concat(id);
+      if (L.sym.length) state.menoLog[d] = L; else delete state.menoLog[d];
+      touch();
+      const y = window.scrollY;
+      render();
+      window.scrollTo(0, y);
       return;
     }
     if (action === 'cyc-flow' || action === 'cyc-sym' || action === 'cyc-start' || action === 'cyc-end') {

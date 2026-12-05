@@ -242,6 +242,12 @@ function profileOf(state) {
 function sharedCycleOf(state, today) {
   const ath = state.athlete || {};
   if (ath.sex !== 'kvinne' || ath.cycle !== true || ath.cycleShare !== true) return null;
+  if (ath.cycleMode === 'overgang') {
+    const st = PC.MENO_STAGES[ath.menoStage] || PC.MENO_STAGES.ukjent;
+    const by = Number(ath.birthYear);
+    return { shared: true, meno: true, label: st.label, age: by > 1900 ? Number(today.slice(0, 4)) - by : null, hrt: ath.menoHrt === 'ja',
+      guide: PC.MENO_GUIDE.train, coach: 'Prioriter tung styrke, hopp og nok protein. Restitusjonen kan ta lengre tid, og søvnen kan variere: juster etter dagsformen.' };
+  }
   const opts = { cycleLen: Number(ath.cycleLen) || undefined, periodLen: Number(ath.periodLen) || undefined };
   try {
     const c = PC.cycleInfo(state.periods || [], today, opts);

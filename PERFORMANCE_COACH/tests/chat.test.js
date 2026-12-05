@@ -128,6 +128,14 @@ async function run() {
     assert.equal(s2.cycle.shared, true);
     assert.equal(s2.cycle.day, 10);
     assert.equal(s2.cycle.symptoms, undefined);
+    // Overgangsalder: coachen får fase og treningsråd, aldri symptomloggen.
+    await call('PUT', '/api/data', { ...base, menoLog: { [d]: { sym: ['hetetokt'] } }, athlete: { name: 'Ida', sex: 'kvinne', cycle: true, cycleShare: true, cycleMode: 'overgang', menoStage: 'etter', menoHrt: 'ja', birthYear: 1966 } }, ida.token);
+    s2 = (await call('GET', `/api/athletes/${ida.user.id}/summary`, null, coach.token)).data.summary;
+    assert.equal(s2.cycle.meno, true);
+    assert.equal(s2.cycle.label, 'Etter overgangsalderen');
+    assert.equal(s2.cycle.hrt, true);
+    assert.ok(s2.cycle.age >= 59);
+    assert.equal(JSON.stringify(s2).includes('hetetokt'), false);
 
     // Fjernes koblingen, forsvinner samtalen.
     await call('DELETE', `/api/links/${linkId}`, null, ida.token);
