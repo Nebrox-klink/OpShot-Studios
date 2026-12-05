@@ -2400,6 +2400,13 @@ window.PC_I18N_DATA = {
     ["Bruker hormonbehandling.","Uses hormone therapy.","Usa terapia hormonal.","Koristi hormonsku terapiju.","Nutzt Hormontherapie."],
     ["Prioriter tung styrke, hopp og nok protein. Restitusjonen kan ta lengre tid, og søvnen kan variere: juster etter dagsformen.","Prioritise heavy strength work, jumps and enough protein. Recovery may take longer and sleep can vary: adjust to daily readiness.","Prioriza fuerza pesada, saltos y suficiente proteína. La recuperación puede tardar más y el sueño puede variar: ajusta según la forma del día.","Prioritet: teška snaga, skokovi i dovoljno proteina. Oporavak može trajati duže, a san varirati: prilagodi dnevnoj formi.","Priorisiere schweres Krafttraining, Sprünge und genug Protein. Die Erholung kann länger dauern und der Schlaf schwanken: nach Tagesform anpassen."],
     ["Har ikke mens lenger (overgangsalder)","No longer have periods (menopause)","Ya no tengo la regla (menopausia)","Više nemam menstruaciju (menopauza)","Keine Periode mehr (Wechseljahre)"],
-    ["år","years","años","godina","Jahre"]
+    ["år","years","años","godina","Jahre"],
+    ["Du bruker Gratis","You're on Free","Estás en Gratis","Koristiš Besplatno","Du nutzt Kostenlos"],
+    ["Få hele Tenata med Pro","Get all of Tenata with Pro","Obtén todo Tenata con Pro","Dobij cijelu Tenatu uz Pro","Hol dir ganz Tenata mit Pro"],
+    ["Alt lagres over tid, og du får daglig innsjekk, dagsform og trender.","Everything is kept over time, and you get daily check-ins, readiness and trends.","Todo se guarda a largo plazo y obtienes check-in diario, forma del día y tendencias.","Sve se čuva dugoročno, a dobivaš dnevnu prijavu, dnevnu formu i trendove.","Alles wird dauerhaft gespeichert, und du bekommst täglichen Check-in, Tagesform und Trends."],
+    ["Se Pro","See Pro","Ver Pro","Pogledaj Pro","Pro ansehen"],
+    ["per måned","per month","al mes","mjesečno","pro Monat"],
+    ["uten abonnement","no subscription","sin suscripción","bez pretplate","ohne Abo"],
+    ["{} per måned","{} per month","{} al mes","{} mjesečno","{} pro Monat"]
   ]
 };

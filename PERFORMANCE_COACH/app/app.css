@@ -401,8 +401,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
 .card.tap.lockcard { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; }
 .lockcard .lk { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
 .lockcard .lk svg { width: 20px; height: 20px; }
-.card.tap.freebar { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-radius: var(--radius); padding: 11px 14px; font-size: 14px; margin-bottom: 12px; width: 100%; text-align: left; color: var(--ink); }
-.freebar b { font-weight: 600; }
+
+
 .lockcard > div { flex: 1; min-width: 0; } .lockcard .chev { color: var(--muted); font-size: 22px; }
 
 /* Varsler: bjelle på Hjem, liste og banner øverst */
@@ -1201,3 +1201,30 @@ h2.grp.need { color: var(--red); }
 .pill { font-weight: 700; }
 .card.hero { border-radius: 24px; }
 .meno-card .cc-l { font: 800 22px/1.15 var(--round); letter-spacing: -.01em; }
+
+/* Oppgraderingskortet på Hjem i Gratis og prisvisningen. */
+.price-tag { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1; white-space: nowrap; }
+.price-tag .amt { font: 700 24px/1 var(--round); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.price-tag .per { font-size: 12px; font-weight: 500; color: var(--muted); margin-top: 4px; letter-spacing: .01em; }
+.card.tap.upgrade-card { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: stretch; gap: 0;
+  width: 100%; text-align: left; color: var(--ink); padding: 18px 18px 16px; margin-bottom: 12px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 14%, var(--surface)) 0%, var(--surface) 62%);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line)); }
+.upgrade-card .uc-glow { position: absolute; width: 220px; height: 220px; right: -70px; top: -90px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 28%, transparent) 0%, transparent 70%); pointer-events: none; }
+.upgrade-card > span { position: relative; }
+.uc-eyebrow { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); }
+.uc-eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+.uc-title { font: 700 20px/1.2 var(--round); letter-spacing: -0.015em; margin-top: 8px; }
+.uc-sub { font-size: 14px; line-height: 1.45; color: var(--muted); margin-top: 6px; }
+.uc-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 9%, transparent); }
+.uc-foot .price-tag { align-items: flex-start; }
+.uc-foot .price-tag .amt { font-size: 22px; }
+.uc-cta { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: var(--accent-ink);
+  font-weight: 600; font-size: 15px; padding: 10px 16px; border-radius: 999px; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent); }
+.uc-cta::after { content: "›"; font-size: 18px; line-height: 0; margin-top: -1px; }
+.plan-card .price-tag .amt { font-size: 26px; }
+.buy-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.15; }
+.buy-btn .buy-price { font-size: 13px; font-weight: 500; opacity: .85; }

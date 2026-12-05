@@ -918,10 +918,26 @@
       <div class="muted small">${esc(text)}</div></div><span class="chev">›</span></button>`;
   }
 
+  // Pris delt i beløp og periode («19,90 kr» + «per måned»), så den kan settes pent.
+  function priceParts(plan) {
+    const raw = String((CFG.plans[plan] || {}).price || '');
+    const m = raw.match(/^(.*?)\s*\/\s*mnd\.?$/i);
+    return m ? { amt: m[1], per: 'per måned' } : { amt: raw, per: '' };
+  }
+  function priceTag(plan, cls) {
+    const p = priceParts(plan);
+    return `<span class="price-tag${cls ? ' ' + cls : ''}"><span class="amt">${esc(p.amt)}</span>${p.per ? `<span class="per">${esc(p.per)}</span>` : ''}</span>`;
+  }
+
   function freeBanner() {
     if (isPaid() || isFollower()) return '';
-    return `<button class="card tap freebar" data-go="mer" data-sub="pro"><b>Gratis</b> · Logg og Plan. Ingenting lagres over tid.
-      <span>Pro lagrer alt og låser opp innsjekk, oppfølging og trender for ${esc(CFG.plans.pro.price)} ›</span></button>`;
+    return `<button type="button" class="card tap upgrade-card" data-go="mer" data-sub="pro">
+      <span class="uc-glow" aria-hidden="true"></span>
+      <span class="uc-eyebrow"><i></i>Du bruker Gratis</span>
+      <span class="uc-title">Få hele Tenata med Pro</span>
+      <span class="uc-sub">Alt lagres over tid, og du får daglig innsjekk, dagsform og trender.</span>
+      <span class="uc-foot">${priceTag('pro')}<span class="uc-cta">Se Pro</span></span>
+    </button>`;
   }
 
   // Hjem i Gratis: dagens innsjekk, plan og økter, uten score og trender.
@@ -1910,7 +1926,7 @@
       const P = PLAN_INFO[pick];
       const buyBtn = (plan, label) => !me
         ? `<button class="btn block" data-action="auth-open">Lag konto for å velge ${esc(label)}</button>`
-        : isNative() ? `<button class="btn block cta-pulse" data-action="pro-buy" data-plan="${plan}">Velg ${esc(label)} · ${esc(CFG.plans[plan].price)}</button>`
+        : isNative() ? `<button class="btn block cta-pulse buy-btn" data-action="pro-buy" data-plan="${plan}"><span>Velg ${esc(label)}</span><span class="buy-price">${esc(priceParts(plan).amt)} per måned</span></button>`
         : `<p class="muted small" style="text-align:center">Kjøpes i mobilappen (App Store eller Google Play). Logg inn med samme konto der.</p>`;
       const cta = pick === cur ? `<div class="ok-note" style="margin:0"><b>Dette er abonnementet ditt.</b></div>`
         : pick === 'free' ? ''
@@ -1931,7 +1947,7 @@
           ${['free', 'pro', 'coaching'].map((k) => `<button type="button" role="tab" data-action="pro-pick" data-id="${k}" aria-pressed="${pick === k}">${esc(TIER_TEXT[k])}</button>`).join('')}</div>
         <section class="card plan-card p-${pick}">
           <div class="pc-top"><div><h3 style="margin:0">${esc(TIER_TEXT[pick])}</h3><span class="muted small">${esc(P.who)}</span></div>
-            <div class="price">${esc(pick === 'free' ? '0 kr' : CFG.plans[pick].price)}</div></div>
+            ${pick === 'free' ? '<span class="price-tag"><span class="amt">0 kr</span><span class="per">uten abonnement</span></span>' : priceTag(pick)}</div>
           <p class="small pc-tag">${esc(P.tag)}</p>
           ${P.groups.map(([h, items]) => `<h4 class="sec">${esc(h)}</h4><ul class="checks">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}
           ${P.locked ? `<h4 class="sec">Ikke med</h4><ul class="checks off">${P.locked.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
