@@ -254,6 +254,17 @@
         var crank = add(new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 0.03, 20), steel), m); crank.rotation.z = Math.PI / 2; crank.position.set(0, -0.62, 0.22);
       } else if (f.t === 'cone') {
         m = add(new T.Mesh(new T.CylinderGeometry(0.02, 0.1, 0.25, 16), new T.MeshStandardMaterial({ color: 0xff7a1a }))); m.position.set(f.x || 0, 0.125, f.z || 0);
+      } else if (f.t === 'sled') {
+        // Slede: lav plate med to staker å skyve på.
+        m = add(new T.Mesh(new T.BoxGeometry(0.6, 0.12, 0.8), steel)); m.position.set(0, 0.06, f.z || 0.9);
+        [-0.22, 0.22].forEach(function (x) { var pole = add(new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 1.0, 10), steel)); pole.position.set(x, 0.55, (f.z || 0.9) - 0.32); pole.rotation.x = -0.25; });
+        var wt = add(new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 0.16, 24), plate)); wt.position.set(0, 0.2, (f.z || 0.9) + 0.1);
+      } else if (f.t === 'skierg') {
+        m = add(new T.Mesh(new T.BoxGeometry(0.4, 2.1, 0.16), steel)); m.position.set(0, 1.05, f.z || 0.55);
+        var fan2 = add(new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.12, 24), plate)); fan2.rotation.x = Math.PI / 2; fan2.position.set(0, 1.75, (f.z || 0.55) + 0.1);
+      } else if (f.t === 'water') {
+        m = new T.Mesh(new T.BoxGeometry(3.2, 0.5, 4), new T.MeshStandardMaterial({ color: 0x3aa7d8, transparent: true, opacity: 0.32, roughness: 0.1, depthWrite: false }));
+        m.position.set(0, 0.25, 0); g.add(m);
       } else if (f.t === 'dipbars') {
         [-0.27, 0.27].forEach(function (x) {
           var bar = add(new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 0.9, 12), steel)); bar.rotation.x = Math.PI / 2; bar.position.set(x, f.h || 1.2, f.z || 0.05);

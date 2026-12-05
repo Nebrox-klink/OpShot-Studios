@@ -2339,9 +2339,22 @@
     else if (x.minutes) parts.push(`${x.minutes} min`);
     else if (x.sets || x.reps) parts.push(`${x.sets || 1} × ${x.reps || '–'}`);
     if (x.load) parts.push(x.load);
+    if (x.rpe != null && x.rpe !== '') parts.push(`RPE ${x.rpe}`);
     if (!x.work && x.rest) parts.push(`${secTxt(x.rest)} pause`);
     if (x.tempo) parts.push(`tempo ${x.tempo}`);
     return parts.join(' · ');
+  }
+  // RPE (Borg CR-10) for styrke: hvor mange repetisjoner man har igjen (RIR). For kondisjon: hvor hardt det kjennes.
+  function rpeText(r) {
+    if (r == null || r === '' || Number(r) === 0) return 'Ikke satt. Dra for å velge innsats.';
+    r = Number(r);
+    if (r >= 10) return 'RPE 10: maks, ingen repetisjoner igjen';
+    if (r >= 9) return 'RPE 9: veldig hardt, 1 repetisjon igjen';
+    if (r >= 8) return 'RPE 8: hardt, 2 repetisjoner igjen';
+    if (r >= 7) return 'RPE 7: ganske hardt, 3 repetisjoner igjen';
+    if (r >= 5) return `RPE ${r}: moderat, kan snakke i korte setninger`;
+    if (r >= 3) return `RPE ${r}: lett, kan prate uanstrengt`;
+    return `RPE ${r}: veldig lett`;
   }
   // Lite piktogram av mønsteret når 3D ikke er lastet: kategori-farge og forbokstav.
   function exRows(list, editable) {
@@ -2367,6 +2380,7 @@
         <div class="grid3">${f('sets', 'Serier', 'number', 'min="1" max="20" inputmode="numeric"')}${f('load', 'Intensitet', 'text', 'maxlength="30" placeholder="90 % makspuls"')}${f('tempo', 'Fart/watt', 'text', 'maxlength="12"')}</div>`
       : `<div class="grid3">${f('sets', 'Sett', 'number', 'min="1" max="20" inputmode="numeric"')}${f('reps', 'Reps', 'text', 'maxlength="20" placeholder="8–10"')}${f('load', 'Belastning', 'text', 'maxlength="30" placeholder="60 kg / RPE 8"')}</div>
         <div class="grid3">${f('rest', 'Pause (s)', 'number', 'min="0" max="900" inputmode="numeric"')}${f('tempo', 'Tempo', 'text', 'maxlength="12" placeholder="3-1-1"')}${f('minutes', 'Minutter', 'number', 'min="0" max="600" inputmode="numeric"')}</div>`}
+      <label class="field"><span>RPE, innsats (1–10)</span><input type="range" min="0" max="10" step="1" data-ex-f="rpe" value="${x.rpe == null ? 0 : x.rpe}"><small class="exrpe">${esc(rpeText(x.rpe))}</small></label>
       <label class="field"><span>Instruksjon</span><textarea data-ex-f="cue" rows="2" maxlength="600" placeholder="${esc(custom ? 'Hvordan øvelsen gjøres' : 'Egne punkter i tillegg til standardinstruksjonen')}">${esc(x.cue || '')}</textarea></label>
       ${f('note', 'Notat', 'text', 'maxlength="300" placeholder="f.eks. øk vekten hvis lett"')}
       <div class="row exbtns"><button type="button" class="btn small ghost" data-ex-move="-1" data-i="${i}" ${i ? '' : 'disabled'}>↑</button>
@@ -2427,6 +2441,7 @@
       <div class="ex3d-marks" id="ex3d-marks"></div>
       <p class="muted small" style="margin:2px 0 10px">Dra i tidslinjen for å se hver fase, og dra i figuren for å snu den.</p>
       ${exDose(x) ? `<div class="pill" style="margin-bottom:10px">${esc(exDose(x))}</div>` : ''}
+      ${x.rpe ? `<p class="small" style="margin:-4px 2px 10px"><b>Innsats:</b> ${esc(rpeText(x.rpe))}</p>` : ''}
       ${int}
       ${muscles.length ? `<div class="exmus"><span class="muted small">Muskler</span>${muscles.map((m) => `<span class="mchip">${esc(m)}</span>`).join('')}</div>` : ''}
       ${own.length || cues.length ? `<h3 style="margin:14px 0 6px">Slik gjør du det</h3><ol class="excues">${own.map((c) => `<li><b>${esc(c)}</b></li>`).join('')}${(x.ex ? cues : own.length ? [] : cues).map((c) => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
@@ -2684,7 +2699,7 @@
     const t = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
     return { ex: t(e.ex, 40), name: t(e.name, 80), p: t(e.p, 30), eq: t(e.eq, 10), cue: t(e.cue, 600), note: t(e.note, 300),
       sets: n(e.sets, 20), reps: t(e.reps, 20), load: t(e.load, 30), rest: n(e.rest, 900), tempo: t(e.tempo, 12),
-      work: n(e.work, 3600), workRest: n(e.workRest, 3600), rounds: n(e.rounds, 100), minutes: n(e.minutes, 600) };
+      work: n(e.work, 3600), workRest: n(e.workRest, 3600), rounds: n(e.rounds, 100), minutes: n(e.minutes, 600), rpe: n(e.rpe, 10) || null };
   }
   const FORMS = {
     async plan(fd) {
@@ -3776,6 +3791,7 @@
     if (t.dataset && t.dataset.exF && Ex.open >= 0 && Ex.draft[Ex.open]) {
       const x = Ex.draft[Ex.open]; const k = t.dataset.exF;
       x[k] = t.type === 'number' ? (t.value === '' ? null : Number(t.value)) : t.value;
+      if (k === 'rpe') { x.rpe = Number(t.value) || null; const h = t.parentNode.querySelector('.exrpe'); if (h) h.textContent = rpeText(x.rpe); }
       if (k === 'name' || k === 'p' || k !== 'cue') { const row = t.closest('.exrow'); const sm = row && row.querySelector('.ext'); if (sm) sm.innerHTML = `<b>${esc(Ex.name(x))}</b><small>${esc(exDose(x))}</small>`; }
       return;
     }

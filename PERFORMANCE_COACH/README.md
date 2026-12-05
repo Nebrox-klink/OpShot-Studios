@@ -136,8 +136,8 @@ og retten lagres (Pro) med næringsinnhold per 100 g og per porsjon. Den vises u
 På Gratis kan man se vurderingen av en rett, men ikke lagre den. Tekst i bilder leses på telefonen med Tesseract
 (`app/vendor/ocr/`, Apache 2.0, norsk språkmodell, ca. 10 MB som lastes først når man velger «Fra bilde»).
 
-**Øvelser i planen:** en treningsøkt i ukeplanen kan ha en liste med øvelser. Øvelsesbanken (`app/exercises.js`) har 98 øvelser,
-intervaller og teknikker i åtte kategorier (bein, overkropp, kjerne, kraft, intervall, kondisjon, kamp og mobilitet), med navn på
+**Øvelser i planen:** en treningsøkt i ukeplanen kan ha en liste med øvelser. Øvelsesbanken (`app/exercises.js`) har 146 øvelser,
+intervaller og teknikker i elleve kategorier (bein, overkropp, kjerne, styrketrening, kraft, intervall, kondisjon, Hyrox og CrossFit, løping/racket/golf/svømming, kamp og mobilitet), med navn på
 fem språk, instruksjon og forslag til dosering. Her er 4x4, 30/15, Tabata, terskel, pyramide, boksing (jab, cross, krok, uppercut),
 spark (front, rundspark, kne), sprawl og takedown. Man kan endre sett, reps, belastning, pause og tempo, eller arbeid, pause og drag
 for intervaller, og lage egne øvelser med navn, instruksjon og et bevegelsesmønster som animeres. Egne øvelser huskes på enheten.

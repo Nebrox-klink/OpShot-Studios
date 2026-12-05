@@ -277,7 +277,7 @@ function planExercises(list) {
     return {
       ex: str(e.ex, 40), name: str(e.name, 80), p: word(e.p, 30), eq: word(e.eq, 10), cue: str(e.cue, 600), note: str(e.note, 300),
       sets: intIn(e.sets, 0, 20), reps: str(e.reps, 20), load: str(e.load, 30), rest: intIn(e.rest, 0, 900), tempo: str(e.tempo, 12),
-      work: intIn(e.work, 0, 3600), workRest: intIn(e.workRest, 0, 3600), rounds: intIn(e.rounds, 0, 100), minutes: intIn(e.minutes, 0, 600),
+      work: intIn(e.work, 0, 3600), workRest: intIn(e.workRest, 0, 3600), rounds: intIn(e.rounds, 0, 100), minutes: intIn(e.minutes, 0, 600), rpe: intIn(e.rpe, 1, 10),
     };
   }).filter((e) => e.ex || e.name);
 }

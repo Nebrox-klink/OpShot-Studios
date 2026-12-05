@@ -55,10 +55,12 @@
     keys: [[0, { hfL: 32, kL: 6, hfR: -28, kR: 14, aR: -32, sa: 8, e: 0.3 }, 'Splittstilling'],
       [0.5, { hfL: 92, kL: 96, hfR: -12, kR: 72, aR: -28, sa: 8, e: 1 }, 'Bunn'],
       [1, { hfL: 32, kL: 6, hfR: -28, kR: 14, aR: -32, sa: 8, e: 0.3 }, 'Opp']] };
-  P.bulgarian = { dur: 3.2, view: 80, lock: { h: 'L', flat: 'L' }, fixed: [{ t: 'bench', z: -0.85, l: 0.5, w: 0.5, h: 0.45 }], muscles: ['quads', 'glutes'], angle: ['kL', 'Kne'],
-    keys: [[0, { hfL: 22, kL: 8, hfR: -42, kR: 70, aR: 45, sa: 8, e: 0.4 }, 'Bakre fot på benk'],
-      [0.5, { p: 10, hfL: 100, kL: 100, hfR: -14, kR: 118, aR: 45, sa: 8, tf: 8, e: 1 }, 'Bunn'],
-      [1, { hfL: 22, kL: 8, hfR: -42, kR: 70, aR: 45, sa: 8, e: 0.4 }, 'Opp']] };
+  // Bakfoten ligger med vristen på benken hele veien; tallene er regnet ut så foten står stille (bakre tå ca. 1 m bak fremre hæl).
+  P.bulgarian = { dur: 3.2, view: 80, lock: { h: 'L', flat: 'L' }, fixed: [{ t: 'bench', z: -0.82, l: 0.5, w: 0.45, h: 0.45 }], muscles: ['quads', 'glutes', 'adductors'], angle: ['kL', 'Kne'],
+    keys: [[0, { hfL: 32, kL: 3, hfR: 5, kR: 88, aR: 70, p: 8, sa: 8, e: 0.4 }, 'Bakre fot på benk'],
+      [0.5, { p: 8, hfL: 99, kL: 115, hfR: -28, kR: 105, aR: 22, tf: 6, sa: 8, e: 1 }, 'Bunn'],
+      [0.58, { p: 8, hfL: 99, kL: 115, hfR: -28, kR: 105, aR: 22, tf: 6, sa: 8, e: 1 }, 'Snu'],
+      [1, { hfL: 32, kL: 3, hfR: 5, kR: 88, aR: 70, p: 8, sa: 8, e: 0.4 }, 'Opp']] };
   P.sideLunge = { dur: 3.4, view: 15, lock: { h: 'R', flat: 'LR' }, muscles: ['adductors', 'quads', 'glutes'], angle: ['kL', 'Kne'],
     keys: [[0, { ha: 26, sa: 6, e: 0.3 }, 'Bred stilling'], [0.5, { p: 22, hfL: 85, kL: 95, haL: 18, haR: 36, hrL: 15, tf: 14, sf: 95, nf: -20, e: 1 }, 'Sitt ned på én side'],
       [1, { ha: 26, sa: 6, e: 0.3 }, 'Tilbake']] };
@@ -148,12 +150,14 @@
   P.woodchop = { dur: 2.6, view: 20, eq: 'ball', muscles: ['core', 'shoulders'], track: 'hands',
     keys: [[0, { sf: 150, sa: 30, el: 10, tr: 40, tl: 10, ha: 16, e: 0.4 }, 'Høyt over skulderen'], [0.5, { p: 16, hf: 50, k: 50, tf: 20, sf: 60, sa: 10, el: 10, tr: -40, tl: -8, ha: 16, e: 1 }, 'Diagonalt ned'],
       [1, { sf: 150, sa: 30, el: 10, tr: 40, tl: 10, ha: 16, e: 0.4 }, 'Tilbake']] };
+  // Firefotstående: knær under hofter og hender under skuldre, regnet ut så knær, tær og hender står i gulvet.
+  var QUAD = { p: 78, hf: 88, k: 110, sf: 100, a: 20 };
   P.catCow = { dur: 4, view: 80, lock: { y: 'all', flat: '' }, muscles: ['back', 'core'],
-    keys: [[0, { p: 90, hf: 90, k: 90, sf: 90, a: 20, e: 0.2 }, 'Firefotstående'], [0.3, { p: 90, hf: 90, k: 90, sf: 90, tf: 22, nf: 20, a: 20, e: 0.4 }, 'Rund ryggen'],
-      [0.7, { p: 90, hf: 90, k: 90, sf: 90, tf: -18, nf: -30, a: 20, e: 0.4 }, 'Svai, blikket frem'], [1, { p: 90, hf: 90, k: 90, sf: 90, a: 20, e: 0.2 }, '']] };
+    keys: [[0, pose(QUAD, { nf: -5, e: 0.2 }), 'Firefotstående'], [0.3, { p: 65, hf: 72, k: 106, sf: 108, a: 23, tf: 24, nf: 25, e: 0.4 }, 'Rund ryggen'],
+      [0.7, { p: 86, hf: 93, k: 102, sf: 87, a: 37, tf: -20, nf: -30, e: 0.4 }, 'Svai, blikket frem'], [1, pose(QUAD, { nf: -5, e: 0.2 }), '']] };
   P.birdDog = { dur: 3.6, view: 80, lock: { y: 'all', flat: '' }, muscles: ['core', 'glutes', 'back'],
-    keys: [[0, { p: 90, hf: 90, k: 90, sf: 90, a: 20, e: 0.3 }, 'Firefotstående'], [0.3, { p: 90, hfR: 90, kR: 90, hfL: -2, kL: 0, sfR: 172, sfL: 90, a: 20, e: 1 }, 'Motsatt arm og bein strakt'],
-      [0.5, { p: 90, hf: 90, k: 90, sf: 90, a: 20, e: 0.3 }, ''], [0.8, { p: 90, hfL: 90, kL: 90, hfR: -2, kR: 0, sfL: 172, sfR: 90, a: 20, e: 1 }, 'Bytt'], [1, { p: 90, hf: 90, k: 90, sf: 90, a: 20, e: 0.3 }, '']] };
+    keys: [[0, pose(QUAD, { e: 0.3 }), 'Firefotstående'], [0.3, pose(QUAD, { hfL: -10, kL: 0, aL: 0, sfR: 170, e: 1 }), 'Motsatt arm og bein strakt'],
+      [0.5, pose(QUAD, { e: 0.3 }), ''], [0.8, pose(QUAD, { hfR: -10, kR: 0, aR: 0, sfL: 170, e: 1 }), 'Bytt'], [1, pose(QUAD, { e: 0.3 }), '']] };
 
   // ---------- Kraft og hopp ----------
   P.squatJump = { dur: 2.2, view: 60, muscles: ['quads', 'glutes', 'calves'], track: 'hip', angle: ['kL', 'Kne'],
@@ -233,6 +237,100 @@
       [0.7, { y: -0.6, p: -24, hf: 50, k: 4, tf: 30, sf: 105, el: 0, a: 30, e: 0.4 }, 'Armer, kropp'],
       [1, { y: -0.6, p: -20, hf: 125, k: 130, tf: 45, sf: 115, el: 0, a: -20, e: 0.6 }, 'Bein inn']] };
 
+  // ---------- Styrketrening: flere varianter ----------
+  var widen = function (a, ha, hr) { return pose(a, { keys: a.keys.map(function (k) { return [k[0], pose(k[1], { ha: ha, hr: hr }), k[2]]; }) }); };
+  P.sumoDl = widen(pose(P.hinge, { muscles: ['glutes', 'adductors', 'quads', 'hams', 'back'] }), 28, 28);
+  P.sumoDl.keys = P.sumoDl.keys.map(function (k) { var o = pose(k[1], {}); if (o.p) { o.p = Math.round(o.p * 0.7); o.tf = Math.round((o.tf || 0) * 0.6); } return [k[0], o, k[2]]; });
+  P.pushPress = { dur: 2.6, view: 60, eq: 'bar', muscles: ['shoulders', 'arms', 'quads', 'core'], track: 'hands', angle: ['sfL', 'Skulder'],
+    keys: [[0, { sf: 40, el: 142, sa: 18, e: 0.4 }, 'Stang ved skuldrene'], [0.2, { sf: 40, el: 142, sa: 18, p: 4, hf: 22, k: 32, e: 0.7 }, 'Dypp i knærne'],
+      [0.36, { sf: 120, el: 70, sa: 16, a: 14, e: 1 }, 'Driv med beina'], [0.5, { sf: 172, el: 4, sa: 14, e: 0.8 }, 'Lås ut'], [1, { sf: 40, el: 142, sa: 18, e: 0.4 }, 'Ned']] };
+  P.thruster = { dur: 3, view: 50, eq: 'bar', muscles: ['quads', 'glutes', 'shoulders', 'arms', 'core'], track: 'hands', angle: ['kL', 'Kne'],
+    keys: [[0, { sf: 95, el: 150, sa: 25, e: 0.4 }, 'Stang foran på skuldrene'],
+      [0.35, { p: 14, hf: 112, k: 128, tf: 6, sf: 100, el: 150, sa: 25, nf: -10, ha: 8, hr: 12, e: 1 }, 'Bunn'],
+      [0.58, { sf: 135, el: 70, sa: 20, a: 10, e: 1 }, 'Driv opp'], [0.72, { sf: 172, el: 4, sa: 14, e: 0.8 }, 'Press over hodet'], [1, { sf: 95, el: 150, sa: 25, e: 0.4 }, '']] };
+  P.wallBall = { dur: 2.6, view: 50, eq: 'ball', muscles: ['quads', 'glutes', 'shoulders', 'core'], track: 'hands', angle: ['kL', 'Kne'],
+    keys: [[0, { sf: 55, el: 120, sa: 18, e: 0.4 }, 'Ballen ved brystet'],
+      [0.35, { p: 18, hf: 108, k: 118, tf: 14, sf: 70, el: 115, sa: 18, nf: -14, ha: 10, hr: 14, e: 1 }, 'Bunn'],
+      [0.6, { sf: 150, el: 20, sa: 14, a: 22, e: 1 }, 'Kast mot målet'], [0.7, { sf: 165, el: 6, sa: 12, a: 10, e: 0.6 }, 'Ta imot'], [1, { sf: 55, el: 120, sa: 18, e: 0.4 }, '']] };
+  P.skiErg = { dur: 1.8, view: 80, fixed: [{ t: 'skierg', z: 0.55 }], muscles: ['back', 'arms', 'core', 'hams'], track: 'hands',
+    keys: [[0, { sf: 165, el: 18, sa: 16, e: 0.4 }, 'Armene høyt'], [0.32, { p: 38, hf: 55, k: 34, tf: 18, sf: 30, el: 30, sa: 14, nf: -25, e: 1 }, 'Trekk ned med hofte og armer'],
+      [0.45, { p: 42, hf: 60, k: 36, tf: 20, sf: -12, el: 18, sa: 14, nf: -25, e: 0.8 }, 'Forbi knærne'], [1, { sf: 165, el: 18, sa: 16, e: 0.4 }, 'Opp igjen']] };
+  P.latPulldown = { dur: 3, view: 40, lock: { y: 'none', flat: 'LR' }, fixed: [{ t: 'box', h: 0.48, z: -0.05 }], eq: 'bar', muscles: ['back', 'arms', 'fore'], track: 'hands', angle: ['eL', 'Albue'],
+    keys: [[0, { y: -0.37, hf: 90, k: 90, sa: 160, sr: 90, el: 6, e: 0.4 }, 'Armene strake'], [0.45, { y: -0.37, hf: 98, k: 90, p: -8, sa: 62, sr: 90, el: 122, nf: 8, e: 1 }, 'Stangen til brystet'],
+      [0.52, { y: -0.37, hf: 98, k: 90, p: -8, sa: 62, sr: 90, el: 122, nf: 8, e: 1 }, 'Klem skulderbladene'], [1, { y: -0.37, hf: 90, k: 90, sa: 160, sr: 90, el: 6, e: 0.4 }, 'Opp med kontroll']] };
+  P.seatedRow = { dur: 2.8, view: 80, lock: { y: 'none', flat: 'LR' }, fixed: [{ t: 'box', h: 0.44, z: -0.05 }], muscles: ['back', 'arms', 'shoulders'], track: 'hands', angle: ['eL', 'Albue'],
+    keys: [[0, { y: -0.41, hf: 105, k: 70, p: 14, sf: 88, sa: 8, el: 4, e: 0.4 }, 'Armene frem'], [0.45, { y: -0.41, hf: 92, k: 70, p: -2, sf: -18, sa: 16, el: 102, e: 1 }, 'Trekk til magen'],
+      [0.52, { y: -0.41, hf: 92, k: 70, p: -2, sf: -18, sa: 16, el: 102, e: 1 }, 'Klem skulderbladene'], [1, { y: -0.41, hf: 105, k: 70, p: 14, sf: 88, sa: 8, el: 4, e: 0.4 }, 'Tilbake']] };
+  P.legExtension = { dur: 2.6, view: 85, lock: { y: 'none', flat: '' }, fixed: [{ t: 'box', h: 0.52, z: -0.08 }], muscles: ['quads'], track: 'footL', angle: ['kL', 'Kne'],
+    keys: [[0, { y: -0.36, hf: 90, k: 92, sa: 22, sf: 8, a: 10, e: 0.4 }, 'Sitt, knærne bøyd'], [0.45, { y: -0.36, hf: 90, k: 4, sa: 22, sf: 8, a: 10, e: 1 }, 'Strekk knærne'],
+      [0.55, { y: -0.36, hf: 90, k: 4, sa: 22, sf: 8, a: 10, e: 1 }, 'Hold'], [1, { y: -0.36, hf: 90, k: 92, sa: 22, sf: 8, a: 10, e: 0.4 }, 'Ned med kontroll']] };
+  P.legCurl = { dur: 2.6, view: 85, lock: { y: 'back', at: 0.5, flat: '' }, fixed: [{ t: 'bench', z: 0.25, h: 0.5, l: 1.2 }], muscles: ['hams', 'calves'], track: 'footL', angle: ['kL', 'Kne'],
+    keys: [[0, { p: 90, sf: 150, el: 30, k: 2, a: 10, e: 0.4 }, 'Ligg på magen'], [0.45, { p: 90, sf: 150, el: 30, k: 115, a: 10, e: 1 }, 'Bøy knærne'], [1, { p: 90, sf: 150, el: 30, k: 2, a: 10, e: 0.4 }, 'Ned med kontroll']] };
+  P.hangingLegRaise = { dur: 3, view: 80, lock: { y: 'hang', at: 2.25, flat: '' }, fixed: [{ t: 'pullbar', h: 2.25 }], camY: 1.4, dist: 5.2, muscles: ['core', 'fore'], track: 'footL', angle: ['hfL', 'Hofte'],
+    keys: [[0, { sa: 165, sr: 90, el: 4, a: 20, e: 0.4 }, 'Heng'], [0.45, { sa: 165, sr: 90, el: 4, hf: 96, a: 20, p: -8, e: 1 }, 'Beina opp'], [1, { sa: 165, sr: 90, el: 4, a: 20, e: 0.4 }, 'Ned uten å svinge']] };
+  P.toesToBar = { dur: 2.6, view: 80, lock: { y: 'hang', at: 2.25, flat: '' }, fixed: [{ t: 'pullbar', h: 2.25 }], camY: 1.4, dist: 5.2, muscles: ['core', 'fore', 'back'], track: 'footL', angle: ['hfL', 'Hofte'],
+    keys: [[0, { sa: 165, sr: 90, el: 4, a: 20, e: 0.4 }, 'Heng'], [0.45, { sa: 165, sr: 90, el: 4, hf: 135, p: -12, tf: 14, a: 10, e: 1 }, 'Tærne til stanga'], [1, { sa: 165, sr: 90, el: 4, a: 20, e: 0.4 }, 'Ned']] };
+  P.abRollout = { dur: 3.4, view: 85, lock: { y: 'all', flat: '' }, eq: 'ball', muscles: ['core', 'shoulders', 'back'], track: 'hands', angle: ['sfL', 'Skulder'],
+    keys: [[0, { p: 50, hf: 50, k: 90, a: 30, sf: 68, e: 0.4 }, 'På knærne, hjulet under skuldrene'], [0.45, { p: 80, hf: 8, k: 22, a: 40, sf: 158, tf: 4, e: 1 }, 'Rull ut, rett rygg'],
+      [0.55, { p: 80, hf: 8, k: 22, a: 40, sf: 158, tf: 4, e: 1 }, 'Snu'], [1, { p: 50, hf: 50, k: 90, a: 30, sf: 68, e: 0.4 }, 'Trekk inn med magen']] };
+  P.superman = { dur: 3, view: 85, lock: { y: 'all', flat: '' }, muscles: ['back', 'glutes', 'shoulders'], track: 'head',
+    keys: [[0, { p: 90, sf: 172, a: 40, e: 0.3 }, 'Ligg på magen'], [0.45, { p: 90, tf: -16, nf: -14, hf: -14, sf: 178, a: 40, e: 1 }, 'Løft armer og bein'],
+      [0.6, { p: 90, tf: -16, nf: -14, hf: -14, sf: 178, a: 40, e: 1 }, 'Hold'], [1, { p: 90, sf: 172, a: 40, e: 0.3 }, 'Ned']] };
+  P.reverseFly = { dur: 2.6, view: 30, eq: 'db', neutral: true, muscles: ['shoulders', 'back'], track: 'handL', angle: ['saL', 'Skulder'],
+    keys: [[0, { p: 48, hf: 60, k: 22, tf: 12, sf: 62, sa: 6, el: 14, nf: -30, e: 0.3 }, 'Foroverbøyd'], [0.45, { p: 48, hf: 60, k: 22, tf: 12, sf: 50, sa: 84, el: 14, nf: -30, e: 1 }, 'Løft ut til siden'],
+      [0.55, { p: 48, hf: 60, k: 22, tf: 12, sf: 50, sa: 84, el: 14, nf: -30, e: 1 }, 'Klem skulderbladene'], [1, { p: 48, hf: 60, k: 22, tf: 12, sf: 62, sa: 6, el: 14, nf: -30, e: 0.3 }, 'Ned']] };
+  P.singleLegRdl = { dur: 3.4, view: 85, lock: { h: 'L', flat: 'L' }, eq: 'kb', muscles: ['hams', 'glutes', 'core'], track: 'hip', angle: ['hfL', 'Hofte'],
+    keys: [[0, { kL: 6, sa: 6, e: 0.3 }, 'Stå på ett bein'], [0.5, { p: 72, hfL: 72, kL: 16, hfR: -2, kR: 4, aR: 10, sf: 72, nf: -38, e: 1 }, 'Vipp fremover, hofta rett'],
+      [0.58, { p: 72, hfL: 72, kL: 16, hfR: -2, kR: 4, aR: 10, sf: 72, nf: -38, e: 1 }, 'Snu'], [1, { kL: 6, sa: 6, e: 0.3 }, 'Opp med setet']] };
+  P.pallof = { dur: 3, view: 25, lock: { flat: 'LR' }, muscles: ['core'], track: 'hands',
+    keys: [[0, { sf: 16, el: 122, sa: 10, ha: 12, hf: 14, k: 16, e: 0.4 }, 'Håndtaket ved brystet'], [0.4, { sf: 88, el: 2, sa: 4, ha: 12, hf: 14, k: 16, e: 1 }, 'Press frem, ikke vri'],
+      [0.65, { sf: 88, el: 2, sa: 4, ha: 12, hf: 14, k: 16, e: 1 }, 'Hold'], [1, { sf: 16, el: 122, sa: 10, ha: 12, hf: 14, k: 16, e: 0.4 }, 'Inn igjen']] };
+  P.fly = { dur: 3, view: 20, lock: { y: 'back', at: 0.42, flat: 'LR' }, eq: 'db', neutral: true, fixed: [{ t: 'bench', z: -0.4, h: 0.42 }],
+    camY: 0.6, muscles: ['chest', 'shoulders'], track: 'handL', angle: ['saL', 'Skulder'],
+    keys: [[0, { p: -90, hf: 0, k: 106, ha: 14, sf: 90, sa: 6, el: 16, e: 0.4 }, 'Armene over brystet'], [0.45, { p: -90, hf: 0, k: 106, ha: 14, sf: 8, sa: 84, el: 24, e: 1 }, 'Åpne armene'],
+      [1, { p: -90, hf: 0, k: 106, ha: 14, sf: 90, sa: 6, el: 16, e: 0.4 }, 'Klem sammen']] };
+  P.skullcrusher = { dur: 2.8, view: 80, lock: { y: 'back', at: 0.42, flat: 'LR' }, eq: 'bar', fixed: [{ t: 'bench', z: -0.4, h: 0.42 }],
+    camY: 0.6, muscles: ['arms'], track: 'hands', angle: ['eL', 'Albue'],
+    keys: [[0, { p: -90, hf: 0, k: 106, ha: 14, sf: 100, sa: 10, el: 4, e: 0.4 }, 'Armene strake'], [0.45, { p: -90, hf: 0, k: 106, ha: 14, sf: 112, sa: 10, el: 128, e: 1 }, 'Stanga mot panna'],
+      [1, { p: -90, hf: 0, k: 106, ha: 14, sf: 100, sa: 10, el: 4, e: 0.4 }, 'Strekk armene']] };
+  P.pushdown = { dur: 2.4, view: 70, muscles: ['arms'], track: 'hands', angle: ['eL', 'Albue'],
+    keys: [[0, { p: 8, hf: 10, k: 10, sf: 12, el: 100, sa: 8, e: 0.4 }, 'Albuene inntil'], [0.45, { p: 8, hf: 10, k: 10, sf: 4, el: 2, sa: 8, e: 1 }, 'Strekk ned'], [1, { p: 8, hf: 10, k: 10, sf: 12, el: 100, sa: 8, e: 0.4 }, 'Opp med kontroll']] };
+  P.sledPush = (function () {
+    var a = runCycle(55, 60, 0.04, 0.9);
+    a.fixed = [{ t: 'sled', z: 0.95 }]; a.muscles = ['quads', 'glutes', 'calves', 'core', 'shoulders']; a.view = 85; a.track = 'hip';
+    a.keys = a.keys.map(function (k) { return [k[0], pose(k[1], { p: 42, tf: 6, sf: 78, sfL: 78, sfR: 78, el: 70, eL: 70, eR: 70, nf: -30, e: 1 }), k[2]]; });
+    return a;
+  })();
+
+  // ---------- Racket, golf og svømming ----------
+  P.golfSwing = { dur: 2.6, view: 0, lock: { flat: 'LR' }, muscles: ['core', 'glutes', 'shoulders', 'back'], track: 'hands',
+    keys: [[0, { p: 28, hf: 34, k: 18, tf: 8, sf: 26, sa: -14, el: 6, nf: -34, ha: 10, e: 0.3 }, 'Adresse'],
+      [0.4, { p: 26, hf: 32, k: 18, kL: 26, tf: 6, tr: -80, sfL: 110, saL: -30, eL: 6, sfR: 100, saR: 20, eR: 92, srR: 60, nf: -34, ha: 10, e: 0.6 }, 'Baksving'],
+      [0.58, { p: 26, hf: 32, k: 18, kR: 26, tf: 8, tr: 14, sf: 26, sa: -14, el: 6, nf: -34, ha: 10, e: 1 }, 'Treff'],
+      [0.82, { p: 2, hf: 4, k: 6, kR: 28, aR: 30, tr: 88, sfR: 130, saR: -20, eR: 10, sfL: 110, saL: 30, eL: 80, ha: 10, e: 0.6 }, 'Gjennomsving'],
+      [1, { p: 28, hf: 34, k: 18, tf: 8, sf: 26, sa: -14, el: 6, nf: -34, ha: 10, e: 0.3 }, '']] };
+  P.tennisForehand = { dur: 2, view: 10, lock: { flat: 'LR' }, muscles: ['shoulders', 'core', 'quads', 'arms'], track: 'handR',
+    keys: [[0, { p: 12, hf: 26, k: 30, ha: 14, sf: 30, el: 90, e: 0.3 }, 'Klar'],
+      [0.35, { p: 12, hf: 26, k: 34, ha: 14, tr: -70, sfR: 10, saR: 50, eR: 30, sfL: 70, saL: -10, eL: 30, e: 0.6 }, 'Snu skuldrene'],
+      [0.55, { p: 10, hf: 22, k: 24, ha: 14, tr: 0, sfR: 60, saR: 24, eR: 20, sfL: 40, eL: 80, e: 1 }, 'Treff foran kroppen'],
+      [0.8, { p: 8, hf: 18, k: 18, ha: 14, tr: 60, sfR: 125, saR: -30, eR: 110, sfL: 30, eL: 90, e: 0.6 }, 'Gjennomsving over skulderen'],
+      [1, { p: 12, hf: 26, k: 30, ha: 14, sf: 30, el: 90, e: 0.3 }, '']] };
+  P.tennisServe = { dur: 2.4, view: 20, lock: { flat: 'LR' }, muscles: ['shoulders', 'core', 'quads', 'calves'], track: 'handR',
+    keys: [[0, { sf: 40, el: 30, ha: 8, e: 0.2 }, 'Utgangsstilling'],
+      [0.35, { p: -8, tf: -12, hf: 30, k: 46, ha: 8, tr: -30, sfL: 172, eL: 4, sfR: 80, saR: 90, eR: 100, srR: 80, e: 0.7 }, 'Trofé: kast ballen, bøy knærne'],
+      [0.55, { p: 4, tf: 10, hf: 6, k: 2, a: 26, ha: 8, tr: 10, sfL: 60, eL: 60, sfR: 176, saR: 10, eR: 4, e: 1 }, 'Treff høyt'],
+      [0.8, { p: 30, tf: 16, hf: 34, k: 20, ha: 8, tr: 40, sfR: 20, saR: -30, eR: 20, sfL: 20, eL: 70, e: 0.6 }, 'Gjennomsving'], [1, { sf: 40, el: 30, ha: 8, e: 0.2 }, '']] };
+  // Crawl: kroppen flyter i vannet, armene trekker vekselvis under kroppen og føres frem over vannet.
+  P.swim = { dur: 1.8, view: 75, lock: { y: 'none', flat: '' }, fixed: [{ t: 'water' }], muscles: ['back', 'shoulders', 'arms', 'core'], track: 'handL', camY: 0.6,
+    keys: [[0, { y: -0.6, p: 90, sfL: 178, sfR: 0, r: 30, a: 50, hfL: 8, hfR: -8, nf: -10, e: 0.7 }, 'Venstre arm strekker frem'],
+      [0.25, { y: -0.6, p: 90, sfL: 90, eL: 40, sfR: 92, saR: 82, eR: 96, r: 0, a: 50, hfL: -8, hfR: 8, nf: -10, e: 0.9 }, 'Trekk under kroppen'],
+      [0.5, { y: -0.6, p: 90, sfL: 0, sfR: 178, r: -30, a: 50, hfL: 8, hfR: -8, nf: -10, e: 0.7 }, 'Høyre arm strekker frem'],
+      [0.75, { y: -0.6, p: 90, sfR: 90, eR: 40, sfL: 92, saL: 82, eL: 96, r: 0, a: 50, hfL: -8, hfR: 8, nf: -10, e: 0.9 }, 'Albuen høyt over vannet'],
+      [1, { y: -0.6, p: 90, sfL: 178, sfR: 0, r: 30, a: 50, hfL: 8, hfR: -8, nf: -10, e: 0.7 }, '']] };
+  P.aSkip = runCycle(85, 30, 0.1, 0.7);
+  P.aSkip.keys.forEach(function (k) { k[1].a = (k[1].a || 0) + 15; });
+  P.aSkip.muscles = ['quads', 'calves', 'core'];
+
   // ---------- Kampsport ----------
   P.guard = { dur: 2.4, view: 30, lock: { flat: 'LR' }, muscles: ['core', 'shoulders', 'calves'],
     keys: [[0, GUARD, 'Garde'], [0.5, pose(GUARD, { a: 8, air: 0.02, x: 0.03 }), 'Lett på føttene'], [1, GUARD, '']] };
@@ -257,8 +355,8 @@
     keys: [[0, GUARD, 'Garde'], [0.35, pose(GUARD, { hfR: 115, kR: 130, aR: 30, hrR: 0, sf: 95, el: 60, tf: -8, aL: 25, e: 1 }), 'Trekk ned, kne opp'], [0.65, GUARD, ''], [1, GUARD, '']] };
   P.sprawl = { dur: 2.4, view: 70, lock: { y: 'all', flat: '' }, muscles: ['core', 'quads', 'shoulders'], track: 'hip',
     keys: [[0, GUARD, 'Garde'], [0.25, { p: 40, hf: 80, k: 90, tf: 20, sf: 90, el: 30, e: 0.8 }, 'Hendene ned'],
-      [0.42, { p: 86, hf: -12, ha: 28, tf: -26, nf: -20, sf: 70, el: 20, sa: 20, a: 10, e: 1 }, 'Bein bak, hofta i bakken'],
-      [0.6, { p: 86, hf: -12, ha: 28, tf: -26, nf: -20, sf: 70, el: 20, sa: 20, a: 10, e: 0.8 }, ''], [0.8, { p: 40, hf: 80, k: 90, tf: 20, sf: 90, el: 30, e: 0.7 }, 'Opp igjen'], [1, GUARD, '']] };
+      [0.42, { p: 71, hf: -15, ha: 25, tf: -53, nf: -25, sf: 70, el: 0, sa: 15, a: 50, e: 1 }, 'Bein bak, hofta i bakken'],
+      [0.6, { p: 71, hf: -15, ha: 25, tf: -53, nf: -25, sf: 70, el: 0, sa: 15, a: 50, e: 0.8 }, ''], [0.8, { p: 40, hf: 80, k: 90, tf: 20, sf: 90, el: 30, e: 0.7 }, 'Opp igjen'], [1, GUARD, '']] };
   P.shot = { dur: 2.2, view: 80, lock: { flat: 'L' }, muscles: ['quads', 'glutes', 'core'], track: 'head',
     keys: [[0, GUARD, 'Garde'], [0.2, pose(GUARD, { hfL: 40, kL: 55, hfR: -5, kR: 40, p: 15, tf: 10 }), 'Senk nivå'],
       [0.45, { z: 0.6, p: 30, hfL: 90, kL: 100, hfR: -10, kR: 100, aR: -60, tf: 25, sf: 110, el: 50, sa: 40, nf: -20, e: 1 }, 'Steg inn, kne mot matta'],
@@ -274,14 +372,14 @@
   P.legSwing = { dur: 1.6, view: 85, lock: { flat: 'L', h: 'L' }, muscles: ['hams', 'quads'],
     keys: [[0, { hfR: -30, kR: 10, saL: 80, e: 0.3 }, 'Hold i noe'], [0.5, { hfR: 80, kR: 4, saL: 80, e: 0.5 }, 'Sving frem'], [1, { hfR: -30, kR: 10, saL: 80, e: 0.3 }, 'Og bak']] };
   P.worldsGreatest = { dur: 5, view: 50, lock: { y: 'all', h: 'L', flat: 'L' }, muscles: ['hams', 'glutes', 'back', 'quads'],
-    keys: [[0, { p: 30, hfL: 110, kL: 110, hfR: -20, kR: 8, aR: -30, sf: 60, tf: 20, e: 0.4 }, 'Langt utfall, hender i gulvet'],
-      [0.35, { p: 30, hfL: 110, kL: 110, hfR: -20, kR: 8, aR: -30, sfR: 60, sfL: 40, saL: 30, eL: 90, tf: 20, e: 0.5 }, 'Albuen mot ankelen'],
-      [0.7, { p: 30, hfL: 110, kL: 110, hfR: -20, kR: 8, aR: -30, sfR: 60, sfL: 20, saL: 160, tf: 20, tr: 55, e: 0.6 }, 'Vri og strekk armen opp'],
-      [1, { p: 30, hfL: 110, kL: 110, hfR: -20, kR: 8, aR: -30, sf: 60, tf: 20, e: 0.4 }, '']] };
+    keys: [[0, { p: 43, tf: 40, hfL: 130, kL: 128, hfR: -25, kR: 17, aR: 0, sf: 72, e: 0.4 }, 'Langt utfall, hender i gulvet'],
+      [0.35, { p: 43, tf: 52, hfL: 130, kL: 128, hfR: -25, kR: 17, aR: 0, sfR: 72, sfL: 40, saL: 10, eL: 100, e: 0.5 }, 'Albuen mot ankelen'],
+      [0.7, { p: 43, tf: 40, hfL: 130, kL: 128, hfR: -25, kR: 17, aR: 0, sfR: 50, saR: 37, tr: 64, saL: 95, sfL: -18, eL: 14, nf: 10, e: 0.6 }, 'Vri og strekk armen opp'],
+      [1, { p: 43, tf: 40, hfL: 130, kL: 128, hfR: -25, kR: 17, aR: 0, sf: 72, e: 0.4 }, '']] };
   P.thoracicRotation = { dur: 4, view: 60, lock: { y: 'all', flat: '' }, muscles: ['back', 'core'],
-    keys: [[0, { p: 90, hf: 90, k: 90, sf: 90, saR: 70, eR: 150, srR: 60, a: 20, e: 0.2 }, 'Firefot, hånd bak hodet'],
-      [0.45, { p: 90, hf: 90, k: 90, sfL: 90, saR: 70, eR: 150, srR: 60, tr: -55, nf: 0, a: 20, e: 0.5 }, 'Vri albuen mot taket'],
-      [1, { p: 90, hf: 90, k: 90, sf: 90, saR: 70, eR: 150, srR: 60, a: 20, e: 0.2 }, '']] };
+    keys: [[0, pose(QUAD, { saR: 70, eR: 150, srR: 60, sfR: 60, e: 0.2 }), 'Firefot, hånd bak hodet'],
+      [0.45, pose(QUAD, { saR: 70, eR: 150, srR: 60, sfR: 60, tr: -55, e: 0.5 }), 'Vri albuen mot taket'],
+      [1, pose(QUAD, { saR: 70, eR: 150, srR: 60, sfR: 60, e: 0.2 }), '']] };
 
 
   // ---------- Kategorier ----------
@@ -293,6 +391,9 @@
     ['intervall', 'Intervaller', 'Intervals', 'Intervalos', 'Intervali', 'Intervalle'],
     ['kondisjon', 'Kondisjon', 'Conditioning', 'Resistencia', 'Kondicija', 'Ausdauer'],
     ['kamp', 'Kampsport og teknikk', 'Combat and technique', 'Combate y técnica', 'Borilačke vještine i tehnika', 'Kampfsport und Technik'],
+    ['styrke', 'Styrketrening', 'Strength training', 'Fuerza', 'Trening snage', 'Krafttraining'],
+    ['funksjonell', 'Hyrox og CrossFit', 'Hyrox and CrossFit', 'Hyrox y CrossFit', 'Hyrox i CrossFit', 'Hyrox und CrossFit'],
+    ['idrett', 'Løping, racket, golf og svømming', 'Running, racket, golf and swimming', 'Carrera, raqueta, golf y natación', 'Trčanje, reket, golf i plivanje', 'Laufen, Schläger, Golf und Schwimmen'],
     ['mobilitet', 'Mobilitet og oppvarming', 'Mobility and warm-up', 'Movilidad y calentamiento', 'Mobilnost i zagrijavanje', 'Mobilität und Aufwärmen'],
   ];
 
@@ -398,6 +499,54 @@ beinsving|mobilitet|legSwing|-|Beinsving|Leg swings|Balanceos de pierna|Zamasi n
 katt-ku|mobilitet|catCow|-|Katt og ku|Cat-cow|Gato-vaca|Mačka-krava|Katze-Kuh|2x8
 verdens-beste|mobilitet|worldsGreatest|-|Verdens beste tøyning|World's greatest stretch|El mejor estiramiento del mundo|Najbolje istezanje na svijetu|World's Greatest Stretch|2x5
 thorax|mobilitet|thoracicRotation|-|Rotasjon brystrygg|Thoracic rotation|Rotación torácica|Rotacija prsne kralježnice|Brustwirbelsäulen-Rotation|2x8
+markløft-sumo|styrke|sumoDl|-|Sumo markløft|Sumo deadlift|Peso muerto sumo|Sumo mrtvo dizanje|Sumo-Kreuzheben|4x5
+trapbar|styrke|hinge|-|Markløft med trap bar|Trap bar deadlift|Peso muerto con barra hexagonal|Mrtvo dizanje s trap šipkom|Trap-Bar-Kreuzheben|4x5
+pauseknebøy|styrke|squatBar|-|Pauseknebøy|Pause squat|Sentadilla con pausa|Čučanj s pauzom|Pausenkniebeuge|4x4
+kasseknebøy|styrke|squatBar|-|Knebøy til kasse|Box squat|Sentadilla a cajón|Čučanj na kutiju|Box-Kniebeuge|4x5
+smal-benk|styrke|bench|-|Benkpress med smalt grep|Close-grip bench press|Press de banca con agarre cerrado|Bench press uskim hvatom|Enges Bankdrücken|3x8
+skråbenk-stang|styrke|inclineDb|bar|Skråbenk med stang|Incline barbell press|Press inclinado con barra|Kosi potisak sa šipkom|Schrägbankdrücken mit Langhantel|4x6
+push-press|styrke|pushPress|-|Push press|Push press|Push press|Push press|Push Press|4x5
+arnold|styrke|dbPress|-|Arnoldpress|Arnold press|Press Arnold|Arnold potisak|Arnold Press|3x10
+nedtrekk|styrke|latPulldown|-|Nedtrekk|Lat pulldown|Jalón al pecho|Povlačenje na lat mašini|Latziehen|3x10
+sittende-roing|styrke|seatedRow|-|Sittende roing|Seated cable row|Remo sentado en polea|Veslanje sjedeći na sajli|Rudern am Kabelzug|3x10
+beinspark|styrke|legExtension|-|Beinspark|Leg extension|Extensión de cuádriceps|Ekstenzija nogu|Beinstrecker|3x12
+lårcurl|styrke|legCurl|-|Liggende lårcurl|Lying leg curl|Curl femoral tumbado|Pregib nogu ležeći|Liegender Beinbeuger|3x12
+flies|styrke|fly|-|Flies med manualer|Dumbbell fly|Aperturas con mancuernas|Razvlačenje s bučicama|Fliegende mit Kurzhanteln|3x12
+fransk-press|styrke|skullcrusher|-|Fransk press|Skull crusher|Press francés|Francuski potisak|French Press|3x10
+pushdown|styrke|pushdown|-|Tricepspress i kabel|Triceps pushdown|Extensión de tríceps en polea|Triceps potisak na sajli|Trizepsdrücken am Kabel|3x12
+omvendt-flies|styrke|reverseFly|-|Omvendt flies|Reverse fly|Pájaros con mancuernas|Obrnuto razvlačenje|Reverse Flys|3x12
+ettbein-rdl|styrke|singleLegRdl|-|Ettbeins rumensk markløft|Single-leg RDL|Peso muerto rumano a una pierna|Rumunjsko mrtvo na jednoj nozi|Einbeiniges rumänisches Kreuzheben|3x8
+farmers|styrke|walk|-|Farmers walk|Farmer's carry|Paseo del granjero|Farmerov hod|Farmer's Walk|4x40s
+hengende-beinhev|kjerne|hangingLegRaise|-|Hengende beinhev|Hanging leg raise|Elevación de piernas colgado|Podizanje nogu u visu|Hängendes Beinheben|3x10
+rollout|kjerne|abRollout|-|Rollout med hjul|Ab wheel rollout|Rueda abdominal|Kotač za trbušnjake|Ab-Roller|3x8
+pallof|kjerne|pallof|-|Pallof press|Pallof press|Press Pallof|Pallof potisak|Pallof Press|3x10
+superman|kjerne|superman|-|Superman|Superman|Superman|Superman|Superman|3x10
+thruster|funksjonell|thruster|-|Thrusters|Thrusters|Thrusters|Thrusteri|Thrusters|5x10
+wallball|funksjonell|wallBall|-|Wall balls|Wall balls|Wall balls|Wall ball|Wall Balls|5x20
+skierg|funksjonell|skiErg|-|SkiErg|SkiErg|SkiErg|SkiErg|SkiErg|5x60/60
+slede|funksjonell|sledPush|-|Sledeskyv|Sled push|Empuje de trineo|Guranje sanjki|Schlittenschieben|6x20/90
+tærne-stang|funksjonell|toesToBar|-|Tærne til stanga|Toes to bar|Toes to bar|Prsti do šipke|Toes to Bar|5x10
+sandsekk-utfall|funksjonell|lunge|-|Utfall med sandsekk|Sandbag lunges|Zancadas con saco|Iskoraci s vrećom|Sandsack-Ausfallschritte|4x20
+burpee-lengde|funksjonell|broadJump|-|Burpee med lengdehopp|Burpee broad jumps|Burpee con salto largo|Burpee sa skokom u dalj|Burpee Broad Jumps|4x10
+hyrox-sim|funksjonell|run|-|Hyrox-simulering 8 × 1 km + stasjon|Hyrox simulation 8 × 1 km + station|Simulación Hyrox 8 × 1 km + estación|Hyrox simulacija 8 × 1 km + stanica|Hyrox-Simulation 8 × 1 km + Station|8x300/240
+fran|funksjonell|thruster|-|Fran: 21-15-9 thrusters og pull-ups|Fran: 21-15-9 thrusters and pull-ups|Fran: 21-15-9 thrusters y dominadas|Fran: 21-15-9 thrusteri i zgibovi|Fran: 21-15-9 Thrusters und Klimmzüge|10min
+cindy|funksjonell|pushup|-|Cindy: 5 pull-ups, 10 push-ups, 15 knebøy|Cindy: 5 pull-ups, 10 push-ups, 15 squats|Cindy: 5 dominadas, 10 flexiones, 15 sentadillas|Cindy: 5 zgibova, 10 sklekova, 15 čučnjeva|Cindy: 5 Klimmzüge, 10 Liegestütze, 15 Kniebeugen|20min
+amrap|funksjonell|burpee|-|AMRAP 12 min|AMRAP 12 min|AMRAP 12 min|AMRAP 12 min|AMRAP 12 Min|12min
+emom-sving|funksjonell|kbSwing|-|EMOM kettlebellsving|EMOM kettlebell swings|EMOM swings con pesa rusa|EMOM zamasi girjom|EMOM Kettlebell-Swings|10x40/20
+double-unders|funksjonell|jumpRope|-|Double unders|Double unders|Dobles saltos|Dupli preskoci|Double Unders|5x30s
+maratonfart|idrett|run|-|Langtur i maratonfart|Long run at marathon pace|Tirada larga a ritmo de maratón|Dugo trčanje maratonskim tempom|Langer Lauf im Marathontempo|60min
+progressiv|idrett|run|-|Progressiv langtur|Progressive long run|Tirada larga progresiva|Progresivno dugo trčanje|Progressiver langer Lauf|75min
+tempoløp|idrett|run|-|Tempoløp 20 min|Tempo run 20 min|Carrera a ritmo 20 min|Tempo trčanje 20 min|Tempolauf 20 Min|1x1200/0
+stigningsløp|idrett|sprint|-|Stigningsløp 6 × 80 m|Strides 6 × 80 m|Progresivos 6 × 80 m|Ubrzanja 6 × 80 m|Steigerungsläufe 6 × 80 m|6x15/60
+a-skip|idrett|aSkip|-|A-skip (løpsdrill)|A-skip (running drill)|Skipping A|A-skip (vježba trčanja)|A-Skip (Lauf-ABC)|3x20s
+brick|idrett|bike|-|Brick: sykkel og løp|Brick: bike then run|Brick: bici y carrera|Brick: bicikl pa trčanje|Koppeltraining Rad und Lauf|60min
+sykkel-terskel|idrett|bike|-|Sykkel terskel 3 × 10 min|Bike threshold 3 × 10 min|Umbral en bici 3 × 10 min|Bicikl prag 3 × 10 min|Rad-Schwelle 3 × 10 Min|3x600/180
+crawl|idrett|swim|-|Crawl|Front crawl|Crol|Kraul|Kraulschwimmen|30min
+svømmeintervall|idrett|swim|-|Svømmeintervaller 10 × 100 m|Swim intervals 10 × 100 m|Series de natación 10 × 100 m|Plivački intervali 10 × 100 m|Schwimmintervalle 10 × 100 m|10x100/20
+forehand|idrett|tennisForehand|-|Forehand|Forehand|Derecha|Forhend|Vorhand|5x10
+serve|idrett|tennisServe|-|Serve|Serve|Saque|Servis|Aufschlag|5x10
+golfsving|idrett|golfSwing|-|Golfsving|Golf swing|Swing de golf|Golf zamah|Golfschwung|5x10
+rotasjonskast|idrett|woodchop|ball|Rotasjonskast med medisinball|Rotational medicine ball throw|Lanzamiento rotacional con balón medicinal|Rotacijsko bacanje medicinke|Rotationswurf mit Medizinball|3x8
 `;
 
   // Instruksjon per mønster: 3 punkter på hvert språk.
@@ -435,6 +584,24 @@ thorax|mobilitet|thoracicRotation|-|Rotasjon brystrygg|Thoracic rotation|Rotaci�
     run: [['Løp lett med kort bakkekontakt', 'Run light with short ground contact', 'Corre ligero con contacto corto', 'Trči lagano s kratkim kontaktom s tlom', 'Leicht laufen, kurzer Bodenkontakt'],
       ['Avslappede skuldre, armene i 90°', 'Relaxed shoulders, arms at 90°', 'Hombros relajados, brazos a 90°', 'Opuštena ramena, ruke pod 90°', 'Schultern locker, Arme im 90°-Winkel'],
       ['Styr intensiteten etter puls eller RPE', 'Pace by heart rate or RPE', 'Regula la intensidad por pulso o RPE', 'Intenzitet prema pulsu ili RPE', 'Intensität nach Puls oder RPE steuern']],
+    isolation: [['Kontrollert tempo, ingen sving', 'Controlled tempo, no swinging', 'Ritmo controlado, sin balanceo', 'Kontroliran tempo, bez zamaha', 'Kontrolliertes Tempo, kein Schwung'],
+      ['Full bevegelsesbane', 'Full range of motion', 'Recorrido completo', 'Puni opseg pokreta', 'Voller Bewegungsumfang'],
+      ['Hold en liten pause i ytterstilling', 'Pause briefly at the end position', 'Pausa breve al final del movimiento', 'Kratka pauza u krajnjem položaju', 'Kurz in der Endposition halten']],
+    carry: [['Stå høy, skuldrene ned og bak', 'Stand tall, shoulders down and back', 'Erguido, hombros abajo y atrás', 'Stoj uspravno, ramena dolje i natrag', 'Aufrecht, Schultern runter und zurück'],
+      ['Korte, raske steg', 'Short, quick steps', 'Pasos cortos y rápidos', 'Kratki, brzi koraci', 'Kurze, schnelle Schritte'],
+      ['Stram grep og mage', 'Tight grip and braced core', 'Agarre firme y abdomen activo', 'Čvrst hvat i trup', 'Fester Griff, Rumpf angespannt']],
+    sled: [['Len deg fremover, rett linje fra hode til hæl', 'Lean in, straight line from head to heel', 'Inclínate, línea recta de cabeza a talón', 'Nagni se, ravna linija od glave do pete', 'Nach vorne lehnen, gerade Linie vom Kopf zur Ferse'],
+      ['Kraftige steg på fremre del av foten', 'Powerful steps on the balls of the feet', 'Pasos potentes con la parte delantera del pie', 'Snažni koraci na prednjem dijelu stopala', 'Kräftige Schritte auf dem Vorfuß'],
+      ['Armene låst, kraften fra beina', 'Arms locked, drive from the legs', 'Brazos fijos, fuerza desde las piernas', 'Ruke zaključane, snaga iz nogu', 'Arme fest, Kraft aus den Beinen']],
+    golf: [['Bøy fra hoften, rett rygg i adressen', 'Hinge at the hips, straight back at address', 'Flexiona la cadera, espalda recta en la preparación', 'Savij u kukovima, ravna leđa u početnom položaju', 'In der Hüfte beugen, gerader Rücken beim Ansprechen'],
+      ['Drei skuldrene, hold hodet stille', 'Turn the shoulders, keep the head still', 'Gira los hombros, cabeza quieta', 'Rotiraj ramena, glava mirna', 'Schultern drehen, Kopf ruhig'],
+      ['Start nedsvingen med hofta, avslutt på fremre fot', 'Start the downswing with the hips, finish on the lead foot', 'Inicia la bajada con la cadera, termina sobre el pie delantero', 'Započni silazni zamah kukovima, završi na prednjoj nozi', 'Abschwung mit der Hüfte beginnen, auf dem vorderen Fuß enden']],
+    racket: [['Splitt-steg og lette føtter', 'Split step and light feet', 'Split step y pies ligeros', 'Split korak i lagane noge', 'Split-Step, leichte Füße'],
+      ['Snu skuldrene tidlig', 'Turn the shoulders early', 'Gira los hombros pronto', 'Rano okreni ramena', 'Schultern früh drehen'],
+      ['Treff foran kroppen og sving helt gjennom', 'Contact in front and swing all the way through', 'Golpea delante del cuerpo y termina el swing', 'Udarac ispred tijela i zamah do kraja', 'Treffpunkt vor dem Körper, ganz durchschwingen']],
+    swim: [['Lang kropp, hoftene høyt i vannet', 'Long body, hips high in the water', 'Cuerpo largo, caderas altas en el agua', 'Dugo tijelo, kukovi visoko u vodi', 'Langer Körper, Hüfte hoch im Wasser'],
+      ['Høy albue i taket under vann', 'High elbow in the catch', 'Codo alto en el agarre', 'Visok lakat u zahvatu', 'Hoher Ellbogen beim Zug'],
+      ['Pust ut i vannet, roter for å puste inn', 'Exhale in the water, rotate to breathe in', 'Exhala en el agua, rota para inhalar', 'Izdahni u vodu, rotiraj za udah', 'Ins Wasser ausatmen, zum Einatmen drehen']],
     machine: [['Jevnt tråkk/tak med god teknikk', 'Smooth, even strokes with good technique', 'Ritmo constante con buena técnica', 'Ravnomjeran ritam i dobra tehnika', 'Gleichmäßiger Rhythmus, saubere Technik'],
       ['Bein først, så kropp, så armer', 'Legs first, then body, then arms', 'Piernas primero, luego tronco, luego brazos', 'Prvo noge, pa trup, pa ruke', 'Erst Beine, dann Körper, dann Arme'],
       ['Styr intensiteten etter puls eller watt', 'Pace by heart rate or watts', 'Regula por pulso o vatios', 'Intenzitet prema pulsu ili vatima', 'Intensität nach Puls oder Watt']],
@@ -459,8 +626,11 @@ thorax|mobilitet|thoracicRotation|-|Rotasjon brystrygg|Thoracic rotation|Rotaci�
     plank: 'core', sidePlank: 'core', crunch: 'core', legRaise: 'core', deadBug: 'core', russianTwist: 'core', woodchop: 'core', catCow: 'mobility', birdDog: 'core', mountainClimber: 'core',
     squatJump: 'jump', boxJump: 'jump', broadJump: 'jump', jumpingJack: 'jump', burpee: 'jump', skater: 'jump', jumpRope: 'jump',
     kbSwing: 'swing', clean: 'swing', ballSlam: 'swing',
-    run: 'run', sprint: 'run', highKnees: 'run', walk: 'core', bike: 'machine', rower: 'machine',
+    run: 'run', sprint: 'run', highKnees: 'run', walk: 'carry', bike: 'machine', rower: 'machine',
     guard: 'strike', jab: 'strike', cross: 'strike', hook: 'strike', uppercut: 'strike', frontKick: 'kick', roundhouse: 'kick', kneeStrike: 'kick', sprawl: 'grapple', shot: 'grapple',
+    sumoDl: 'hinge', singleLegRdl: 'hinge', pushPress: 'press', thruster: 'squat', wallBall: 'squat', skiErg: 'machine', latPulldown: 'pull', seatedRow: 'pull', reverseFly: 'pull',
+    legExtension: 'isolation', legCurl: 'isolation', fly: 'isolation', skullcrusher: 'arm', pushdown: 'arm', hangingLegRaise: 'core', toesToBar: 'core', abRollout: 'core', superman: 'core', pallof: 'core',
+    sledPush: 'sled', golfSwing: 'golf', tennisForehand: 'racket', tennisServe: 'racket', swim: 'swim', aSkip: 'run',
     hamstringStretch: 'mobility', hipFlexorStretch: 'mobility', legSwing: 'mobility', worldsGreatest: 'mobility', thoracicRotation: 'mobility',
   };
 
