@@ -836,73 +836,249 @@
     const t = today();
     const c = state.checkins.find((x) => x.date === t);
     const todays = state.sessions.filter((x) => x.date === t);
-    const facts = c ? [c.sleepHours != null ? `søvn ${fmt(c.sleepHours)} t` : '', c.hrv != null ? `HRV ${c.hrv}` : '', c.restingHr != null ? `hvilepuls ${c.restingHr}` : '']
-      .filter(Boolean).join(' · ') : '';
-    return `
+    const S = PC.computeState(state, t);
+    const anim = homeAnim();
+    return `<div class="home${anim}">
       <div class="screen-head">
         <div><div class="greet">${esc(new Date().toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
           <h1>Hei, ${esc(state.athlete.name || (me && me.name) || 'der')}</h1></div>
         ${Notif.bell()}
       </div>
       ${freeBanner()}
-      <section class="card">
-        <h3>${c ? 'Innsjekk gjort i dag' : 'Ikke sjekket inn i dag'}</h3>
-        <p class="muted small">${c ? esc(facts || 'Svarene dine er registrert for i dag.') : 'Tar under ett minutt.'}</p>
-        ${c ? '' : '<button class="btn small" data-action="wiz-start" style="margin-top:8px">Start innsjekk</button>'}
-      </section>
-      ${proLock('Dagsformscore og trafikklys', 'Dagsformen som score fra 0 til 100, med råd for dagen.')}
+      <button type="button" class="formhero t-ukjent locked${anim}" data-go="mer" data-sub="pro">
+        <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="fh-top"><span class="fh-chip"><i></i>Pro</span><span class="fh-src">${c ? 'Innsjekk gjort i dag' : 'Ikke sjekket inn i dag'}</span></div>
+        <div class="fh-main">${formRings({ total: null, short: 72, long: 58 })}
+          <div class="fh-leg"><div class="fl short"><i></i><div><div class="fl-t">Kort sikt</div><div class="fl-v"><span>dagsform</span></div></div></div>
+            <div class="fl long"><i></i><div><div class="fl-t">Lang sikt</div><div class="fl-v"><span>grunnform</span></div></div></div>
+            <div class="fh-sum">Formscore, trafikklys og råd med Pro ›</div></div></div>
+      </button>
+      ${c ? '' : '<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-4px 0 16px">Start innsjekk</button>'}
+      ${topicTiles(S, false)}
       ${todayPlanHtml()}
-      ${foodHomeCard()}
       <h2>Økter i dag</h2>
-      ${todays.length ? `<div class="list">${todays.map((x) => `<div class="item"><div><div class="t">${esc(SESSION_TYPES[x.type] || x.type)}</div>
-          <div class="s">${esc(x.minutes)} min · RPE ${esc(x.rpe)}</div></div></div>`).join('')}</div>`
-        : '<div class="empty">Ingen økter logget i dag.</div>'}
-      <div style="margin-top:14px">${proLock('Trender og belastning', 'Belastningsforhold, 14-dagers graf, ukesummer og progresjon over tid.')}</div>`;
+      ${recentStrip(todays)}
+      <div style="margin-top:14px">${proLock('Trender og belastning', 'Belastningsforhold, 14-dagers graf, ukesummer og progresjon over tid.')}</div></div>`;
+  }
+
+  // ---------- Hjem: visualiseringer ----------
+  // Innganger animeres når man kommer til Hjem (ikke ved hver omtegning). Bevegelse i bakgrunnen går hele tiden,
+  // men stoppes når telefonen ber om mindre bevegelse (prefers-reduced-motion, i CSS).
+  let homeAnimAt = 0;
+  let lastPaintedTab = null;
+  let homeTrend = '14';
+  function homeAnim() {
+    const now = Date.now();
+    if (lastPaintedTab !== 'hjem' || now - homeAnimAt > 120000) { homeAnimAt = now; return ' anim'; }
+    return '';
+  }
+  // Teller opp tall med data-count når skjermen vises.
+  function countUp(root) {
+    if (!root.querySelector('.anim') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    root.querySelectorAll('.anim [data-count]').forEach((el) => {
+      const to = Number(el.dataset.count); const dec = Number(el.dataset.dec || 0);
+      if (!Number.isFinite(to)) return;
+      const t0 = performance.now(); const dur = 1100;
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / dur); const e = 1 - Math.pow(1 - p, 3);
+        el.textContent = fmt(to * e, dec);
+        if (p < 1) requestAnimationFrame(step);
+      };
+      el.textContent = fmt(0, dec);
+      requestAnimationFrame(step);
+    });
+  }
+
+  // Tre ringer inni hverandre: samlet form ytterst, kort sikt i midten, lang sikt innerst.
+  function formRings(F) {
+    const ring = (r, w, v, cls) => {
+      const C = 2 * Math.PI * r; const pct = v == null ? 0 : Math.max(0, Math.min(100, v));
+      return `<circle class="trk ${cls}" cx="80" cy="80" r="${r}" stroke-width="${w}"></circle>
+        <circle class="bar ${cls}" cx="80" cy="80" r="${r}" stroke-width="${w}" stroke-linecap="round"
+          stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct / 100)).toFixed(1)}" style="--c:${C.toFixed(1)}"></circle>`;
+    };
+    return `<div class="rings3">
+      <svg viewBox="0 0 160 160" aria-hidden="true">${ring(70, 12, F.total, 'r-tot')}${ring(55, 9, F.short, 'r-short')}${ring(43, 9, F.long, 'r-long')}</svg>
+      <div class="rc"><b ${F.total != null ? `data-count="${F.total}"` : ''}>${F.total == null ? '–' : F.total}</b><span>form</span></div></div>`;
+  }
+
+  function formHero(S, anim) {
+    const F = S.form;
+    const leg = (cls, title, name, v, sub) => `<div class="fl ${cls}"><i></i><div><div class="fl-t">${esc(title)}</div>
+      <div class="fl-v"><b ${v != null ? `data-count="${v}"` : ''}>${v == null ? '–' : v}</b> <span>${esc(name)}</span></div>
+      <div class="fl-s">${esc(sub)}</div></div></div>`;
+    return `<button type="button" class="formhero t-${esc(S.traffic)}${anim}" data-open-sheet="form" aria-label="Form: kort og lang sikt">
+      <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="fh-top"><span class="fh-chip"><i></i>${esc(TRAFFIC_TEXT[S.traffic])}</span>
+        <span class="fh-src">${S.checkin ? 'Basert på dagens innsjekk' : 'Du har ikke gjort innsjekk i dag'}${S.readiness && S.readiness.adj ? ' · HRV-justert' : ''}</span></div>
+      <div class="fh-main">${formRings(F)}
+        <div class="fh-leg">
+          ${leg('short', 'Kort sikt', 'dagsform', F.short, S.checkin ? 'i dag og de siste dagene' : 'krever dagens innsjekk')}
+          ${leg('long', 'Lang sikt', 'grunnform', F.long, '4–12 uker')}
+          <div class="fh-sum">60 % kort + 40 % lang sikt ›</div>
+        </div></div>
+    </button>
+    ${S.checkin ? '' : '<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-4px 0 16px">Start innsjekk</button>'}`;
+  }
+
+  // Ukebelastning, 12 uker: siste uke (kort sikt) mot snittet av de fire siste (lang sikt).
+  function loadCard(S, anim) {
+    const F = S.form; const W = 320, H = 120, P = 6;
+    const max = Math.max(1, ...F.weeks, F.chronicWeek || 0);
+    const bw = (W - P * 2) / 12;
+    const bars = F.weeks.map((v, i) => {
+      const h = Math.max(v ? 3 : 0, (v / max) * (H - 22));
+      return `<rect class="lb${i === 11 ? ' now' : ''}" style="--i:${i}" x="${(P + i * bw + 3).toFixed(1)}" y="${(H - 14 - h).toFixed(1)}" width="${(bw - 6).toFixed(1)}" height="${h.toFixed(1)}" rx="4"></rect>`;
+    }).join('');
+    const cy = H - 14 - ((F.chronicWeek || 0) / max) * (H - 22);
+    const ratio = F.ratio;
+    const pos = ratio == null ? null : Math.max(0, Math.min(1, (ratio - 0.5) / 1.5)) * 100;
+    return `<section class="card loadcard${anim}">
+      <div class="row" style="align-items:flex-start"><div><h3 style="margin:0">Belastning</h3><div class="muted small">12 uker · RPE × minutter</div></div>
+        <span class="pill">${esc(S.load.zone)}</span></div>
+      <svg class="loadbars" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+        <defs><linearGradient id="lbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3c"></stop><stop offset="1" stop-color="#f2610c" stop-opacity=".55"></stop></linearGradient></defs>
+        ${bars}
+        ${F.chronicWeek ? `<line class="chron" x1="${P}" x2="${W - P}" y1="${cy.toFixed(1)}" y2="${cy.toFixed(1)}"></line>` : ''}
+        <line class="base" x1="${P}" x2="${W - P}" y1="${H - 14}" y2="${H - 14}"></line>
+      </svg>
+      <div class="lc-nums">
+        <div><div class="l">Kort sikt · 7 dager</div><div class="v"><b data-count="${F.acute7}">${fmt(F.acute7, 0)}</b></div></div>
+        <div><div class="l">Lang sikt · snitt per uke</div><div class="v"><b data-count="${F.chronicWeek}">${fmt(F.chronicWeek, 0)}</b></div></div>
+      </div>
+      ${pos == null ? '<p class="muted small" style="margin:8px 0 0">Forholdet mellom kort og lang sikt vises etter tre uker med økter.</p>' : `<div class="acwr">
+        <div class="acwr-band"><i class="z1"></i><i class="z2"></i><i class="z3"></i><i class="z4"></i></div>
+        <div class="acwr-mark" style="--p:${pos.toFixed(1)}%"><span>${Number(ratio).toLocaleString(LOC, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
+        <div class="acwr-l"><span>0,5</span><span>Forhold kort/lang sikt</span><span>2,0</span></div></div>`}
+    </section>`;
+  }
+
+  // Fargerike fliser med små animasjoner for hvert tema.
+  function topicTiles(S, paid) {
+    const t = today();
+    const recent = sortDesc(state.checkins, 'date').filter((c) => PC.daysBetween(c.date, t) <= 7);
+    const pick = (k) => { const c = recent.find((x) => x[k] != null && x[k] !== ''); return c ? c[k] : null; };
+    const sleep = pick('sleepHours'), hrv = pick('hrv'), rhr = pick('restingHr');
+    const tiles = [];
+    const tile = (cls, attrs, title, val, unit, sub, art) => `<button type="button" class="tile ${cls}" ${attrs}>
+      <div class="tile-art" aria-hidden="true">${art}</div>
+      <div class="tile-t">${esc(title)}</div>
+      <div class="tile-v">${val}${unit ? `<small> ${esc(unit)}</small>` : ''}</div>
+      <div class="tile-s">${esc(sub)}</div></button>`;
+    const stars = [[18, 22], [46, 12], [70, 30], [96, 14], [112, 40], [30, 48]].map(([x, y], i) => `<circle class="star" style="--i:${i}" cx="${x}" cy="${y}" r="1.6"></circle>`).join('');
+    tiles.push(tile('tl-sleep', 'data-tab="innsjekk"', 'Søvn', sleep == null ? '–' : fmt(sleep), sleep == null ? '' : 't',
+      sleep == null ? 'Logg i innsjekken' : 'siste natt',
+      `<svg viewBox="0 0 130 70">${stars}<path class="moon" d="M100 18a22 22 0 1 0 22 30 18 18 0 1 1-22-30z"></path>
+        <path class="zz" d="M20 58h8l-8 8h8"></path></svg>`));
+    tiles.push(tile('tl-heart', Health.supported() ? 'data-go="mer" data-sub="helse"' : 'data-tab="innsjekk"', 'Puls og HRV',
+      hrv != null ? esc(hrv) : rhr != null ? esc(rhr) : '–', hrv != null ? 'ms' : rhr != null ? 'bpm' : '',
+      hrv != null ? (rhr != null ? 'HRV · hvilepuls ' + rhr : 'HRV') : rhr != null ? 'hvilepuls' : 'Fra klokken eller innsjekk',
+      `<svg viewBox="0 0 130 70"><polyline class="ecg" pathLength="1" points="0,40 30,40 38,40 44,20 50,58 56,10 62,46 68,40 90,40 96,32 102,40 130,40"></polyline></svg>`));
+    if (paid) {
+      const tot = PC.foodTotals(Food.entries(t)).sum; const g = Food.goal() || {};
+      const kcal = Math.round(tot.kcal || 0); const goal = g.kcal ? Math.round(g.kcal) : null;
+      const pct = goal ? Math.min(1, kcal / goal) : 0; const C = 2 * Math.PI * 22;
+      const m = (v, gv) => (gv ? Math.min(1, (v || 0) / gv) : 0);
+      const arc = (r, p, cls) => { const c = 2 * Math.PI * r; return `<circle class="${cls}" cx="100" cy="35" r="${r}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - p)).toFixed(1)}" style="--c:${c.toFixed(1)}"></circle>`; };
+      tiles.push(tile('tl-food', 'data-action="food-open"', 'Kosthold', kcal ? `<span data-count="${kcal}">${fmt(kcal, 0)}</span>` : '0', 'kcal',
+        goal ? `av ${fmt(goal, 0)} kcal` : 'Logg dagens mat',
+        `<svg viewBox="0 0 130 70"><g class="donut">${arc(28, pct, 'd0')}${arc(21, m(tot.prot, g.prot), 'd1')}${arc(14, m(tot.carb, g.carb), 'd2')}</g>
+          <circle class="seed" cx="22" cy="48" r="5"></circle><circle class="seed s2" cx="38" cy="56" r="3.5"></circle></svg>`));
+    } else {
+      tiles.push(tile('tl-food', 'data-action="food-open"', 'Kosthold', '?', '', 'Hva er i maten?',
+        `<svg viewBox="0 0 130 70"><g class="donut"><circle class="d0" cx="100" cy="35" r="28" stroke-dasharray="176" stroke-dashoffset="60" style="--c:176"></circle></g><circle class="seed" cx="22" cy="48" r="5"></circle></svg>`));
+    }
+    const streak = streakDays();
+    tiles.push(tile('tl-streak', 'data-tab="innsjekk"', 'På rad', String(streak), streak === 1 ? 'dag' : 'dager', streak ? 'med innsjekk' : 'Start i dag',
+      `<svg viewBox="0 0 130 70"><path class="flame f1" d="M98 8c3 12 18 18 18 34a18 18 0 0 1-36 0c0-7 4-12 8-15 0 5 3 9 6 10-2-12 2-21 4-29z"></path>
+        <path class="flame f2" d="M98 30c2 6 9 9 9 17a9 9 0 0 1-18 0c0-4 2-6 4-8 0 3 2 5 3 5-1-6 1-10 2-14z"></path></svg>`));
+    if (paid && !isFollower()) {
+      const inj = S.activeInjuries.length;
+      tiles.push(tile('tl-inj', 'data-go="mer" data-sub="mal"', 'Skader', String(inj), '', inj ? S.activeInjuries.map((x) => x.area).slice(0, 2).join(', ') : 'ingen aktive',
+        `<svg viewBox="0 0 130 70"><g class="body"><circle cx="100" cy="12" r="7"></circle><path d="M100 20v24M100 26l-14 10M100 26l14 10M100 44l-9 22M100 44l9 22"></path></g>
+          ${inj ? '<circle class="ping" cx="109" cy="56" r="4"></circle><circle class="ping p2" cx="109" cy="56" r="4"></circle>' : ''}</svg>`));
+      if (S.weight) tiles.push(tile('tl-weight', 'data-go="mer" data-sub="vekt"', 'Vekt', fmt(S.weight.nowKg), 'kg', `mål ${fmt(S.weight.targetKg)} kg`,
+        `<svg viewBox="0 0 130 70"><path class="scale" d="M76 60a26 26 0 0 1 52 0"></path><line class="needle" x1="102" y1="60" x2="102" y2="38"></line></svg>`));
+      const tests = (state.tests || []).length;
+      tiles.push(tile('tl-tests', 'data-go="mer" data-sub="progresjon"', 'Tester', String(tests), tests === 1 ? 'måling' : 'målinger', 'progresjon over tid',
+        `<svg viewBox="0 0 130 70"><polyline class="spark" pathLength="1" points="70,58 84,50 96,54 108,34 122,22"></polyline><circle class="sparkdot" cx="122" cy="22" r="4"></circle></svg>`));
+    }
+    return `<div class="tiles" role="list">${tiles.join('')}</div>`;
+  }
+
+  function trendCard(S) {
+    const F = S.form;
+    const pts = homeTrend === '12' ? F.weekReadiness.map((y, i) => ({ y, x: F.weekStarts[i] })) : S.readinessTrend;
+    return `<section class="card trendcard">
+      <div class="row"><h3 style="margin:0">Dagsform over tid</h3>
+        <div class="seg mini" role="group" aria-label="Periode">
+          <button type="button" data-home-trend="14" aria-pressed="${homeTrend !== '12'}">14 dager</button>
+          <button type="button" data-home-trend="12" aria-pressed="${homeTrend === '12'}">12 uker</button></div></div>
+      ${chart(pts, '/100')}
+      <p class="muted small" style="margin:6px 0 0">${homeTrend === '12' ? 'Snitt per uke: utviklingen i grunnformen.' : 'Hver dag: svingningene i dagsformen.'}</p></section>`;
+  }
+
+  function adviceHtml(recs) {
+    const icon = (x) => /smerte|pain/i.test(x) ? '🩹' : /ACWR|belastning/i.test(x) ? '📈' : /dagsform/i.test(x) ? '🔋' : /vekt/i.test(x) ? '⚖️' : /Monotoni/i.test(x) ? '🔁' : '✅';
+    return `<div class="advice">${recs.map((x, i) => `<div class="adv" style="--i:${i}"><span class="adv-i" aria-hidden="true">${icon(x)}</span><p>${esc(x)}</p></div>`).join('')}</div>`;
+  }
+
+  function recentStrip(list) {
+    if (!list.length) return `<div class="empty">Ingen økter ennå. Trykk <b>+</b> i menyen for å logge en.</div>`;
+    const max = Math.max(...list.map((s) => PC.sessionLoad(s)), 1);
+    return `<div class="sessstrip">${list.map((s) => {
+      const l = PC.sessionLoad(s);
+      return `<div class="sess ty-${esc(s.type)}"><div class="sess-b" style="--h:${Math.round(20 + 80 * l / max)}%"></div>
+        <div class="sess-t">${esc(SESSION_TYPES[s.type] || s.type)}</div>
+        <div class="sess-s">${esc(shortDate(s.date))} · ${esc(s.minutes)} min · RPE ${esc(s.rpe)}</div>
+        <div class="sess-l">${fmt(l, 0)}</div></div>`;
+    }).join('')}</div>`;
+  }
+
+  // Forklaring av formscoren: hva kort og lang sikt består av.
+  function formSheet() {
+    const S = PC.computeState(state, today()); const F = S.form;
+    const bar = (label, v, note) => `<div class="fpart"><div class="row"><span>${esc(label)}</span><b>${v == null ? '–' : v}</b></div>
+      <div class="fbar"><i style="width:${v == null ? 0 : v}%"></i></div>${note ? `<div class="muted small">${esc(note)}</div>` : ''}</div>`;
+    const P = F.parts;
+    return `<div class="fsheet">${formRings(F)}
+      <h3>Kort sikt: dagsform ${F.short == null ? '–' : F.short}</h3>
+      <p class="muted small">Dagens innsjekk (søvn, energi, ømhet, humør, stress, HRV og hvilepuls), glattet med de to forrige dagene.</p>${F.penalty ? `<p class="muted small">Trukket ${-F.penalty} poeng fordi belastningen siste 7 dager er mye høyere enn snittet.</p>` : ''}
+      <h3>Lang sikt: grunnform ${F.long == null ? '–' : F.long}</h3>
+      <p class="muted small">Hvordan kroppen har hatt det og hva den har tålt de siste ukene og månedene.</p>
+      ${bar('Treningsmengde', P.capacity, 'Snitt siste 4 uker mot ditt beste 4-ukersnivå (12 uker).')}
+      ${bar('Jevnhet', P.consistency, 'Uker med minst to økter, siste 6 uker.')}
+      ${bar('Snitt dagsform', P.readiness, 'Siste 28 dager.')}
+      ${bar('Søvn', P.sleep, 'Snitt siste 28 dager. 8 timer eller mer gir full score.')}
+      <h3>Samlet form ${F.total == null ? '–' : F.total}</h3>
+      <p class="muted small">60 % kort sikt + 40 % lang sikt. Høy grunnform tåler en dårlig dag bedre; lav grunnform betyr at du bør bygge opp gradvis selv om dagsformen er god.</p>
+    </div>`;
   }
 
   function viewHjem() {
     if (isFollower()) return viewFolgerHjem();
     if (!isPaid()) return viewHjemFree();
     const S = PC.computeState(state, today());
-    const r = S.readiness ? S.readiness.score : null;
     const streak = streakDays();
-    const ratio = S.load.ratio;
     const newUser = !hasData(state);
-    const recent = sortDesc(state.sessions, 'date').slice(0, 3);
-    const w = S.weight;
-    return `
+    const anim = homeAnim();
+    return `<div class="home${anim}">
       <div class="screen-head">
         <div><div class="greet">${esc(new Date().toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
           <h1>Hei, ${esc(state.athlete.name || me?.name || 'der')}</h1></div>
         <div class="head-right">${streak > 0 ? `<span class="streak" aria-label="${streak} dager på rad">${FLAME}${streak}</span>` : ''}${Notif.bell()}</div>
       </div>
       ${newUser ? `<div class="ok-note"><b>Velkommen!</b> Start med innsjekk, logg en økt, og legg inn en test når du er klar.</div>` : ''}
-      <section class="card hero">
-        ${ringSvg(r, S.traffic)}
-        <div>
-          <div class="status">${esc(TRAFFIC_TEXT[S.traffic])}</div>
-          <p class="muted small">${S.checkin ? 'Basert på dagens innsjekk' : 'Du har ikke gjort innsjekk i dag'}${S.readiness && S.readiness.adj ? ' · HRV-justert' : ''}</p>
-          ${S.checkin ? '' : `<button class="btn small" data-action="wiz-start">Start innsjekk</button>`}
-        </div>
-      </section>
-      <div class="grid2">
-        <div class="stat"><div class="l">Belastningsforhold</div><div class="v">${fmt(ratio, 2)}</div><div class="l">${esc(S.load.zone)} · ${esc(S.phase ? S.phase.label.split(' ')[0] : '')}</div></div>
-        <div class="stat"><div class="l">Siste 7 dager</div><div class="v">${fmt(S.monotony.weekLoad, 0)}</div><div class="l">belastningspoeng</div></div>
-        ${w ? `<div class="stat"><div class="l">Vekt</div><div class="v">${fmt(w.nowKg)} kg</div><div class="l">mål ${fmt(w.targetKg)} kg</div></div>` : ''}
-        <div class="stat"><div class="l">Aktive skader</div><div class="v">${S.activeInjuries.length}</div><div class="l">${S.activeInjuries.length ? esc(S.activeInjuries[0].area) : 'ingen'}</div></div>
-      </div>
+      ${formHero(S, anim)}
+      ${topicTiles(S, true)}
       ${todayPlanHtml()}
-      ${foodHomeCard()}
       <h2>Dagens råd</h2>
-      <ul class="tips">${S.recs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-      <h2>Dagsform, 14 dager</h2>
-      <section class="card">${chart(S.readinessTrend, '/100')}</section>
+      ${adviceHtml(S.recs)}
+      ${loadCard(S, anim)}
+      ${trendCard(S)}
       <h2>Siste økter</h2>
-      ${recent.length ? `<div class="list">${recent.map((s) => `<div class="item">
-          <div><div class="t">${esc(SESSION_TYPES[s.type] || s.type)}</div><div class="s">${esc(s.date)} · ${esc(s.minutes)} min · RPE ${esc(s.rpe)}</div></div>
-          <span class="pill">${fmt(PC.sessionLoad(s), 0)}</span></div>`).join('')}</div>`
-        : `<div class="empty">Ingen økter ennå. Trykk <b>+</b> i menyen for å logge en.</div>`}
-      ${syncBar()}`;
+      ${recentStrip(sortDesc(state.sessions, 'date').slice(0, 6))}
+      ${syncBar()}</div>`;
   }
 
   function syncBar() {
@@ -2210,6 +2386,9 @@
       const u = (adminUsers || []).find((x) => x.id === extra);
       title = u ? u.name : 'Bruker';
       body = u ? adminUserSheet(u) : '<p class="muted">Fant ikke brukeren.</p>';
+    } else if (kind === 'form') {
+      title = 'Form: kort og lang sikt';
+      body = formSheet();
     } else if (kind === 'varsler') {
       title = 'Varsler';
       body = Notif.listHtml();
@@ -2667,6 +2846,8 @@
       toast({ system: 'Følger telefonen', light: 'Lys modus', dark: 'Mørk modus' }[themeBtn.dataset.themeSet]);
       return;
     }
+    const trendBtn = t.closest('[data-home-trend]');
+    if (trendBtn) { homeTrend = trendBtn.dataset.homeTrend; render(); return; }
     const modBtn = t.closest('[data-mod-view]');
     if (modBtn && isMod()) { switchModView(modBtn.dataset.modView); return; }
     const wizSetBtn = t.closest('[data-wiz-set]');
@@ -3466,6 +3647,8 @@
       ? `<button class="card tap" data-go="mer" data-sub="data" style="border-color:var(--yellow);width:100%;text-align:left"><b>Velg nytt passord</b><div class="muted small">Du logget inn med et midlertidig passord. Trykk her for å bytte det.</div></button>`
       : '';
     paint(app, mustChange + fn());
+    lastPaintedTab = tab;
+    countUp(app);
     Health.auto();
     if ((tab === 'hjem' || tab === 'plan') && isFollower() && followed == null) loadFollowed().then(render);
     if (keep) { const el = document.getElementById(keep); if (el && el.focus) el.focus(); }

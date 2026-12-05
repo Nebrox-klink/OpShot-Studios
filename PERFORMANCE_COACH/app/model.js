@@ -267,6 +267,74 @@
     return out;
   }
 
+  // ---------- Form: kort og lang sikt ----------
+
+  // Kort sikt (dagsform): dagens innsjekk, glattet litt med de to forrige dagene, og trukket ned når
+  // belastningen siste 7 dager er mye høyere enn snittet siste 4 uker (rask opptrapping gir tretthet).
+  // Lang sikt (grunnform, 4–12 uker): treningsmengde mot ditt eget beste nivå, jevnhet (uker med minst to økter),
+  // snitt dagsform og snitt søvn siste 28 dager. Samlet form = 60 % kort sikt + 40 % lang sikt.
+  const FORM_WEIGHTS = { capacity: 0.3, consistency: 0.25, readiness: 0.3, sleep: 0.15 };
+  function formScore(state, todayK, byDate, hrvBase, rhrBase, enoughHistory) {
+    const sessions = state.sessions || [];
+    const rAt = (k) => { const c = byDate.get(k); const r = c ? readiness(c, hrvBase, rhrBase) : null; return r ? r.score : null; };
+    const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+
+    const keys = dayRange(todayK, 84);
+    const loads = dailyLoads(sessions, keys);
+    const weeks = [];
+    for (let w = 0; w < 12; w++) weeks.push(Math.round(loads.slice(w * 7, w * 7 + 7).reduce((a, b) => a + b, 0)));
+    const acute7 = weeks[11];
+    const chronicWeek = Math.round(avg(weeks.slice(8)));
+    const ratio = enoughHistory && chronicWeek > 0 ? acute7 / chronicWeek : null;
+
+    // Kort sikt
+    const today = rAt(todayK);
+    let short = null, penalty = 0;
+    if (today != null) {
+      const prev = [rAt(addDays(todayK, -1)), rAt(addDays(todayK, -2))].filter((x) => x != null);
+      const base = prev.length ? today * 0.7 + avg(prev) * 0.3 : today;
+      if (ratio != null && ratio > 1.3) penalty = -Math.min(15, Math.round((ratio - 1.3) * 50));
+      short = Math.round(clamp(base + penalty, 0, 100));
+    }
+
+    // Lang sikt
+    const parts = {};
+    const sessDates = sessions.map((s) => s.date);
+    if (sessions.length) {
+      let best = 0;
+      for (let i = 0; i + 4 <= 12; i++) best = Math.max(best, avg(weeks.slice(i, i + 4)));
+      parts.capacity = best > 0 ? Math.round(clamp(chronicWeek / best, 0, 1) * 100) : 0;
+      let good = 0;
+      for (let w = 6; w < 12; w++) {
+        const ks = keys.slice(w * 7, w * 7 + 7);
+        if (sessDates.filter((d) => ks.includes(d)).length >= 2) good++;
+      }
+      parts.consistency = Math.round(good / 6 * 100);
+    }
+    const last28 = dayRange(todayK, 28);
+    const rs = last28.map(rAt).filter((x) => x != null);
+    if (rs.length >= 5) parts.readiness = Math.round(avg(rs));
+    const sl = last28.map((k) => num(byDate.get(k) ? byDate.get(k).sleepHours : null)).filter((x) => x != null);
+    if (sl.length >= 5) parts.sleep = Math.round(clamp(35 + (avg(sl) - 5) * 25, 0, 100));
+    const have = Object.keys(parts);
+    let long = null;
+    if (have.length >= 2) {
+      const wsum = have.reduce((a, k) => a + FORM_WEIGHTS[k], 0);
+      long = Math.round(have.reduce((a, k) => a + parts[k] * FORM_WEIGHTS[k], 0) / wsum);
+    }
+    const total = short != null && long != null ? Math.round(short * 0.6 + long * 0.4) : short != null ? short : long;
+
+    // Snitt dagsform per uke, 12 uker (lang trend)
+    const weekReadiness = [];
+    for (let w = 0; w < 12; w++) weekReadiness.push(avg(keys.slice(w * 7, w * 7 + 7).map(rAt).filter((x) => x != null)));
+    return {
+      short, long, total, penalty, parts,
+      acute7, chronicWeek, ratio: ratio == null ? null : round2(ratio),
+      weeks, weekStarts: weeks.map((_, w) => keys[w * 7]),
+      weekReadiness: weekReadiness.map((x) => (x == null ? null : Math.round(x))),
+    };
+  }
+
   // ---------- Samlet tilstand ----------
 
   function computeState(state, today) {
@@ -317,6 +385,7 @@
     const phase = PHASES.find((p) => p.id === athlete.phase) || null;
     const trafficLight = traffic({ readiness: r ? r.score : null, maxPain, ratio: load.ratio });
     const recs = recommendations({ readiness: r, maxPain, load, monotony: mono, weight });
+    const form = formScore(state, todayK, byDate, hrvBase, rhrBase, enoughHistory);
 
     return {
       today: todayK,
@@ -334,6 +403,7 @@
       phase,
       traffic: trafficLight,
       recs,
+      form,
     };
   }
 
@@ -871,7 +941,7 @@
     dayKey, addDays, dayRange, daysBetween,
     sessionLoad, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
-    computeState, testSeries, testDelta, makeDemo,
+    computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
     NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, ACTIVITY, energyNeeds, ingredientGrams, dishNutrition,
   };

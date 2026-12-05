@@ -187,4 +187,28 @@ test('Apple Helse: treningsøkter blir forslag uten duplikater', () => {
   assert.equal(PC.workoutToSession({ workoutType: 'curling', duration: 600, startDate: w[0].startDate }).type, 'kondisjon');
 });
 
+test('Form: kort sikt, lang sikt og samlet', () => {
+  const demo = PC.makeDemo('2026-12-03');
+  const F = PC.computeState(demo, '2026-12-03').form;
+  for (const k of ['short', 'long', 'total']) assert.ok(F[k] >= 0 && F[k] <= 100, k + ' ' + F[k]);
+  assert.equal(F.total, Math.round(F.short * 0.6 + F.long * 0.4));
+  assert.equal(F.weeks.length, 12);
+  assert.equal(F.weekStarts.length, 12);
+  assert.equal(F.acute7, F.weeks[11]);
+  const w = PC.FORM_WEIGHTS; assert.ok(Math.abs(w.capacity + w.consistency + w.readiness + w.sleep - 1) < 1e-9);
+  // Uten innsjekk i dag: ingen kort sikt, samlet = lang sikt
+  const noToday = { ...demo, checkins: demo.checkins.filter((c) => c.date !== '2026-12-03') };
+  const G = PC.computeState(noToday, '2026-12-03').form;
+  assert.equal(G.short, null);
+  assert.equal(G.total, G.long);
+  // Rask opptrapping siste uke trekker ned dagsformen
+  const spike = { ...demo, sessions: demo.sessions.concat([0, 1, 2, 3].map((i) => ({ id: 'x' + i, date: '2026-12-0' + (i ? i : 3), type: 'styrke', minutes: 120, rpe: 9 }))) };
+  const H = PC.computeState(spike, '2026-12-03').form;
+  assert.ok(H.ratio > F.ratio);
+  if (H.ratio > 1.3) assert.ok(H.penalty < 0);
+  // Tom tilstand
+  const E = PC.computeState({ sessions: [], checkins: [], injuries: [], tests: [], athlete: {} }, '2026-12-03').form;
+  assert.equal(E.total, null);
+});
+
 console.log(`\n${passed} tester bestått`);
