@@ -56,7 +56,7 @@ Navnet ditt vises som utgiver. Du kan flytte appen til et firma senere.
 - [ ] Følg «Google Play: signert app uten Android Studio» i [IOS_UTEN_MAC.md](IOS_UTEN_MAC.md):
       lag keystore, legg de fire hemmelighetene inn i GitHub → Settings → Secrets → Actions.
       **Ta vare på keystore-filen og passordet. Mister du dem, kan du aldri oppdatere appen.**
-- [ ] GitHub → Actions → **Mobilapp** → Run workflow → kryss av **playstore** → last ned `restro-playstore-aab` under Artifacts.
+- [ ] GitHub → Actions → **Mobilapp** → Run workflow → kryss av **playstore** → last ned `tenata-playstore-aab` under Artifacts.
 - [ ] Play Console → Create app (norsk, app, gratis) → Testing → **Internal testing** → last opp `.aab` → legg til testere (e-post).
 - [ ] **Closed testing** → lag en test og inviter **minst 12 personer** som faktisk installerer appen.
       14-dagersklokken starter først når 12 har meldt seg på. Dette er det som avgjør når Android-appen kommer ut.

@@ -33,8 +33,8 @@ Hvis symbolet skal brukes alene, for eksempel som appikon uten tekst, kan det se
 
 ## 3. Sjekk først om navnet er ledig
 
-Et raskt nettsøk (desember 2026) fant ingen app, firma eller varemerke som heter akkurat «Tenata». Det fant
-noen navn som ligner:
+Nettsøk i desember 2026 fant ingen app, firma, domene eller varemerke som heter akkurat «Tenata», verken i Norge,
+Sverige eller EU. Det eneste treffet er et oppdiktet språk fra 2007. Søket fant noen navn som ligner:
 
 - **TENADA**: et koreansk selskap med en designapp i Google Play og et varemerke i klasse 42 (programvare).
   Dette er det nærmeste, og det ligger i samme klasse som appen.
@@ -105,4 +105,5 @@ Planlegger du å lansere i App Store og Google Play utenfor Norden, bør du søk
 | `tenata-logo-mork.svg` / `.png` | Logo på mørk flate, med lys tekst. |
 | `tenata-symbol.svg` | Bare symbolet, uten ordmerket. |
 | `tenata-appikon-1024.png` | Appikonet slik det brukes i App Store og Google Play. |
+| `SOKNAD_PATENTSTYRET.md` | Ferdig utfylt søknadsark og sjekkliste til Patentstyret. |
 | `lag-logo.py` | Skriptet som lager logoen. Krever Python med fontTools og skriftene Courgette og Montserrat. |

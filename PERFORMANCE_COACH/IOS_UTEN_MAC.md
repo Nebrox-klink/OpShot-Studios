@@ -13,7 +13,7 @@ Hemmelighetene du legger inn i GitHub er ikke synlige for andre, selv om koden e
 Hver gang noe i `PERFORMANCE_COACH` endres på `main`, bygges en Android-app automatisk.
 
 1. Gå til repoet på GitHub → **Actions** → **Mobilapp** → den øverste grønne kjøringen.
-2. Nederst under **Artifacts**: last ned `restro-android-apk` (en zip med `app-debug.apk`).
+2. Nederst under **Artifacts**: last ned `tenata-android-apk` (en zip med `app-debug.apk`).
 3. Send apk-filen til Android-telefonen og åpne den. Tillat «installer ukjente apper» når telefonen spør.
 
 > Appen snakker med serveren som står i `mobile/app.config.json` (`apiBase`).
@@ -93,7 +93,7 @@ keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2
 5. Legg inn i GitHub Secrets: `ANDROID_KEYSTORE_BASE64` (teksten over), `ANDROID_KEYSTORE_PASSWORD`,
    `ANDROID_KEY_ALIAS` (`upload`), `ANDROID_KEY_PASSWORD` (samme passord hvis du ikke valgte et eget).
 6. **Actions** → **Mobilapp** → **Run workflow** → kryss av **playstore**.
-7. Last ned `restro-playstore-aab` under Artifacts og last opp `.aab`-filen i Play Console.
+7. Last ned `tenata-playstore-aab` under Artifacts og last opp `.aab`-filen i Play Console.
 
 > Artifacts i et offentlig repo kan lastes ned av andre med GitHub-konto. Det gjelder selve appen, ikke nøkler eller passord.
 > Vil du ha repoet privat senere: Mac-bygg koster da byggeminutter (gratiskvoten holder til noen få bygg i måneden).
