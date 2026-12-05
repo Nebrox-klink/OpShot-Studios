@@ -1,5 +1,5 @@
 {
-  "apiBase": "https://performance-coach-iq0a.onrender.com",
+  "apiBase": "https://performance-coach-eu.onrender.com",
   "revenuecat": { "ios": "", "android": "" },
   "plans": {
     "pro": { "entitlement": "pro", "offering": "pro", "price": "19,90 kr/mnd" },

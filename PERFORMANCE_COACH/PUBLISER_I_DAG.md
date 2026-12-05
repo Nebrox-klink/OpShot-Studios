@@ -35,13 +35,13 @@ Navnet ditt vises som utgiver. Du kan flytte appen til et firma senere.
 ## 1. Serveren på nett (30 min) – nettversjonen er ute etter dette
 
 - [ ] [render.com](https://render.com) → lag konto → **New → Blueprint** → velg repoet `OpShot-Studios`, gren `main`.
-- [ ] Velg region **Frankfurt** (helsedata bør ligge i EU).
+- [x] Region **Frankfurt** (helsedata ligger i EU).
 - [ ] Fyll inn:
       - `PC_SIGNUP_CODE`: **la stå tom** (åpen for alle)
       - `PC_ADMINS`: brukernavnet du skal bruke selv
       - `PC_RC_WEBHOOK_AUTH`: `Bearer ` + 40 tilfeldige tegn (lagre teksten, du trenger den i steg 5)
 - [ ] Når den kjører: åpne adressen, lag konto med admin-brukernavnet.
-- [x] Adressen `https://performance-coach-iq0a.onrender.com` er lagt inn i appen.
+- [x] Adressen `https://performance-coach-eu.onrender.com` er lagt inn i appen.
 
 > Gratisplanen hos Render sovner etter 15 minutter uten bruk og mister data ved omstart.
 > Før ekte brukere: velg en betalt plan med disk (står i README).
