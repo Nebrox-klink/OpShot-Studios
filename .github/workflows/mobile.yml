@@ -36,8 +36,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Adressen til serveren. Sett som repository variable PC_API_BASE (Settings → Secrets and variables → Actions → Variables).
-  PC_API_BASE: ${{ vars.PC_API_BASE || 'https://adresse-ikke-satt.example.com' }}
+  # Adressen til serveren. Står i mobile/app.config.json. Repository variable PC_API_BASE overstyrer den hvis satt.
+  PC_API_BASE: ${{ vars.PC_API_BASE }}
 
 defaults:
   run:

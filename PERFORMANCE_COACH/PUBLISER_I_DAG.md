@@ -41,7 +41,7 @@ Navnet ditt vises som utgiver. Du kan flytte appen til et firma senere.
       - `PC_ADMINS`: brukernavnet du skal bruke selv
       - `PC_RC_WEBHOOK_AUTH`: `Bearer ` + 40 tilfeldige tegn (lagre teksten, du trenger den i steg 5)
 - [ ] Når den kjører: åpne adressen, lag konto med admin-brukernavnet.
-- [ ] Send meg adressen (f.eks. `https://performance-coach-xxxx.onrender.com`). Jeg legger den inn i appen.
+- [x] Adressen `https://performance-coach-iq0a.onrender.com` er lagt inn i appen.
 
 > Gratisplanen hos Render sovner etter 15 minutter uten bruk og mister data ved omstart.
 > Før ekte brukere: velg en betalt plan med disk (står i README).
@@ -107,7 +107,7 @@ Blir appen avvist: send meg teksten, så retter vi det.
 
 ## Det jeg trenger fra deg underveis
 
-1. Serveradressen fra Render (steg 1)
+1. ~~Serveradressen fra Render (steg 1)~~ ✓
 2. Navn, e-post og adresse til personvernsiden (steg 2)
 3. Om app-ID og appnavn skal endres (steg 0)
 4. RevenueCat-nøklene `appl_…` og `goog_…` (steg 5)

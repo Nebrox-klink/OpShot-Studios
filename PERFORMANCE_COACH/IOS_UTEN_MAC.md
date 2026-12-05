@@ -16,8 +16,7 @@ Hver gang noe i `PERFORMANCE_COACH` endres på `main`, bygges en Android-app aut
 2. Nederst under **Artifacts**: last ned `performance-coach-android-apk` (en zip med `app-debug.apk`).
 3. Send apk-filen til Android-telefonen og åpne den. Tillat «installer ukjente apper» når telefonen spør.
 
-> Appen snakker med serveren som står i variabelen `PC_API_BASE` (se steg 4 under). Før den er satt,
-> virker bare «Prøv uten konto».
+> Appen snakker med serveren som står i `mobile/app.config.json` (`apiBase`).
 
 ---
 
@@ -51,11 +50,7 @@ Under **Secrets** → New repository secret:
 | `ASC_KEY_P8` | Hele innholdet i `.p8`-filen (åpne den i Notisblokk og kopier alt, også BEGIN/END-linjene) |
 | `APPLE_TEAM_ID` | Team ID fra steg 3 |
 
-Under **Variables** → New repository variable:
-
-| Navn | Verdi |
-|---|---|
-| `PC_API_BASE` | Adressen til serveren, f.eks. `https://performance-coach-xxxx.onrender.com` (uten / til slutt) |
+Serveradressen står allerede i `mobile/app.config.json`. Variabelen `PC_API_BASE` under **Variables** trengs bare hvis du vil overstyre den.
 
 ### 5. Bygg og last opp
 1. Repoet → **Actions** → **Mobilapp** → **Run workflow** → velg grenen `main` → kryss av **testflight** → **Run workflow**.
