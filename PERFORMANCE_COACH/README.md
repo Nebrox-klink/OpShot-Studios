@@ -95,7 +95,7 @@ jevnlig (Render tar også øyeblikksbilder av disken).
 
 **Gratis og Pro:** alle kan søke, skanne og se vurderingen av en matvare: én kort setning per makronæringsstoff
 (energi, protein, karbohydrater, fett, salt og vitaminer/mineraler, f.eks. «Høyt proteininnhold» eller «mye umettet fett»),
-med en pil som åpner alle mikronæringsstoffer. Grensene følger EUs ernæringspåstander og britisk trafikklysmerking (se `foodInsights` i `model.js`).
+med en pil som åpner alle mikronæringsstoffer. Hver setning har én av fire farger: grønn (svært bra), lysegrønn (bra), gul (moderat) og rød (lite gunstig). Grensene følger EUs ernæringspåstander og britisk trafikklysmerking (se `foodInsights` i `model.js`).
 Matdagboken, dagsmål og summen for dagen krever Pro. På Gratis lagres ingenting.
 
 Søket går via serveren (`GET /api/food/search?q=`, `GET /api/food/barcode/:kode`), som er åpne uten innlogging, maks 90 kall per minutt per IP.

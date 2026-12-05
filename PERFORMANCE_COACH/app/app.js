@@ -1621,10 +1621,12 @@
   }
 
   // Kort vurdering per makronæringsstoff, og en pil som åpner alle mikronæringsstoffer. I alle versjoner.
+  const TONE_TEXT = { green: 'Svært bra', lightgreen: 'Bra', yellow: 'Moderat', red: 'Lite gunstig' };
   function foodInsightsHtml(n) {
     const list = PC.foodInsights(n);
     return `<div class="insights" aria-label="Vurdering per 100 g">${list.map((x) => `<div class="ins ${x.tone}">
-        <i aria-hidden="true"></i><div><b>${esc(x.label)}</b><span>${esc(x.text)}</span></div></div>`).join('')}</div>
+        <i aria-hidden="true" title="${esc(TONE_TEXT[x.tone])}"></i><div><b>${esc(x.label)}</b><span>${esc(x.text)}</span></div></div>`).join('')}</div>
+      <div class="ins-legend" aria-hidden="true">${Object.entries(TONE_TEXT).map(([k, t]) => `<span><i style="background:var(--${k})"></i>${t}</span>`).join('')}</div>
       <details class="ndetails"><summary><span>Mikronæringsstoffer og detaljer</span><span class="chev" aria-hidden="true">›</span></summary>
         <p class="muted small" style="margin:6px 2px 0">Per 100 g. Prosent er av omtrentlig dagsbehov for voksne.</p>${nutrientTableHtml(n)}</details>`;
   }

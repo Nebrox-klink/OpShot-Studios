@@ -611,11 +611,15 @@
     return { sum, has, count: (entries || []).length };
   }
 
-  // Kort vurdering av en matvare per 100 g, én setning per makronæringsstoff.
-  // Grensene følger EUs ernæringspåstander (forordning 1924/2006) og britisk trafikklysmerking (FSA):
-  // høyt protein ≥ 20 % av energien, fiberrik ≥ 6 g, lite fett ≤ 3 g, mye fett > 17,5 g, mye mettet fett > 5 g,
-  // mye sukker > 22,5 g, mye salt > 1,5 g, rik på et vitamin/mineral ≥ 30 % av dagsbehovet, kilde ≥ 15 %.
-  // tone: 'good' (bra), 'warn' (verdt å vite), 'info' (nøytral).
+  // Kort vurdering av en matvare per 100 g, én setning per makronæringsstoff, med fire farger:
+  // 'green' (svært bra), 'lightgreen' (bra), 'yellow' (moderat), 'red' (lite gunstig).
+  // Grensene følger britisk trafikklysmerking (FSA) og EUs ernæringspåstander (forordning 1924/2006):
+  // salt lavt ≤ 0,3 g / høyt > 1,5 g, mettet fett lavt ≤ 1,5 g / høyt > 5 g, sukker lavt ≤ 5 g / høyt > 22,5 g,
+  // lite fett ≤ 3 g, fiberrik ≥ 6 g, kilde til fiber ≥ 3 g, høyt protein ≥ 20 % av energien, kilde ≥ 12 %,
+  // rik på et vitamin/mineral ≥ 30 % av dagsbehovet, kilde ≥ 15 %.
+  const TONES = ['red', 'yellow', 'lightgreen', 'green'];
+  const toneOf = (score) => TONES[Math.max(0, Math.min(3, score))];
+
   function foodInsights(n) {
     n = n || {};
     const out = [];
@@ -625,45 +629,53 @@
     const prot = v('prot'), carb = v('carb'), fat = v('fat'), sat = v('sat'), sugar = v('sugar'), fiber = v('fiber'), salt = v('salt');
     const mufa = v('mufa'), pufa = v('pufa'), o3 = v('omega3');
     if (kcal != null) {
-      if (kcal >= 400) out.push({ k: 'kcal', label: 'Energi', tone: 'info', text: `Energitett: ${Math.round(kcal)} kcal per 100 g.` });
-      else if (kcal <= 40) out.push({ k: 'kcal', label: 'Energi', tone: 'good', text: `Lite kalorier: ${Math.round(kcal)} kcal per 100 g.` });
-      else out.push({ k: 'kcal', label: 'Energi', tone: 'info', text: `${Math.round(kcal)} kcal per 100 g.` });
+      const k = Math.round(kcal);
+      if (kcal <= 100) out.push({ k: 'kcal', label: 'Energi', tone: 'green', text: `Lite kalorier: ${k} kcal per 100 g.` });
+      else if (kcal <= 225) out.push({ k: 'kcal', label: 'Energi', tone: 'lightgreen', text: `Moderat energi: ${k} kcal per 100 g.` });
+      else if (kcal <= 400) out.push({ k: 'kcal', label: 'Energi', tone: 'yellow', text: `Energirik: ${k} kcal per 100 g.` });
+      else out.push({ k: 'kcal', label: 'Energi', tone: 'red', text: `Energitett: ${k} kcal per 100 g. Lett å spise mye.` });
     }
     if (prot != null) {
       const share = kcal > 0 ? prot * 4 / kcal : 0;
-      if (prot >= 1 && share >= 0.2) out.push({ k: 'prot', label: 'Protein', tone: 'good', text: `Høyt proteininnhold: ${g1(prot)} g, ${Math.round(share * 100)} % av energien.` });
-      else if (prot >= 1 && share >= 0.12) out.push({ k: 'prot', label: 'Protein', tone: 'good', text: `Kilde til protein: ${g1(prot)} g.` });
-      else out.push({ k: 'prot', label: 'Protein', tone: 'info', text: `Lite protein: ${g1(prot)} g.` });
+      const pct = Math.round(share * 100);
+      if (prot >= 1 && share >= 0.2) out.push({ k: 'prot', label: 'Protein', tone: 'green', text: `Høyt proteininnhold: ${g1(prot)} g, ${pct} % av energien.` });
+      else if (prot >= 1 && share >= 0.12) out.push({ k: 'prot', label: 'Protein', tone: 'lightgreen', text: `Kilde til protein: ${g1(prot)} g.` });
+      else if (share >= 0.05) out.push({ k: 'prot', label: 'Protein', tone: 'yellow', text: `Lite protein: ${g1(prot)} g.` });
+      else out.push({ k: 'prot', label: 'Protein', tone: 'red', text: `Nesten ikke protein: ${g1(prot)} g.` });
     }
     if (carb != null) {
-      const parts = [];
-      let tone = 'info';
-      parts.push(carb >= 40 ? `Mye karbohydrater: ${g1(carb)} g` : carb <= 5 ? `Lite karbohydrater: ${g1(carb)} g` : `${g1(carb)} g karbohydrater`);
-      if (sugar != null && sugar > 22.5) { parts.push(`mye sukker (${g1(sugar)} g)`); tone = 'warn'; }
-      else if (sugar != null && sugar <= 5 && carb > 5) parts.push('lite sukker');
-      if (fiber != null && fiber >= 6) { parts.push(`fiberrik (${g1(fiber)} g)`); if (tone !== 'warn') tone = 'good'; }
-      else if (fiber != null && fiber >= 3) { parts.push(`kilde til fiber (${g1(fiber)} g)`); if (tone !== 'warn') tone = 'good'; }
-      out.push({ k: 'carb', label: 'Karbohydrater', tone, text: joinNo(parts) + '.' });
+      const parts = [carb >= 40 ? `Mye karbohydrater: ${g1(carb)} g` : carb <= 5 ? `Lite karbohydrater: ${g1(carb)} g` : `${g1(carb)} g karbohydrater`];
+      // Utgangspunkt i sukker, fiber trekker opp. Mye sukker blir aldri bedre enn moderat.
+      let score = sugar == null ? 2 : sugar <= 5 ? 2 : sugar <= 22.5 ? 1 : 0;
+      if (sugar != null && sugar > 22.5) parts.push(`mye sukker (${g1(sugar)} g)`);
+      else if (sugar != null && sugar > 5) parts.push(`noe sukker (${g1(sugar)} g)`);
+      else if (sugar != null && carb > 5) parts.push('lite sukker');
+      if (fiber != null && fiber >= 6) { parts.push(`fiberrik (${g1(fiber)} g)`); score += 1; }
+      else if (fiber != null && fiber >= 3) { parts.push(`kilde til fiber (${g1(fiber)} g)`); if (score < 2) score += 1; }
+      if (carb <= 5 && (sugar == null || sugar <= 5)) score = Math.max(score, 2);
+      if (sugar != null && sugar > 22.5) score = fiber != null && fiber >= 6 ? 1 : 0;
+      out.push({ k: 'carb', label: 'Karbohydrater', tone: toneOf(score), text: joinNo(parts) + '.' });
     }
     if (fat != null) {
-      const parts = [];
-      let tone = 'info';
+      const parts = [fat > 17.5 ? `Mye fett: ${g1(fat)} g` : fat <= 3 ? `Lite fett: ${g1(fat)} g` : `${g1(fat)} g fett`];
       const unsat = mufa != null || pufa != null ? (mufa || 0) + (pufa || 0) : null;
-      parts.push(fat > 17.5 ? `Mye fett: ${g1(fat)} g` : fat <= 3 ? `Lite fett: ${g1(fat)} g` : `${g1(fat)} g fett`);
+      // Utgangspunkt i mettet fett, umettet fett og omega-3 trekker opp.
+      let score = sat == null ? (fat <= 3 ? 3 : fat <= 17.5 ? 1 : 0) : sat <= 1.5 ? 2 : sat <= 5 ? 1 : 0;
+      if (fat <= 3) score = 3;
       if (unsat != null && fat > 3 && unsat >= fat * 0.6) {
         parts.push(unsat >= 10 ? `mye umettet fett (${g1(unsat)} g)` : `mest umettet fett (${g1(unsat)} g)`);
         if (sat != null && sat > 5) parts.push(`men også ${g1(sat)} g mettet fett`);
-        else tone = 'good';
-      } else if (sat != null && sat > 5) { parts.push(`mye mettet fett (${g1(sat)} g)`); tone = 'warn'; }
+        score += 1;
+      } else if (sat != null && sat > 5) parts.push(`mye mettet fett (${g1(sat)} g)`);
       else if (sat != null && fat > 3 && sat <= 1.5) parts.push('lite mettet fett');
-      if (o3 != null && o3 >= 0.6) { parts.push(`mye omega-3 (${g1(o3)} g)`); if (tone !== 'warn') tone = 'good'; }
-      if (fat <= 3 && tone === 'info') tone = 'good';
-      out.push({ k: 'fat', label: 'Fett', tone, text: joinNo(parts) + '.' });
+      if (o3 != null && o3 >= 0.6) { parts.push(`mye omega-3 (${g1(o3)} g)`); score += 1; }
+      out.push({ k: 'fat', label: 'Fett', tone: toneOf(score), text: joinNo(parts) + '.' });
     }
     if (salt != null) {
-      if (salt > 1.5) out.push({ k: 'salt', label: 'Salt', tone: 'warn', text: `Mye salt: ${g1(salt)} g per 100 g.` });
-      else if (salt <= 0.3) out.push({ k: 'salt', label: 'Salt', tone: 'good', text: 'Lite salt.' });
-      else out.push({ k: 'salt', label: 'Salt', tone: 'info', text: `${g1(salt)} g salt.` });
+      if (salt <= 0.3) out.push({ k: 'salt', label: 'Salt', tone: 'green', text: 'Lite salt.' });
+      else if (salt <= 0.75) out.push({ k: 'salt', label: 'Salt', tone: 'lightgreen', text: `Litt salt: ${g1(salt)} g.` });
+      else if (salt <= 1.5) out.push({ k: 'salt', label: 'Salt', tone: 'yellow', text: `Noe salt: ${g1(salt)} g per 100 g.` });
+      else out.push({ k: 'salt', label: 'Salt', tone: 'red', text: `Mye salt: ${g1(salt)} g per 100 g.` });
     }
     const rich = [], source = [];
     for (const x of NUTRIENTS) {
@@ -676,7 +688,7 @@
       const t = [];
       if (rich.length) t.push('Rik på ' + joinNo(rich.slice(0, 5)));
       if (source.length) t.push((rich.length ? 'kilde til ' : 'Kilde til ') + joinNo(source.slice(0, 4)));
-      out.push({ k: 'micro', label: 'Vitaminer og mineraler', tone: 'good', text: t.join(', og ') + '.' });
+      out.push({ k: 'micro', label: 'Vitaminer og mineraler', tone: rich.length >= 2 ? 'green' : 'lightgreen', text: t.join(', og ') + '.' });
     }
     return out;
   }
