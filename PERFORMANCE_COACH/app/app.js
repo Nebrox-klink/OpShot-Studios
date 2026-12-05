@@ -1282,6 +1282,13 @@
           <div class="field"><span>Navn</span><input type="text" name="name" value="${esc(a.name)}" maxlength="40"></div>
           <div class="field"><span>Idrett</span><select name="sport">${optionHtml(Object.fromEntries(Object.entries(PC.SPORTS).map(([k, v]) => [k, v.label])), a.sport)}</select></div>
           <div class="field"><span>Aktiv fase</span><select name="phase">${optionHtml(Object.fromEntries(PC.PHASES.map((p) => [p.id, p.label])), a.phase)}</select></div>
+          <h4 class="sec">Til energibehov og matvurdering</h4>
+          <div class="grid2" style="margin:0">
+            <div class="field"><span>Fødselsår</span><input type="number" inputmode="numeric" name="birthYear" min="1920" max="${new Date().getFullYear() - 8}" value="${esc(a.birthYear || '')}"></div>
+            <div class="field"><span>Høyde (cm)</span><input type="number" inputmode="numeric" name="heightCm" min="120" max="230" value="${esc(a.heightCm || '')}"></div></div>
+          <div class="field"><span>Kjønn</span><select name="sex">${optionHtml({ '': 'Vil ikke oppgi', mann: 'Mann', kvinne: 'Kvinne' }, a.sex || '')}</select></div>
+          <div class="field"><span>Aktivitet i hverdagen, utenom trening</span><select name="activity">${optionHtml(Object.fromEntries(Object.entries(PC.ACTIVITY).map(([k, v]) => [k, v.label])), a.activity || 'lav')}</select></div>
+          <p class="muted small" style="margin:-4px 2px 12px">Trening og søvn hentes fra øktene og innsjekkene dine.</p>
           <button class="btn block" type="submit">Lagre profil</button>
         </form>
         <h2>Periodisering</h2>
@@ -1432,10 +1439,14 @@
     seq: 0,
     entries(date) { return (state.foods || []).filter((x) => x.date === date); },
     recent() { return state.foodRecent || []; },
+    // Personlig dagsbehov ut fra profil (alder, kjønn, høyde, hverdagsaktivitet, idrett), vekt, logget trening og søvn.
+    need() {
+      return PC.energyNeeds(Object.assign({}, state.athlete, { weightKg: latestWeight(), sessions: state.sessions, checkins: state.checkins }));
+    },
     goal() {
       const g = state.athlete.foodGoal;
       if (g && g.kcal) return g;
-      return PC.foodTargets(latestWeight());
+      return Food.need();
     },
     async search(q) {
       const my = ++Food.seq;
@@ -1622,10 +1633,17 @@
 
   // Kort vurdering per makronæringsstoff, og en pil som åpner alle mikronæringsstoffer. I alle versjoner.
   const TONE_TEXT = { green: 'Svært bra', lightgreen: 'Bra', yellow: 'Moderat', red: 'Lite gunstig' };
-  function foodInsightsHtml(n) {
-    const list = PC.foodInsights(n);
-    return `<div class="insights" aria-label="Vurdering per 100 g">${list.map((x) => `<div class="ins ${x.tone}">
-        <i aria-hidden="true" title="${esc(TONE_TEXT[x.tone])}"></i><div><b>${esc(x.label)}</b><span>${esc(x.text)}</span></div></div>`).join('')}</div>
+  // Vurderingen tilpasses mengden og dagsbehovet ditt (eget mål eller beregnet behov).
+  function insightRows(n, grams) {
+    const g = Food.goal();
+    const list = PC.foodInsights(n, { grams, kcal: g && g.kcal });
+    return list.map((x) => `<div class="ins ${x.tone}">
+        <i aria-hidden="true" title="${esc(TONE_TEXT[x.tone])}"></i><div><b>${esc(x.label)}</b><span>${esc(x.text)}</span></div></div>`).join('');
+  }
+  function foodInsightsHtml(n, grams) {
+    const g = Food.goal();
+    const hint = g ? '' : `<p class="muted small" style="margin:-2px 2px 10px">Vurderingen bruker et vanlig dagsbehov (2000 kcal). Legg inn vekt i innsjekken og alder, høyde og aktivitet under <button type="button" class="back small" data-go="mer" data-sub="plan">Profil</button> for å tilpasse den til deg.</p>`;
+    return `<div class="insights" id="food-ins" aria-live="polite" aria-label="Vurdering">${insightRows(n, grams)}</div>${hint}
       <div class="ins-legend" aria-hidden="true">${Object.entries(TONE_TEXT).map(([k, t]) => `<span><i style="background:var(--${k})"></i>${t}</span>`).join('')}</div>
       <details class="ndetails"><summary><span>Mikronæringsstoffer og detaljer</span><span class="chev" aria-hidden="true">›</span></summary>
         <p class="muted small" style="margin:6px 2px 0">Per 100 g. Prosent er av omtrentlig dagsbehov for voksne.</p>${nutrientTableHtml(n)}</details>`;
@@ -1637,7 +1655,7 @@
     const paid = isPaid();
     return `<form data-form="food-add" novalidate>
       <p class="muted small" style="margin-top:-6px">${esc(item.brand ? item.brand + ' · ' : '')}${esc(SOURCE_TEXT[item.source] || '')} · ${fmt(item.n.kcal, 0)} kcal per 100 g</p>
-      ${foodInsightsHtml(item.n)}
+      ${foodInsightsHtml(item.n, g)}
       <div class="field"><span>Mengde i gram</span><input type="number" inputmode="decimal" step="any" min="1" max="5000" name="grams" id="food-grams" value="${esc(g)}" required></div>
       ${portions.length ? `<div class="chips" style="margin:-4px 0 12px">${portions.map((p) => `<button type="button" class="chip" data-food-portion="${p.g}" data-name="${esc(p.name)}">${esc(p.name)} · ${fmt(p.g, 0)} g</button>`).join('')}</div>` : ''}
       <input type="hidden" name="portion" id="food-portion" value="">
@@ -1656,12 +1674,27 @@
       ${nutrientTableHtml(T.sum, T.has, T.count)}`;
   }
 
+  // Forklaring av det beregnede dagsbehovet.
+  function needExplainHtml(x) {
+    const row = (a, b) => `<div class="needrow"><span>${a}</span><b>${b}</b></div>`;
+    return `<div class="card" style="margin:-6px 0 14px;padding:12px">
+      <p class="small" style="margin:0 0 8px"><b>Forslag for deg: ${fmt(x.kcal, 0)} kcal</b> · ${x.prot} g protein · ${x.carb} g karbo · ${x.fat} g fett</p>
+      ${row('Hvilestoffskifte', fmt(x.bmr, 0) + ' kcal')}
+      ${row('Hverdagsaktivitet (× ' + fmt(x.pal, 2) + ')', '+' + fmt(x.base - x.bmr, 0) + ' kcal')}
+      ${row(`Trening (snitt ${x.trainingMin} min/dag)`, '+' + fmt(x.training, 0) + ' kcal')}
+      ${row('Karbohydrater etter treningsmengde', fmt(x.carbPerKg, 1) + ' g/kg')}
+      ${row('Protein', fmt(x.protPerKg, 1) + ' g/kg')}
+      ${x.sleep != null ? row('Søvn siste 14 dager', fmt(x.sleep) + ' t') : ''}
+      ${x.notes.map((t) => `<p class="small" style="margin:8px 0 0">${esc(t)}</p>`).join('')}
+      ${x.missing.length ? `<p class="muted small" style="margin:8px 0 0">Mangler ${esc(x.missing.join(', '))}. <button type="button" class="back small" data-go="mer" data-sub="plan">Fyll ut profilen</button></p>` : ''}
+      <p class="muted small" style="margin:8px 0 0">Brukes også til å vurdere matvarene: energi og mettet fett ses mot behovet ditt.</p></div>`;
+  }
+
   function foodGoalSheet() {
     const g = Food.goal() || {};
-    const sug = PC.foodTargets(latestWeight());
+    const sug = Food.need();
     return `<form data-form="food-goal" novalidate>
-      <p class="muted small" style="margin-top:-6px">${sug ? `Forslag ut fra vekten din (${fmt(latestWeight())} kg): ${fmt(sug.kcal, 0)} kcal og ${sug.prot} g protein. Juster etter treningsmengde og mål.`
-        : 'Legg inn vekt i innsjekken for å få et forslag. Behovet varierer mye med treningsmengde.'}</p>
+      ${sug ? needExplainHtml(sug) : '<p class="muted small" style="margin-top:-6px">Legg inn vekt i innsjekken for å få et forslag. Behovet varierer mye med alder, aktivitet og treningsmengde.</p>'}
       <div class="field"><span>Kalorier per dag</span><input type="number" inputmode="numeric" name="kcal" min="800" max="8000" value="${esc(g.kcal || '')}"></div>
       <div class="grid2" style="margin:0">
         <div class="field"><span>Protein (g)</span><input type="number" inputmode="numeric" name="prot" min="0" max="500" value="${esc(g.prot || '')}"></div>
@@ -1678,7 +1711,7 @@
       <div class="field"><span>Mengde i gram</span><input type="number" inputmode="decimal" step="any" min="1" max="5000" name="grams" id="food-grams" value="${esc(x.grams)}"></div>
       <div id="food-prev">${foodPreviewHtml(x, x.grams)}</div>
       <div class="field"><span>Måltid</span><select name="meal">${optionHtml(PC.MEALS, x.meal)}</select></div>
-      ${foodInsightsHtml(x.n)}
+      ${foodInsightsHtml(x.n, x.grams)}
       <details class="ndetails"><summary><span>Næringsstoffer i denne mengden</span><span class="chev" aria-hidden="true">›</span></summary>${nutrientTableHtml(PC.foodAmount(x))}</details>
       <button class="btn block" type="submit">Lagre</button>
       <button type="button" class="btn block ghost" style="margin-top:10px" data-action="food-again" data-id="${esc(x.id)}">Legg til igjen i dag</button>
@@ -2068,6 +2101,12 @@
       state.athlete.name = String(fd.get('name') || '').trim();
       state.athlete.sport = String(fd.get('sport') || 'fotball');
       state.athlete.phase = String(fd.get('phase') || 'akkumulering');
+      const by = numOrNull(fd.get('birthYear'));
+      state.athlete.birthYear = by && by >= 1920 && by <= new Date().getFullYear() - 8 ? Math.round(by) : null;
+      const hc = numOrNull(fd.get('heightCm'));
+      state.athlete.heightCm = hc && hc >= 120 && hc <= 230 ? Math.round(hc) : null;
+      state.athlete.sex = ['mann', 'kvinne'].includes(fd.get('sex')) ? fd.get('sex') : null;
+      state.athlete.activity = PC.ACTIVITY[fd.get('activity')] ? String(fd.get('activity')) : 'lav';
       touch();
       return ['Profil lagret'];
     },
@@ -2338,6 +2377,8 @@
       document.querySelectorAll('[data-food-portion]').forEach((b) => b.setAttribute('aria-pressed', String(b === portionBtn)));
       const pv = $('#food-prev');
       if (pv && Food.previewItem) pv.innerHTML = foodPreviewHtml(Food.previewItem, Number(portionBtn.dataset.foodPortion));
+      const ins = $('#food-ins');
+      if (ins && Food.previewItem) ins.innerHTML = insightRows(Food.previewItem.n, Number(portionBtn.dataset.foodPortion));
       return;
     }
     const act = t.closest('[data-action]');
@@ -2890,6 +2931,8 @@
     if (t.id === 'food-grams') {
       const pv = $('#food-prev');
       if (pv && Food.previewItem) pv.innerHTML = foodPreviewHtml(Food.previewItem, numOrNull(t.value) || 0);
+      const ins = $('#food-ins');
+      if (ins && Food.previewItem && numOrNull(t.value) > 0) ins.innerHTML = insightRows(Food.previewItem.n, numOrNull(t.value));
       const pi = $('#food-portion');
       if (pi) pi.value = '';
       document.querySelectorAll('[data-food-portion]').forEach((b) => b.setAttribute('aria-pressed', 'false'));

@@ -88,14 +88,30 @@ jevnlig (Render tar også øyeblikksbilder av disken).
 | **Plan** | Ukekalender med treningsøkter, måltider, restitusjon og kommentarer. Kryss av når det er gjort, logg en planlagt økt med ett trykk, gjenta punkter ukentlig, kopier hele uken, eller lagre uken som **ukesmal** og legg den inn i valgfrie uker fremover (opptil 12 uker frem, 30 maler per bruker). Coachen kan legge inn i utøverens plan; utøveren krysser av og kommenterer. |
 | **Innsjekk** | Ett spørsmål om gangen: søvn, energi, ømhet, humør, stress, smerte i aktive skader. Valgfri HRV, hvilepuls og vekt. |
 | **Apple Helse / Health Connect** | I mobilappen: søvn, HRV, hvilepuls og vekt (også fra Apple Watch) fyller ut innsjekken. Treningsøkter fra klokken kan legges til i Logg med ett trykk. Bare lesing. |
-| **Logg** (+) | **Økt:** økttype, varighet, RPE-slider med live belastning, sprinter (fotball) eller runder (kampsport). **Mat:** matdagbok per måltid. Søk på navn eller skann strekkode/QR-kode, velg mengde eller porsjon, og appen regner ut kalorier, protein, karbo, fett, fiber, vitaminer og mineraler. Dagsmål med forslag ut fra vekt. |
+| **Logg** (+) | **Økt:** økttype, varighet, RPE-slider med live belastning, sprinter (fotball) eller runder (kampsport). **Mat:** matdagbok per måltid. Søk på navn eller skann strekkode/QR-kode, velg mengde eller porsjon, og appen regner ut kalorier, protein, karbo, fett, fiber, vitaminer og mineraler. Dagsmål med personlig forslag ut fra alder, høyde, vekt, hverdagsaktivitet, trening, søvn og idrett. |
 | **Mer** | Tester og progresjon (graf per test), følgere og tilgang, mål og skader, vekt og vektkutt, ukeoppfølging, profil og plan, konto og data, kilder. |
 
 ## Kosthold og matvaresøk
 
 **Gratis og Pro:** alle kan søke, skanne og se vurderingen av en matvare: én kort setning per makronæringsstoff
 (energi, protein, karbohydrater, fett, salt og vitaminer/mineraler, f.eks. «Høyt proteininnhold» eller «mye umettet fett»),
-med en pil som åpner alle mikronæringsstoffer. Hver setning har én av fire farger: grønn (svært bra), lysegrønn (bra), gul (moderat) og rød (lite gunstig). Grensene følger EUs ernæringspåstander og britisk trafikklysmerking (se `foodInsights` i `model.js`).
+med en pil som åpner alle mikronæringsstoffer. Hver setning har én av fire farger: grønn (svært bra), lysegrønn (bra), gul (moderat) og rød (lite gunstig).
+Vurderingen er **personlig**: energi vurderes for mengden du spiser som andel av ditt dagsbehov (≤ 5 % grønn, ≤ 12 % lysegrønn, ≤ 25 % gul, ellers rød),
+og fett vurderes på fettkvaliteten (andel mettet fett) og mettet fett i mengden mot maks 10 % av energien. Fargene oppdateres når du endrer mengden.
+En spiseskje olivenolje er grønn for en aktiv utøver, mens 100 g er rødt for alle. Uten profil brukes et vanlig dagsbehov på 2000 kcal.
+Sukker, salt, fiber og protein følger EUs ernæringspåstander og britisk trafikklysmerking (se `foodInsights` i `model.js`).
+
+**Dagsbehov** (`energyNeeds` i `model.js`), vist med utregning under «Sett mål»:
+
+| Del | Hvordan |
+|---|---|
+| Hvilestoffskifte | Mifflin-St Jeor ut fra vekt (siste innsjekk), høyde, alder og kjønn (Profil og plan) |
+| Hverdagsaktivitet | × 1,4 sitter mye, × 1,55 går og står en del, × 1,75 fysisk jobb (NNR 2023) |
+| Trening | Loggede økter siste 28 dager: minutter × MET ut fra RPE (4–10 MET, Compendium of Physical Activities) |
+| Karbohydrater | Etter treningstimer per dag: 4 / 5 / 6,5 / 8 / 10 g/kg (IOC/ACSM 2016) |
+| Protein | 1,6 g/kg, 1,8 fra 50 år, 2,0 for kampsport over vektmålet |
+| Fett | Resten, minst 20 % og høyst 35 % av energien. Trenger karbohydratene mer, økes energien i stedet for å kutte fett |
+| Søvn og alder | Under 7 t søvn i snitt eller under 18 år: råd om å unngå kaloriunderskudd |
 Matdagboken, dagsmål og summen for dagen krever Pro. På Gratis lagres ingenting.
 
 Søket går via serveren (`GET /api/food/search?q=`, `GET /api/food/barcode/:kode`), som er åpne uten innlogging, maks 90 kall per minutt per IP.

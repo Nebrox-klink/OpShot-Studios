@@ -613,27 +613,41 @@
 
   // Kort vurdering av en matvare per 100 g, én setning per makronæringsstoff, med fire farger:
   // 'green' (svært bra), 'lightgreen' (bra), 'yellow' (moderat), 'red' (lite gunstig).
-  // Grensene følger britisk trafikklysmerking (FSA) og EUs ernæringspåstander (forordning 1924/2006):
-  // salt lavt ≤ 0,3 g / høyt > 1,5 g, mettet fett lavt ≤ 1,5 g / høyt > 5 g, sukker lavt ≤ 5 g / høyt > 22,5 g,
+  // Energi vurderes for mengden som spises, som andel av personens dagsbehov (energyNeeds):
+  // ≤ 5 % grønn, ≤ 12 % lysegrønn, ≤ 25 % gul, ellers rød. Fett vurderes på andelen mettet fett
+  // (≤ 20 % av fettet er bra, > 33 % lite gunstig) og mettet fett i mengden mot maks 10 % av energien.
+  // Øvrige grenser følger britisk trafikklysmerking (FSA) og EUs ernæringspåstander (forordning 1924/2006):
+  // salt lavt ≤ 0,3 g / høyt > 1,5 g, sukker lavt ≤ 5 g / høyt > 22,5 g,
   // lite fett ≤ 3 g, fiberrik ≥ 6 g, kilde til fiber ≥ 3 g, høyt protein ≥ 20 % av energien, kilde ≥ 12 %,
   // rik på et vitamin/mineral ≥ 30 % av dagsbehovet, kilde ≥ 15 %.
   const TONES = ['red', 'yellow', 'lightgreen', 'green'];
   const toneOf = (score) => TONES[Math.max(0, Math.min(3, score))];
 
-  function foodInsights(n) {
+  // Personlig kontekst for vurderingen: hvor mye som spises (gram) og dagsbehovet til personen.
+  // Uten profil brukes EUs referanseinntak (2000 kcal). Energi og mettet fett vurderes i forhold til
+  // dagsbehovet, så en aktiv utøver med høyt behov får andre farger enn en som sitter mye i ro.
+  function foodInsights(n, ctx) {
     n = n || {};
+    ctx = ctx || {};
     const out = [];
     const v = (k) => (n[k] != null && isFinite(n[k]) ? Number(n[k]) : null);
     const g1 = (x) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10).toString().replace('.', ',');
+    const grams = Number(ctx.grams) > 0 ? Number(ctx.grams) : 100;
+    const need = Number(ctx.kcal) > 0 ? Number(ctx.kcal) : 2000;
+    const needText = Number(ctx.kcal) > 0 ? 'dagsbehovet ditt' : 'et vanlig dagsbehov';
+    const satMax = need * 0.1 / 9; // anbefalt maks mettet fett: 10 % av energien (NNR 2023)
     const kcal = v('kcal');
     const prot = v('prot'), carb = v('carb'), fat = v('fat'), sat = v('sat'), sugar = v('sugar'), fiber = v('fiber'), salt = v('salt');
     const mufa = v('mufa'), pufa = v('pufa'), o3 = v('omega3');
     if (kcal != null) {
-      const k = Math.round(kcal);
-      if (kcal <= 100) out.push({ k: 'kcal', label: 'Energi', tone: 'green', text: `Lite kalorier: ${k} kcal per 100 g.` });
-      else if (kcal <= 225) out.push({ k: 'kcal', label: 'Energi', tone: 'lightgreen', text: `Moderat energi: ${k} kcal per 100 g.` });
-      else if (kcal <= 400) out.push({ k: 'kcal', label: 'Energi', tone: 'yellow', text: `Energirik: ${k} kcal per 100 g.` });
-      else out.push({ k: 'kcal', label: 'Energi', tone: 'red', text: `Energitett: ${k} kcal per 100 g. Lett å spise mye.` });
+      const kp = kcal * grams / 100;
+      const share = kp / need;
+      const pct = share < 0.01 ? '<1' : String(Math.round(share * 100));
+      const dense = kcal > 400 ? `Energitett (${Math.round(kcal)} kcal per 100 g). ` : '';
+      const amount = `${Math.round(kp)} kcal i ${g1(grams)} g er ${pct} % av ${needText} (${Math.round(need)} kcal)`;
+      const tone = share <= 0.05 ? 'green' : share <= 0.12 ? 'lightgreen' : share <= 0.25 ? 'yellow' : 'red';
+      const tail = tone === 'red' ? '. Mye av dagen i én porsjon.' : '.';
+      out.push({ k: 'kcal', label: 'Energi', tone, text: dense + amount + tail });
     }
     if (prot != null) {
       const share = kcal > 0 ? prot * 4 / kcal : 0;
@@ -641,7 +655,7 @@
       if (prot >= 1 && share >= 0.2) out.push({ k: 'prot', label: 'Protein', tone: 'green', text: `Høyt proteininnhold: ${g1(prot)} g, ${pct} % av energien.` });
       else if (prot >= 1 && share >= 0.12) out.push({ k: 'prot', label: 'Protein', tone: 'lightgreen', text: `Kilde til protein: ${g1(prot)} g.` });
       else if (share >= 0.05) out.push({ k: 'prot', label: 'Protein', tone: 'yellow', text: `Lite protein: ${g1(prot)} g.` });
-      else out.push({ k: 'prot', label: 'Protein', tone: 'red', text: `Nesten ikke protein: ${g1(prot)} g.` });
+      else out.push({ k: 'prot', label: 'Protein', tone: 'yellow', text: `Nesten ikke protein: ${g1(prot)} g.` });
     }
     if (carb != null) {
       const parts = [carb >= 40 ? `Mye karbohydrater: ${g1(carb)} g` : carb <= 5 ? `Lite karbohydrater: ${g1(carb)} g` : `${g1(carb)} g karbohydrater`];
@@ -659,17 +673,30 @@
     if (fat != null) {
       const parts = [fat > 17.5 ? `Mye fett: ${g1(fat)} g` : fat <= 3 ? `Lite fett: ${g1(fat)} g` : `${g1(fat)} g fett`];
       const unsat = mufa != null || pufa != null ? (mufa || 0) + (pufa || 0) : null;
-      // Utgangspunkt i mettet fett, umettet fett og omega-3 trekker opp.
-      let score = sat == null ? (fat <= 3 ? 3 : fat <= 17.5 ? 1 : 0) : sat <= 1.5 ? 2 : sat <= 5 ? 1 : 0;
+      // Fettkvaliteten (andel mettet fett) er utgangspunktet. Mettet fett i mengden du spiser,
+      // sett mot maks 10 % av dagsbehovet, trekker opp når det er lite. Umettet fett og omega-3 trekker opp.
+      let score;
       if (fat <= 3) score = 3;
+      else if (sat == null) score = fat <= 17.5 ? 1 : 0;
+      else {
+        const q = sat / fat;
+        score = q <= 0.2 ? 2 : q <= 0.33 ? 1 : 0;
+        if (sat * grams / 100 <= satMax * 0.1) score += 1;
+      }
       if (unsat != null && fat > 3 && unsat >= fat * 0.6) {
         parts.push(unsat >= 10 ? `mye umettet fett (${g1(unsat)} g)` : `mest umettet fett (${g1(unsat)} g)`);
-        if (sat != null && sat > 5) parts.push(`men også ${g1(sat)} g mettet fett`);
+        if (sat != null && sat > 5 && sat / fat > 0.2) parts.push(`men også ${g1(sat)} g mettet fett`);
         score += 1;
       } else if (sat != null && sat > 5) parts.push(`mye mettet fett (${g1(sat)} g)`);
       else if (sat != null && fat > 3 && sat <= 1.5) parts.push('lite mettet fett');
       if (o3 != null && o3 >= 0.6) { parts.push(`mye omega-3 (${g1(o3)} g)`); score += 1; }
-      out.push({ k: 'fat', label: 'Fett', tone: toneOf(score), text: joinNo(parts) + '.' });
+      let extra = '';
+      if (sat != null && fat > 3) {
+        const sp = Math.round(sat * grams / 100 / satMax * 100);
+        if (sp >= 100) score -= 2; else if (sp >= 50) score -= 1;
+        if (sp >= 20) extra = ` ${g1(grams)} g gir ${sp} % av anbefalt maks mettet fett ${Number(ctx.kcal) > 0 ? 'for deg' : 'per dag'}.`;
+      }
+      out.push({ k: 'fat', label: 'Fett', tone: toneOf(score), text: joinNo(parts) + '.' + extra });
     }
     if (salt != null) {
       if (salt <= 0.3) out.push({ k: 'salt', label: 'Salt', tone: 'green', text: 'Lite salt.' });
@@ -710,6 +737,84 @@
     return { kcal, prot, carb, fat };
   }
 
+  // ---------- Energibehov ----------
+  // Hverdagsaktivitet utenom trening (PAL uten trening, NNR 2023).
+  const ACTIVITY = {
+    lav: { label: 'Sitter mye (kontor, skole)', pal: 1.4 },
+    middels: { label: 'Går og står en del', pal: 1.55 },
+    hoy: { label: 'Fysisk jobb', pal: 1.75 },
+  };
+
+  // MET for en treningsøkt ut fra RPE (CR-10), etter Compendium of Physical Activities.
+  const metFor = (rpe, type) => (type === 'restitusjon' ? 3 : rpe <= 3 ? 4 : rpe <= 5 ? 6 : rpe <= 7 ? 8 : 10);
+
+  // Personlig dagsbehov: hvilestoffskifte (Mifflin-St Jeor) × hverdagsaktivitet + energi brukt på logget trening
+  // (snitt siste 28 dager). Karbohydrater etter treningsmengde (IOC/ACSM 2016: 3–12 g/kg), protein 1,6–2,0 g/kg,
+  // fett minst 20 % av energien. Søvn og alder endrer rådene. Alle tall er veiledende.
+  function energyNeeds(p, today) {
+    p = p || {};
+    const w = Number(p.weightKg);
+    if (!(w > 30 && w < 250)) return null;
+    const notes = [];
+    const missing = [];
+    const now = today || dayKey(new Date());
+    const year = Number(now.slice(0, 4));
+    const age = Number(p.birthYear) > 1900 ? year - Number(p.birthYear) : null;
+    const h = Number(p.heightCm) > 120 && Number(p.heightCm) < 230 ? Number(p.heightCm) : null;
+    if (age == null) missing.push('fødselsår');
+    if (!h) missing.push('høyde');
+    if (!p.sex) missing.push('kjønn');
+    const sexAdj = p.sex === 'mann' ? 5 : p.sex === 'kvinne' ? -161 : -78;
+    const bmr = h ? 10 * w + 6.25 * h - 5 * (age == null ? 25 : age) + sexAdj : (p.sex === 'kvinne' ? 21.5 : p.sex === 'mann' ? 24 : 22.7) * w;
+    const act = ACTIVITY[p.activity] || ACTIVITY.lav;
+    if (!ACTIVITY[p.activity]) missing.push('hverdagsaktivitet');
+    const base = bmr * act.pal;
+    // Trening: siste 28 dager, delt på antall dager siden første økt i perioden (minst 14).
+    const from = addDays(now, -27);
+    const recent = (p.sessions || []).filter((s) => s.date >= from && s.date <= now && Number(s.minutes) > 0);
+    let trainKcal = 0, minutes = 0;
+    for (const s of recent) {
+      const m = Number(s.minutes);
+      minutes += m;
+      trainKcal += (metFor(Number(s.rpe) || 5, s.type) - 1) * w * m / 60;
+    }
+    const first = recent.reduce((a, s) => (!a || s.date < a ? s.date : a), null);
+    const days = first ? Math.max(14, daysBetween(first, now) + 1) : 28;
+    const trainDay = trainKcal / days;
+    const minDay = minutes / days;
+    if (!recent.length) notes.push('Ingen økter logget siste fire uker, så treningen er ikke regnet med. Logg øktene for et riktigere tall.');
+    let kcal = Math.round((base + trainDay) / 50) * 50;
+    // Karbohydrater etter treningsmengde per dag.
+    const hrs = minDay / 60;
+    const carbPerKg = hrs < 0.5 ? 4 : hrs < 1 ? 5 : hrs < 2 ? 6.5 : hrs < 3 ? 8 : 10;
+    const sport = SPORTS[p.sport];
+    let protPerKg = 1.6;
+    if (age != null && age >= 50) protPerKg = 1.8;
+    if (sport && sport.combat && p.targetWeightKg && w > Number(p.targetWeightKg)) protPerKg = 2.0;
+    const prot = Math.round(w * protPerKg);
+    let carb = Math.round(w * carbPerKg);
+    let fat = Math.round((kcal - prot * 4 - carb * 4) / 9);
+    const fatMin = Math.round(kcal * 0.2 / 9);
+    if (fat < fatMin) {
+      // Karbobehovet ved mye trening er høyere enn energiregnestykket: øk energien heller enn å kutte fett.
+      fat = fatMin;
+      kcal = Math.round((prot * 4 + carb * 4 + fat * 9) / 50) * 50;
+    }
+    if (fat > kcal * 0.35 / 9) { fat = Math.round(kcal * 0.35 / 9); carb = Math.round((kcal - prot * 4 - fat * 9) / 4); }
+    // Søvn: snitt siste 14 innsjekker.
+    const sleeps = (p.checkins || []).filter((c) => c.date >= addDays(now, -13) && c.date <= now && Number(c.sleepHours) > 0).map((c) => Number(c.sleepHours));
+    const sleep = sleeps.length >= 3 ? sleeps.reduce((a, b) => a + b, 0) / sleeps.length : null;
+    if (sleep != null && sleep < 7) notes.push(`Du sover i snitt ${String(Math.round(sleep * 10) / 10).replace('.', ',')} t. Kort søvn øker sulten og svekker restitusjonen. Unngå kaloriunderskudd og spis nok karbohydrater rundt trening.`);
+    if (age != null && age < 18) notes.push('Unge utøvere i vekst trenger nok energi. Ikke gå i kaloriunderskudd uten avtale med lege eller ernæringsfysiolog.');
+    if (age != null && age >= 50) notes.push('Fra 50 år trengs litt mer protein for å holde på muskelmassen.');
+    if (protPerKg === 2.0) notes.push('Du er over vektmålet: høyere protein hjelper å beholde muskler ved vektnedgang.');
+    return {
+      kcal, prot, carb, fat,
+      bmr: Math.round(bmr), base: Math.round(base), training: Math.round(trainDay), trainingMin: Math.round(minDay),
+      carbPerKg, protPerKg, pal: act.pal, age, sleep: sleep == null ? null : Math.round(sleep * 10) / 10, notes, missing,
+    };
+  }
+
   return {
     TYPES, SPORTS, TESTS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
@@ -717,6 +822,6 @@
     readiness, traffic, weightStatus, recommendations,
     computeState, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
-    NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights,
+    NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, ACTIVITY, energyNeeds,
   };
 });
