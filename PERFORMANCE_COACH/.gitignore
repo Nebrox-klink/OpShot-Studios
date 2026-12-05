@@ -3,3 +3,8 @@ server/data/
 dist/
 node_modules/
 srv.log
+
+# Signeringsnøkler skal aldri inn i repoet
+*.jks
+*.keystore
+*.p8

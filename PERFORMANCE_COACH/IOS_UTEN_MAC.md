@@ -77,7 +77,16 @@ skjermstørrelsen (6,9"). Har du ikke en slik telefon, kan jeg lage bilder i rik
 
 ## Google Play: signert app uten Android Studio
 
-Google krever en signert `.aab`. Signeringsnøkkelen (keystore) lager du én gang:
+Google krever en signert `.aab`. Signeringsnøkkelen (keystore) lager du én gang.
+
+**Raskest (Windows):** åpne PowerShell og lim inn linjen under. Skriptet installerer Java om nødvendig, lager
+nøkkelen, spør deg bare om passord, og leder deg gjennom de fire hemmelighetene i GitHub.
+
+```powershell
+irm https://raw.githubusercontent.com/nebrox-klink/opshot-studios/main/PERFORMANCE_COACH/mobile/scripts/lag-play-nokkel.ps1 | iex
+```
+
+**Eller for hånd:**
 
 1. Installer Java (f.eks. [Temurin 21](https://adoptium.net)).
 2. Kjør i terminal / PowerShell og velg et sterkt passord når den spør:
