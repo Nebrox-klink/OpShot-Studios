@@ -9,7 +9,7 @@ const PC = require('../app/model.js');
 
 async function run() {
   const dataFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pc-test-')), 'db.json');
-  const server = createServer({ dataFile, signupCode: '', admins: 'pappa' });
+  const server = createServer({ dataFile, signupCode: '', admins: 'sjef' });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -37,8 +37,17 @@ async function run() {
     assert.equal(r.status, 409, 'duplikat brukernavn');
 
     // Følger-konto
-    r = await call('POST', '/api/register', { username: 'pappa', name: 'Pappa', password: 'lang-nok-passord', role: 'folger', consent: true });
+    // Coach-konto (følger) og admin
+    r = await call('POST', '/api/register', { username: 'pappa', name: 'Pappa', password: 'lang-nok-passord', role: 'coach', consent: true });
     const followerToken = r.data.token;
+    const followerId = r.data.user.id;
+    r = await call('POST', '/api/register', { username: 'sjef', name: 'Sjef', password: 'lang-nok-passord', role: 'utover', consent: true });
+    const adminToken = r.data.token;
+    // Rollen «Familie» finnes ikke lenger: blir utøver
+    r = await call('POST', '/api/register', { username: 'tante', name: 'Tante', password: 'lang-nok-passord', role: 'folger', consent: true });
+    assert.equal(r.data.user.role, 'utover');
+    assert.equal((await call('POST', '/api/links/accept', { code: 'ABCDEF12' }, r.data.token)).status, 403, 'utøvere kan ikke følge andre');
+    await call('POST', `/api/admin/users/${followerId}/pro`, { plan: 'coaching', days: 30 }, adminToken);
 
     // Innlogging, feil passord og ikke-innlogget
     r = await call('POST', '/api/login', { username: 'kari', password: 'feil-passord-her' });
@@ -58,7 +67,7 @@ async function run() {
     assert.equal(r.status, 402);
     assert.equal(r.data.code, 'upgrade_required');
     assert.equal(me.data.user.tier, 'free');
-    r = await call('POST', `/api/admin/users/${me.data.user.id}/pro`, { plan: 'pro', days: 30 }, followerToken);
+    r = await call('POST', `/api/admin/users/${me.data.user.id}/pro`, { plan: 'pro', days: 30 }, adminToken);
     assert.equal(r.data.tier, 'pro');
     r = await call('PUT', '/api/data', state, athleteToken);
     assert.equal(r.status, 200);
@@ -126,7 +135,17 @@ async function run() {
 
     // Persistens: ny server på samme fil finner brukerne
     const again = createServer({ dataFile });
-    assert.equal(again.db.users.length, 2);
+    assert.equal(again.db.users.length, 4);
+
+    // Gamle familiekontoer blir utøvere, og koblingene deres fjernes
+    const raw = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+    const old = raw.users.find((u) => u.username === 'tante');
+    old.role = 'folger';
+    raw.links.push({ id: 'gammel', athleteId: me.data.user.id, followerId: old.id, status: 'approved', createdAt: new Date().toISOString() });
+    fs.writeFileSync(dataFile, JSON.stringify(raw));
+    const migrated = createServer({ dataFile });
+    assert.equal(migrated.db.users.find((u) => u.username === 'tante').role, 'utover');
+    assert.ok(!migrated.db.links.some((l) => l.id === 'gammel'));
 
     console.log('ok - API-flyt: registrering, innlogging, synk, invitasjon, godkjenning, tilgang, utlogging');
     console.log('ok - statisk filserving og persistens');

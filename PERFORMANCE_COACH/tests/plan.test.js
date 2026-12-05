@@ -32,7 +32,7 @@ async function run() {
     const ath = await reg('utover1', 'utover');
     const other = await reg('utover2', 'utover');
     const coach = await reg('trener', 'coach');
-    const fam = await reg('mamma', 'folger');
+    const fam = await reg('mamma', 'utover'); // admin = moderator
 
     // Gratis: planen lagres bare på enheten
     let r = await call('POST', '/api/plan', { date: '2026-12-07', title: 'x' }, ath.token);
@@ -74,12 +74,11 @@ async function run() {
     assert.equal(fromCoach.createdByName, 'trener');
     assert.equal(fromCoach.createdByRole, 'coach');
 
-    // Familie kan lese, ikke skrive
+    // Moderator kan lese og skrive som en coach
     r = await call('GET', `/api/athletes/${ath.user.id}/plan`, null, fam.token);
     assert.equal(r.status, 200);
-    assert.equal(r.data.canWrite, false);
+    assert.equal(r.data.canWrite, true);
     assert.equal(r.data.items.length, 5);
-    assert.equal((await call('POST', `/api/athletes/${ath.user.id}/plan`, { date: '2026-12-09', title: 'x' }, fam.token)).status, 403);
 
     // Utøveren krysser av og kommenterer coachens punkt, men kan ikke endre innholdet
     r = await call('PATCH', `/api/plan/${fromCoach.id}`, { done: true, athleteNote: 'Tungt på slutten' }, ath.token);

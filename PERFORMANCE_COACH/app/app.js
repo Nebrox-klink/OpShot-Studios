@@ -20,7 +20,7 @@
   };
   const SESSION_TYPES = PC.TYPES;
   const TRAFFIC_TEXT = { grønn: 'Grønn', gul: 'Gul', rød: 'Rød', ukjent: 'Ingen data' };
-  // Utøver: Hjem, Plan, Logg (midten), Innsjekk, Mer. Familie og coach: Team, Plan, Mer.
+  // Utøver: Hjem, Plan, Logg (midten), Innsjekk, Mer. Coach: Oppfølging, Plan, Mer. Moderator (admin) bytter mellom dem.
   const ATHLETE_TABS = ['hjem', 'plan', 'okter', 'innsjekk', 'mer'];
   const FOLLOWER_TABS = ['hjem', 'plan', 'mer'];
   // Ikoner i SF Symbols-stil: kontur når fanen ikke er valgt, fylt når den er valgt.
@@ -102,10 +102,15 @@
   };
   const fmt = (n, d = 1) => (n == null ? '–' : Number(n).toLocaleString('no-NO', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
   const sportOf = () => PC.SPORTS[state.athlete.sport] || PC.SPORTS.fotball;
-  // Følger (familie) og coach ser andre utøvere. Coach trenger Coaching for personlig oppfølging.
-  const isFollower = () => !!me && (me.role === 'folger' || me.role === 'coach');
-  const isCoach = () => !!me && me.role === 'coach';
-  const ROLE_TEXT = { utover: 'Utøver', folger: 'Familie', coach: 'Coach' };
+  // Roller: utøver og coach. Coach trenger Coaching for personlig oppfølging.
+  // Moderator (admin) kan alt begge kan, og velger selv hvilken visning som vises.
+  const MOD_VIEW_KEY = 'pc.modView';
+  const isMod = () => !!me && !!(me.moderator || me.admin);
+  const modView = () => (localStorage.getItem(MOD_VIEW_KEY) === 'coach' ? 'coach' : 'utover');
+  const isCoach = () => !!me && (me.role === 'coach' || (isMod() && modView() === 'coach'));
+  const isFollower = isCoach;
+  const ROLE_TEXT = { utover: 'Utøver', folger: 'Utøver', coach: 'Coach' };
+  const roleText = (u) => (u && (u.moderator || u.admin) ? 'Moderator' : ROLE_TEXT[u && u.role] || 'Utøver');
   const CFG = window.PC_CONFIG || {};
   CFG.plans = Object.assign({
     pro: { entitlement: 'pro', offering: 'pro', price: '19,90 kr/mnd' },
@@ -370,15 +375,14 @@
           <input type="text" name="name" autocomplete="name" required maxlength="40"></label>` : ''}
         <label class="field"><span>Passord</span>
           <input type="password" name="password" autocomplete="${isReg ? 'new-password' : 'current-password'}" required minlength="8"></label>
-        ${isReg && signupRequired ? `<label class="field"><span>Familiekode</span>
+        ${isReg && signupRequired ? `<label class="field"><span>Registreringskode</span>
           <input type="text" name="signupCode" autocomplete="off" autocapitalize="none" required placeholder="Får du av den som satte opp appen"></label>` : ''}
         ${isReg ? `<div class="field"><span>Jeg er</span>
           <div class="chips">
             <button type="button" class="chip" data-auth-role="utover" aria-pressed="${authRole === 'utover'}">Utøver</button>
-            <button type="button" class="chip" data-auth-role="folger" aria-pressed="${authRole === 'folger'}">Familie</button>
             <button type="button" class="chip" data-auth-role="coach" aria-pressed="${authRole === 'coach'}">Coach</button>
           </div>
-          <p class="muted small" style="margin-top:6px">${esc({ utover: 'Du logger trening og helse, og velger selv hvem som får se.', folger: 'Følg opptil 3 utøvere i familien gratis.', coach: `Personlig oppfølging av utøvere med Coaching (${CFG.plans.coaching.price}). Utøverne dine får Pro inkludert.` }[authRole])}</p></div>
+          <p class="muted small" style="margin-top:6px">${esc({ utover: 'Du logger trening og helse, og velger selv hvem som får se.', coach: `Personlig oppfølging av utøvere med Coaching (${CFG.plans.coaching.price}). Utøverne dine får Pro inkludert.` }[authRole])}</p></div>
           <label class="row" style="justify-content:flex-start;gap:10px;margin:6px 0 14px;align-items:flex-start;cursor:pointer">
             <input type="checkbox" name="consent" value="1" style="width:22px;height:22px;flex:none;margin-top:2px">
             <span class="small">Jeg er minst 13 år. Er jeg under 18, vet en foresatt om kontoen. Jeg godtar <a href="personvern.html" target="_blank" rel="noopener" style="color:var(--accent)">personvern og vilkår</a>.</span>
@@ -810,7 +814,7 @@
         </button>`;
       }).join('');
     return `
-      <div class="screen-head"><div><div class="greet">${isCoach() ? (me.coaching ? 'Coaching' : 'Coach') : 'Familie'}</div><h1>${isCoach() ? 'Oppfølging' : 'Utøvere'}</h1></div>
+      <div class="screen-head"><div><div class="greet">${isMod() ? 'Moderator' : me.coaching ? 'Coaching' : 'Coach'}</div><h1>Oppfølging</h1></div>
         <button class="btn small ghost" data-action="refresh-follow">Oppdater</button></div>
       ${teamCounts()}
       <p class="muted">Du ser bare sammendrag av utøvere som har godkjent tilgangen din. Notater vises ikke.</p>
@@ -1008,7 +1012,10 @@
     const row = (s, label, extra) => `<button class="setting" data-sub="${s}"><span>${esc(label)}</span><span>${extra || '›'}</span></button>`;
     return `<div class="screen-head"><h1>Mer</h1></div>
       <section class="card" style="padding:6px 16px">
-        <div class="setting" style="cursor:default"><span>${esc(me ? me.name : 'Lokal modus')}</span><span>${me ? esc(ROLE_TEXT[me.role] || 'Utøver') : 'Ikke innlogget'}</span></div>
+        <div class="setting" style="cursor:default"><span>${esc(me ? me.name : 'Lokal modus')}</span><span>${me ? esc(roleText(me)) : 'Ikke innlogget'}</span></div>
+        ${isMod() ? `<div class="setting" style="cursor:default"><span>Visning</span><span class="seg" role="group" aria-label="Velg visning" style="margin:0;min-width:170px">
+          <button type="button" data-mod-view="utover" aria-pressed="${modView() === 'utover'}">Utøver</button>
+          <button type="button" data-mod-view="coach" aria-pressed="${modView() === 'coach'}">Coach</button></span></div>` : ''}
         ${row('pro', 'Abonnement', isPaid() ? `<span class="pill pro">${esc(TIER_TEXT[tier()])}</span>` : '<span class="pill warn">Gratis · Oppgrader</span>')}
         ${row('folgere', 'Følgere og tilgang', pending ? `<span class="pill warn">${pending} venter</span>` : '›')}
         ${isFollower() ? '' : row('mal', 'Mål og skader')}
@@ -1139,7 +1146,7 @@
           <section class="card">
             <h3>Følg en utøver</h3>
             <p class="muted small">Skriv inn koden du har fått. Utøveren må godkjenne forespørselen før du ser noe.
-              ${me.limit == null ? 'Coaching: ingen grense.' : isCoach() ? 'Personlig oppfølging krever Coaching.' : `Du kan følge ${me.limit} ${me.limit === 1 ? 'utøver' : 'utøvere'}.`}</p>
+              ${me.limit == null ? 'Coaching: ingen grense.' : 'Personlig oppfølging krever Coaching.'}</p>
             <form data-form="accept-code" novalidate class="field" style="margin-top:10px">
               <input type="text" name="code" autocapitalize="characters" placeholder="F.eks. 1A2B3C4D" maxlength="8" required>
               <button class="btn block" type="submit" style="margin-top:10px">Send forespørsel</button>
@@ -1153,7 +1160,7 @@
       return `${subHead('Følgere og tilgang')}
         <section class="card">
           <h3>Del tilgang</h3>
-          <p class="muted small">Lag en engangskode til den som skal følge deg, f.eks. søsken eller forelder. Koden gjelder i 7 dager. Du godkjenner før noen ser data.</p>
+          <p class="muted small">Lag en engangskode til coachen din. Koden gjelder i 7 dager. Du godkjenner før noen ser data.</p>
           ${invite ? `<div class="code">${esc(invite.code)}</div><p class="muted small" style="text-align:center">Utløper ${new Date(invite.expires).toLocaleDateString('no-NO')}</p>` : ''}
           <button class="btn block" style="margin-top:8px" data-action="invite">${invite ? 'Lag ny kode' : 'Lag kode'}</button>
           <p class="muted small" style="margin-top:12px">Er du under 18 år, bør foresatt være enig før dere deler koden. Du kan fjerne tilgang når som helst.</p>
@@ -1181,7 +1188,7 @@
     },
     data() {
       const acct = me
-        ? `<section class="card"><h3>Konto</h3><p>${esc(me.name)} · @${esc(me.username)} · ${esc((ROLE_TEXT[me.role] || 'Utøver').toLowerCase())}</p>
+        ? `<section class="card"><h3>Konto</h3><p>${esc(me.name)} · @${esc(me.username)} · ${esc(roleText(me).toLowerCase())}</p>
              <p class="muted small">Synk: <span id="sync-text">${esc(syncText)}</span></p>
              <button class="btn block ghost" data-action="logout">Logg ut</button></section>
            <section class="card"><h3>Bytt passord</h3>
@@ -1227,7 +1234,8 @@
         : isNative() ? `<button class="btn block" data-action="pro-buy" data-plan="${plan}">Velg ${esc(label)}</button>`
         : `<p class="muted small">Kjøpes i mobilappen (App Store eller Google Play). Logg inn med samme konto der.</p>`;
       const via = me && me.proVia ? `<div class="ok-note"><b>Pro er inkludert</b> fordi ${esc(me.proVia)} følger deg med Coaching.</div>` : '';
-      const status = cur === 'coaching' ? `Coaching gjelder til ${esc(until(me.coachingUntil))}.`
+      const status = isMod() ? 'Du er moderator: alle funksjoner er inkludert, uten abonnement.'
+        : cur === 'coaching' ? `Coaching gjelder til ${esc(until(me.coachingUntil))}.`
         : cur === 'pro' && !me.proVia ? `Pro gjelder til ${esc(until(me.proUntil))}.` : '';
       return `${subHead('Abonnement')}
         ${via}
@@ -1242,15 +1250,15 @@
           'Lagrer og tracker alt, og synker mellom enheter',
           'Beredskapsscore, trafikklys, belastning og dagens råd',
           'Trender, progresjon og ukesummer over tid',
-          'Familie og coach kan følge deg',
-        ], isCoach() ? '' : buyBtn('pro', 'Pro'))}
+          'Coachen din kan følge deg',
+        ], isCoach() || isMod() ? '' : buyBtn('pro', 'Pro'))}
         ${card('coaching', 'Coaching', CFG.plans.coaching.price, [
           'Alt i Pro',
           'Personlig oppfølging av så mange utøvere du vil',
           'Lag ukeplaner med økter, måltider og restitusjon for hver utøver',
           'Oversikt over dagsform, belastning og skader, sortert etter hvem som trenger deg',
           'Utøverne dine får Pro inkludert',
-        ], isCoach() ? buyBtn('coaching', 'Coaching') : '<p class="muted small">For trenere: lag en coach-konto for å bruke Coaching.</p>')}
+        ], isMod() ? '' : isCoach() ? buyBtn('coaching', 'Coaching') : '<p class="muted small">For trenere: lag en coach-konto for å bruke Coaching.</p>')}
         ${isNative() && me ? `<button class="btn block ghost" style="margin-top:4px" data-action="pro-restore">Gjenopprett kjøp</button>
           <button class="btn block ghost" style="margin-top:10px" data-action="pro-manage">Administrer abonnement</button>` : ''}
         <p class="muted small" style="margin-top:14px">Abonnementene fornyes hver måned til de avsluttes, senest 24 timer før ny periode. Betales gjennom App Store eller Google Play. Se <a href="personvern.html" target="_blank" rel="noopener" style="color:var(--accent)">vilkår</a>.</p>`;
@@ -1265,7 +1273,7 @@
         : '';
       const rows = adminUsers == null ? '<p class="muted">Laster…</p>'
         : adminUsers.map((u) => `<div class="item"><div style="flex:1"><div class="t">${esc(u.name)}</div>
-            <div class="muted small">@${esc(u.username)} · ${esc((ROLE_TEXT[u.role] || 'Utøver').toLowerCase())} · ${esc(TIER_TEXT[u.tier] || 'Gratis')}</div></div>
+            <div class="muted small">@${esc(u.username)} · ${esc(roleText(u).toLowerCase())} · ${esc(TIER_TEXT[u.tier] || 'Gratis')}</div></div>
             <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
             ${u.id === me.id ? '<span class="pill">Deg</span>' : `<button class="btn small ghost" data-action="admin-reset" data-id="${esc(u.id)}" data-name="${esc(u.name)}">Nullstill passord</button>`}
             ${(() => { const plan = u.role === 'coach' ? 'coaching' : 'pro'; const has = (u[plan + 'Until'] || 0) > Date.now();
@@ -1495,7 +1503,7 @@
         const name = String(fd.get('name') || '').trim();
         if (!name) return ['Skriv navnet ditt', true];
         const signupCode = String(fd.get('signupCode') || '').trim();
-        if (signupRequired && !signupCode) return ['Skriv inn familiekoden', true];
+        if (signupRequired && !signupCode) return ['Skriv inn registreringskoden', true];
         if (!fd.get('consent')) return ['Du må bekrefte alder og vilkår', true];
         const data = await api('POST', '/api/register', { username, password, name, role: authRole, signupCode, consent: true });
         await afterAuth(data);
@@ -1514,6 +1522,20 @@
     try {
       links = await api('GET', '/api/links');
     } catch (e) { links = links || { asAthlete: [], asFollower: [] }; }
+  }
+
+  // Moderator bytter mellom utøver- og coachvisning. Egne data og oppfølging hentes på nytt.
+  async function switchModView(view) {
+    if (view === modView()) return;
+    localStorage.setItem(MOD_VIEW_KEY, view === 'coach' ? 'coach' : 'utover');
+    Plan.reset();
+    followed = null;
+    render();
+    await loadLinks();
+    if (isFollower()) await loadFollowed();
+    else { await pullData(); if (state._pending) scheduleSync(); }
+    toast(view === 'coach' ? 'Coachvisning' : 'Utøvervisning');
+    render();
   }
 
   async function loadFollowed() {
@@ -1670,6 +1692,8 @@
     if (authModeBtn) { authMode = authModeBtn.dataset.authMode; render(); return; }
     const roleBtn = t.closest('[data-auth-role]');
     if (roleBtn) { authRole = roleBtn.dataset.authRole; render(); return; }
+    const modBtn = t.closest('[data-mod-view]');
+    if (modBtn && isMod()) { switchModView(modBtn.dataset.modView); return; }
     const wizSetBtn = t.closest('[data-wiz-set]');
     if (wizSetBtn && wiz) {
       wiz.draft[wizSetBtn.dataset.wizSet] = Number(wizSetBtn.dataset.v);
@@ -2147,7 +2171,7 @@
       if (k === 'okter') {
         return `<button class="plus ${on ? 'on' : ''}" data-tab="okter" aria-label="Logg økt" aria-current="${on ? 'page' : 'false'}">${icon('okter', on)}<span>Logg</span></button>`;
       }
-      const label = k === 'hjem' && isFollower() ? (isCoach() ? 'Oppfølging' : 'Utøvere') : TAB_LABEL[k];
+      const label = k === 'hjem' && isFollower() ? 'Oppfølging' : TAB_LABEL[k];
       return `<button data-tab="${k}" class="${on ? 'on' : ''}" aria-current="${on ? 'page' : 'false'}">${icon(k, on)}<span>${esc(label)}</span></button>`;
     }).join('');
   }

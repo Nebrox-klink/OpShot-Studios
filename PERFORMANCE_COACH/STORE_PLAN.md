@@ -49,7 +49,7 @@ Apple har faste prispunkter i NOK. Sjekk at 19,90 og 39,90 finnes, ellers velg n
 - Rollen **Coach** som erstatter eller utvider «Følger». Gratis: f.eks. 1 utøver. Abonnement: ubegrenset.
 - Teamoversikt: alle utøvere sortert etter trafikklys, filtre, siste innsjekk, varsel ved rødt.
 - Coach kan gi kommentar på ukeoppfølging (utøveren ser den).
-- Familiebruk beholdes som gratis «Følger», uten abonnement.
+- Familiebruk: familiemedlemmer bruker vanlig utøverkonto. Egen «Følger»-rolle er fjernet.
 
 ### Fase B – Server for åpen drift
 - Bytt JSON-fil til database (PostgreSQL). JSON-filen tåler ikke mange brukere eller flere serverinstanser.
@@ -88,7 +88,7 @@ Apple har faste prispunkter i NOK. Sjekk at 19,90 og 39,90 finnes, ellers velg n
 1. Firma: ENK eller AS, og navn på appen.
 2. Hva gratis coach kan (antall utøvere) og om det skal være prøveperiode.
 3. Laveste alder for egen konto.
-4. Om familiebruk («Følger») skal forbli gratis.
+4. ~~Om familiebruk («Følger») skal forbli gratis.~~ Avgjort: fjernet, familie bruker utøverkonto.
 5. Mac tilgjengelig for iOS-bygg, eller bygging i skyen (f.eks. en byggetjeneste med macOS).
 
 ## 5. Anbefalt rekkefølge

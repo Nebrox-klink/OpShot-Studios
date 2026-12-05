@@ -1,8 +1,7 @@
 # Performance Coach
 
 Mobilapp for oppfølging av utøvere: beredskap, belastning, økter, tester, mål, skader, vekt (kampsport)
-og ukentlig trenerdialog. Den som følger med (f.eks. en forelder eller eldre søsken) ser et sammendrag,
-etter at utøveren har godkjent tilgangen.
+og ukentlig trenerdialog. Coachen ser et sammendrag og kan lage ukeplaner, etter at utøveren har godkjent tilgangen.
 
 Appen er en progressiv web-app (PWA). Den kan legges til på hjemskjermen på iPhone og Android og
 fungerer uten nett for daglig registrering. Den krever ingen app-butikk.
@@ -17,7 +16,12 @@ fungerer uten nett for daglig registrering. Den krever ingen app-butikk.
 | Pro | Lagrer og synker alt. Beredskapsscore, trafikklys, trender, progresjon, ukesummer og råd. | 19,90 kr/mnd |
 | Coaching | Alt i Pro + personlig oppfølging av ubegrenset antall utøvere (teamoversikt og ukeplaner). Utøverne får Pro inkludert. | 39,90 kr/mnd |
 
-Familie («Følger») er gratis og kan følge opptil 3 utøvere. Coacher trenger Coaching for å følge utøvere.
+Roller: **Utøver** og **Coach**. Familiemedlemmer bruker en vanlig utøverkonto (eldre «Familie»-kontoer er gjort om til utøvere).
+Coacher trenger Coaching for å følge utøvere.
+
+**Moderator:** brukernavnene i `PC_ADMINS` er moderatorer. De har Coaching inkludert og kan alt en utøver og en coach kan:
+logge egne data, lage invitasjonskode, følge utøvere og skrive i ukeplanen deres. Under **Mer → Visning** bytter de mellom
+utøver- og coachvisning. I tillegg har de **Mer → Admin** (nullstille passord, gi Pro eller Coaching).
 
 Abonnementene kjøpes i mobilappen via App Store / Google Play (RevenueCat). Serveren får beskjed via webhook
 og er den som bestemmer hvem som har hva. Når Coaching utløper, beholdes koblingene, men de er låst.
@@ -62,8 +66,8 @@ og sett `PC_SIGNUP_CODE` og `PC_ADMINS`. Tjenesten må gi HTTPS.
 |---|---|
 | `PORT` | Port serveren lytter på (standard 8080). Settes av de fleste tjenester. |
 | `PC_DATA` | Sti til datafilen. Må ligge på varig disk. |
-| `PC_SIGNUP_CODE` | Familiekode for å lage konto. Uten den kan hvem som helst registrere seg. |
-| `PC_ADMINS` | Brukernavn (kommaseparert) som kan nullstille passord og gi Pro/Coaching. |
+| `PC_SIGNUP_CODE` | Registreringskode for å lage konto. Uten den kan hvem som helst registrere seg. |
+| `PC_ADMINS` | Brukernavn (kommaseparert) som er moderatorer: alle funksjoner, Coaching inkludert, nullstille passord og gi Pro/Coaching. |
 | `PC_RC_WEBHOOK_AUTH` | Hemmelig verdi RevenueCat sender i Authorization-headeren. Uten den virker ikke kjøp. |
 | `PC_CORS_ORIGINS` | Ekstra opprinnelser som får kalle API-et (mobilappen er tillatt som standard). |
 
@@ -80,8 +84,8 @@ jevnlig (Render tar også øyeblikksbilder av disken).
 
 | Fane | Innhold |
 |---|---|
-| **Hjem** | Beredskapsring, trafikklys, streak, belastningsforhold, dagens plan, dagens råd, 14-dagers graf, siste økter. Følgere ser kort per utøver (fanen heter Team). |
-| **Plan** | Ukekalender med treningsøkter, måltider, restitusjon og kommentarer. Kryss av når det er gjort, logg en planlagt økt med ett trykk, gjenta punkter ukentlig eller kopier hele uken. Coachen kan legge inn i utøverens plan; utøveren krysser av og kommenterer. Familie kan se planen. |
+| **Hjem** | Beredskapsring, trafikklys, streak, belastningsforhold, dagens plan, dagens råd, 14-dagers graf, siste økter. Coacher ser kort per utøver (fanen heter Oppfølging). |
+| **Plan** | Ukekalender med treningsøkter, måltider, restitusjon og kommentarer. Kryss av når det er gjort, logg en planlagt økt med ett trykk, gjenta punkter ukentlig eller kopier hele uken. Coachen kan legge inn i utøverens plan; utøveren krysser av og kommenterer. |
 | **Innsjekk** | Ett spørsmål om gangen: søvn, energi, ømhet, humør, stress, smerte i aktive skader. Valgfri HRV, hvilepuls og vekt. |
 | **Apple Helse / Health Connect** | I mobilappen: søvn, HRV, hvilepuls og vekt (også fra Apple Watch) fyller ut innsjekken. Treningsøkter fra klokken kan legges til i Logg med ett trykk. Bare lesing. |
 | **Logg** (+) | Økttype, varighet, RPE-slider med live belastning, sprinter (fotball) eller runder (kampsport). |
@@ -90,9 +94,9 @@ jevnlig (Render tar også øyeblikksbilder av disken).
 ## Følgere og tilgang
 
 1. Utøveren går til **Mer → Følgere og tilgang** og trykker **Lag kode**. Koden gjelder i 7 dager og kan brukes én gang.
-2. Følgeren lager konto med rollen **Følger en utøver** og skriver inn koden.
-3. Utøveren ser forespørselen og trykker **Godkjenn**. Først da ser følgeren noe.
-4. Følgeren ser bare sammendrag: trafikklys, beredskap, belastningsforhold, skader, råd og siste økter.
+2. Coachen (med Coaching) skriver inn koden under **Mer → Følgere og tilgang**.
+3. Utøveren ser forespørselen og trykker **Godkjenn**. Først da ser coachen noe.
+4. Coachen ser bare sammendrag: trafikklys, beredskap, belastningsforhold, skader, råd og siste økter.
    Notater, rådata og vekthistorikk vises ikke.
 5. Utøveren kan fjerne tilgangen når som helst.
 

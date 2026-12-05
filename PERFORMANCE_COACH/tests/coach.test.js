@@ -9,7 +9,7 @@ const { createServer } = require('../server/server.js');
 
 async function run() {
   const dataFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pc-coach-')), 'db.json');
-  const server = createServer({ dataFile, signupCode: '', admins: 'admin', webhookAuth: 'Bearer hemmelig-webhook' });
+  const server = createServer({ dataFile, signupCode: '', admins: 'admin,moderator', webhookAuth: 'Bearer hemmelig-webhook' });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -53,11 +53,26 @@ async function run() {
     assert.equal(r.data.code, 'upgrade_required');
     assert.match(r.data.error, /Coaching/);
 
-    // Følger (familie): tre utøvere, gratis. Gir ikke utøveren Pro.
+    // Familie finnes ikke lenger: registreres som utøver og kan ikke følge andre
     const fam = (await reg('mamma', 'folger')).data;
-    for (let i = 0; i < 3; i++) assert.equal((await connect(athletes[i], fam.token)).status, 201);
-    assert.equal((await connect(athletes[3], fam.token)).status, 402);
+    assert.equal(fam.user.role, 'utover');
+    assert.equal((await connect(athletes[0], fam.token)).status, 403);
     assert.equal((await call('GET', '/api/me', null, athletes[0].token)).data.user.tier, 'free');
+
+    // Moderator (admin): alt en utøver og en coach kan, med Coaching inkludert
+    const mod = (await reg('moderator', 'utover')).data;
+    assert.equal(mod.user.moderator, true);
+    assert.equal(mod.user.tier, 'coaching');
+    assert.equal(mod.user.limit, null);
+    assert.equal((await call('PUT', '/api/data', { version: 1, sessions: [], checkins: [] }, mod.token)).status, 200, 'lagrer egne data');
+    assert.equal((await connect(athletes[1], mod.token)).status, 201, 'følger utøvere');
+    assert.equal((await call('GET', `/api/athletes/${athletes[1].id}/summary`, null, mod.token)).status, 200);
+    r = await call('POST', `/api/athletes/${athletes[1].id}/plan`, { date: '2026-12-07', kind: 'trening', title: 'Fra moderator' }, mod.token);
+    assert.equal(r.status, 201, 'skriver i utøverens plan som coach');
+    assert.equal((await connect(mod, coach.token)).status, 402, 'kan selv bli fulgt (coachen mangler Coaching)');
+    const modInvite = await call('POST', '/api/invites', null, mod.token);
+    assert.equal(modInvite.status, 201, 'kan lage invitasjonskode som utøver');
+    await call('DELETE', `/api/links/${(await call('GET', '/api/links', null, mod.token)).data.asFollower[0].id}`, null, mod.token);
 
     // Webhook: feil hemmelighet avvises
     assert.equal((await webhook({ type: 'INITIAL_PURCHASE', app_user_id: coach.user.id }, 'Bearer feil')).status, 401);
@@ -111,7 +126,7 @@ async function run() {
     assert.equal((await call('GET', '/api/me', null, athletes[3].token)).data.user.coaching, true);
 
     // Admin kan gi og fjerne Pro og Coaching
-    const admin = (await reg('admin', 'folger')).data;
+    const admin = (await reg('admin', 'utover')).data;
     assert.equal((await call('POST', `/api/admin/users/${coach.user.id}/pro`, { days: 0 }, coach.token)).status, 403);
     assert.equal((await call('POST', `/api/admin/users/${coach.user.id}/pro`, { days: 0 }, admin.token)).status, 200);
     assert.equal((await call('GET', '/api/me', null, coach.token)).data.user.coaching, false);
