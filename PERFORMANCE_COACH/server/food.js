@@ -202,6 +202,89 @@ function scoreMvt(f, q, qWords) {
   return s;
 }
 
+// ---------- Livsmedelsverket (Sverige) ----------
+// Offisiell svensk næringstabell, ca. 2600 matvarer. Lagret i server/sources (lag på nytt med server/tools/build-slv.js).
+const SLV_FILE = path.join(__dirname, 'sources', 'livsmedelsverket.json');
+let slvFoods = null;
+function loadSlv() {
+  if (slvFoods) return slvFoods;
+  try {
+    const j = JSON.parse(fs.readFileSync(SLV_FILE, 'utf8'));
+    slvFoods = j.foods.map((f) => ({ id: f.id, name: f.name, source: 'slv', kw: f.en || '', en: f.en || '', group: '', n: f.n, portions: [] }));
+  } catch (e) { slvFoods = []; }
+  return slvFoods;
+}
+
+// ---------- USDA FoodData Central (USA) ----------
+// Offisiell amerikansk database: generelle matvarer (Foundation, SR Legacy) og ca. 430 000 merkevarer med strekkode
+// (Branded, levert av produsentene via GS1/1WorldSync). Krever gratis nøkkel fra api.data.gov i FDC_API_KEY.
+const FDC_SEARCH = 'https://api.nal.usda.gov/fdc/v1/foods/search';
+// Vår nøkkel → USDA nutrientNumber og faktor til vår enhet.
+const FDC_MAP = {
+  prot: ['203', 1], carb: ['205', 1], fat: ['204', 1], sat: ['606', 1], mufa: ['645', 1], pufa: ['646', 1], sugar: ['269', 1], fiber: ['291', 1],
+  vitA: ['320', 1], vitD: ['328', 1], vitE: ['323', 1], b1: ['404', 1], b2: ['405', 1], b3: ['406', 1], b6: ['415', 1], folate: ['417', 1],
+  b12: ['418', 1], vitC: ['401', 1], ca: ['301', 1], fe: ['303', 1], mg: ['304', 1], k: ['306', 1], na: ['307', 1], zn: ['309', 1],
+  se: ['317', 1], p: ['305', 1], cu: ['312', 1],
+};
+const titleCase = (t) => String(t || '').toLowerCase().replace(/(^|[\s,(/-])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
+
+function compactFdc(f) {
+  if (!f || !f.description) return null;
+  const by = {};
+  for (const x of f.foodNutrients || []) {
+    const num = String(x.nutrientNumber || (x.nutrient && x.nutrient.number) || '');
+    const v = Number(x.value != null ? x.value : x.amount);
+    if (num && isFinite(v) && v >= 0 && by[num] == null) by[num] = { v, u: String(x.unitName || (x.nutrient && x.nutrient.unitName) || '').toLowerCase() };
+  }
+  const n = {};
+  const kcal = by['208'] || by['958'] || by['957'];
+  if (kcal) n.kcal = round(kcal.v);
+  else if (by['268']) n.kcal = round(by['268'].v / 4.184);
+  if (n.kcal == null) return null;
+  for (const [key, [num, f1]] of Object.entries(FDC_MAP)) if (by[num]) n[key] = round(by[num].v * f1);
+  if (n.na != null) n.salt = round(n.na * 2.5 / 1000);
+  const branded = f.dataType === 'Branded';
+  const portions = [];
+  const ss = Number(f.servingSize), unit = String(f.servingSizeUnit || '').toLowerCase();
+  if (branded && ss > 0 && ss < 5000 && /^(g|grm|ml|mlt)$/.test(unit)) {
+    portions.push({ name: f.householdServingFullText ? `porsjon (${String(f.householdServingFullText).toLowerCase().slice(0, 30)})` : 'porsjon', g: round(ss) });
+  }
+  const item = {
+    id: 'fdc:' + f.fdcId, name: branded ? titleCase(f.description) : f.description, brand: branded ? titleCase(f.brandName || f.brandOwner || '') : '',
+    source: 'fdc', n, portions,
+  };
+  if (f.gtinUpc) item.code = String(f.gtinUpc);
+  if (branded && f.ingredients) {
+    const proc = processing({ ingredients_text_en: f.ingredients, additives_tags: additivesFromText(f.ingredients) });
+    if (proc) item.proc = proc;
+  }
+  return item;
+}
+
+// USDA har ikke E-numre; finn de vanligste ugunstige stoffene ut fra navnet i ingredienslisten.
+const ADDITIVE_NAMES = [
+  ['e250', /sodium nitrite/i], ['e249', /potassium nitrite/i], ['e251', /sodium nitrate/i], ['e252', /potassium nitrate/i],
+  ['e210', /benzoic acid/i], ['e211', /sodium benzoate/i], ['e212', /potassium benzoate/i],
+  ['e220', /sulfur dioxide|sulphur dioxide/i], ['e223', /sodium (meta)?bisulfite/i], ['e224', /potassium metabisulfite/i],
+  ['e319', /\btbhq\b/i], ['e320', /\bbha\b/i], ['e321', /\bbht\b/i],
+  ['e102', /yellow 5|tartrazine/i], ['e110', /yellow 6|sunset yellow/i], ['e129', /red 40|allura red/i], ['e171', /titanium dioxide/i],
+  ['e150d', /caramel colou?r/i],
+  ['e950', /acesulfame/i], ['e951', /aspartame/i], ['e955', /sucralose/i], ['e954', /saccharin/i],
+  ['e407', /carrageenan/i], ['e433', /polysorbate 80/i], ['e466', /cellulose gum|carboxymethylcellulose/i],
+  ['e338', /phosphoric acid/i], ['e339', /sodium phosphate/i], ['e450', /pyrophosphate/i], ['e451', /tripolyphosphate/i], ['e452', /hexametaphosphate|polyphosphate/i],
+];
+function additivesFromText(t) {
+  return ADDITIVE_NAMES.filter(([, re]) => re.test(t)).map(([e]) => 'en:' + e);
+}
+
+// Strekkoden kan være lagret som 8, 12, 13 eller 14 siffer, med eller uten nuller foran.
+function gtinVariants(code) {
+  const c = String(code).replace(/^0+/, '');
+  const out = new Set([String(code)]);
+  for (const len of [8, 12, 13, 14]) if (c.length <= len) out.add(c.padStart(len, '0'));
+  return [...out];
+}
+
 function createFood(options = {}) {
   const fetchImpl = options.fetch || globalThis.fetch;
   const cacheFile = options.cacheFile || null;
@@ -210,17 +293,51 @@ function createFood(options = {}) {
   let mvtLoading = null;
   const productCache = new Map();
   const searchCache = new Map();
+  const fdcCache = new Map();
+  const fdcKey = options.fdcKey !== undefined ? options.fdcKey : (process.env.FDC_API_KEY || '');
+  // Livsmedelsverket: egen liste i tester, false slår den av.
+  const slvList = () => (options.slv === false ? [] : Array.isArray(options.slv) ? options.slv : loadSlv());
+
+  async function fdcSearch(params) {
+    if (offline || !fdcKey) return [];
+    const u = new URL(FDC_SEARCH);
+    for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+    const j = await getJson(u.toString(), { 'X-Api-Key': fdcKey });
+    return ((j && j.foods) || []).map(compactFdc).filter(Boolean);
+  }
+
+  async function searchFdc(q) {
+    if (offline || !fdcKey) return [];
+    const hit = fdcCache.get(q);
+    if (hit && Date.now() - hit.at < 6 * 3600 * 1000) return hit.value;
+    const [generic, branded] = await Promise.all([
+      fdcSearch({ query: q, dataType: 'Foundation,SR Legacy', pageSize: '8' }),
+      fdcSearch({ query: q, dataType: 'Branded', pageSize: '12' }),
+    ]);
+    const list = generic.concat(branded);
+    remember(fdcCache, q, list);
+    return list;
+  }
+
+  async function barcodeFdc(code) {
+    for (const c of gtinVariants(code)) {
+      const list = await fdcSearch({ query: c, dataType: 'Branded', pageSize: '5' });
+      const hit = list.find((x) => x.code && x.code.replace(/^0+/, '') === code.replace(/^0+/, ''));
+      if (hit) return hit;
+    }
+    return null;
+  }
 
   function remember(map, key, value) {
     if (map.size >= CACHE_MAX) map.delete(map.keys().next().value);
     map.set(key, { value, at: Date.now() });
   }
 
-  async function getJson(url) {
+  async function getJson(url, extra) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     try {
-      const res = await fetchImpl(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' }, signal: ctrl.signal });
+      const res = await fetchImpl(url, { headers: Object.assign({ 'User-Agent': USER_AGENT, Accept: 'application/json' }, extra || {}), signal: ctrl.signal });
       if (res.status === 404) return null;
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return await res.json();
@@ -286,17 +403,19 @@ function createFood(options = {}) {
     const q = norm(query).slice(0, 60);
     const qWords = words(q);
     if (q.length < 2 || !qWords.length) return { items: [] };
-    const [table, branded] = await Promise.all([
+    const [table, branded, fdc] = await Promise.all([
       loadMvt().catch(() => ({ foods: [] })),
       searchOff(q).catch((e) => { console.warn('Open Food Facts:', e.message); return null; }),
+      searchFdc(q).catch((e) => { console.warn('USDA FoodData Central:', e.message); return []; }),
     ]);
-    const generic = table.foods
-      .map((f) => [scoreMvt(f, q, qWords), f])
-      .filter(([s]) => s != null)
-      .sort((a, b) => b[0] - a[0])
-      .slice(0, 12)
-      .map(([, f]) => { const { kw, group, ...rest } = f; return rest; });
-    const items = generic.concat((branded || []).slice(0, 15));
+    const strip = ([, f]) => { const { kw, group, en, ...rest } = f; return rest; };
+    const rank = (list, max) => list.map((f) => [scoreMvt(f, q, qWords), f]).filter(([x]) => x != null).sort((a, b) => b[0] - a[0]).slice(0, max).map(strip);
+    // Offisielle kilder først: Matvaretabellen, så Livsmedelsverket og USDA. Open Food Facts (dugnad) til slutt.
+    const mvtHits = rank(table.foods, 12);
+    const slvHits = rank(slvList(), mvtHits.length >= 8 ? 4 : 8);
+    const fdcGeneric = fdc.filter((x) => !x.code).slice(0, mvtHits.length + slvHits.length >= 8 ? 3 : 6);
+    const fdcBranded = fdc.filter((x) => x.code).slice(0, 10);
+    const items = mvtHits.concat(slvHits, fdcGeneric, fdcBranded, (branded || []).slice(0, 12));
     return { items, brandedUnavailable: branded == null };
   }
 
@@ -306,8 +425,11 @@ function createFood(options = {}) {
     const hit = productCache.get(code);
     if (hit && Date.now() - hit.at < 24 * 3600 * 1000) return hit.value;
     if (offline) return null;
-    const j = await getJson(OFF_PRODUCT + code + '.json?fields=' + OFF_FIELDS);
-    const item = j && j.status === 1 && j.product ? compactOff(Object.assign({ code }, j.product)) : null;
+    let item = await barcodeFdc(code).catch((e) => { console.warn('USDA FoodData Central:', e.message); return null; });
+    if (!item) {
+      const j = await getJson(OFF_PRODUCT + code + '.json?fields=' + OFF_FIELDS);
+      item = j && j.status === 1 && j.product ? compactOff(Object.assign({ code }, j.product)) : null;
+    }
     remember(productCache, code, item);
     return item;
   }
@@ -346,4 +468,4 @@ function createFood(options = {}) {
   return { search, barcode, loadMvt, recipe };
 }
 
-module.exports = { createFood, compactMvt, compactOff, processing, MAP };
+module.exports = { createFood, compactMvt, compactOff, compactFdc, processing, gtinVariants, loadSlv, MAP };

@@ -24,5 +24,7 @@ services:
         sync: false
       - key: PC_ADMINS        # brukernavnet ditt i appen (kommaseparert ved flere)
         sync: false
+      - key: FDC_API_KEY      # gratis nøkkel fra fdc.nal.usda.gov/api-key-signup (USDA-matvarer og strekkoder)
+        sync: false
       - key: PC_RC_WEBHOOK_AUTH  # samme verdi som Authorization-headeren du setter på webhooken i RevenueCat
         sync: false

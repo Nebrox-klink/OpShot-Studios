@@ -1691,11 +1691,11 @@
   }
 
   // ---------- Kosthold: matdagbok, matvaresøk og strekkodeskanner ----------
-  // Søk går via serveren (/api/food), som slår opp i Matvaretabellen og Open Food Facts.
+  // Søk går via serveren (/api/food), som slår opp i Matvaretabellen, Livsmedelsverket, USDA FoodData Central og Open Food Facts.
   // Hver loggført matvare lagrer næringsinnhold per 100 g, så dagbok og summer virker uten nett.
 
   const SCAN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8V5.5a2 2 0 0 1 2-2H8M16 3.5h2.5a2 2 0 0 1 2 2V8M20.5 16v2.5a2 2 0 0 1-2 2H16M8 20.5H5.5a2 2 0 0 1-2-2V16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 8v8M10 8v8M12.5 8v8M15 8v8M17.5 8v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-  const SOURCE_TEXT = { mvt: 'Matvaretabellen', off: 'Open Food Facts', egen: 'Egen', dish: 'Egen rett' };
+  const SOURCE_TEXT = { mvt: 'Matvaretabellen', slv: 'Livsmedelsverket (Sverige)', fdc: 'USDA (USA)', off: 'Open Food Facts', egen: 'Egen', dish: 'Egen rett' };
   const NUT = Object.fromEntries(PC.NUTRIENTS.map((x) => [x.k, x]));
 
   const Food = {
@@ -1938,7 +1938,7 @@
       <button type="button" class="card tap" data-action="rec-new" style="width:100%;text-align:left"><h3>Sjekk en hel rett</h3>
         <p class="muted small" style="margin:0">Lim inn ingredienslisten eller ta bilde av den, og se hva en porsjon inneholder.</p></button>
       ${proLock('Matdagbok og dagsinntak', 'Lagre det du spiser og se kalorier, makro og vitaminer for hele dagen mot målet ditt.')}
-      <p class="muted small" style="margin-top:16px">Næringsinnhold fra Matvaretabellen (Mattilsynet) og Open Food Facts.</p>`;
+      <p class="muted small" style="margin-top:16px">Næringsinnhold fra Matvaretabellen (Mattilsynet), Livsmedelsverket, USDA FoodData Central og Open Food Facts.</p>`;
   }
 
   function viewMat() {
@@ -1972,7 +1972,7 @@
           <span class="pill">${fmt((x.n.kcal || 0) * x.totalG / 100 / (x.servings || 1), 0)} kcal/porsjon</span></button>`).join('')}</div>`
     : '<p class="muted small" style="margin:0 0 8px">Lim inn en ingrediensliste eller ta bilde av den, så slipper du å søke opp hver ingrediens neste gang.</p>'}
         <button class="addrow" data-action="rec-new">+ Ny rett fra ingrediensliste eller bilde</button></div>
-      <p class="muted small" style="margin-top:16px">Næringsinnhold fra Matvaretabellen (Mattilsynet) og Open Food Facts. Merkevarer i Open Food Facts legges inn av frivillige og kan mangle vitaminer og mineraler.</p>`;
+      <p class="muted small" style="margin-top:16px">Næringsinnhold fra Matvaretabellen (Mattilsynet), Livsmedelsverket, USDA FoodData Central og Open Food Facts. Merkevarer i Open Food Facts legges inn av frivillige og kan mangle vitaminer og mineraler.</p>`;
   }
 
   function foodHitHtml(x, i, list) {
@@ -1995,8 +1995,10 @@
     if (r === 'loading') return mine + '<p class="muted small" style="text-align:center;margin:18px 0">Søker…</p>';
     if (r.error) return mine + `<div class="empty">${esc(r.error)}</div>`;
     if (!r.length) return mine + `<div class="empty">Fant ingen treff på «${esc(Food.query)}». Prøv et kortere eller annet ord.</div>`;
-    const gen = r.map((x, i) => [x, i]).filter(([x]) => x.source === 'mvt');
-    const br = r.map((x, i) => [x, i]).filter(([x]) => x.source !== 'mvt');
+    // Matvarer: offisielle tabeller uten strekkode. Merkevarer: varer med strekkode (USDA og Open Food Facts).
+    const isGen = (x) => x.source === 'mvt' || x.source === 'slv' || (x.source === 'fdc' && !x.code);
+    const gen = r.map((x, i) => [x, i]).filter(([x]) => isGen(x));
+    const br = r.map((x, i) => [x, i]).filter(([x]) => !isGen(x));
     return mine + (gen.length ? `<h4 class="sec">Matvarer</h4><div class="list">${gen.map(([x, i]) => foodHitHtml(x, i, 'results')).join('')}</div>` : '')
       + (br.length ? `<h4 class="sec">Merkevarer</h4><div class="list">${br.map(([x, i]) => foodHitHtml(x, i, 'results')).join('')}</div>` : '')
       + (Food.brandedDown ? '<p class="muted small">Merkevaresøket svarer ikke akkurat nå. Prøv igjen om litt.</p>' : '');
@@ -2725,7 +2727,7 @@
           <button class="btn ghost scanbtn" data-action="food-scan" aria-label="Skann strekkode">${SCAN_ICON}</button></div>
         <button type="button" class="addrow" style="margin:0 0 6px" data-action="rec-new">+ Lag en rett fra ingrediensliste eller bilde</button>
         <div id="food-results">${foodResultsHtml()}</div>
-        <p class="muted small" style="margin-top:14px">Kilder: Matvaretabellen (Mattilsynet, CC BY 4.0) og Open Food Facts (ODbL).</p>`;
+        <p class="muted small" style="margin-top:14px">Kilder: Matvaretabellen (Mattilsynet, CC BY 4.0), Livsmedelsdatabasen (Livsmedelsverket, CC BY 4.0), USDA FoodData Central (offentlig eiendom) og Open Food Facts (ODbL).</p>`;
     } else if (kind === 'recipe') {
       title = Recipe.editId ? 'Endre rett' : 'Ny rett';
       body = `<div id="recipe-body">${recipeBodyHtml()}</div>`;

@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createServer } = require('../server/server.js');
-const { createFood, compactOff, processing } = require('../server/food.js');
+const { createFood, compactOff, compactFdc, processing, gtinVariants, loadSlv } = require('../server/food.js');
 const PC = require('../app/model.js');
 
 const c = (nutrientId, quantity, unit) => ({ sourceId: 'MI0002', nutrientId, quantity, unit });
@@ -96,7 +96,7 @@ async function run() {
   // --- Søk: Matvaretabellen først, cache på disk, merkevarer etterpå ---
   const log = [];
   const cacheFile = path.join(dir, 'mvt.json');
-  const food = createFood({ fetch: fakeFetch(log), cacheFile });
+  const food = createFood({ fetch: fakeFetch(log), cacheFile, slv: false, fdcKey: '' });
   let r = await food.search('havregryn');
   const names = r.items.map((x) => x.name);
   assert.equal(names[0], 'Havregryn', 'eksakt treff først');
@@ -128,7 +128,7 @@ async function run() {
 
   // Ny instans leser tabellen fra disk uten å laste ned på nytt.
   const log2 = [];
-  const food2 = createFood({ fetch: fakeFetch(log2, { offDown: true }), cacheFile });
+  const food2 = createFood({ fetch: fakeFetch(log2, { offDown: true }), cacheFile, slv: false, fdcKey: '' });
   r = await food2.search('havregryn');
   assert.equal(r.items[0].name, 'Havregryn');
   assert.equal(r.brandedUnavailable, true, 'Open Food Facts nede: tabellen virker likevel');
@@ -138,12 +138,12 @@ async function run() {
   const oldFile = path.join(dir, 'gammel.json');
   fs.writeFileSync(oldFile, JSON.stringify({ at: Date.now(), foods: [{ id: 'mvt:1', name: 'Havregryn', n: { kcal: 1 }, portions: [], kw: '' }] }));
   const log4 = [];
-  r = await createFood({ fetch: fakeFetch(log4), cacheFile: oldFile }).search('havregryn');
+  r = await createFood({ fetch: fakeFetch(log4), cacheFile: oldFile, slv: false, fdcKey: '' }).search('havregryn');
   assert.equal(r.items[0].n.kcal, 369);
   assert.equal(JSON.parse(fs.readFileSync(oldFile, 'utf8')).v, 2);
 
   // Helt uten nett og uten cache: tomt svar, ingen krasj.
-  const food3 = createFood({ fetch: fakeFetch([], { down: true }), cacheFile: path.join(dir, 'tom.json') });
+  const food3 = createFood({ fetch: fakeFetch([], { down: true }), cacheFile: path.join(dir, 'tom.json'), slv: false, fdcKey: '' });
   r = await food3.search('havregryn');
   assert.deepEqual(r.items, []);
 
@@ -154,7 +154,7 @@ async function run() {
   assert.equal(await food.barcode('12'), null, 'for kort kode slås ikke opp');
 
   // --- Endepunktene i serveren ---
-  const server = createServer({ dataFile: path.join(dir, 'db.json'), signupCode: '', food: createFood({ fetch: fakeFetch([]), cacheFile: path.join(dir, 'srv.json') }) });
+  const server = createServer({ dataFile: path.join(dir, 'db.json'), signupCode: '', food: createFood({ fetch: fakeFetch([]), cacheFile: path.join(dir, 'srv.json'), slv: false, fdcKey: '' }) });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   const base = `http://127.0.0.1:${server.address().port}`;
   const get = async (p) => { const res = await fetch(base + p); return { status: res.status, data: await res.json() }; };
@@ -288,6 +288,38 @@ async function run() {
   assert.equal(PC.processingInsight({ nova: 1 }).tone, 'green');
   assert.equal(PC.foodInsights({ kcal: 100 }, { proc: pølse })[0].k, 'proc');
   assert.ok(compactOff({ code: '1', product_name: 'X', nova_group: 4, additives_tags: ['en:e211'], nutriments: { 'energy-kcal_100g': 10 } }).proc.add.includes('e211'));
+
+  // --- Offisielle kilder: Livsmedelsverket og USDA FoodData Central ---
+  const slv = loadSlv();
+  assert.ok(slv.length > 2000, 'svensk tabell er med');
+  assert.ok(slv.every((x) => x.id.startsWith('slv:') && x.n.kcal != null));
+  const usdaFood = { fdcId: 1, dataType: 'Branded', description: 'BEEF FRANKS', brandOwner: 'ACME FOODS', gtinUpc: '0012345678905',
+    servingSize: 50, servingSizeUnit: 'g', householdServingFullText: '1 FRANK', ingredients: 'BEEF, WATER, SALT, SODIUM PHOSPHATE, SODIUM NITRITE.',
+    foodNutrients: [{ nutrientNumber: '208', value: 300, unitName: 'KCAL' }, { nutrientNumber: '203', value: 12, unitName: 'G' }, { nutrientNumber: '307', value: 1000, unitName: 'MG' }] };
+  const fx = compactFdc(usdaFood);
+  assert.equal(fx.source, 'fdc');
+  assert.equal(fx.name, 'Beef Franks');
+  assert.equal(fx.n.salt, 2.5);
+  assert.deepEqual(fx.portions, [{ name: 'porsjon (1 frank)', g: 50 }]);
+  assert.deepEqual(fx.proc.add.sort(), ['e250', 'e339']);
+  assert.equal(compactFdc({ fdcId: 2, dataType: 'Foundation', description: 'Kale, raw', foodNutrients: [{ nutrientNumber: '957', value: 49 }] }).n.kcal, 49);
+  assert.ok(gtinVariants('12345678905').includes('0012345678905'));
+  // Strekkode: USDA først, Open Food Facts som reserve. Nøkkelen sendes i header, ikke i adressen.
+  const calls = [];
+  const fdcFetch = async (url, opt) => {
+    calls.push({ url, key: opt.headers['X-Api-Key'] });
+    const u = new URL(url);
+    if (u.hostname === 'api.nal.usda.gov') return { ok: true, status: 200, json: async () => ({ foods: u.searchParams.get('query') === '0012345678905' ? [usdaFood] : [] }) };
+    return { ok: false, status: 404, json: async () => null };
+  };
+  const fdcFood = createFood({ fetch: fdcFetch, fdcKey: 'test-nøkkel', slv: false, cacheFile: path.join(dir, 'fdc.json') });
+  const bc = await fdcFood.barcode('12345678905');
+  assert.equal(bc && bc.id, 'fdc:1');
+  assert.ok(calls.every((c) => !c.url.includes('test-nøkkel') && (c.key === 'test-nøkkel' || !c.url.includes('nal.usda'))));
+  // Uten nøkkel spørres ikke USDA.
+  const noKey = [];
+  await createFood({ fetch: async (url) => { noKey.push(url); return { ok: false, status: 404, json: async () => null }; }, fdcKey: '', slv: false, cacheFile: path.join(dir, 'nk.json') }).barcode('12345678905');
+  assert.ok(noKey.every((u) => !u.includes('nal.usda')));
   console.log('food: alle tester bestått');
 }
 

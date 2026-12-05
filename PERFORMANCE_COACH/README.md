@@ -134,7 +134,9 @@ Søket går via serveren (`GET /api/food/search?q=`, `GET /api/food/barcode/:kod
 | Kilde | Hva | Lisens |
 |---|---|---|
 | [Matvaretabellen](https://www.matvaretabellen.no) (Mattilsynet) | Ca. 2100 rene matvarer og retter med fullt næringsinnhold og porsjonsstørrelser. Hele tabellen lastes ned og lagres som `matvaretabellen.json` ved siden av databasen, fornyes hver 30. dag og søkes lokalt. | CC BY 4.0 |
-| [Open Food Facts](https://world.openfoodfacts.org) | Merkevarer og strekkoder. Slås opp ved behov og mellomlagres i minnet. Legges inn av frivillige, så vitaminer mangler ofte. | ODbL |
+| [Livsmedelsverket](https://www.livsmedelsverket.se/en/about-us/open-data/food-composition-data/) (Sverige) | Ca. 2600 matvarer med fullt næringsinnhold, svenske og engelske navn. Lagret i `server/sources/livsmedelsverket.json`; lag på nytt med `node server/tools/build-slv.js`. | CC BY 4.0 |
+| [USDA FoodData Central](https://fdc.nal.usda.gov) (USA) | Generelle matvarer (Foundation, SR Legacy) og ca. 430 000 merkevarer med strekkode fra produsentene. Brukes først ved skanning. Krever gratis nøkkel i `FDC_API_KEY` ([registrering](https://fdc.nal.usda.gov/api-key-signup)); uten nøkkel hoppes kilden over. Nøkkelen sendes i headeren `X-Api-Key`. | Offentlig eiendom (CC0) |
+| [Open Food Facts](https://world.openfoodfacts.org) | Reserve for strekkoder som ikke finnes hos USDA (særlig norske og europeiske varer). Ikke offisiell: legges inn av frivillige. Slås opp ved behov og mellomlagres i minnet. Legges inn av frivillige, så vitaminer mangler ofte. | ODbL |
 
 **Egne retter:** lim inn en ingrediensliste, eller ta bilde eller skjermbilde av den (under Logg → Mat → Mine retter, eller i søket).
 Serveren (`POST /api/food/recipe`, `server/recipe.js`) tolker hver linje (mengde, enhet og ingrediens, også brøker som ½ og 1 1/2,
