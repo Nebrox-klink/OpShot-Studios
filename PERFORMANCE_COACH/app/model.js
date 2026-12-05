@@ -815,6 +815,49 @@
     };
   }
 
+  // ---------- Retter fra ingredienslister ----------
+  // Gram for en linje og en matvare. estimated = true når vi har gjettet (ingen porsjon å gå etter).
+  function ingredientGrams(line, food) {
+    const portions = (food && food.portions) || [];
+    const find = (re) => portions.find((p) => re.test(String(p.name).toLowerCase()));
+    const qty = line.qty == null ? null : line.qty;
+    if (line.grams) return { grams: line.grams, estimated: false };
+    const u = line.unit;
+    if (u && u.g) return { grams: (qty || 1) * u.g, estimated: false };
+    if (u && u.ml) {
+      const ml = (qty || 1) * u.ml;
+      const dl = find(/^desiliter$/), ss = find(/^spiseskje$/), ts = find(/^teskje$/);
+      if (u.ml <= 5 && ts) return { grams: ml / 5 * ts.g, estimated: false };
+      if (u.ml <= 15 && ss) return { grams: ml / 15 * ss.g, estimated: false };
+      if (dl) return { grams: ml / 100 * dl.g, estimated: false };
+      if (ss) return { grams: ml / 15 * ss.g, estimated: false };
+      if (ts) return { grams: ml / 5 * ts.g, estimated: false };
+      const fatty = food && food.n && food.n.fat > 80;
+      return { grams: ml * (fatty ? 0.92 : 1), estimated: true };
+    }
+    if (qty == null) return { grams: 0, estimated: true }; // «salt og pepper», «koriander til pynt»
+    const kind = (u && u.count) || 'stk';
+    const DEF = { stk: 100, fedd: 5, boks: 400, pakke: 400, neve: 30, skive: 20, bukett: 25, beger: 150, cm: 3 };
+    const byKind = {
+      stk: /^stk( \(middels\))?$/, cm: /^cm/, fedd: /^fedd$/, boks: /^boks/, pakke: /^(pakke|pose)/, neve: /^neve$/, skive: /^(skive|pr brødskive)/, bukett: /^(bukett|bunt)/, beger: /^beger/,
+    };
+    let p = find(byKind[kind] || /^stk$/);
+    if (!p && kind === 'stk') p = find(/^stk/) || find(/^porsjon$/);
+    if (p) return { grams: qty * p.g, estimated: false };
+    return { grams: qty * DEF[kind], estimated: true };
+  }
+
+  // Næringsinnhold per 100 g for en rett: summen av ingrediensene delt på totalvekten.
+  // Ingredienser uten gram (salt etter smak) teller ikke med.
+  function dishNutrition(ingredients) {
+    const list = (ingredients || []).filter((x) => x && x.item && x.item.n && Number(x.grams) > 0);
+    const totalG = list.reduce((a, x) => a + Number(x.grams), 0);
+    const T = foodTotals(list.map((x) => ({ grams: x.grams, n: x.item.n })));
+    const n = {};
+    if (totalG > 0) for (const k of Object.keys(T.sum)) n[k] = Math.round(T.sum[k] / totalG * 100 * 100) / 100;
+    return { n, totalG: Math.round(totalG), count: list.length };
+  }
+
   return {
     TYPES, SPORTS, TESTS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
@@ -822,6 +865,6 @@
     readiness, traffic, weightStatus, recommendations,
     computeState, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
-    NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, ACTIVITY, energyNeeds,
+    NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, ACTIVITY, energyNeeds, ingredientGrams, dishNutrition,
   };
 });

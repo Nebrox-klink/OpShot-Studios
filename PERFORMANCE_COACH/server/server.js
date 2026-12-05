@@ -34,6 +34,7 @@ const DEFAULT_CORS = ['capacitor://localhost', 'https://localhost', 'http://loca
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
+  '.gz': 'application/gzip',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
@@ -399,7 +400,7 @@ function createServer(options = {}) {
     }
 
     // Matvaresøk er åpent for alle (også gratis og lokal modus), men begrenset per IP.
-    if (m === 'GET' && (p === '/api/food/search' || p.startsWith('/api/food/barcode/'))) {
+    if ((m === 'GET' && (p === '/api/food/search' || p.startsWith('/api/food/barcode/'))) || (m === 'POST' && p === '/api/food/recipe')) {
       const ip = clientIp(req);
       const now = Date.now();
       const tries = (foodTries.get(ip) || []).filter((t) => t > now - FOOD_WINDOW_MS);
@@ -410,6 +411,14 @@ function createServer(options = {}) {
       if (p === '/api/food/search') {
         const r = await food.search(String(url.searchParams.get('q') || ''));
         return send(res, 200, r);
+      }
+      if (p === '/api/food/recipe') {
+        // Ingrediensliste (innlimt tekst eller tekst fra bilde) → linjer med matvare og gram.
+        const b = await readBody(req);
+        const text = String((b && b.text) || '');
+        if (text.trim().length < 3) throw new HttpError(400, 'Lim inn ingrediensene først');
+        if (text.length > 8000) throw new HttpError(400, 'Teksten er for lang. Ta bare med ingrediensene.');
+        return send(res, 200, await food.recipe(text));
       }
       const code = decodeURIComponent(p.slice('/api/food/barcode/'.length));
       if (!/^\d{6,14}$/.test(code)) throw new HttpError(400, 'Ugyldig strekkode');
@@ -872,7 +881,7 @@ function createServer(options = {}) {
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
       'Referrer-Policy': 'no-referrer',
-      'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+      'Content-Security-Policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
     };
     if (req.headers['x-forwarded-proto'] === 'https') h['Strict-Transport-Security'] = 'max-age=15552000';
     return h;

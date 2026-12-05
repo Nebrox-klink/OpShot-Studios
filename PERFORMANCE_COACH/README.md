@@ -124,6 +124,15 @@ Søket går via serveren (`GET /api/food/search?q=`, `GET /api/food/barcode/:kod
 | [Matvaretabellen](https://www.matvaretabellen.no) (Mattilsynet) | Ca. 2100 rene matvarer og retter med fullt næringsinnhold og porsjonsstørrelser. Hele tabellen lastes ned og lagres som `matvaretabellen.json` ved siden av databasen, fornyes hver 30. dag og søkes lokalt. | CC BY 4.0 |
 | [Open Food Facts](https://world.openfoodfacts.org) | Merkevarer og strekkoder. Slås opp ved behov og mellomlagres i minnet. Legges inn av frivillige, så vitaminer mangler ofte. | ODbL |
 
+**Egne retter:** lim inn en ingrediensliste, eller ta bilde eller skjermbilde av den (under Logg → Mat → Mine retter, eller i søket).
+Serveren (`POST /api/food/recipe`, `server/recipe.js`) tolker hver linje (mengde, enhet og ingrediens, også brøker som ½ og 1 1/2,
+«ss», «ts», «dl», «fedd», «boks», «stk», «cm» og engelske enheter), finner matvaren i Matvaretabellen (med synonymer for vanlige
+oppskriftsord, sammensatte ord og flertall, og Open Food Facts for det som ikke finnes) og regner om til gram etter porsjonene i
+Matvaretabellen. Første linje uten mengde blir navnet, og «4 porsjoner» blir antall porsjoner. Man ser over, bytter matvare eller gram,
+og retten lagres (Pro) med næringsinnhold per 100 g og per porsjon. Den vises under «Mine retter» i søket og logges med ett trykk.
+På Gratis kan man se vurderingen av en rett, men ikke lagre den. Tekst i bilder leses på telefonen med Tesseract
+(`app/vendor/ocr/`, Apache 2.0, norsk språkmodell, ca. 10 MB som lastes først når man velger «Fra bilde»).
+
 Skanneren bruker kameraet i nettleseren eller appen: `BarcodeDetector` der den finnes (Android), ellers ZXing
 (`app/vendor/zxing.min.js`, Apache 2.0, lastes først når skanneren åpnes). Den leser EAN-13, EAN-8, UPC og QR-koder.
 QR-koder med GS1 Digital Link (`…/01/<GTIN>`) gir strekkoden. Bildene lagres ikke og sendes ikke noe sted.

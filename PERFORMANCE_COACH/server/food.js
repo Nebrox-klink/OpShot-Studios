@@ -11,6 +11,7 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
+const R = require('./recipe.js');
 
 const MVT_URL = 'https://www.matvaretabellen.no/api/nb/foods.json';
 const OFF_SEARCH = 'https://search.openfoodfacts.org/search';
@@ -256,7 +257,38 @@ function createFood(options = {}) {
     return item;
   }
 
-  return { search, barcode, loadMvt };
+  // Ingrediensliste → { title, servings, lines }. Linjer uten treff i Matvaretabellen prøves mot Open Food Facts (maks 6).
+  async function recipe(text) {
+    const table = await loadMvt().catch(() => ({ foods: [] }));
+    const strip = (f) => { if (!f) return null; const { kw, group, ...rest } = f; return rest; };
+    const lines = R.parseIngredients(text).map((l) => {
+      const m = R.matchIngredient(l.name, table.foods);
+      return { l, items: m.items };
+    });
+    let off = 0;
+    await Promise.all(lines.map(async (x) => {
+      if (x.items.length || off >= 6 || offline) return;
+      off++;
+      const q = R.cleanName(x.l.name);
+      if (q.length < 3) return;
+      const hits = await searchOff(q).catch(() => []);
+      x.items = hits.slice(0, 3);
+    }));
+    return {
+      title: R.titleOf(text),
+      servings: R.servingsOf(text),
+      lines: lines.map(({ l, items }) => {
+        const item = strip(items[0]);
+        const g = item ? R.gramsFor(l, item) : { grams: l.grams || 0, estimated: !l.grams };
+        return {
+          raw: l.raw, name: l.name, qty: l.qty, unit: l.unit, optional: l.qty == null && !l.grams,
+          grams: Math.round(g.grams * 10) / 10, estimated: g.estimated, item, alts: items.slice(1, 5).map(strip),
+        };
+      }),
+    };
+  }
+
+  return { search, barcode, loadMvt, recipe };
 }
 
 module.exports = { createFood, compactMvt, compactOff, MAP };

@@ -157,7 +157,7 @@
     const rev = (state.reviews || []).filter((r) => !r.weekStart || r.weekStart >= wk);
     if (rev.length !== (state.reviews || []).length) { state.reviews = rev; changed = true; }
     // Matdagboken lagres ikke på Gratis. Matvaresøket og vurderingen virker likevel.
-    if ((state.foods || []).length || (state.foodRecent || []).length) { state.foods = []; state.foodRecent = []; changed = true; }
+    if ((state.foods || []).length || (state.foodRecent || []).length || (state.dishes || []).length) { state.foods = []; state.foodRecent = []; state.dishes = []; changed = true; }
     const plan = (state.plan || []).filter((x) => x.date >= t);
     if (plan.length !== (state.plan || []).length) { state.plan = plan; changed = true; }
     if (!state._free) { state._free = true; changed = true; }
@@ -167,7 +167,7 @@
   // Når en gratisbruker oppgraderer: slå sammen det som ligger på serveren fra før med det som er på enheten.
   function mergeStates(remote, local) {
     const out = normalize(remote);
-    for (const k of ['sessions', 'checkins', 'tests', 'goals', 'injuries', 'reviews', 'foods']) {
+    for (const k of ['sessions', 'checkins', 'tests', 'goals', 'injuries', 'reviews', 'foods', 'dishes']) {
       const byId = new Map((out[k] || []).map((x) => [x.id, x]));
       for (const x of local[k] || []) byId.set(x.id, x);
       let list = [...byId.values()];
@@ -1434,7 +1434,7 @@
   // Hver loggført matvare lagrer næringsinnhold per 100 g, så dagbok og summer virker uten nett.
 
   const SCAN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8V5.5a2 2 0 0 1 2-2H8M16 3.5h2.5a2 2 0 0 1 2 2V8M20.5 16v2.5a2 2 0 0 1-2 2H16M8 20.5H5.5a2 2 0 0 1-2-2V16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 8v8M10 8v8M12.5 8v8M15 8v8M17.5 8v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-  const SOURCE_TEXT = { mvt: 'Matvaretabellen', off: 'Open Food Facts', egen: 'Egen' };
+  const SOURCE_TEXT = { mvt: 'Matvaretabellen', off: 'Open Food Facts', egen: 'Egen', dish: 'Egen rett' };
   const NUT = Object.fromEntries(PC.NUTRIENTS.map((x) => [x.k, x]));
 
   const Food = {
@@ -1491,6 +1491,123 @@
         .concat(rest).slice(0, 40);
       touch();
       return entry;
+    },
+  };
+
+  // ---------- Egne retter fra ingredienslister ----------
+  // Lim inn tekst eller ta bilde/skjermbilde av ingrediensene. Serveren finner matvarene, appen regner ut
+  // næringsinnholdet per 100 g og per porsjon, og retten lagres (Pro) så den kan logges med ett trykk.
+  const dishItem = (d) => ({
+    id: 'dish:' + d.id, dishId: d.id, name: d.name, source: 'dish', n: d.n,
+    portions: [{ name: d.servings > 1 ? `porsjon (1/${d.servings})` : 'porsjon', g: Math.round(d.totalG / (d.servings || 1)) },
+      ...(d.servings > 1 ? [{ name: 'hele retten', g: d.totalG }] : [])],
+  });
+
+  const Recipe = {
+    editId: null, name: '', text: '', servings: 4, lines: null, busy: false, ocr: '', searchRow: null, searchResults: null, timer: null, seq: 0,
+    start(dish) {
+      Object.assign(Recipe, { editId: null, name: '', text: '', servings: 4, lines: null, busy: false, ocr: '', searchRow: null, searchResults: null });
+      if (dish) {
+        Recipe.editId = dish.id;
+        Recipe.name = dish.name;
+        Recipe.servings = dish.servings || 1;
+        Recipe.text = (dish.ingredients || []).map((x) => x.raw || x.name).join('\n');
+        Recipe.lines = (dish.ingredients || []).map((x) => Object.assign({}, x, { options: x.item ? [x.item] : [] }));
+      }
+    },
+    async parse() {
+      if (Recipe.text.trim().length < 3) { toast('Lim inn ingrediensene først', true); return; }
+      Recipe.busy = true;
+      paintRecipe();
+      try {
+        const r = await api('POST', '/api/food/recipe', { text: Recipe.text });
+        Recipe.lines = (r.lines || []).map((l) => Object.assign(l, { options: [l.item, ...(l.alts || [])].filter(Boolean), off: l.optional && !l.grams }));
+        if (!Recipe.name && r.title) Recipe.name = r.title;
+        if (r.servings) Recipe.servings = r.servings;
+        if (!Recipe.lines.length) toast('Fant ingen ingredienser i teksten. Én ingrediens per linje, gjerne med mengde.', true);
+      } catch (e) {
+        toast(e.status === 0 ? 'Ingen nettforbindelse. Å finne ingrediensene krever nett.' : e.message, true);
+      }
+      Recipe.busy = false;
+      paintRecipe();
+    },
+    pick(i, item) {
+      const l = Recipe.lines[i];
+      if (!l || !item) return;
+      if (!l.options.some((o) => o.id === item.id)) l.options.unshift(item);
+      l.item = item;
+      if (!l.name) { l.name = item.name; l.raw = item.name; }
+      const g = PC.ingredientGrams(l, item);
+      if (!l.userGrams && g.grams > 0) { l.grams = Math.round(g.grams * 10) / 10; l.estimated = g.estimated; }
+      l.off = false;
+      Recipe.searchRow = null;
+      Recipe.searchResults = null;
+      paintRecipe();
+    },
+    used() { return (Recipe.lines || []).filter((l) => !l.off && l.item && l.grams > 0); },
+    totals() { return PC.dishNutrition(Recipe.used()); },
+    async search(q) {
+      const my = ++Recipe.seq;
+      if (q.trim().length < 2) { Recipe.searchResults = null; paintRecipeSearch(); return; }
+      Recipe.searchResults = 'loading';
+      paintRecipeSearch();
+      try {
+        const r = await api('GET', '/api/food/search?q=' + encodeURIComponent(q.trim()));
+        if (my === Recipe.seq) Recipe.searchResults = r.items || [];
+      } catch (e) { if (my === Recipe.seq) Recipe.searchResults = { error: e.message }; }
+      if (my === Recipe.seq) paintRecipeSearch();
+    },
+    save() {
+      if (!isPaid()) return null;
+      const T = Recipe.totals();
+      const name = Recipe.name.trim();
+      if (!name) { toast('Gi retten et navn', true); return null; }
+      if (!T.count) { toast('Ingen ingredienser med mengde', true); return null; }
+      const keep = (it) => ({ id: it.id, name: it.name, brand: it.brand || '', source: it.source, n: it.n, portions: it.portions || [] });
+      const dish = {
+        id: Recipe.editId || uid(), name, servings: Math.max(1, Math.round(Recipe.servings) || 1), totalG: T.totalG, n: T.n,
+        ingredients: Recipe.used().map((l) => ({ raw: l.raw || l.name, name: l.name, qty: l.qty, unit: l.unit, grams: l.grams, item: keep(l.item) })),
+        updatedAt: Date.now(),
+      };
+      state.dishes = (state.dishes || []).filter((x) => x.id !== dish.id).concat(dish);
+      touch();
+      return dish;
+    },
+    // Tekstgjenkjenning på telefonen (Tesseract, lastes først her). Bildet sendes ikke noe sted.
+    async ocrImage(file) {
+      Recipe.ocr = 'Laster tekstgjenkjenning…';
+      paintRecipeOcr();
+      try {
+        if (!window.Tesseract) {
+          await new Promise((ok, fail) => {
+            const sc = document.createElement('script');
+            sc.src = 'vendor/ocr/tesseract.min.js';
+            sc.onload = ok; sc.onerror = () => fail(new Error('Fikk ikke lastet tekstgjenkjenningen'));
+            document.head.appendChild(sc);
+          });
+        }
+        const base = new URL('vendor/ocr/', location.href).href;
+        const worker = await window.Tesseract.createWorker('nor', 1, {
+          workerPath: base + 'worker.min.js', corePath: base, langPath: base, workerBlobURL: false,
+          logger: (m) => {
+            if (m.status === 'recognizing text') { Recipe.ocr = `Leser teksten… ${Math.round((m.progress || 0) * 100)} %`; paintRecipeOcr(); }
+            else if (/loading|initializ/.test(m.status || '')) { Recipe.ocr = 'Gjør klar tekstgjenkjenning…'; paintRecipeOcr(); }
+          },
+        });
+        const { data } = await worker.recognize(file);
+        await worker.terminate();
+        const txt = String(data.text || '').replace(/\n{3,}/g, '\n\n').trim();
+        if (!txt) throw new Error('Fant ingen tekst i bildet. Prøv et skarpere bilde, eller lim inn teksten.');
+        Recipe.text = (Recipe.text.trim() ? Recipe.text.trim() + '\n' : '') + txt;
+        Recipe.ocr = '';
+        Recipe.lines = null;
+        paintRecipe();
+        toast('Teksten er lest. Se over og trykk Finn ingrediensene.');
+      } catch (e) {
+        Recipe.ocr = '';
+        paintRecipe();
+        toast((e && e.message) || 'Klarte ikke å lese bildet', true);
+      }
     },
   };
 
@@ -1557,6 +1674,8 @@
       <section class="card"><h3>Sjekk hva som er i maten</h3>
         <p class="muted small">Søk på navn eller skann strekkoden. Du får en kort vurdering av protein, karbohydrater, fett og salt,
           og kan trykke på pilen for alle vitaminer og mineraler.</p></section>
+      <button type="button" class="card tap" data-action="rec-new" style="width:100%;text-align:left"><h3>Sjekk en hel rett</h3>
+        <p class="muted small" style="margin:0">Lim inn ingredienslisten eller ta bilde av den, og se hva en porsjon inneholder.</p></button>
       ${proLock('Matdagbok og dagsinntak', 'Lagre det du spiser og se kalorier, makro og vitaminer for hele dagen mot målet ditt.')}
       <p class="muted small" style="margin-top:16px">Næringsinnhold fra Matvaretabellen (Mattilsynet) og Open Food Facts.</p>`;
   }
@@ -1586,6 +1705,12 @@
         <button class="btn ghost scanbtn" data-action="food-scan" aria-label="Skann strekkode eller QR-kode">${SCAN_ICON}<span>Skann</span></button></div>
       <section class="card">${foodSummaryHtml(d)}</section>
       ${meals}
+      <div class="meal"><div class="meal-head"><h3>Mine retter</h3></div>
+        ${(state.dishes || []).length ? `<div class="list">${state.dishes.map((x) => `<button class="item tap" data-open-sheet="dish" data-id="${esc(x.id)}">
+          <div><div class="t">${esc(x.name)}</div><div class="s">${x.servings} porsjon${x.servings > 1 ? 'er' : ''} · ${(x.ingredients || []).length} ingredienser</div></div>
+          <span class="pill">${fmt((x.n.kcal || 0) * x.totalG / 100 / (x.servings || 1), 0)} kcal/porsjon</span></button>`).join('')}</div>`
+    : '<p class="muted small" style="margin:0 0 8px">Lim inn en ingrediensliste eller ta bilde av den, så slipper du å søke opp hver ingrediens neste gang.</p>'}
+        <button class="addrow" data-action="rec-new">+ Ny rett fra ingrediensliste eller bilde</button></div>
       <p class="muted small" style="margin-top:16px">Næringsinnhold fra Matvaretabellen (Mattilsynet) og Open Food Facts. Merkevarer i Open Food Facts legges inn av frivillige og kan mangle vitaminer og mineraler.</p>`;
   }
 
@@ -1597,17 +1722,21 @@
 
   function foodResultsHtml() {
     const r = Food.results;
+    const dishes = isPaid() ? (state.dishes || []).map(dishItem) : [];
+    const q = (Food.query || '').trim().toLowerCase();
+    const myHits = (q ? dishes.filter((d) => d.name.toLowerCase().includes(q)) : dishes).slice(0, 10);
+    const mine = myHits.length ? `<h4 class="sec">Mine retter</h4><div class="list">${myHits.map((x) => foodHitHtml(x, dishes.indexOf(x), 'dishes')).join('')}</div>` : '';
     if (r == null) {
       const rec = isPaid() ? Food.recent() : [];
-      return rec.length ? `<h4 class="sec">Nylig brukt</h4><div class="list">${rec.slice(0, 15).map((x, i) => foodHitHtml(x, i, 'recent')).join('')}</div>`
-        : '<p class="muted small" style="text-align:center;margin:18px 0">Skriv for eksempel «havregryn», «egg» eller et merke som «Tine».<br>Eller skann strekkoden på pakken.</p>';
+      return mine + (rec.length ? `<h4 class="sec">Nylig brukt</h4><div class="list">${rec.slice(0, 15).map((x, i) => foodHitHtml(x, i, 'recent')).join('')}</div>`
+        : mine ? '' : '<p class="muted small" style="text-align:center;margin:18px 0">Skriv for eksempel «havregryn», «egg» eller et merke som «Tine».<br>Eller skann strekkoden på pakken.</p>');
     }
-    if (r === 'loading') return '<p class="muted small" style="text-align:center;margin:18px 0">Søker…</p>';
-    if (r.error) return `<div class="empty">${esc(r.error)}</div>`;
-    if (!r.length) return `<div class="empty">Fant ingen treff på «${esc(Food.query)}». Prøv et kortere eller annet ord.</div>`;
+    if (r === 'loading') return mine + '<p class="muted small" style="text-align:center;margin:18px 0">Søker…</p>';
+    if (r.error) return mine + `<div class="empty">${esc(r.error)}</div>`;
+    if (!r.length) return mine + `<div class="empty">Fant ingen treff på «${esc(Food.query)}». Prøv et kortere eller annet ord.</div>`;
     const gen = r.map((x, i) => [x, i]).filter(([x]) => x.source === 'mvt');
     const br = r.map((x, i) => [x, i]).filter(([x]) => x.source !== 'mvt');
-    return (gen.length ? `<h4 class="sec">Matvarer</h4><div class="list">${gen.map(([x, i]) => foodHitHtml(x, i, 'results')).join('')}</div>` : '')
+    return mine + (gen.length ? `<h4 class="sec">Matvarer</h4><div class="list">${gen.map(([x, i]) => foodHitHtml(x, i, 'results')).join('')}</div>` : '')
       + (br.length ? `<h4 class="sec">Merkevarer</h4><div class="list">${br.map(([x, i]) => foodHitHtml(x, i, 'results')).join('')}</div>` : '')
       + (Food.brandedDown ? '<p class="muted small">Merkevaresøket svarer ikke akkurat nå. Prøv igjen om litt.</p>' : '');
   }
@@ -1680,6 +1809,99 @@
     return `<p class="muted small" style="margin-top:-6px">Sum for ${T.count} matvarer. Prosent er av omtrentlig dagsbehov for voksne (nordiske anbefalinger 2023). For salt er det maksgrensen.
       ${Object.keys(T.has).some((k) => T.has[k] < T.count) ? 'Tall med * mangler for noen matvarer, så summen kan være for lav.' : ''}</p>
       ${nutrientTableHtml(T.sum, T.has, T.count)}`;
+  }
+
+  function recipeSummaryHtml() {
+    const T = Recipe.totals();
+    const serv = Math.max(1, Math.round(Recipe.servings) || 1);
+    const pg = T.totalG / serv;
+    const kcal = (T.n.kcal || 0) * T.totalG / 100;
+    if (!T.count) return '<p class="muted small" style="margin:0">Velg matvare og mengde for ingrediensene, så regnes retten ut.</p>';
+    return `<p class="small" style="margin:0 0 8px"><b>${fmt(T.totalG, 0)} g</b> totalt · ${fmt(kcal, 0)} kcal for hele retten · ${fmt(T.n.kcal, 0)} kcal per 100 g</p>
+      <p class="muted small" style="margin:0 0 6px">Per porsjon (${fmt(pg, 0)} g):</p>${foodPreviewHtml({ n: T.n }, pg)}`;
+  }
+
+  function recipeRowHtml(l, i) {
+    const opts = l.options.map((o, j) => `<option value="${j}"${l.item && o.id === l.item.id ? ' selected' : ''}>${esc(o.name)}${o.brand ? ' · ' + esc(o.brand) : ''}</option>`).join('');
+    const search = Recipe.searchRow === i
+      ? `<div class="food-search" style="margin-top:8px"><input type="search" id="rec-q" placeholder="Søk etter matvare" value="${esc(l.query != null ? l.query : l.name || '')}" autocomplete="off" aria-label="Søk etter matvare"></div><div id="rec-results">${recipeSearchHtml()}</div>` : '';
+    return `<div class="rec-row${l.off ? ' off' : ''}${l.item || l.off ? '' : ' miss'}">
+      <div class="rec-raw">${esc(l.raw || l.name || 'Ny ingrediens')}</div>
+      <div class="rec-ctl">
+        <select data-rec-sel="${i}" aria-label="Matvare for ${esc(l.name || 'ingrediens')}">
+          ${l.item || l.off ? '' : '<option value="" selected>Fant ikke matvaren</option>'}${opts}
+          <option value="search">Søk etter en annen…</option><option value="off"${l.off ? ' selected' : ''}>Ikke ta med</option></select>
+        <label class="rec-g"><input type="number" inputmode="decimal" step="any" min="0" max="20000" data-rec-g="${i}" value="${l.off ? '' : esc(l.grams || '')}" ${l.off ? 'disabled' : ''} aria-label="Gram"><span>g</span></label></div>
+      ${l.off ? `<div class="muted small">${l.optional ? 'Etter smak: ikke regnet med.' : 'Ikke regnet med.'}</div>`
+        : l.estimated && l.item ? '<div class="muted small">Mengden er anslått. Sjekk grammene.</div>' : ''}
+      ${search}</div>`;
+  }
+
+  function recipeSearchHtml() {
+    const r = Recipe.searchResults;
+    if (r == null) return '';
+    if (r === 'loading') return '<p class="muted small">Søker…</p>';
+    if (r.error) return `<p class="muted small">${esc(r.error)}</p>`;
+    if (!r.length) return '<p class="muted small">Ingen treff.</p>';
+    return `<div class="list" style="margin-top:6px">${r.slice(0, 8).map((x, j) => `<button type="button" class="item tap" data-rec-pick="${j}">
+      <div><div class="t">${esc(x.name)}</div><div class="s">${esc(x.brand ? x.brand + ' · ' : '')}${esc(SOURCE_TEXT[x.source] || '')}</div></div>
+      <span class="pill">${fmt(x.n.kcal, 0)} kcal</span></button>`).join('')}</div>`;
+  }
+
+  function recipeBodyHtml() {
+    const nameField = `<div class="field"><span>Navn på retten</span><input type="text" id="rec-name" maxlength="60" placeholder="For eksempel butter chicken" value="${esc(Recipe.name)}"></div>`;
+    if (!Recipe.lines) {
+      return `${nameField}
+        <div class="field"><span>Ingredienser, én per linje</span><textarea id="rec-text" rows="9" placeholder="600 g kyllingfilet&#10;2 dl yoghurt naturell&#10;3 fedd hvitløk&#10;1 boks hakkede tomater&#10;2 dl matfløte&#10;50 g smør">${esc(Recipe.text)}</textarea></div>
+        <div class="row" style="gap:10px;margin:-4px 0 12px">
+          <label class="btn ghost" style="flex:1;text-align:center">Fra bilde<input type="file" accept="image/*" id="rec-img" hidden></label>
+          ${navigator.clipboard && navigator.clipboard.readText ? '<button type="button" class="btn ghost" style="flex:1" data-action="rec-paste">Lim inn</button>' : ''}</div>
+        <div id="rec-ocr">${Recipe.ocr ? `<p class="small" style="margin:0 0 12px">${esc(Recipe.ocr)}</p>` : ''}</div>
+        <p class="muted small" style="margin:0 0 12px">Kopier ingredienslisten fra en nettside eller app, eller ta bilde eller skjermbilde av den. Tekst fra bilder leses på telefonen, og bildet sendes ikke noe sted.</p>
+        <button type="button" class="btn block" data-action="rec-parse" ${Recipe.busy ? 'disabled' : ''}>${Recipe.busy ? 'Finner ingrediensene…' : 'Finn ingrediensene'}</button>`;
+    }
+    const T = Recipe.totals();
+    const serv = Math.max(1, Math.round(Recipe.servings) || 1);
+    return `${nameField}
+      <div class="field"><span>Antall porsjoner</span><input type="number" inputmode="numeric" min="1" max="50" id="rec-serv" value="${esc(Recipe.servings)}"></div>
+      <section class="card" id="rec-sum" style="padding:12px">${recipeSummaryHtml()}</section>
+      <h4 class="sec">Ingredienser</h4>
+      <div class="rec-list">${Recipe.lines.map(recipeRowHtml).join('')}</div>
+      <button type="button" class="addrow" data-action="rec-addline">+ Legg til ingrediens</button>
+      ${T.count ? `<h4 class="sec">Vurdering</h4><p class="muted small" style="margin:-4px 2px 8px">Energi og mettet fett gjelder én porsjon. Øvrige tall er per 100 g.</p><div id="rec-ins">${foodInsightsHtml(T.n, T.totalG / serv)}</div>` : ''}
+      ${isPaid()
+    ? `<button type="button" class="btn block" style="margin-top:14px" data-action="rec-save">${Recipe.editId ? 'Lagre endringene' : 'Lagre retten'}</button>
+         <button type="button" class="btn block ghost" style="margin-top:10px" data-action="rec-save-log">Lagre og logg én porsjon</button>`
+    : proLock('Lagre retter', 'Lagre retten og logg den med ett trykk neste gang. Vurderingen over er gratis.')}
+      <button type="button" class="btn block ghost" style="margin-top:10px" data-action="rec-back">Endre teksten</button>`;
+  }
+
+  function paintRecipe() {
+    const el = $('#recipe-body');
+    if (!el) return;
+    const keep = document.activeElement && document.activeElement.id;
+    el.innerHTML = recipeBodyHtml();
+    if (keep) { const k = document.getElementById(keep); if (k) k.focus(); }
+  }
+  function paintRecipeSum() {
+    const s1 = $('#rec-sum');
+    if (s1) s1.innerHTML = recipeSummaryHtml();
+    const ins = $('#rec-ins');
+    const T = Recipe.totals();
+    if (ins && T.count) ins.innerHTML = foodInsightsHtml(T.n, T.totalG / Math.max(1, Math.round(Recipe.servings) || 1));
+  }
+  function paintRecipeSearch() { const el = $('#rec-results'); if (el) el.innerHTML = recipeSearchHtml(); }
+  function paintRecipeOcr() { const el = $('#rec-ocr'); if (el) el.innerHTML = Recipe.ocr ? `<p class="small" style="margin:0 0 12px">${esc(Recipe.ocr)}</p>` : ''; }
+
+  function dishSheet(d) {
+    const it = dishItem(d);
+    return `<p class="muted small" style="margin-top:-6px">Egen rett · ${d.servings} porsjon${d.servings > 1 ? 'er' : ''} · ${fmt(d.totalG, 0)} g · ${fmt(d.n.kcal, 0)} kcal per 100 g</p>
+      <p class="muted small" style="margin:0 0 6px">Per porsjon (${fmt(it.portions[0].g, 0)} g):</p>${foodPreviewHtml(it, it.portions[0].g)}
+      <h4 class="sec">Ingredienser</h4>
+      <div class="list">${(d.ingredients || []).map((x) => `<div class="item"><div><div class="t">${esc(x.item.name)}</div><div class="s">${esc(x.raw || '')}</div></div><span class="pill">${fmt(x.grams, 0)} g</span></div>`).join('')}</div>
+      <button type="button" class="btn block" style="margin-top:14px" data-action="dish-log" data-id="${esc(d.id)}">Logg en porsjon</button>
+      <button type="button" class="btn block ghost" style="margin-top:10px" data-action="dish-edit" data-id="${esc(d.id)}">Endre retten</button>
+      <button type="button" class="btn block danger" style="margin-top:10px" data-action="dish-del" data-id="${esc(d.id)}">Slett retten</button>`;
   }
 
   // Forklaring av det beregnede dagsbehovet.
@@ -1944,8 +2166,17 @@
       title = isPaid() ? `Legg til i ${(PC.MEALS[Food.meal] || 'dagboken').toLowerCase()}` : 'Sjekk matvare';
       body = `<div class="food-search"><input type="search" id="food-q" placeholder="Søk på matvare eller merke" autocomplete="off" enterkeyhint="search" aria-label="Søk etter mat">
           <button class="btn ghost scanbtn" data-action="food-scan" aria-label="Skann strekkode">${SCAN_ICON}</button></div>
+        <button type="button" class="addrow" style="margin:0 0 6px" data-action="rec-new">+ Lag en rett fra ingrediensliste eller bilde</button>
         <div id="food-results">${foodResultsHtml()}</div>
         <p class="muted small" style="margin-top:14px">Kilder: Matvaretabellen (Mattilsynet, CC BY 4.0) og Open Food Facts (ODbL).</p>`;
+    } else if (kind === 'recipe') {
+      title = Recipe.editId ? 'Endre rett' : 'Ny rett';
+      body = `<div id="recipe-body">${recipeBodyHtml()}</div>`;
+    } else if (kind === 'dish') {
+      const d = (state.dishes || []).find((x) => x.id === extra);
+      if (!d) return;
+      title = d.name;
+      body = dishSheet(d);
     } else if (kind === 'food-amount') {
       const item = Food.pick;
       if (!item) return;
@@ -2402,11 +2633,13 @@
     if (t.closest('[data-wiz-back]') && wiz) { wiz.step = Math.max(0, wiz.step - 1); render(); return; }
     const hit = t.closest('[data-food-hit]');
     if (hit) {
-      const list = hit.dataset.list === 'recent' ? Food.recent() : Array.isArray(Food.results) ? Food.results : [];
+      const list = hit.dataset.list === 'recent' ? Food.recent() : hit.dataset.list === 'dishes' ? (state.dishes || []).map(dishItem) : Array.isArray(Food.results) ? Food.results : [];
       const item = list[Number(hit.dataset.foodHit)];
       if (item) { Food.pick = item; openSheet('food-amount'); }
       return;
     }
+    const recPick = t.closest('[data-rec-pick]');
+    if (recPick && Array.isArray(Recipe.searchResults)) { Recipe.pick(Recipe.searchRow, Recipe.searchResults[Number(recPick.dataset.recPick)]); return; }
     const portionBtn = t.closest('[data-food-portion]');
     if (portionBtn) {
       const gi = $('#food-grams');
@@ -2512,6 +2745,56 @@
     if (action === 'log-mode') { logMode = id === 'mat' ? 'mat' : 'okt'; render(); return; }
     if (action === 'food-open') { tab = 'okter'; logMode = 'mat'; Food.date = today(); render(); window.scrollTo(0, 0); return; }
     if (action === 'food-add') { Food.meal = id || PC.mealFor(); openSheet('food-search'); return; }
+    if (action === 'rec-new') { Recipe.start(); openSheet('recipe'); return; }
+    if (action === 'rec-parse') { Recipe.parse(); return; }
+    if (action === 'rec-back') { Recipe.lines = null; paintRecipe(); return; }
+    if (action === 'rec-paste') {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt) { Recipe.text = (Recipe.text.trim() ? Recipe.text.trim() + '\n' : '') + txt.trim(); paintRecipe(); } else toast('Utklippstavlen er tom', true);
+      } catch (err) { toast('Fikk ikke lese utklippstavlen. Hold inne i feltet og velg Lim inn.', true); }
+      return;
+    }
+    if (action === 'rec-addline') {
+      Recipe.lines.push({ raw: '', name: '', qty: null, unit: null, grams: 100, options: [], item: null, off: false, query: '' });
+      Recipe.searchRow = Recipe.lines.length - 1;
+      Recipe.searchResults = null;
+      paintRecipe();
+      setTimeout(() => { const q = $('#rec-q'); if (q) q.focus(); }, 30);
+      return;
+    }
+    if (action === 'rec-save' || action === 'rec-save-log') {
+      const dish = Recipe.save();
+      if (!dish) return;
+      closeSheet();
+      tab = 'okter';
+      logMode = 'mat';
+      if (action === 'rec-save-log') {
+        const it = dishItem(dish);
+        Food.add(it, it.portions[0].g, Food.meal || PC.mealFor(), Food.date || today(), it.portions[0].name);
+        toast(`${dish.name} er lagret og lagt til`);
+      } else toast(`${dish.name} er lagret under Mine retter`);
+      render();
+      return;
+    }
+    if (action === 'dish-log' || action === 'dish-edit') {
+      const d = (state.dishes || []).find((x) => x.id === id);
+      if (!d) return;
+      if (action === 'dish-edit') { Recipe.start(d); openSheet('recipe'); return; }
+      Food.pick = dishItem(d);
+      Food.meal = Food.meal || PC.mealFor();
+      openSheet('food-amount');
+      return;
+    }
+    if (action === 'dish-del') {
+      if (!confirm('Slette retten? Det du allerede har logget blir liggende.')) return;
+      state.dishes = (state.dishes || []).filter((x) => x.id !== id);
+      touch();
+      closeSheet();
+      toast('Retten er slettet');
+      render();
+      return;
+    }
     if (action === 'food-scan') { if (!btn.closest('.sheet') || !Food.meal) Food.meal = PC.mealFor(); closeSheet(); Scanner.open(); return; }
     if (action === 'scan-close') { Scanner.close(); return; }
     if (action === 'food-day') {
@@ -2983,6 +3266,21 @@
       if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
       return;
     }
+    if (t.id === 'rec-name') { Recipe.name = t.value; return; }
+    if (t.id === 'rec-text') { Recipe.text = t.value; return; }
+    if (t.id === 'rec-serv') { Recipe.servings = numOrNull(t.value) || 1; paintRecipeSum(); return; }
+    if (t.dataset.recG != null) {
+      const l = Recipe.lines && Recipe.lines[Number(t.dataset.recG)];
+      if (l) { l.grams = numOrNull(t.value) || 0; l.userGrams = true; l.estimated = false; paintRecipeSum(); }
+      return;
+    }
+    if (t.id === 'rec-q') {
+      const l = Recipe.lines && Recipe.lines[Recipe.searchRow];
+      if (l) l.query = t.value;
+      clearTimeout(Recipe.timer);
+      Recipe.timer = setTimeout(() => Recipe.search(t.value), 280);
+      return;
+    }
     if (t.id === 'food-q') {
       clearTimeout(Food.timer);
       Food.timer = setTimeout(() => Food.search(t.value), 280);
@@ -3013,6 +3311,20 @@
 
   document.addEventListener('change', (e) => {
     const t = e.target;
+    if (t.id === 'rec-img' && t.files && t.files[0]) { Recipe.ocrImage(t.files[0]); t.value = ''; return; }
+    if (t.dataset.recSel != null && Recipe.lines) {
+      const i = Number(t.dataset.recSel);
+      const l = Recipe.lines[i];
+      if (t.value === 'search') {
+        Recipe.searchRow = i;
+        Recipe.searchResults = null;
+        paintRecipe();
+        const q = $('#rec-q');
+        if (q) { q.focus(); Recipe.search(q.value); }
+      } else if (t.value === 'off') { l.off = true; paintRecipe(); }
+      else if (t.value !== '') Recipe.pick(i, l.options[Number(t.value)]);
+      return;
+    }
     if (t.name === 'kind' && t.closest('.plan-form')) {
       const form = t.closest('.plan-form');
       form.dataset.kind = t.value;

@@ -475,3 +475,16 @@ h4.sec { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-sp
 .ndetails summary::-webkit-details-marker { display: none; }
 .ndetails summary .chev { font-size: 22px; line-height: 1; transition: transform .2s ease; }
 .ndetails[open] summary .chev { transform: rotate(90deg); }
+
+/* Egne retter fra ingredienslister */
+.rec-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.rec-row { background: var(--surface); border-radius: 14px; padding: 10px 12px; border: 1px solid transparent; }
+.rec-row.miss { border-color: var(--yellow); }
+.rec-row.off { opacity: .55; }
+.rec-raw { font-size: 13px; color: var(--muted); margin-bottom: 6px; overflow-wrap: anywhere; }
+.rec-ctl { display: flex; gap: 8px; align-items: center; }
+.rec-ctl select { flex: 1; min-width: 0; font-size: 15px; padding: 9px 10px; border-radius: 10px; border: 0; background: var(--surface-2); color: inherit; }
+.rec-g { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.rec-g input { width: 74px; font-size: 15px; padding: 9px 8px; border-radius: 10px; border: 0; background: var(--surface-2); color: inherit; text-align: right; }
+.rec-g span { color: var(--muted); font-size: 14px; }
+.rec-row .muted.small { margin-top: 6px; }

@@ -3,7 +3,7 @@ FROM node:22-alpine
 WORKDIR /srv
 COPY package.json ./
 COPY app ./app
-COPY server/server.js server/food.js ./server/
+COPY server/server.js server/food.js server/recipe.js ./server/
 ENV NODE_ENV=production \
     PORT=8080 \
     PC_DATA=/data/db.json
