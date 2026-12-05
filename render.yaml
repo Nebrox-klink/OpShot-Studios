@@ -7,19 +7,15 @@ services:
     region: frankfurt        # helsedata skal ligge i EU
     runtime: node
     rootDir: PERFORMANCE_COACH
-    plan: starter            # varig disk krever betalt instans
+    plan: free               # data lagres i Postgres (DATABASE_URL). Bytt til starter ved lansering
     buildCommand: npm ci && npm test
     startCommand: node server/server.js
     healthCheckPath: /api/health
-    disk:
-      name: coach-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: "22"
-      - key: PC_DATA
-        value: /var/data/db.json
+      - key: DATABASE_URL     # tilkoblingsadresse til Postgres, f.eks. Neon (gratis, region Frankfurt)
+        sync: false
       - key: PC_SIGNUP_CODE   # familiekoden som trengs for å lage konto
         sync: false
       - key: PC_ADMINS        # brukernavnet ditt i appen (kommaseparert ved flere)

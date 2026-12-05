@@ -499,6 +499,7 @@ function createServer(options = {}) {
 
   function save() {
     persist(db, file);
+    if (options.onPersist) options.onPersist(file);
   }
 
   // Koble til Whoop og Strava. Nøklene (client id/secret) settes som miljøvariabler.
@@ -553,7 +554,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
 
     if (m === 'GET' && p === '/api/health') {
       // Uten varig disk forsvinner alle kontoer ved hver omstart. admins er antallet, ikke navnene.
-      return send(res, 200, { ok: true, signupCodeRequired: !!signupCode, storage: storageKind(file), admins: admins.size });
+      return send(res, 200, { ok: true, signupCodeRequired: !!signupCode, storage: options.onPersist ? 'varig' : storageKind(file), admins: admins.size });
     }
 
     // Matvaresøk er åpent for alle (også gratis og lokal modus), men begrenset per IP.
@@ -1230,14 +1231,27 @@ module.exports = { createServer, summaryOf };
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 8080;
-  const server = createServer();
-  server.listen(port, () => {
-    console.log(`Tenata kjører på http://localhost:${port}`);
-    console.log(`Data: ${DATA_FILE}`);
-    if (!process.env.PC_SIGNUP_CODE) console.warn('ADVARSEL: PC_SIGNUP_CODE er ikke satt. Hvem som helst kan lage konto.');
-    if (!process.env.PC_RC_WEBHOOK_AUTH) console.warn('MERK: PC_RC_WEBHOOK_AUTH er ikke satt. Kjøp i appen oppdaterer ikke Pro og Coaching.');
-    if (storageKind(DATA_FILE) !== 'varig') console.warn('ADVARSEL: Databasen ligger ikke på en varig disk. Alle kontoer slettes ved omstart. Se render.yaml (disk) og PC_DATA.');
-    if (!process.env.PC_ADMINS) console.warn('ADVARSEL: PC_ADMINS er ikke satt. Ingen kan nullstille glemte passord.');
-  });
-  process.on('SIGTERM', () => server.close(() => process.exit(0)));
+  const pg = process.env.DATABASE_URL ? require('./pgstore.js').createPgStore(process.env.DATABASE_URL) : null;
+  (async () => {
+    if (pg) {
+      const found = await pg.restore(DATA_FILE);
+      console.log(found ? 'Hentet databasen fra Postgres.' : 'Postgres er tom. Starter med ny database.');
+    }
+    const server = createServer(pg ? { onPersist: pg.onPersist } : {});
+    server.listen(port, () => {
+      console.log(`Tenata kjører på http://localhost:${port}`);
+      console.log(`Data: ${DATA_FILE}${pg ? ' (kopi i Postgres)' : ''}`);
+      if (!process.env.PC_SIGNUP_CODE) console.warn('ADVARSEL: PC_SIGNUP_CODE er ikke satt. Hvem som helst kan lage konto.');
+      if (!process.env.PC_RC_WEBHOOK_AUTH) console.warn('MERK: PC_RC_WEBHOOK_AUTH er ikke satt. Kjøp i appen oppdaterer ikke Pro og Coaching.');
+      if (!pg && storageKind(DATA_FILE) !== 'varig') console.warn('ADVARSEL: Databasen ligger ikke på varig lagring. Alle kontoer slettes ved omstart. Sett DATABASE_URL (Postgres) eller bruk en disk (PC_DATA).');
+      if (!process.env.PC_ADMINS) console.warn('ADVARSEL: PC_ADMINS er ikke satt. Ingen kan nullstille glemte passord.');
+    });
+    const stop = async () => {
+      if (pg) await pg.flush(); // siste endringer til Postgres før Render stopper serveren
+      setTimeout(() => process.exit(0), 5000).unref();
+      server.close(async () => { if (pg) await pg.close(); process.exit(0); });
+    };
+    process.on('SIGTERM', stop);
+    process.on('SIGINT', stop);
+  })().catch((e) => { console.error(e); process.exit(1); });
 }

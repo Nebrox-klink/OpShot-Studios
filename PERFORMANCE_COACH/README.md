@@ -46,7 +46,8 @@ cd PERFORMANCE_COACH && npm test   # modell, API og det som trengs på nett
 
 ## Legg den ut på nett (bruk hvor som helst)
 
-Appen må ligge på en server med HTTPS og varig disk. Oppsettet for [Render](https://render.com) ligger i
+Appen må ligge på en server med HTTPS og varig lagring: enten en Postgres-database (`DATABASE_URL`, gratis hos
+Neon) eller en varig disk (`PC_DATA`). Oppsettet for [Render](https://render.com) ligger i
 `render.yaml` i rotmappen. En `Dockerfile` ligger i denne mappen for Railway, Fly.io eller egen server.
 
 **Render, steg for steg**
@@ -60,8 +61,15 @@ Appen må ligge på en server med HTTPS og varig disk. Oppsettet for [Render](ht
 5. Åpne adressen, lag din egen konto først med brukernavnet du skrev i `PC_ADMINS`.
 6. Send adressen og familiekoden til søsknene. De lager konto og legger appen til på hjemskjermen.
 
-Varig disk krever betalt instans på Render (plan `starter`). Se render.com/pricing for gjeldende pris.
-Gratisnivået sletter dataene ved hver omstart og passer ikke.
+**Gratis med varig lagring (Render Free + Neon):** Render Free har ingen varig disk, så dataene lagres i Postgres.
+1. Lag gratis konto på [neon.tech](https://neon.tech) → **New project** → region **AWS Europe Central 1 (Frankfurt)**,
+   så helsedata ligger i EU.
+2. Trykk **Connect** og kopier tilkoblingsadressen (`postgresql://…`). Den er hemmelig.
+3. Render → tjenesten → **Environment** → legg til `DATABASE_URL` med adressen → **Save, rebuild and deploy**.
+4. Sjekk `https://<adressen>/api/health`: der skal det stå `"storage":"varig"`.
+
+Render Free sover etter 15 minutter uten bruk. Første åpning etter det tar opptil et minutt. Ved lansering bør
+serveren flyttes til betalt plan, slik at den ikke sover.
 
 **Andre tjenester (Docker):** bygg med `docker build -t coach PERFORMANCE_COACH`, monter et varig volum på `/data`
 og sett `PC_SIGNUP_CODE` og `PC_ADMINS`. Tjenesten må gi HTTPS.
@@ -69,7 +77,8 @@ og sett `PC_SIGNUP_CODE` og `PC_ADMINS`. Tjenesten må gi HTTPS.
 | Miljøvariabel | Betydning |
 |---|---|
 | `PORT` | Port serveren lytter på (standard 8080). Settes av de fleste tjenester. |
-| `PC_DATA` | Sti til datafilen. Må ligge på varig disk. |
+| `DATABASE_URL` | Postgres-adresse (f.eks. fra Neon). Når den er satt, lagres databasen der og hentes ved oppstart. |
+| `PC_DATA` | Sti til datafilen. Uten `DATABASE_URL` må den ligge på varig disk. |
 | `PC_SIGNUP_CODE` | Registreringskode for å lage konto. Uten den kan hvem som helst registrere seg. |
 | `PC_ADMINS` | Brukernavn (kommaseparert) som er moderatorer: alle funksjoner, Coaching inkludert, nullstille passord og gi Pro/Coaching. |
 | `PC_RC_WEBHOOK_AUTH` | Hemmelig verdi RevenueCat sender i Authorization-headeren. Uten den virker ikke kjøp. |
@@ -82,7 +91,7 @@ Appen viser et midlertidig passord som gis videre. Personen blir bedt om å velg
 Alle kan bytte eget passord under **Mer → Konto og data**.
 
 **Sikkerhetskopi:** hver utøver kan eksportere egne data under Konto og data. Ta i tillegg vare på `db.json`
-jevnlig (Render tar også øyeblikksbilder av disken).
+jevnlig. Neon tar vare på historikk og kan gjenopprette til et tidligere tidspunkt; Render tar øyeblikksbilder av disken.
 
 ## Hva som finnes
 
