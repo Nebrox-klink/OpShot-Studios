@@ -3,7 +3,8 @@
 # Render spør om PC_SIGNUP_CODE og PC_ADMINS når du oppretter tjenesten.
 services:
   - type: web
-    name: performance-coach
+    name: performance-coach-eu
+    region: frankfurt        # helsedata skal ligge i EU
     runtime: node
     rootDir: PERFORMANCE_COACH
     plan: starter            # varig disk krever betalt instans
