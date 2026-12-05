@@ -1076,6 +1076,149 @@
     return { n, totalG: Math.round(totalG), count: list.length };
   }
 
+
+  // ---------- Menstruasjonssyklus ----------
+  // Ut fra loggede mensstarter: syklusdag, fase og neste forventede mens. Syklus- og menslengde er median
+  // av de siste (normalt 21–45 og 2–8 dager), ellers 28 og 5. Eggløsning ca. 14 dager før neste mens.
+  const CYCLE_PHASES = {
+    mens: { label: 'Menstruasjon', note: 'Tren som vanlig hvis det kjennes greit. Nok jern og væske er ekstra viktig nå.' },
+    follikular: { label: 'Follikulær fase', note: 'Mange føler seg sterke og restituerer godt i denne fasen.' },
+    eggloesning: { label: 'Rundt eggløsning', note: 'Energien er ofte høy. Noen kjenner litt ømhet eller oppblåsthet.' },
+    luteal: { label: 'Luteal fase', note: 'Litt høyere kroppstemperatur og hvilepuls er normalt nå. Mange er sultnere enn vanlig.' },
+    sen: { label: 'Mensen er forsinket', note: 'Syklusen er lengre enn vanlig. Det kan skyldes stress, mye trening eller for lite energi. Snakk med lege hvis det skjer ofte.' },
+  };
+  const median = (a) => { const b = a.slice().sort((x, y) => x - y); const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+  function cycleInfo(periods, today) {
+    const list = (periods || []).filter((x) => x && /^\d{4}-\d\d-\d\d$/.test(x.start) && x.start <= today).sort((a, b) => a.start.localeCompare(b.start));
+    if (!list.length) return null;
+    const lens = [];
+    for (let i = 1; i < list.length; i++) { const d = daysBetween(list[i - 1].start, list[i].start); if (d >= 21 && d <= 45) lens.push(d); }
+    const length = lens.length ? Math.round(median(lens.slice(-6))) : 28;
+    const pl = list.filter((x) => x.end && x.end >= x.start).map((x) => daysBetween(x.start, x.end) + 1).filter((d) => d >= 2 && d <= 8);
+    const periodLen = pl.length ? Math.round(median(pl.slice(-6))) : 5;
+    const last = list[list.length - 1];
+    const day = daysBetween(last.start, today) + 1;
+    const ov = length - 14;
+    const phase = day <= periodLen ? 'mens' : day < ov - 1 ? 'follikular' : day <= ov + 1 ? 'eggloesning' : day <= length + 3 ? 'luteal' : 'sen';
+    const next = addDays(last.start, length);
+    return {
+      day, length, periodLen, phase, label: CYCLE_PHASES[phase].label, note: CYCLE_PHASES[phase].note,
+      lastStart: last.start, nextStart: next, daysToNext: daysBetween(today, next), ovulationDay: ov, known: lens.length,
+    };
+  }
+
+  // ---------- Koble til: nøkkeltall fra andre apper ----------
+  // src: { health, whoop, strava, cycle, checkins } med data slik serveren og helseappen leverer dem.
+  // Bare rådata som er nyttige for treningen. Appenes egne poeng (Whoop strain/recovery) brukes ikke.
+  const METRICS = {
+    hrv: { label: 'HRV', unit: 'ms' },
+    rhr: { label: 'Hvilepuls', unit: 'bpm' },
+    sleep: { label: 'Søvn', unit: 't' },
+    deep: { label: 'Dyp søvn', unit: 't' },
+    spo2: { label: 'Oksygenmetning', unit: '%' },
+    skinTemp: { label: 'Hudtemperatur', unit: '°C' },
+    resp: { label: 'Pustefrekvens', unit: '/min' },
+    train7: { label: 'Trening siste 7 dager', unit: 'min' },
+    km7: { label: 'Distanse siste 7 dager', unit: 'km' },
+    last: { label: 'Siste økt', unit: '' },
+    steps: { label: 'Skritt i dag', unit: '' },
+    cycle: { label: 'Syklus', unit: '' },
+    nextPeriod: { label: 'Neste mens', unit: '' },
+  };
+  const DEFAULT_METRICS = ['hrv', 'rhr', 'sleep', 'train7', 'last'];
+  function defaultMetrics(cycleOn) { return cycleOn ? ['hrv', 'rhr', 'sleep', 'train7', 'cycle'] : DEFAULT_METRICS.slice(); }
+
+  // Øktnavn fra Strava (sport_type) og Whoop (sport_name) → norsk navn og økttype i loggen.
+  const APP_WORKOUTS = [
+    [/^(run|running|virtualrun)$/, 'Løping', 'kondisjon'], [/^trailrun|trail running/, 'Terrengløp', 'kondisjon'],
+    [/^(ride|cycling|virtualride|ebikeride|gravelride|mountainbikeride|mountain biking|spin)/, 'Sykling', 'kondisjon'],
+    [/swim/, 'Svømming', 'kondisjon'], [/^(walk|walking)$/, 'Gåtur', 'restitusjon'], [/^(hike|hiking)/, 'Fottur', 'kondisjon'],
+    [/row/, 'Roing', 'kondisjon'], [/nordicski|cross.?country/, 'Langrenn', 'kondisjon'], [/alpineski|skiing|snowboard/, 'Alpint', 'teknikk'],
+    [/weight|strength|powerlift/, 'Styrketrening', 'styrke'], [/crossfit|functional|hiit|hyrox/, 'Funksjonell trening', 'kondisjon'],
+    [/yoga|pilates|stretch/, 'Yoga og bevegelighet', 'restitusjon'], [/box|kickbox|martial|mma|jiu|wrestl|muay/, 'Kampsport', 'teknikk'],
+    [/soccer|football|fotball/, 'Fotball', 'kamp'], [/tennis|padel|squash|badminton|pickleball/, 'Racketsport', 'teknikk'],
+    [/golf/, 'Golf', 'teknikk'], [/^workout$/, 'Treningsøkt', 'kondisjon'], [/climb|boulder/, 'Klatring', 'styrke'], [/elliptical|stair/, 'Kondisjonsmaskin', 'kondisjon'],
+  ];
+  function appWorkout(type) {
+    const t = String(type || '').toLowerCase().replace(/[-_]/g, ' ').trim();
+    const tt = t.replace(/\s+/g, '');
+    for (const [re, label, kind] of APP_WORKOUTS) if (re.test(tt) || re.test(t)) return { label, type: TYPES[kind] ? kind : 'kondisjon' };
+    return { label: t ? t[0].toUpperCase() + t.slice(1) : 'Treningsøkt', type: 'kondisjon' };
+  }
+
+  function connectWorkouts(src) {
+    // Én kilde per økt: Strava først (mest detaljer), så Whoop, så helseappen.
+    const out = [];
+    const seen = [];
+    const add = (w, source) => {
+      if (!w || !w.date || !(w.minutes > 0)) return;
+      const t0 = w.start ? new Date(w.start).getTime() : null;
+      if (seen.some((x) => x.date === w.date && Math.abs(x.minutes - w.minutes) <= Math.max(5, w.minutes * 0.15) && (t0 == null || x.t0 == null || Math.abs(x.t0 - t0) < 30 * 60e3))) return;
+      seen.push({ date: w.date, minutes: w.minutes, t0 });
+      out.push(Object.assign({ source }, w));
+    };
+    const named = (w) => { const a = appWorkout(w.type); return Object.assign({}, w, { type: a.label, kind: a.type }); };
+    for (const w of (src.strava && src.strava.workouts) || []) add(named(w), 'Strava');
+    for (const w of (src.whoop && src.whoop.workouts) || []) add(named(w), 'Whoop');
+    for (const w of (src.health && src.health.workouts) || []) {
+      const x = workoutToSession(w);
+      if (x) add({ id: x.healthId, date: x.date, type: x.label, kind: x.type, minutes: x.minutes, km: x.km, kcal: x.kcal, start: w.startDate }, src.healthName || 'Helse');
+    }
+    return out.sort((a, b) => b.date.localeCompare(a.date));
+  }
+
+  function connectMetrics(src, today) {
+    src = src || {};
+    const out = {};
+    const week = addDays(today, -6);
+    const byDate = (list, k) => (list || []).filter((x) => x[k] != null && x.date).sort((a, b) => a.date.localeCompare(b.date));
+    const fromList = (list, k, source, unit) => {
+      const l = byDate(list, k).filter((x) => x.date >= addDays(today, -13));
+      if (!l.length) return null;
+      const last = l[l.length - 1];
+      return { value: last[k], source, date: last.date, series: l.slice(-7).map((x) => x[k]) };
+    };
+    const ck = (k) => { const c = (src.checkins || []).filter((x) => x[k] != null && x.date >= addDays(today, -2)).sort((a, b) => b.date.localeCompare(a.date))[0]; return c ? { value: c[k], source: 'Innsjekk', date: c.date, series: [] } : null; };
+    const H = src.health && src.health.date === today ? src.health : null;
+    const hv = (k, source) => (H && H[k] != null ? { value: H[k], source, date: today, series: [] } : null);
+    const hn = src.healthName || 'Helse';
+    const W = src.whoop && !src.whoop.error ? src.whoop : null;
+    out.hrv = (W && fromList(W.recovery, 'hrv', 'Whoop')) || hv('hrv', hn) || ck('hrv');
+    out.rhr = (W && fromList(W.recovery, 'rhr', 'Whoop')) || hv('restingHr', hn) || ck('restingHr');
+    out.sleep = (W && fromList(W.sleep, 'hours', 'Whoop')) || hv('sleepHours', hn) || ck('sleepHours');
+    out.deep = W && fromList(W.sleep, 'deep', 'Whoop');
+    if (out.deep) {
+      const s = byDate(W.sleep, 'rem').pop();
+      if (s && s.date === out.deep.date) out.deep.sub = `REM ${String(s.rem).replace('.', ',')} t`;
+    }
+    out.spo2 = (W && fromList(W.recovery, 'spo2', 'Whoop')) || hv('spo2', hn);
+    out.skinTemp = W && fromList(W.recovery, 'skinTemp', 'Whoop');
+    out.resp = (W && fromList(W.sleep, 'resp', 'Whoop')) || hv('respRate', hn);
+    out.steps = hv('steps', hn);
+    const wk = connectWorkouts(src).filter((w) => w.date >= week && w.date <= today);
+    if (wk.length) {
+      const srcs = [...new Set(wk.map((w) => w.source))].join(' · ');
+      const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
+      out.train7 = { value: wk.reduce((a, w) => a + w.minutes, 0), source: srcs, series: days.map((d) => wk.filter((w) => w.date === d).reduce((a, w) => a + w.minutes, 0)), sub: `${wk.length} ${wk.length === 1 ? 'økt' : 'økter'}` };
+      const km = wk.filter((w) => w.km > 0);
+      if (km.length) out.km7 = { value: Math.round(km.reduce((a, w) => a + w.km, 0) * 10) / 10, source: [...new Set(km.map((w) => w.source))].join(' · '), series: days.map((d) => km.filter((w) => w.date === d).reduce((a, w) => a + w.km, 0)) };
+    }
+    const lw = connectWorkouts(src)[0];
+    if (lw) out.last = { value: lw.type, source: lw.source, date: lw.date, sub: [lw.minutes + ' min', lw.km ? String(lw.km).replace('.', ',') + ' km' : '', lw.avgHr ? lw.avgHr + ' bpm' : ''].filter(Boolean).join(' · ') };
+    if (src.cycle) {
+      out.cycle = { value: 'Dag ' + src.cycle.day, source: src.cycleSource || 'Syklus', sub: src.cycle.label };
+      out.nextPeriod = { value: src.cycle.daysToNext > 0 ? `om ${src.cycle.daysToNext} d` : src.cycle.daysToNext === 0 ? 'i dag' : `${-src.cycle.daysToNext} d sen`, source: src.cycleSource || 'Syklus', sub: src.cycle.nextStart };
+    }
+    for (const k of Object.keys(out)) if (!out[k]) delete out[k];
+    return out;
+  }
+
+  function pickMetrics(chosen, cycleOn) {
+    const ok = (k) => METRICS[k] && (cycleOn || (k !== 'cycle' && k !== 'nextPeriod'));
+    const list = (Array.isArray(chosen) ? chosen : defaultMetrics(cycleOn)).filter(ok);
+    return [...new Set(list)].slice(0, 5);
+  }
+
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, sportOf, goalOf, searchSports, TESTS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
@@ -1083,6 +1226,7 @@
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
+    CYCLE_PHASES, cycleInfo, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
     NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, processingInsight, ACTIVITY, energyNeeds, ingredientGrams, dishNutrition,
   };
 });

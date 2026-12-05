@@ -167,6 +167,32 @@ Hver loggført matvare lagrer navn, mengde og næringsinnhold per 100 g i `state
 Dagsbehov for vitaminer og mineraler er omtrentlige verdier for voksne fra nordiske anbefalinger (NNR 2023).
 Forslaget til dagsmål er ca. 33 kcal og 1,6 g protein per kg kroppsvekt, med 30 % av energien fra fett.
 
+## Koble til (Whoop, Strava, Apple Helse og syklus)
+
+Under Mer → Koble til, og som et kort på hjemskjermen, vises data fra andre apper som en del av appen. Brukeren velger
+hvilke fem tall som vises på hjemskjermen (HRV, hvilepuls, søvn, dyp søvn, oksygenmetning, hudtemperatur,
+pustefrekvens, trening og distanse siste 7 dager, siste økt, skritt, syklusdag og neste mens).
+
+- **Whoop** (OAuth, API v2): søvn med faser, HRV, hvilepuls, SpO₂, hudtemperatur, pustefrekvens og økter.
+  Whoops egne poeng (strain, recovery) hentes ikke. Whoop-API-et har ikke vitaminer eller blodprøver.
+- **Strava** (OAuth): økter med type, tid, distanse, høydemeter og puls. Strava sitt «suffer score» hentes ikke.
+  Nye Strava-apper tillater én utøver til Strava har godkjent appen.
+- **Apple Helse / Health Connect**: i mobilappen (søvn, HRV, hvilepuls, SpO₂, pustefrekvens, skritt, økter).
+- **Syklus**: kvinner kan slå på syklus under Profil og plan. Flo og Stardust har ikke åpent API, så mensen logges i appen.
+
+Økter fra flere kilder slås sammen (Strava først, så Whoop, så helseappen) og kan legges i loggen med ett trykk.
+Tilgangsnøkler lagres bare på serveren (`db.connections`), fornyes automatisk og sendes aldri til klienten.
+
+Oppsett på Render:
+
+1. Whoop: lag en app på developer.whoop.com med scopes `read:recovery read:sleep read:workout offline` og
+   redirect-URI `https://<din-url>/api/connect/whoop/callback`. Sett `WHOOP_CLIENT_ID` og `WHOOP_CLIENT_SECRET`.
+2. Strava: lag en app på strava.com/settings/api med «Authorization Callback Domain» lik domenet ditt
+   (callback er `https://<din-url>/api/connect/strava/callback`). Sett `STRAVA_CLIENT_ID` og `STRAVA_CLIENT_SECRET`.
+3. Valgfritt: `PC_PUBLIC_URL` hvis serveren står bak en proxy som ikke sender riktig vertsnavn.
+
+Uten nøklene vises kildene som «Ikke satt opp», og resten av appen virker som før.
+
 ## Varsler
 
 Bjellen øverst til høyre på Hjem viser uleste varsler. Nye varsler dukker også opp som et banner øverst på skjermen.

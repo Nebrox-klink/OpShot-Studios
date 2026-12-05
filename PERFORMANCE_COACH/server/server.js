@@ -13,6 +13,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const PC = require('../app/model.js');
 const { createFood } = require('./food.js');
+const { createConnect } = require('./connect.js');
 
 const APP_DIR = path.join(__dirname, '..', 'app');
 const DATA_FILE = process.env.PC_DATA || path.join(__dirname, 'data', 'db.json');
@@ -56,7 +57,7 @@ function gzipped(full, buf) {
 // ---------- Lagring ----------
 
 function emptyDb() {
-  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {} };
+  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {}, connections: [] };
 }
 
 function loadDb(file) {
@@ -397,6 +398,19 @@ function createServer(options = {}) {
     persist(db, file);
   }
 
+  // Koble til Whoop og Strava. Nøklene (client id/secret) settes som miljøvariabler.
+  const connect = options.connect || createConnect({ fetch: options.connectFetch, env: options.env, onChange: () => save() });
+  const publicBase = (req) => {
+    const fixed = String(options.publicUrl || process.env.PC_PUBLIC_URL || '').replace(/\/$/, '');
+    if (fixed) return fixed;
+    const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+    return `${proto}://${req.headers.host}`;
+  };
+  const connectPage = (title, text, ok) => `<!doctype html><html lang="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title><style>body{font:17px/1.45 -apple-system,system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#f2f2f7;color:#111}
+main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:inline-block;margin-top:14px;background:#ff6a13;color:#fff;padding:12px 22px;border-radius:14px;text-decoration:none;font-weight:600}</style></head>
+<body><main><h1>${title}</h1><p>${text}</p><a href="/#koble">${ok ? 'Tilbake til appen' : 'Til appen'}</a></main></body></html>`;
+
   function authUser(req) {
     const m = /^Bearer (.+)$/.exec(req.headers.authorization || '');
     if (!m) return null;
@@ -456,6 +470,40 @@ function createServer(options = {}) {
       }
       if (!item) return send(res, 404, { error: 'Fant ikke varen, eller den mangler næringsinnhold. Søk på navnet i stedet.', code });
       return send(res, 200, { item });
+    }
+
+    // ---------- Koble til andre apper ----------
+    const cb = /^\/api\/connect\/(whoop|strava)\/callback$/.exec(p);
+    if (m === 'GET' && cb) {
+      const html = (code, body) => { res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(body); };
+      try {
+        await connect.finish(db, cb[1], Object.fromEntries(url.searchParams));
+        save();
+        return html(200, connectPage('Tilkoblet', `${cb[1] === 'whoop' ? 'Whoop' : 'Strava'} er koblet til. Dataene vises under Koble til i appen.`, true));
+      } catch (e) {
+        return html(400, connectPage('Ikke tilkoblet', String(e.message || 'Noe gikk galt.').replace(/[<>&]/g, ''), false));
+      }
+    }
+    if (p === '/api/connect' && m === 'GET') {
+      const u = requireUser(req);
+      return send(res, 200, { providers: connect.status(db, u) });
+    }
+    if (p === '/api/connect/data' && m === 'GET') {
+      const u = requireUser(req);
+      return send(res, 200, await connect.data(db, u, url.searchParams.get('force') === '1'));
+    }
+    const cs = /^\/api\/connect\/(whoop|strava)(\/start)?$/.exec(p);
+    if (cs && m === 'POST' && cs[2]) {
+      const u = requireUser(req);
+      const link = connect.start(db, u, cs[1], `${publicBase(req)}/api/connect/${cs[1]}/callback`);
+      if (!link) throw new HttpError(503, `${cs[1] === 'whoop' ? 'Whoop' : 'Strava'} er ikke satt opp på serveren ennå.`);
+      return send(res, 200, { url: link });
+    }
+    if (cs && m === 'DELETE' && !cs[2]) {
+      const u = requireUser(req);
+      await connect.disconnect(db, u, cs[1]);
+      save();
+      return send(res, 200, { ok: true });
     }
 
     if (m === 'POST' && p === '/api/register') {
@@ -560,6 +608,7 @@ function createServer(options = {}) {
       db.invites = db.invites.filter((i) => i.athleteId !== u.id);
       db.links = db.links.filter((l) => l.athleteId !== u.id && l.followerId !== u.id);
       db.notifications = db.notifications.filter((x) => x.userId !== u.id);
+      connect.forget(db, u.id);
       delete db.data[u.id];
       delete db.plans[u.id];
       delete db.templates[u.id];

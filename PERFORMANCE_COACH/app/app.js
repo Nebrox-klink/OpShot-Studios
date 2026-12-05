@@ -188,6 +188,7 @@
       out[k] = list;
     }
     if ((!out.foodRecent || !out.foodRecent.length) && local.foodRecent) out.foodRecent = local.foodRecent;
+    if ((!out.periods || !out.periods.length) && local.periods) out.periods = local.periods;
     if (local.athlete && local.athlete.name) out.athlete = Object.assign({}, out.athlete, local.athlete);
     return out;
   }
@@ -1143,6 +1144,7 @@
       ${newUser ? `<div class="ok-note"><b>Velkommen!</b> Start med innsjekk, logg en økt, og legg inn en test når du er klar.</div>` : ''}
       ${formHero(S, anim)}
       ${topicTiles(S, true)}
+      ${connectCard()}
       ${todayPlanHtml()}
       <h2>Dagens råd</h2>
       ${adviceHtml(S.recs)}
@@ -1295,10 +1297,10 @@
   }
 
   function workoutsCard() {
-    const list = Health.pending().slice(0, 5);
+    const list = Health.pending().concat(Connect.pending()).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
     if (!list.length) return '';
     const when = (d) => (d === today() ? 'i dag' : d === PC.addDays(today(), -1) ? 'i går' : new Date(d + 'T12:00:00').toLocaleDateString(LOC, { weekday: 'long' }));
-    return `<h2 style="margin-top:4px">Fra ${esc(Health.name())}</h2>
+    return `<h2 style="margin-top:4px">${Health.enabled() ? 'Fra ' + esc(Health.name()) + ' og apper' : 'Fra appene dine'}</h2>
       <div class="list" style="margin-bottom:18px">${list.map((w) => `<div class="item">
         <div style="flex:1;min-width:0"><div class="t">${esc(w.label)}</div>
           <div class="s">${esc(when(w.date))} · ${esc(w.minutes)} min${w.km ? ' · ' + fmt(w.km) + ' km' : ''}${w.source ? ' · ' + esc(w.source) : ''}</div></div>
@@ -1312,7 +1314,7 @@
     if (!sessDraft) sessDraft = { type: 'styrke', minutes: 60, rpe: 5, sprints: 0, rounds: 0, note: '' };
     const load = Math.round(sessDraft.rpe * sessDraft.minutes);
     const fromPlan = sessDraft.planId ? `<p class="hk-note">${kindIcon('trening', 'sm')}Fra planen: ${esc(sessDraft.label || 'økt')}. Juster det som ble annerledes.</p>` : '';
-    const fromHealth = sessDraft.healthId ? `<p class="hk-note">${HEART}${esc(sessDraft.label || 'Økt')} fra ${esc(Health.name())}. Velg hvor hard den føltes.</p>` : '';
+    const fromHealth = sessDraft.healthId ? `<p class="hk-note">${HEART}${esc(sessDraft.label || 'Økt')} fra ${esc(/^(strava|whoop):/.test(sessDraft.healthId) ? sessDraft.source : Health.name())}. Velg hvor hard den føltes.</p>` : '';
     return `<div class="screen-head"><h1>Logg</h1></div>
       ${sessDraft.healthId || sessDraft.planId ? '' : logSeg()}
       ${sessDraft.healthId || sessDraft.planId ? '' : workoutsCard()}
@@ -1384,6 +1386,7 @@
         ${row('folgere', 'Følgere og tilgang', pending ? `<span class="pill warn">${pending} venter</span>` : '›')}
         ${isFollower() ? '' : row('mal', 'Mål og skader')}
         ${isFollower() ? '' : row('uke', 'Ukeoppfølging')}
+        ${isFollower() ? '' : row('koble', 'Koble til', connectedNames().length ? `<span class="pill">${connectedNames().length}</span>` : '›')}
         ${Health.supported() ? row('helse', Health.name(), Health.enabled() ? '<span class="pill">På</span>' : '›') : ''}
         ${isFollower() ? '' : row('vekt', 'Vekt og vektkutt')}
         ${isFollower() ? '' : row('plan', 'Profil og plan')}
@@ -1399,6 +1402,7 @@
   }
 
   const SUB = {
+    koble() { return viewKoble(); },
     progresjon() { return isFollower() ? viewMerList() : viewProgresjon(); },
     helse() {
       if (!Health.supported()) return viewMerList();
@@ -1541,6 +1545,13 @@
       return `${subHead('Profil og plan')}
         <form class="card" data-form="athlete" novalidate>
           <div class="field"><span>Navn</span><input type="text" name="name" value="${esc(a.name)}" maxlength="40"></div>
+          <div class="field"><span>Kjønn</span>
+            <input type="hidden" name="sex" value="${esc(a.sex || '')}">
+            <div class="seg seg3" role="group" aria-label="Kjønn">${[['kvinne', 'Kvinne'], ['mann', 'Mann'], ['', 'Vil ikke oppgi']].map(([k, l]) => `<button type="button" data-sex="${k}" aria-pressed="${(a.sex || '') === k}">${l}</button>`).join('')}</div>
+            <small>Brukes til energibehov og, hvis du vil, menstruasjonssyklus.</small></div>
+          <label class="switchrow cycle-opt" ${a.sex === 'kvinne' ? '' : 'hidden'}>
+            <span><b>Følg menstruasjonssyklus</b><small>Syklusdag, fase og neste mens vises under Koble til og på hjemskjermen. Kan slås av når som helst.</small></span>
+            <input type="checkbox" class="switch" name="cycle" value="1" ${a.cycle ? 'checked' : ''}></label>
           ${sportPicker(a)}
           <div class="field"><span>Mål med treningen</span><select name="goal">${optionHtml(PC.GOALS, PC.goalOf(a))}</select>
             <small>Mål og idrett styrer forslaget til protein, karbohydrater og energi.</small></div>
@@ -1549,7 +1560,6 @@
           <div class="grid2" style="margin:0">
             <div class="field"><span>Fødselsår</span><input type="number" inputmode="numeric" name="birthYear" min="1920" max="${new Date().getFullYear() - 8}" value="${esc(a.birthYear || '')}"></div>
             <div class="field"><span>Høyde (cm)</span><input type="number" inputmode="numeric" name="heightCm" min="120" max="230" value="${esc(a.heightCm || '')}"></div></div>
-          <div class="field"><span>Kjønn</span><select name="sex">${optionHtml({ '': 'Vil ikke oppgi', mann: 'Mann', kvinne: 'Kvinne' }, a.sex || '')}</select></div>
           <div class="field"><span>Aktivitet i hverdagen, utenom trening</span><select name="activity">${optionHtml(Object.fromEntries(Object.entries(PC.ACTIVITY).map(([k, v]) => [k, v.label])), a.activity || 'lav')}</select></div>
           <p class="muted small" style="margin:-4px 2px 12px">Trening og søvn hentes fra øktene og innsjekkene dine.</p>
           <button class="btn block" type="submit">Lagre profil</button>
@@ -2389,6 +2399,202 @@
       <div class="field sport-other" ${x.other ? '' : 'hidden'}><span>Navn på idretten</span><input type="text" name="sportName" maxlength="40" value="${esc(a.sportName || '')}" placeholder="f.eks. Sandvolleyball"></div>`;
   }
 
+  // ---------- Koble til (Whoop, Strava, Apple Helse / Health Connect, syklus) ----------
+  // Serveren henter fra Whoop og Strava; appen viser bare rådata som er nyttige for treningen.
+  const SRC_COLOR = { Whoop: '#2b2b2b', Strava: '#fc4c02', 'Apple Helse': '#ff2d55', 'Health Connect': '#4285f4', Syklus: '#e0569b', Innsjekk: 'var(--accent)' };
+  const Connect = {
+    status: null, data: null, at: 0, loading: null, error: null,
+    async load(force) {
+      if (!token || isFollower()) return null;
+      if (this.loading && !force) return this.loading;
+      this.at = Date.now();
+      this.loading = (async () => {
+        try {
+          this.status = (await api('GET', '/api/connect')).providers;
+          const any = Object.values(this.status).some((x) => x.connected);
+          this.data = any ? await api('GET', '/api/connect/data' + (force ? '?force=1' : '')) : null;
+          this.error = null;
+        } catch (e) { this.error = e.message; }
+        finally { this.loading = null; }
+      })();
+      return this.loading;
+    },
+    auto() {
+      if (!token || isFollower() || this.loading || Date.now() - this.at < 10 * 60e3) return;
+      const before = JSON.stringify([this.status, this.data]);
+      this.load().then(() => { if (JSON.stringify([this.status, this.data]) !== before) render(); });
+    },
+    async start(p) {
+      const r = await api('POST', `/api/connect/${p}/start`);
+      const B = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+      if (B) await B.open({ url: r.url });
+      else if (!window.open(r.url, '_blank', 'noopener')) location.href = r.url;
+      this.at = 0;
+    },
+    async stop(p) { await api('DELETE', `/api/connect/${p}`); await this.load(true); },
+    get(p) { return this.data && this.data[p] && !this.data[p].error ? this.data[p] : null; },
+    // Økter fra Whoop og Strava som ikke er lagt inn i loggen eller skjult, i samme form som fra helseappen.
+    pending() {
+      const used = new Set(state.sessions.map((x) => x.healthId).filter(Boolean));
+      const skip = new Set(Health.skipped());
+      return PC.connectWorkouts({ whoop: this.get('whoop'), strava: this.get('strava') })
+        .filter((w) => w.minutes >= 5 && !used.has(w.id) && !skip.has(w.id) && PC.daysBetween(w.date, today()) <= 7)
+        .map((w) => ({ healthId: w.id, date: w.date, type: w.kind || 'kondisjon', minutes: w.minutes, label: w.type, source: w.source, km: w.km }));
+    },
+  };
+  const cycleOn = () => state.athlete.sex === 'kvinne' && !!state.athlete.cycle;
+  function cycleNow() { return cycleOn() ? PC.cycleInfo(state.periods, today()) : null; }
+  function connectSrc() {
+    return { health: Health.enabled() ? Health.data : null, healthName: Health.name(), whoop: Connect.get('whoop'), strava: Connect.get('strava'), cycle: cycleNow(), cycleSource: 'Syklus', checkins: state.checkins };
+  }
+  function chosenMetrics() { return PC.pickMetrics(state.athlete.connectMetrics, cycleOn()); }
+  function metricValue(k, m) {
+    if (!m) return '–';
+    const v = m.value;
+    if (typeof v !== 'number') return esc(tr(String(v)));
+    if (k === 'sleep' || k === 'deep') return `${Math.floor(v)}<small> t </small>${Math.round((v % 1) * 60)}<small> min</small>`;
+    return `<span data-count="${v}">${fmt(v, k === 'skinTemp' || k === 'spo2' || k === 'resp' || k === 'km7' ? 1 : 0)}</span>`;
+  }
+  function sparkline(series) {
+    const v = (series || []).filter((x) => x != null);
+    if (v.length < 2) return '';
+    const min = Math.min(...v), max = Math.max(...v), span = max - min || 1;
+    const pts = v.map((x, i) => `${(i / (v.length - 1) * 100).toFixed(1)},${(26 - (x - min) / span * 22).toFixed(1)}`).join(' ');
+    return `<svg class="spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" pathLength="100"></polyline></svg>`;
+  }
+  function srcDot(name) {
+    const key = String(name || '').split(' · ')[0];
+    return `<i class="sdot" style="background:${SRC_COLOR[key] || 'var(--muted)'}"></i>`;
+  }
+  function metricTile(k, m, i) {
+    const def = PC.METRICS[k];
+    const unit = m && typeof m.value === 'number' && k !== 'sleep' && k !== 'deep' ? def.unit : '';
+    return `<div class="cc-tile" style="--i:${i}">
+      <div class="cc-l">${esc(def.label)}</div>
+      <div class="cc-v">${metricValue(k, m)}${unit ? `<small> ${esc(unit)}</small>` : ''}</div>
+      ${m && m.series && m.series.length > 1 ? sparkline(m.series) : `<div class="cc-sub">${m && m.sub ? esc(m.sub) : m ? '' : esc(tr('Ingen data ennå'))}</div>`}
+      <div class="cc-s">${m ? srcDot(m.source) + esc(m.source) : ''}</div></div>`;
+  }
+  function connectedNames() {
+    const out = [];
+    if (Health.enabled()) out.push(Health.name());
+    for (const [p, x] of Object.entries(Connect.status || {})) if (x.connected) out.push(x.label);
+    if (cycleOn()) out.push('Syklus');
+    return out;
+  }
+  function connectCard() {
+    if (isFollower()) return '';
+    const M = PC.connectMetrics(connectSrc(), today());
+    const keys = chosenMetrics();
+    const names = connectedNames();
+    const has = keys.some((k) => M[k]);
+    return `<button type="button" class="card tap connect-card" data-go="mer" data-sub="koble">
+      <div class="cc-head"><h3>Koble til</h3>
+        <span class="cc-srcs">${names.length ? names.map((n) => `<span>${srcDot(n)}${esc(n)}</span>`).join('') : `<span class="muted">${esc(tr('Whoop, Strava, Apple Helse og syklus'))}</span>`}</span>
+        <span class="chev" aria-hidden="true">›</span></div>
+      ${has ? `<div class="cc-grid">${keys.map((k, i) => metricTile(k, M[k], i)).join('')}</div>`
+        : `<p class="muted small" style="margin:6px 0 2px;text-align:left">${esc(tr('Hent søvn, HRV, hvilepuls og økter fra appene du bruker, og velg fem tall som vises her.'))}</p>`}
+    </button>`;
+  }
+
+  function cycleRing(c) {
+    const R = 52, C = 2 * Math.PI * R, L = c.length;
+    const seg = (from, to, cls) => { const a = (from - 1) / L, b = Math.min(1, to / L); return `<circle class="${cls}" cx="70" cy="70" r="${R}" stroke-dasharray="${((b - a) * C - 2).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-a * C).toFixed(1)}"></circle>`; };
+    const ang = ((Math.min(c.day, L) - 0.5) / L) * 2 * Math.PI - Math.PI / 2;
+    const mx = 70 + R * Math.cos(ang), my = 70 + R * Math.sin(ang);
+    return `<svg class="cring" viewBox="0 0 140 140" aria-hidden="true"><g transform="rotate(-90 70 70)">
+      ${seg(1, c.periodLen, 'c-mens')}${seg(c.periodLen + 1, c.ovulationDay - 2, 'c-fol')}${seg(c.ovulationDay - 1, c.ovulationDay + 1, 'c-ov')}${seg(c.ovulationDay + 2, L, 'c-lut')}</g>
+      <circle class="c-mark" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7"></circle>
+      <text x="70" y="66" text-anchor="middle" class="c-day">${esc(tr('Dag'))} ${c.day}</text>
+      <text x="70" y="86" text-anchor="middle" class="c-of">${esc(tr('av'))} ${L}</text></svg>`;
+  }
+
+  function cycleSection() {
+    const c = cycleNow();
+    const list = (state.periods || []).slice().sort((a, b) => b.start.localeCompare(a.start)).slice(0, 6);
+    const open = list[0] && !list[0].end && PC.daysBetween(list[0].start, today()) < 10 ? list[0] : null;
+    return `<h2>Syklus</h2>
+      <section class="card cycle-card">
+        ${c ? `<div class="cycle-top">${cycleRing(c)}<div><div class="cc-l">${esc(tr(c.label))}</div>
+            <div class="cyc-next">${c.daysToNext > 0 ? `${esc(tr('Neste mens om'))} <b>${c.daysToNext}</b> ${esc(tr(c.daysToNext === 1 ? 'dag' : 'dager'))}` : c.daysToNext === 0 ? esc(tr('Mensen ventes i dag')) : esc(tr('Mensen er forsinket'))}</div>
+            <p class="small" style="margin:6px 0 0">${esc(tr(c.note))}</p></div></div>
+            <div class="cyc-legend"><span><i class="c-mens"></i>${esc(tr('Mens'))}</span><span><i class="c-fol"></i>${esc(tr('Follikulær'))}</span><span><i class="c-ov"></i>${esc(tr('Eggløsning'))}</span><span><i class="c-lut"></i>${esc(tr('Luteal'))}</span></div>
+            ${c.known < 2 ? `<p class="muted small">${esc(tr('Syklusen regnes som 28 dager til du har logget to–tre mensstarter.'))}</p>` : ''}`
+          : `<p class="small" style="margin-top:0">${esc(tr('Logg første dag av mensen, så regner appen ut syklusdag, fase og neste mens.'))}</p>`}
+        <div class="row" style="gap:8px;margin-top:10px;align-items:flex-end">
+          <div class="field" style="flex:1;margin:0"><span>${esc(tr('Dato'))}</span><input type="date" id="cycle-date" value="${today()}" max="${today()}"></div>
+          ${open ? `<button type="button" class="btn ghost" data-action="cycle-end" data-id="${esc(open.start)}">Mensen sluttet</button>` : ''}
+          <button type="button" class="btn" data-action="cycle-add">Mensen startet</button></div>
+        ${list.length ? `<div class="list" style="margin-top:12px">${list.map((x) => `<div class="item"><div><div class="t">${esc(shortDate(x.start, { day: 'numeric', month: 'long', year: 'numeric' }))}</div>
+          <div class="s">${x.end ? `${PC.daysBetween(x.start, x.end) + 1} ${esc(tr('dager'))}` : esc(tr('Pågår eller ikke avsluttet'))}</div></div>
+          <button class="btn small ghost" data-action="cycle-del" data-id="${esc(x.start)}" aria-label="Slett">✕</button></div>`).join('')}</div>` : ''}
+        <p class="muted small" style="margin:10px 0 0">${esc(tr('Flo og Stardust har ingen åpen kobling som andre apper kan hente fra. Logg mensen her, så vises syklusen sammen med resten.'))}</p>
+      </section>`;
+  }
+
+  function sourcesHtml() {
+    const st = Connect.status || {};
+    const row = (name, desc, right) => `<div class="item src-row"><div style="flex:1;min-width:0"><div class="t">${srcDot(name)}${esc(name)}</div><div class="s">${esc(tr(desc))}</div></div>${right}</div>`;
+    const prov = (p, desc) => {
+      const x = st[p] || {};
+      const right = !token ? `<span class="pill">${esc(tr('Logg inn'))}</span>`
+        : x.connected ? `<button class="btn small ghost" data-action="connect-stop" data-id="${p}">${x.broken ? 'Koble til på nytt' : 'Koble fra'}</button>`
+        : x.configured === false ? `<span class="pill warn">${esc(tr('Ikke satt opp'))}</span>`
+        : `<button class="btn small" data-action="connect-start" data-id="${p}">Koble til</button>`;
+      const err = Connect.data && Connect.data[p] && Connect.data[p].error;
+      return row(x.label || (p === 'whoop' ? 'Whoop' : 'Strava'), err || (x.broken ? 'Tilgangen er trukket tilbake. Koble til på nytt.' : desc), right);
+    };
+    return `<div class="list">
+      ${Health.supported()
+        ? row(Health.name(), 'Søvn, HRV, hvilepuls, oksygenmetning, skritt og økter fra telefonen og klokken.', Health.enabled() ? `<button class="btn small ghost" data-sub="helse">${esc(tr('Innstillinger'))}</button>` : `<button class="btn small" data-action="health-connect">Koble til</button>`)
+        : row('Apple Helse', 'Apple Helse og Health Connect kobles til i mobilappen.', `<span class="pill">${esc(tr('Mobilappen'))}</span>`)}
+      ${prov('whoop', 'Søvn med søvnfaser, HRV, hvilepuls, oksygenmetning, hudtemperatur og økter. Ikke Whoop sine egne poeng (strain og recovery).')}
+      ${prov('strava', 'Økter med type, tid, distanse, høydemeter og puls.')}
+      ${row('Syklus', cycleOn() ? 'Slått på. Logg mensen under.' : 'Slå på under Profil og plan (kvinne).', cycleOn() ? '<span class="pill">På</span>' : `<button class="btn small ghost" data-sub="plan">${esc(tr('Profil'))}</button>`)}
+    </div>`;
+  }
+
+  function whoopTable(W) {
+    const nights = (W.sleep || []).slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);
+    if (!nights.length) return '';
+    const rec = new Map((W.recovery || []).map((r) => [r.date, r]));
+    const t = (h) => (h == null ? '–' : `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`);
+    return `<h2>Søvn og restitusjon</h2><div class="card dtable-wrap"><table class="dtable">
+      <thead><tr><th>${esc(tr('Natt'))}</th><th>${esc(tr('Søvn'))}</th><th>${esc(tr('Dyp'))}</th><th>REM</th><th>HRV</th><th>${esc(tr('Puls'))}</th><th>SpO₂</th><th>°C</th></tr></thead>
+      <tbody>${nights.map((n) => { const r = rec.get(n.date) || {}; return `<tr><td>${esc(shortDate(n.date, { weekday: 'short', day: 'numeric' }))}</td><td>${t(n.hours)}</td><td>${t(n.deep)}</td><td>${t(n.rem)}</td>
+        <td>${r.hrv ?? '–'}</td><td>${r.rhr ?? '–'}</td><td>${r.spo2 != null ? fmt(r.spo2, 1) : '–'}</td><td>${r.skinTemp != null ? fmt(r.skinTemp, 1) : '–'}</td></tr>`; }).join('')}</tbody></table>
+      <p class="muted small" style="margin:8px 2px 0">${esc(tr('Fra Whoop. Puls er hvilepuls, °C er hudtemperatur under søvn.'))}</p></div>`;
+  }
+
+  function workoutsList() {
+    const list = PC.connectWorkouts(connectSrc()).slice(0, 10);
+    if (!list.length) return '';
+    const used = new Set(state.sessions.map((x) => x.healthId).filter(Boolean));
+    return `<h2>Økter</h2><div class="list">${list.map((w) => `<div class="item">
+      <div style="flex:1;min-width:0"><div class="t">${srcDot(w.source)}${esc(tr(w.type))}${w.name ? ` <span class="muted">· ${esc(w.name)}</span>` : ''}</div>
+        <div class="s">${esc(shortDate(w.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${w.minutes} min${w.km ? ' · ' + fmt(w.km, 1) + ' km' : ''}${w.elev ? ' · ' + w.elev + ' hm' : ''}${w.avgHr ? ' · ' + w.avgHr + ' bpm' : ''}</div></div>
+      ${used.has(w.id) ? `<span class="pill">${esc(tr('I loggen'))}</span>` : `<button class="btn small" data-action="health-use" data-id="${esc(w.id)}">Legg til</button>`}</div>`).join('')}</div>`;
+  }
+
+  function viewKoble() {
+    if (!Connect.status && token && !Connect.loading) Connect.load().then(render);
+    const M = PC.connectMetrics(connectSrc(), today());
+    const chosen = chosenMetrics();
+    const all = Object.keys(PC.METRICS).filter((k) => cycleOn() || (k !== 'cycle' && k !== 'nextPeriod'));
+    const W = Connect.get('whoop');
+    return `${subHead('Koble til')}
+      <p class="muted small" style="margin:-6px 2px 14px">${esc(tr('Data fra appene du bruker, vist sammen med din egen trening. Bare tall som er nyttige for treningen hentes.'))}</p>
+      ${sourcesHtml()}
+      <h2>På hjemskjermen</h2>
+      <p class="muted small" style="margin:-4px 2px 10px">${esc(tr('Velg fem tall.'))} <b id="mcount">${chosen.length}/5</b></p>
+      <div class="chips mchips">${all.map((k) => { const on = chosen.includes(k); return `<button type="button" class="chip" data-action="metric-toggle" data-id="${k}" aria-pressed="${on}" ${!on && chosen.length >= 5 ? 'disabled' : ''}>${esc(PC.METRICS[k].label)}${M[k] ? '' : ' <span class="muted">·</span>'}</button>`; }).join('')}</div>
+      <div class="cc-grid cc-big">${chosen.map((k, i) => metricTile(k, M[k], i)).join('')}</div>
+      ${cycleOn() ? cycleSection() : ''}
+      ${W ? whoopTable(W) : ''}
+      ${workoutsList()}
+      <p class="muted small" style="margin-top:16px">${esc(tr('Tilgangen til Whoop og Strava lagres bare på serveren og kan trekkes tilbake her. Dataene vises ikke for følgere og brukes aldri til reklame.'))}</p>`;
+  }
+
   // ---------- Øvelser i planen ----------
   // Biblioteket (exercises.js) og 3D-visningen (three.js + ex3d.js + modell) lastes først når de trengs.
   const scriptCache = {};
@@ -2951,6 +3157,7 @@
       const hc = numOrNull(fd.get('heightCm'));
       state.athlete.heightCm = hc && hc >= 120 && hc <= 230 ? Math.round(hc) : null;
       state.athlete.sex = ['mann', 'kvinne'].includes(fd.get('sex')) ? fd.get('sex') : null;
+      state.athlete.cycle = state.athlete.sex === 'kvinne' && fd.get('cycle') === '1';
       state.athlete.activity = PC.ACTIVITY[fd.get('activity')] ? String(fd.get('activity')) : 'lav';
       touch();
       return ['Profil lagret'];
@@ -3158,6 +3365,15 @@
     const t = e.target;
     if (t.closest('[data-ex-close]') || (t.matches('[data-ex-close-backdrop]') && e.target === t)) { closeExercise(); return; }
     if (t.closest('#ex-root')) { exViewClick(t); return; }
+    const sx = t.closest('[data-sex]');
+    if (sx && sx.closest('form')) {
+      e.preventDefault();
+      const form = sx.closest('form');
+      form.elements.sex.value = sx.dataset.sex;
+      form.querySelectorAll('[data-sex]').forEach((b) => b.setAttribute('aria-pressed', String(b === sx)));
+      const c = form.querySelector('.cycle-opt'); if (c) c.hidden = sx.dataset.sex !== 'kvinne';
+      return;
+    }
     const sp = t.closest('[data-sport]');
     if (sp) {
       e.preventDefault();
@@ -3470,9 +3686,55 @@
     if (action === 'health-disconnect') { Health.disconnect(); toast('Henter ikke lenger data'); render(); return; }
     if (action === 'health-settings') { Health.plugin().openHealthConnectSettings().catch(() => {}); return; }
     if (action === 'health-skip') { Health.skip(id); render(); return; }
+    if (action === 'connect-start') {
+      btn.disabled = true;
+      try { await Connect.start(id); toast('Fullfør i nettleseren, og kom tilbake hit'); } catch (e) { toast(e.message, true); }
+      btn.disabled = false;
+      return;
+    }
+    if (action === 'connect-stop') {
+      const name = id === 'whoop' ? 'Whoop' : 'Strava';
+      const broken = Connect.status && Connect.status[id] && Connect.status[id].broken;
+      if (!broken && !confirm(tr('Koble fra') + ' ' + name + '?')) return;
+      try { await Connect.stop(id); if (broken) await Connect.start(id); else toast(name + ' er koblet fra'); } catch (e) { toast(e.message, true); }
+      render();
+      return;
+    }
+    if (action === 'metric-toggle') {
+      const cur = chosenMetrics();
+      const next = cur.includes(id) ? cur.filter((k) => k !== id) : cur.length < 5 ? cur.concat(id) : cur;
+      state.athlete.connectMetrics = next;
+      touch();
+      render();
+      return;
+    }
+    if (action === 'cycle-add' || action === 'cycle-end') {
+      const d = ($('#cycle-date') || {}).value || today();
+      if (d > today()) { toast('Velg en dato som ikke er frem i tid', true); return; }
+      state.periods = (state.periods || []).slice();
+      if (action === 'cycle-end') {
+        const x = state.periods.find((p) => p.start === id);
+        if (x && d >= x.start) x.end = d; else { toast('Sluttdatoen må være etter start', true); return; }
+      } else {
+        if (state.periods.some((p) => Math.abs(PC.daysBetween(p.start, d)) < 10)) { toast('Det er allerede logget en mens nær denne datoen', true); return; }
+        state.periods.push({ start: d });
+      }
+      touch();
+      toast('Lagret');
+      render();
+      return;
+    }
+    if (action === 'cycle-del') {
+      if (!confirm(tr('Slette denne mensen?'))) return;
+      state.periods = (state.periods || []).filter((p) => p.start !== id);
+      touch();
+      render();
+      return;
+    }
     if (action === 'health-use') {
-      const w = Health.pending().find((x) => x.healthId === id);
-      if (w) sessDraft = { type: w.type, minutes: w.minutes, rpe: 5, sprints: 0, rounds: 0, note: '', date: w.date, healthId: w.healthId, label: w.label };
+      const w = Health.pending().concat(Connect.pending()).find((x) => x.healthId === id);
+      if (w) sessDraft = { type: w.type, minutes: w.minutes, rpe: 5, sprints: 0, rounds: 0, note: '', date: w.date, healthId: w.healthId, label: w.label, source: w.source };
+      tab = 'okter'; sub = null;
       render();
       window.scrollTo(0, 0);
       return;
@@ -3729,7 +3991,7 @@
   // Leser søvn, HRV, hvilepuls, vekt og treningsøkter (også fra Apple Watch) når utøveren har gitt tilgang.
   // Bare lesing. Dataene brukes til å fylle ut innsjekken og foreslå økter; utøveren bekrefter alltid selv.
   const Health = {
-    READ: ['sleep', 'heartRateVariability', 'restingHeartRate', 'weight', 'workouts'],
+    READ: ['sleep', 'heartRateVariability', 'restingHeartRate', 'weight', 'workouts', 'oxygenSaturation', 'respiratoryRate', 'steps'],
     data: null,
     loading: null,
     fetchedAt: 0,
@@ -3775,13 +4037,22 @@
       const read = (dataType, days, limit) => P.readSamples({ dataType, startDate: since(days), endDate: now.toISOString(), limit })
         .then((r) => (r && r.samples) || []).catch(() => []);
       this.fetchedAt = Date.now();
-      this.loading = Promise.all([
+      // Nye datatyper (oksygenmetning, pust, skritt) krever at tilgangen spørres om på nytt én gang.
+      const ask = localStorage.getItem('pc.health.read') === this.READ.join(',') ? Promise.resolve()
+        : P.requestAuthorization({ read: this.READ }).then(() => localStorage.setItem('pc.health.read', this.READ.join(','))).catch(() => {});
+      this.loading = ask.then(() => Promise.all([
         read('sleep', 2, 500),
         read('heartRateVariability', 2, 300),
         read('restingHeartRate', 3, 20),
         read('weight', 7, 20),
         P.queryWorkouts({ startDate: since(7), endDate: now.toISOString(), limit: 50 }).then((r) => (r && r.workouts) || []).catch(() => []),
-      ]).then(([sleep, hrv, rhr, weight, workouts]) => {
+        read('oxygenSaturation', 2, 300),
+        read('respiratoryRate', 2, 300),
+        read('steps', 1, 500),
+      ])).then(([sleep, hrv, rhr, weight, workouts, spo2, resp, steps]) => {
+        const midnight = new Date(key + 'T00:00:00').getTime();
+        const stepSum = steps.filter((x) => new Date(x.startDate).getTime() >= midnight).reduce((a, x) => a + (Number(x.value) || 0), 0);
+        const avg = (v) => (v == null ? null : Math.round(v * 10) / 10);
         const w = PC.latestFrom(weight, key, 3);
         const r = PC.latestFrom(rhr, key, 1);
         this.data = {
@@ -3791,6 +4062,9 @@
           restingHr: r == null ? null : Math.round(r),
           weightKg: w == null ? null : Math.round(w * 10) / 10,
           workouts,
+          spo2: avg(PC.averageFrom(spo2, key, now)),
+          respRate: avg(PC.averageFrom(resp, key, now)),
+          steps: stepSum > 0 ? Math.round(stepSum) : null,
         };
         this.error = null;
         return this.data;
@@ -4076,6 +4350,7 @@
     lastPaintedTab = tab;
     countUp(app);
     Health.auto();
+    Connect.auto();
     if ((tab === 'hjem' || tab === 'plan') && isFollower() && followed == null) loadFollowed().then(render);
     if (keep) { const el = document.getElementById(keep); if (el && el.focus) el.focus(); }
   }
@@ -4121,6 +4396,8 @@
         await loadLinks();
         if (isFollower()) await loadFollowed();
         Notif.start();
+        if (location.hash === '#koble') { tab = 'mer'; sub = 'koble'; history.replaceState(null, '', location.pathname); }
+        Connect.load().then(render);
       } catch (e) {
         if (e.status === 401) clearSession();
         else setSync('Offline – bruker lokale data');
@@ -4133,7 +4410,7 @@
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') { Health.fetchedAt = 0; Health.auto(); Notif.load(); }
+    if (document.visibilityState === 'visible') { Health.fetchedAt = 0; Health.auto(); Connect.at = 0; Connect.auto(); Notif.load(); }
   });
 
   boot();
