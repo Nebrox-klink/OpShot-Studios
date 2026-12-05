@@ -48,7 +48,7 @@ Navnet ditt vises som utgiver. Du kan flytte appen til et firma senere.
 
 ## 2. Personvern (30 min)
 
-- [ ] Send meg: navnet ditt (som behandlingsansvarlig), kontakt-e-post og adresse. Jeg fyller ut `app/personvern.html`.
+- [x] Personvernsiden er fylt ut (navn, e-post, adresse, EU-lagring).
       Eller fyll ut alt i [KLAMMER] selv.
 - [ ] Siden ligger da på `https://<din-server>/personvern.html`. Den lenken trenger du i begge butikkene.
 
@@ -108,6 +108,6 @@ Blir appen avvist: send meg teksten, så retter vi det.
 ## Det jeg trenger fra deg underveis
 
 1. ~~Serveradressen fra Render (steg 1)~~ ✓
-2. Navn, e-post og adresse til personvernsiden (steg 2)
+2. ~~Navn, e-post og adresse til personvernsiden (steg 2)~~ ✓
 3. Om app-ID og appnavn skal endres (steg 0)
 4. RevenueCat-nøklene `appl_…` og `goog_…` (steg 5)
