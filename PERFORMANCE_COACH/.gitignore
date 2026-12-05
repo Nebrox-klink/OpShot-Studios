@@ -2,3 +2,4 @@ server/data/
 *.tmp
 dist/
 node_modules/
+srv.log
