@@ -80,7 +80,7 @@ skjermstørrelsen (6,9"). Har du ikke en slik telefon, kan jeg lage bilder i rik
 Google krever en signert `.aab`. Signeringsnøkkelen (keystore) lager du én gang.
 
 **Raskest (Windows):** åpne PowerShell og lim inn linjen under. Skriptet installerer Java om nødvendig, lager
-nøkkelen, spør deg bare om passord, og leder deg gjennom de fire hemmelighetene i GitHub.
+nøkkelen, spør deg bare om passord, og lagrer de fire hemmelighetene i GitHub selv (du logger inn på GitHub i nettleseren én gang).
 
 ```powershell
 irm https://raw.githubusercontent.com/nebrox-klink/opshot-studios/main/PERFORMANCE_COACH/mobile/scripts/lag-play-nokkel.ps1 | iex

@@ -2,13 +2,14 @@
 # Kjør i PowerShell:
 #   irm https://raw.githubusercontent.com/nebrox-klink/opshot-studios/main/PERFORMANCE_COACH/mobile/scripts/lag-play-nokkel.ps1 | iex
 #
-# Skriptet gjør alt selv, bortsett fra passordet. Passordet skriver du bare inn i keytool,
-# aldri i chat, og det lagres ikke av skriptet.
+# Skriptet gjør alt selv, bortsett fra passordet: lager nøkkelen og lagrer de fire hemmelighetene i GitHub
+# med GitHub CLI. Passordet skriver du bare inn på din egen PC, aldri i chat, og det lagres ikke på disk.
+# Kan kjøres på nytt: en nøkkel som finnes blir ikke overskrevet.
 
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Continue'  # feil fra keytool og gh sjekkes med $LASTEXITCODE
+$OutputEncoding = [Text.UTF8Encoding]::new($false)  # æøå i passord skal sendes riktig til gh
 $mappe = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Tenata-nokkel'
 $fil = Join-Path $mappe 'upload.jks'
-$secretsUrl = 'https://github.com/nebrox-klink/opshot-studios/settings/secrets/actions/new'
 
 function Finn-Keytool {
   $k = Get-Command keytool -ErrorAction SilentlyContinue
@@ -60,33 +61,61 @@ if (Test-Path $fil) {
   Write-Host "`nNøkkelen er laget: $fil" -ForegroundColor Green
 }
 
-# 4. Legg inn i GitHub, én verdi om gangen
+# 4. Lagre hemmelighetene i GitHub automatisk (med GitHub CLI)
+$repo = 'nebrox-klink/opshot-studios'
+function Finn-Gh {
+  $g = Get-Command gh -ErrorAction SilentlyContinue
+  if ($g) { return $g.Source }
+  $p = "$env:ProgramFiles\GitHub CLI\gh.exe"
+  if (Test-Path $p) { return $p }
+  return $null
+}
+$gh = Finn-Gh
+if (-not $gh) {
+  Write-Host "`nInstallerer GitHub CLI med winget ..." -ForegroundColor Yellow
+  winget install --id GitHub.cli -e --accept-source-agreements --accept-package-agreements
+  $gh = Finn-Gh
+  if (-not $gh) { Write-Host 'Fant ikke GitHub CLI. Last ned fra https://cli.github.com og kjør skriptet på nytt.' -ForegroundColor Red; return }
+}
+
+& $gh auth status -h github.com *> $null
+if ($LASTEXITCODE -ne 0) {
+  Write-Host "`nLogg inn på GitHub. Nettleseren åpnes; lim inn koden som vises her og godkjenn." -ForegroundColor Cyan
+  & $gh auth login -h github.com --web --git-protocol https
+  if ($LASTEXITCODE -ne 0) { Write-Host 'Innloggingen ble ikke fullført. Kjør skriptet på nytt.' -ForegroundColor Red; return }
+}
+
+# Passordet: spør én gang (skjult) og sjekk at det åpner nøkkelen.
+for ($forsok = 1; $forsok -le 3; $forsok++) {
+  $sikkert = Read-Host "`nSkriv passordet til nøkkelen én gang til (vises ikke)" -AsSecureString
+  $env:TENATA_KS_PASS = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sikkert))
+  & $keytool -list -keystore $fil -storepass:env TENATA_KS_PASS -alias upload *> $null
+  if ($LASTEXITCODE -eq 0) { break }
+  Write-Host 'Feil passord, prøv igjen.' -ForegroundColor Red
+  if ($forsok -eq 3) { Remove-Item Env:TENATA_KS_PASS; return }
+}
+
 $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($fil))
-Write-Host "`n== Legg inn fire hemmeligheter i GitHub ==" -ForegroundColor Cyan
-Write-Host "Nettleseren åpner siden for ny hemmelighet. For hver: skriv navnet, lim inn verdien, trykk «Add secret»,"
-Write-Host 'og åpne siden igjen (eller trykk «New repository secret») for den neste.'
-Start-Process $secretsUrl
+$verdier = [ordered]@{
+  ANDROID_KEYSTORE_BASE64   = $b64
+  ANDROID_KEY_ALIAS         = 'upload'
+  ANDROID_KEYSTORE_PASSWORD = $env:TENATA_KS_PASS
+  ANDROID_KEY_PASSWORD      = $env:TENATA_KS_PASS
+}
+$ok = $true
+foreach ($navn in $verdier.Keys) {
+  $verdier[$navn] | & $gh secret set $navn --repo $repo --app actions
+  if ($LASTEXITCODE -eq 0) { Write-Host "  Lagret $navn" -ForegroundColor Green } else { $ok = $false; Write-Host "  Klarte ikke å lagre $navn" -ForegroundColor Red }
+}
+Remove-Item Env:TENATA_KS_PASS
+$verdier = $null
 
-Set-Clipboard -Value $b64
-Write-Host "`n1) Navn: ANDROID_KEYSTORE_BASE64" -ForegroundColor White
-Write-Host '   Verdien ligger nå på utklippstavlen. Lim inn med Ctrl+V.'
-Read-Host '   Trykk Enter når den er lagret'
-
-Set-Clipboard -Value 'upload'
-Write-Host "`n2) Navn: ANDROID_KEY_ALIAS" -ForegroundColor White
-Write-Host '   Verdi: upload (ligger på utklippstavlen)'
-Read-Host '   Trykk Enter når den er lagret'
-
-Set-Clipboard -Value ' '
-Write-Host "`n3) Navn: ANDROID_KEYSTORE_PASSWORD" -ForegroundColor White
-Write-Host '   Verdi: passordet du valgte. Lim det inn fra passordbehandleren.'
-Read-Host '   Trykk Enter når den er lagret'
-
-Write-Host "`n4) Navn: ANDROID_KEY_PASSWORD" -ForegroundColor White
-Write-Host '   Verdi: det samme passordet.'
-Read-Host '   Trykk Enter når den er lagret'
-
-Write-Host "`nFerdig. Skriv «lagt inn» til Claude, så bygges appen for Google Play." -ForegroundColor Green
+if ($ok) {
+  Write-Host "`nSjekk: disse hemmelighetene finnes nå i $repo (bare navnene vises):" -ForegroundColor Cyan
+  & $gh secret list --repo $repo --app actions
+  Write-Host "`nFerdig. Skriv «lagt inn» til Claude, så bygges appen for Google Play." -ForegroundColor Green
+} else {
+  Write-Host "`nNoe gikk galt. Har kontoen du logget inn med admin-tilgang til $repo? Send feilmeldingen over til Claude (aldri passordet)." -ForegroundColor Red
+}
 Write-Host "`nVIKTIG: Ta sikkerhetskopi av $fil og passordet (f.eks. i passordbehandleren eller på en minnepinne)." -ForegroundColor Yellow
 Write-Host 'Mister du dem, må du be Google om å bytte nøkkel. Del dem aldri med noen, heller ikke i chat.'
-Start-Process explorer.exe $mappe
