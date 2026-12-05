@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createServer } = require('../server/server.js');
-const { createFood, compactOff } = require('../server/food.js');
+const { createFood, compactOff, processing } = require('../server/food.js');
 const PC = require('../app/model.js');
 
 const c = (nutrientId, quantity, unit) => ({ sourceId: 'MI0002', nutrientId, quantity, unit });
@@ -272,6 +272,22 @@ async function run() {
   assert.equal(compactOff({ code: '1', product_name: 'Olje', nutriments: { 'energy-kcal_100g': 900, 'monounsaturated-fat_100g': 70, 'polyunsaturated-fat_100g': 10 } }).n.mufa, 70);
   for (const x of PC.NUTRIENTS) assert.ok(require('../server/food.js').MAP[x.k], 'alle nøkler finnes i serveren: ' + x.k);
 
+
+  // Bearbeiding: bare det som er verdt å nevne gir kommentar.
+  const pølse = processing({ nova_group: 4, additives_tags: ['en:e250', 'en:e300', 'en:e451'], ingredients_text: 'Svinekjøtt 70%, vann, solsikkeolje, salt, soyalecitin, natriumnitritt' });
+  assert.deepEqual(pølse, { nova: 4, add: ['e250', 'e451'], oils: ['solsikke'] });
+  const pi = PC.processingInsight(pølse);
+  assert.equal(pi.tone, 'red');
+  assert.match(pi.text, /konserveringsmidler \(E250 natriumnitritt\)/);
+  assert.match(pi.text, /frøoljer \(solsikke\)/);
+  const gryn = processing({ nova_group: 4, ingredients_text: 'havregryn, sukker, rapsolje, salt, soyalecitin' });
+  assert.deepEqual(gryn, { nova: 4 }, 'rapsolje og soyalecitin flagges ikke');
+  assert.equal(PC.processingInsight(gryn).tone, 'lightgreen');
+  assert.equal(processing({ ingredients_text: 'mel, vann, gjær, salt, solsikkeolje, sukker, eddik, krydder' }).oils, undefined, 'olje sent i listen er ikke høyt innhold');
+  assert.equal(processing({}), null);
+  assert.equal(PC.processingInsight({ nova: 1 }).tone, 'green');
+  assert.equal(PC.foodInsights({ kcal: 100 }, { proc: pølse })[0].k, 'proc');
+  assert.ok(compactOff({ code: '1', product_name: 'X', nova_group: 4, additives_tags: ['en:e211'], nutriments: { 'energy-kcal_100g': 10 } }).proc.add.includes('e211'));
   console.log('food: alle tester bestått');
 }
 

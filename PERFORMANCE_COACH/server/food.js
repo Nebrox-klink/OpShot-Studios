@@ -16,7 +16,7 @@ const R = require('./recipe.js');
 const MVT_URL = 'https://www.matvaretabellen.no/api/nb/foods.json';
 const OFF_SEARCH = 'https://search.openfoodfacts.org/search';
 const OFF_PRODUCT = 'https://world.openfoodfacts.org/api/v2/product/';
-const OFF_FIELDS = 'code,product_name,product_name_nb,product_name_no,brands,nutriments,serving_quantity,serving_size,quantity';
+const OFF_FIELDS = 'code,product_name,product_name_nb,product_name_no,brands,nutriments,serving_quantity,serving_size,quantity,additives_tags,additives_original_tags,nova_group,ingredients_text,ingredients_text_nb,ingredients_text_no,ingredients_text_en';
 const USER_AGENT = 'Restro/1.0 (treningsapp; matvaresok)';
 const MVT_MAX_AGE = 30 * 24 * 3600 * 1000;
 // Økes når komprimeringen endres, så tabellen på disk lastes ned på nytt.
@@ -105,6 +105,58 @@ function offBrand(p) {
   return first ? first.charAt(0).toUpperCase() + first.slice(1) : '';
 }
 
+// Tilsetningsstoffer som er verdt å nevne. Gruppe → E-numre. Mange E-stoffer er harmløse (f.eks. E300 C-vitamin),
+// så bare disse gruppene gir kommentar.
+const ADDITIVE_GROUPS = {
+  nitritt: ['e249', 'e250', 'e251', 'e252'],
+  benzoat: ['e210', 'e211', 'e212', 'e213'],
+  sulfitt: ['e220', 'e221', 'e222', 'e223', 'e224', 'e225', 'e226', 'e227', 'e228'],
+  antioks: ['e310', 'e319', 'e320', 'e321'],
+  farge: ['e102', 'e104', 'e110', 'e122', 'e124', 'e129', 'e171', 'e150c', 'e150d'],
+  sotning: ['e950', 'e951', 'e952', 'e954', 'e955'],
+  emulgator: ['e407', 'e432', 'e433', 'e435', 'e436', 'e466', 'e471'],
+  fosfat: ['e338', 'e339', 'e340', 'e341', 'e450', 'e451', 'e452'],
+};
+const ADDITIVE_GROUP = {};
+for (const [g, list] of Object.entries(ADDITIVE_GROUPS)) for (const e of list) ADDITIVE_GROUP[e] = g;
+// Raffinerte frøoljer med mye omega-6. Rapsolje (mye omega-3) og olivenolje regnes ikke med.
+const SEED_OILS = [
+  ['solsikke', /solsikke|sunflower|girasol|suncokret|sonnenblumen/i],
+  ['soya', /soya|soja|soybean/i],
+  ['mais', /mais(?:olje|öl|kim)|corn oil|maíz|kukuruz/i],
+  ['bomullsfrø', /bomullsfr|cottonseed|algodón/i],
+  ['druekjerne', /druekjerne|grapeseed|traubenkern|pepita de uva/i],
+  ['safflor', /saflor|safflor|safflower|cártamo/i],
+];
+const OIL_WORD = /olje|oil|öl|aceite|ulje|fett|fat|grasa/i;
+
+// Bearbeiding fra Open Food Facts: NOVA-gruppe, tilsetningsstoffer som bør nevnes, og fett som er verdt å merke seg.
+function processing(p) {
+  const out = {};
+  const nova = Number(p.nova_group);
+  if (nova >= 1 && nova <= 4) out.nova = nova;
+  const tags = [].concat(p.additives_tags || [], p.additives_original_tags || []).map((t) => String(t).replace(/^[a-z]{2}:/, '').toLowerCase());
+  const add = [...new Set(tags.filter((e) => ADDITIVE_GROUP[e]))].slice(0, 8);
+  if (add.length) out.add = add;
+  const text = String(p.ingredients_text_nb || p.ingredients_text_no || p.ingredients_text || p.ingredients_text_en || '').slice(0, 3000);
+  if (text) {
+    // Ingrediensene står etter mengde: de første 40 % av listen regnes som «høyt innhold».
+    const parts = text.split(/[,;(]/).map((x) => x.trim()).filter(Boolean);
+    const early = parts.slice(0, Math.max(3, Math.ceil(parts.length * 0.4)));
+    const oils = [], anyOils = [];
+    parts.forEach((x, i) => {
+      if (!OIL_WORD.test(x) && !/lecitin|lecithin/i.test(x)) return;
+      if (/lecitin|lecithin/i.test(x)) return; // soyalecitin er en emulgator i små mengder, ikke olje
+      for (const [name, re] of SEED_OILS) if (re.test(x)) { anyOils.push(name); if (i < early.length) oils.push(name); }
+    });
+    if (oils.length) out.oils = [...new Set(oils)];
+    else if (anyOils.length) out.oilsLow = [...new Set(anyOils)];
+    if (/herd(?:et|a)|hydrogen|gehärt|hidrogenad|hidrogeniz/i.test(text) && !/ikke herd|non-hydrogen|unhydrogen/i.test(text)) out.hydro = true;
+    if (/palm(?:e)?(?:olje|fett|oil|öl|kjerne)|aceite de palma|palmino/i.test(text)) out.palm = true;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 function compactOff(p) {
   const name = offName(p);
   const src = p.nutriments || {};
@@ -125,7 +177,10 @@ function compactOff(p) {
     const g = Number(pq[1].replace(',', '.'));
     if (g > 0 && g <= 3000 && !portions.some((x) => x.g === g)) portions.push({ name: 'hele pakken', g });
   }
-  return { id: 'off:' + p.code, code: String(p.code), name, brand: offBrand(p), source: 'off', n, portions };
+  const item = { id: 'off:' + p.code, code: String(p.code), name, brand: offBrand(p), source: 'off', n, portions };
+  const proc = processing(p);
+  if (proc) item.proc = proc;
+  return item;
 }
 
 // ---------- Søk ----------
@@ -291,4 +346,4 @@ function createFood(options = {}) {
   return { search, barcode, loadMvt, recipe };
 }
 
-module.exports = { createFood, compactMvt, compactOff, MAP };
+module.exports = { createFood, compactMvt, compactOff, processing, MAP };

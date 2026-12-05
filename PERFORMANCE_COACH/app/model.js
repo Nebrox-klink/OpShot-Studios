@@ -29,14 +29,76 @@
 
   const COMBAT_TESTS = ['cmj', 'sprint10', 'trapbar1rm', 'nordic', 'plank', 'grip'];
 
-  const SPORTS = {
-    fotball: { label: 'Fotball', combat: false, tests: ['cmj', 'sprint10', 'sprint30', 'yoyo', 'trapbar1rm', 'nordic'] },
-    mma: { label: 'MMA', combat: true, tests: COMBAT_TESTS },
-    bjj: { label: 'Brasiliansk jiu-jitsu', combat: true, tests: COMBAT_TESTS },
-    boksing: { label: 'Boksing', combat: true, tests: COMBAT_TESTS },
-    judo: { label: 'Judo', combat: true, tests: COMBAT_TESTS },
-    bryting: { label: 'Bryting', combat: true, tests: COMBAT_TESTS },
+  // Idretter. kind styrer tester, tellere i loggen og ernæringsrådene:
+  // lag, kamp, styrke, funksjonell (Hyrox/CrossFit), utholdenhet, racket, teknikk og mosjon.
+  // aka = andre navn som søket finner. Kampsport har vektklasser (combat).
+  const KIND_TESTS = {
+    lag: ['cmj', 'sprint10', 'sprint30', 'yoyo', 'trapbar1rm', 'nordic'],
+    kamp: COMBAT_TESTS,
+    styrke: ['squat1rm', 'bench1rm', 'deadlift1rm', 'pullups', 'grip', 'cmj'],
+    funksjonell: ['row2k', 'run5k', 'deadlift1rm', 'squat1rm', 'pullups', 'cmj'],
+    utholdenhet: ['run5k', 'cooper', 'ftp', 'swim400', 'plank'],
+    racket: ['sprint10', 'cmj', 'yoyo', 'grip', 'plank'],
+    teknikk: ['grip', 'plank', 'cmj', 'pullups'],
+    mosjon: ['cooper', 'pushups', 'plank', 'grip', 'run5k'],
   };
+  const KINDS = {
+    lag: 'Lagidrett', kamp: 'Kampsport', styrke: 'Styrke', funksjonell: 'Funksjonell trening',
+    utholdenhet: 'Utholdenhet', racket: 'Racketsport', teknikk: 'Teknikk og presisjon', mosjon: 'Mosjon og helse',
+  };
+  const SPORT_LIST = [
+    ['fotball', 'Fotball', 'lag', 'soccer football'], ['handball', 'Håndball', 'lag', 'handball'], ['basketball', 'Basketball', 'lag', 'basket'],
+    ['ishockey', 'Ishockey', 'lag', 'hockey'], ['volleyball', 'Volleyball', 'lag', 'sandvolleyball'], ['innebandy', 'Innebandy', 'lag', 'floorball'],
+    ['bandy', 'Bandy', 'lag', ''], ['rugby', 'Rugby', 'lag', ''], ['amfotball', 'Amerikansk fotball', 'lag', 'american football'],
+    ['mma', 'MMA', 'kamp', 'mixed martial arts'], ['bjj', 'Brasiliansk jiu-jitsu', 'kamp', 'bjj grappling'], ['boksing', 'Boksing', 'kamp', 'boxing'],
+    ['kickboksing', 'Kickboksing', 'kamp', 'kickboxing'], ['muaythai', 'Muay thai', 'kamp', 'thaiboksing'], ['judo', 'Judo', 'kamp', ''],
+    ['bryting', 'Bryting', 'kamp', 'wrestling'], ['karate', 'Karate', 'kamp', ''], ['taekwondo', 'Taekwondo', 'kamp', ''],
+    ['styrketrening', 'Styrketrening', 'styrke', 'gym treningssenter muskler strength'], ['styrkelaft', 'Styrkeløft', 'styrke', 'powerlifting'],
+    ['vektloft', 'Vektløfting', 'styrke', 'olympisk weightlifting'], ['kroppsbygging', 'Kroppsbygging', 'styrke', 'bodybuilding'],
+    ['crossfit', 'CrossFit', 'funksjonell', 'funksjonell trening wod'], ['hyrox', 'Hyrox', 'funksjonell', ''],
+    ['lop', 'Løping', 'utholdenhet', 'jogging running'], ['maraton', 'Maraton og ultraløp', 'utholdenhet', 'marathon ultra halvmaraton terrengløp'],
+    ['triatlon', 'Triatlon', 'utholdenhet', 'triathlon ironman'], ['sykling', 'Sykling', 'utholdenhet', 'landevei terreng cycling'],
+    ['langrenn', 'Langrenn', 'utholdenhet', 'ski skiing'], ['svomming', 'Svømming', 'utholdenhet', 'swimming'], ['roing', 'Roing', 'utholdenhet', 'rowing kajakk padling'],
+    ['orientering', 'Orientering', 'utholdenhet', ''], ['skoyter', 'Skøyter', 'utholdenhet', 'speed skating'],
+    ['tennis', 'Tennis', 'racket', ''], ['padel', 'Padel', 'racket', ''], ['badminton', 'Badminton', 'racket', ''], ['squash', 'Squash', 'racket', ''],
+    ['bordtennis', 'Bordtennis', 'racket', 'table tennis'],
+    ['golf', 'Golf', 'teknikk', ''], ['klatring', 'Klatring', 'teknikk', 'buldring climbing'], ['turn', 'Turn', 'teknikk', 'gymnastics'],
+    ['dans', 'Dans', 'teknikk', 'dance'], ['alpint', 'Alpint og snowboard', 'teknikk', 'slalåm'], ['yoga', 'Yoga og pilates', 'teknikk', 'pilates'],
+    ['mosjon', 'Mosjon og helse', 'mosjon', 'trening generelt fitness'], ['turgaing', 'Turgåing', 'mosjon', 'gå tur fjelltur hiking'],
+  ];
+  const SPORTS = {};
+  for (const [id, label, kind, aka] of SPORT_LIST) SPORTS[id] = { label, kind, aka, combat: kind === 'kamp', tests: KIND_TESTS[kind] };
+  // Annen idrett: eget navn, men typen bestemmer rådene.
+  for (const k of Object.keys(KINDS)) SPORTS['annen-' + k] = { label: 'Annen: ' + KINDS[k].toLowerCase(), kind: k, aka: '', combat: k === 'kamp', tests: KIND_TESTS[k], other: true };
+  // Vanligste først i velgeren.
+  const POPULAR_SPORTS = ['styrketrening', 'lop', 'fotball', 'crossfit', 'hyrox', 'mma', 'sykling', 'tennis', 'golf', 'mosjon'];
+  const sportOf = (id) => SPORTS[id] || SPORTS.mosjon;
+  function searchSports(q) {
+    const n = String(q || '').toLowerCase().trim();
+    if (!n) return POPULAR_SPORTS.slice();
+    const out = [];
+    for (const [id, s] of Object.entries(SPORTS)) {
+      const label = s.label.toLowerCase();
+      const hay = label + ' ' + s.aka + ' ' + KINDS[s.kind].toLowerCase();
+      const score = label.startsWith(n) ? 3 : hay.split(/\s+/).some((w) => w.startsWith(n)) ? 2 : hay.includes(n) ? 1 : 0;
+      if (score) out.push([score - (s.other ? 0.5 : 0), id]);
+    }
+    return out.sort((a, b) => b[0] - a[0]).map((x) => x[1]).slice(0, 12);
+  }
+
+  // Mål med treningen. Standard følger idretten.
+  const GOALS = {
+    prestasjon: 'Prestere i idretten',
+    styrke: 'Bli sterkere og bygge muskler',
+    utholdenhet: 'Bedre utholdenhet',
+    vektned: 'Gå ned i vekt',
+    helse: 'Helse og trivsel',
+  };
+  function goalOf(p) {
+    if (p && GOALS[p.goal]) return p.goal;
+    const k = sportOf(p && p.sport).kind;
+    return k === 'styrke' ? 'styrke' : k === 'utholdenhet' ? 'utholdenhet' : k === 'mosjon' ? 'helse' : 'prestasjon';
+  }
 
   const TESTS = {
     cmj: { label: 'Countermovement jump (CMJ)', unit: 'cm', higher: true },
@@ -47,6 +109,16 @@
     nordic: { label: 'Nordic hamstring', unit: 'repetisjoner', higher: true },
     plank: { label: 'Plankeholdetid', unit: 's', higher: true },
     grip: { label: 'Gripstyrke (dynamometer)', unit: 'kg', higher: true },
+    squat1rm: { label: 'Knebøy 1RM', unit: 'kg', higher: true },
+    bench1rm: { label: 'Benkpress 1RM', unit: 'kg', higher: true },
+    deadlift1rm: { label: 'Markløft 1RM', unit: 'kg', higher: true },
+    pullups: { label: 'Pull-ups, maks', unit: 'repetisjoner', higher: true },
+    pushups: { label: 'Push-ups, maks', unit: 'repetisjoner', higher: true },
+    run5k: { label: '5 km løp', unit: 'min', higher: false },
+    cooper: { label: 'Cooper-test (12 min)', unit: 'm', higher: true },
+    ftp: { label: 'FTP sykkel', unit: 'W', higher: true },
+    swim400: { label: '400 m svømming', unit: 'min', higher: false },
+    row2k: { label: '2000 m romaskin', unit: 'min', higher: false },
   };
 
   // Periodiseringsfaser (blokkmodell, jf. Issurin 2010 og Bompa & Haff 2009).
@@ -795,7 +867,52 @@
       if (source.length) t.push(T(rich.length ? 'kilde til' : 'Kilde til') + ' ' + joinNo(source.slice(0, 4)));
       out.push({ k: 'micro', label: 'Vitaminer og mineraler', tone: rich.length >= 2 ? 'green' : 'lightgreen', text: t.join(', ' + T('og') + ' ') + '.' });
     }
+    const pr = processingInsight(ctx.proc);
+    if (pr) out.unshift(pr);
     return out;
+  }
+
+  // ---------- Bearbeiding og tilsetningsstoffer ----------
+  // Ultraprosessert er ikke automatisk usunt. Kommentaren nevner bare det som faktisk er verdt å vite:
+  // ugunstige tilsetningsstoffer, herdet fett og mye raffinerte frøoljer.
+  const ADDITIVES = {
+    e249: 'kaliumnitritt', e250: 'natriumnitritt', e251: 'natriumnitrat', e252: 'kaliumnitrat',
+    e210: 'benzosyre', e211: 'natriumbenzoat', e212: 'kaliumbenzoat', e213: 'kalsiumbenzoat',
+    e220: 'svoveldioksid', e221: 'sulfitt', e222: 'sulfitt', e223: 'disulfitt', e224: 'disulfitt', e225: 'sulfitt', e226: 'sulfitt', e227: 'sulfitt', e228: 'sulfitt',
+    e310: 'propylgallat', e319: 'TBHQ', e320: 'BHA', e321: 'BHT',
+    e102: 'tartrazin', e104: 'kinolingult', e110: 'paraoransje', e122: 'azorubin', e124: 'ponceau 4R', e129: 'allurarødt', e171: 'titandioksid', e150c: 'karamellfarge', e150d: 'karamellfarge',
+    e950: 'acesulfam K', e951: 'aspartam', e952: 'syklamat', e954: 'sakkarin', e955: 'sukralose',
+    e407: 'karragenan', e432: 'polysorbat', e433: 'polysorbat 80', e435: 'polysorbat', e436: 'polysorbat', e466: 'CMC', e471: 'mono- og diglyserider',
+    e338: 'fosforsyre', e339: 'natriumfosfat', e340: 'kaliumfosfat', e341: 'kalsiumfosfat', e450: 'difosfat', e451: 'trifosfat', e452: 'polyfosfat',
+  };
+  const ADD_GROUPS = [
+    // [gruppe, tekst, alvorlig, E-numre]
+    ['kons', 'Inneholder ugunstige konserveringsmidler', true, /^e(249|25[0-2]|21[0-3]|22[0-8])$/],
+    ['antiox', 'Syntetiske antioksidanter', true, /^e(310|319|320|321)$/],
+    ['farge', 'Omstridte fargestoffer', true, /^e(102|104|110|122|124|129|171|150c|150d)$/],
+    ['sot', 'Kunstige søtstoffer', false, /^e(950|951|952|954|955)$/],
+    ['emul', 'Emulgatorer som kan påvirke tarmfloraen', false, /^e(407|432|433|435|436|466|471)$/],
+    ['fosfat', 'Tilsatte fosfater', false, /^e(33[89]|34[01]|45[0-2])$/],
+  ];
+  function processingInsight(proc) {
+    if (!proc) return null;
+    const bad = [], warn = [];
+    if (proc.hydro) bad.push(T('Inneholder herdet fett (transfett)'));
+    for (const [, text, severe, re] of ADD_GROUPS) {
+      const hits = (proc.add || []).filter((e) => re.test(e));
+      if (!hits.length) continue;
+      const names = [...new Set(hits.map((e) => e.toUpperCase() + ' ' + T(ADDITIVES[e] || '')))].slice(0, 3);
+      (severe ? bad : warn).push(T(text) + ' (' + names.join(', ') + ')');
+    }
+    if (proc.oils && proc.oils.length) warn.push(T('Høyt innhold av ultraprosesserte frøoljer') + ' (' + proc.oils.map((o) => T(o)).join(', ') + ')');
+    if (proc.palm) warn.push(T('Inneholder palmeolje'));
+    if (bad.length || warn.length) {
+      return { k: 'proc', label: 'Bearbeiding', tone: bad.length ? 'red' : 'yellow', text: bad.concat(warn).join('. ') + '.' };
+    }
+    if (proc.nova === 4) return { k: 'proc', label: 'Bearbeiding', tone: 'lightgreen', text: T('Ultraprosessert, men uten ugunstige tilsetningsstoffer eller mye frøoljer.') };
+    if (proc.nova === 3) return { k: 'proc', label: 'Bearbeiding', tone: 'lightgreen', text: T('Bearbeidet, uten ugunstige tilsetningsstoffer.') };
+    if (proc.nova === 1 || proc.nova === 2) return { k: 'proc', label: 'Bearbeiding', tone: 'green', text: T('Lite bearbeidet.') };
+    return null;
   }
 
   function joinNo(list) {
@@ -864,11 +981,34 @@
     let kcal = Math.round((base + trainDay) / 50) * 50;
     // Karbohydrater etter treningsmengde per dag.
     const hrs = minDay / 60;
-    const carbPerKg = hrs < 0.5 ? 4 : hrs < 1 ? 5 : hrs < 2 ? 6.5 : hrs < 3 ? 8 : 10;
-    const sport = SPORTS[p.sport];
-    let protPerKg = 1.6;
-    if (age != null && age >= 50) protPerKg = 1.8;
-    if (sport && sport.combat && p.targetWeightKg && w > Number(p.targetWeightKg)) protPerKg = 2.0;
+    let carbPerKg = hrs < 0.5 ? 4 : hrs < 1 ? 5 : hrs < 2 ? 6.5 : hrs < 3 ? 8 : 10;
+    const sport = sportOf(p.sport);
+    const kind = sport.kind;
+    const goal = goalOf(p);
+    // Idrett og mål: glykogenkrevende idretter (utholdenhet, Hyrox/CrossFit, kampsport med mål om utholdenhet) trenger mer
+    // karbohydrater; styrketrening bruker mindre glykogen og trenger mer protein (IOC 2018, ISSN 2017, Morton et al. 2018).
+    const glycogen = kind === 'utholdenhet' || kind === 'funksjonell' || goal === 'utholdenhet';
+    if (glycogen && hrs >= 0.5) {
+      carbPerKg = Math.min(12, carbPerKg + 1);
+      notes.push(`${sport.label} med mål om ${goal === 'utholdenhet' ? 'bedre utholdenhet' : 'å prestere'} bruker mye glykogen. Spis mer karbohydrater, særlig før og etter harde økter.`);
+    } else if (kind === 'styrke' || goal === 'styrke') {
+      carbPerKg = Math.max(3, Math.min(6, carbPerKg - 1));
+    } else if (goal === 'vektned') {
+      carbPerKg = Math.max(3, Math.min(5, carbPerKg));
+    }
+    let protPerKg = goal === 'styrke' || goal === 'vektned' ? 2.0 : goal === 'helse' ? 1.4 : 1.6;
+    if (age != null && age >= 50) protPerKg = Math.max(protPerKg, 1.8);
+    if (sport.combat && p.targetWeightKg && w > Number(p.targetWeightKg)) protPerKg = 2.0;
+    if (goal === 'styrke') notes.push('For å bygge muskler: ca. 2 g protein per kg, fordelt på 4–5 måltider med 20–40 g, og et lite kalorioverskudd.');
+    // Mål om vekt: lite overskudd for muskelvekst, moderat underskudd for vektnedgang (ikke for unge i vekst).
+    if (goal === 'styrke' && !(p.targetWeightKg && w > Number(p.targetWeightKg))) kcal = Math.round(kcal * 1.1 / 50) * 50;
+    if (goal === 'vektned') {
+      if (age != null && age < 18) notes.push('Under 18 år: ikke slank uten avtale med lege eller ernæringsfysiolog. Målet viser vedlikehold.');
+      else {
+        kcal = Math.round(Math.max(bmr * 1.2, kcal * 0.85) / 50) * 50;
+        notes.push('Målet har et underskudd på ca. 15 %. Høyt protein og styrketrening hjelper deg å beholde musklene.');
+      }
+    }
     const prot = Math.round(w * protPerKg);
     let carb = Math.round(w * carbPerKg);
     let fat = Math.round((kcal - prot * 4 - carb * 4) / 9);
@@ -885,11 +1025,11 @@
     if (sleep != null && sleep < 7) notes.push(`Du sover i snitt ${String(Math.round(sleep * 10) / 10).replace('.', ',')} t. Kort søvn øker sulten og svekker restitusjonen. Unngå kaloriunderskudd og spis nok karbohydrater rundt trening.`);
     if (age != null && age < 18) notes.push('Unge utøvere i vekst trenger nok energi. Ikke gå i kaloriunderskudd uten avtale med lege eller ernæringsfysiolog.');
     if (age != null && age >= 50) notes.push('Fra 50 år trengs litt mer protein for å holde på muskelmassen.');
-    if (protPerKg === 2.0) notes.push('Du er over vektmålet: høyere protein hjelper å beholde muskler ved vektnedgang.');
+    if (sport.combat && p.targetWeightKg && w > Number(p.targetWeightKg)) notes.push('Du er over vektmålet: høyere protein hjelper å beholde muskler ved vektnedgang.');
     return {
       kcal, prot, carb, fat,
       bmr: Math.round(bmr), base: Math.round(base), training: Math.round(trainDay), trainingMin: Math.round(minDay),
-      carbPerKg, protPerKg, pal: act.pal, age, sleep: sleep == null ? null : Math.round(sleep * 10) / 10, notes, missing,
+      carbPerKg, protPerKg, goal, kind, sport: sport.label, pal: act.pal, age, sleep: sleep == null ? null : Math.round(sleep * 10) / 10, notes, missing,
     };
   }
 
@@ -937,12 +1077,12 @@
   }
 
   return {
-    TYPES, SPORTS, TESTS, PHASES,
+    TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, sportOf, goalOf, searchSports, TESTS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
     sessionLoad, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
-    NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, ACTIVITY, energyNeeds, ingredientGrams, dishNutrition,
+    NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, processingInsight, ACTIVITY, energyNeeds, ingredientGrams, dishNutrition,
   };
 });

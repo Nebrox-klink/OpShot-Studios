@@ -48,7 +48,7 @@
   function emptyState() {
     return {
       version: 1,
-      athlete: { name: '', sport: 'fotball', phase: 'akkumulering', targetWeightKg: null, weighInDate: null },
+      athlete: { name: '', sport: 'mosjon', phase: 'akkumulering', targetWeightKg: null, weighInDate: null },
       sessions: [], checkins: [], tests: [], goals: [], injuries: [], reviews: [],
     };
   }
@@ -105,7 +105,7 @@
     return isFinite(n) ? n : null;
   };
   const fmt = (n, d = 1) => (n == null ? '–' : Number(n).toLocaleString(LOC, { maximumFractionDigits: d, minimumFractionDigits: 0 }));
-  const sportOf = () => PC.SPORTS[state.athlete.sport] || PC.SPORTS.fotball;
+  const sportOf = () => PC.sportOf(state.athlete.sport);
   // Roller: utøver og coach. Coach trenger Coaching for personlig oppfølging.
   // Moderator (admin) kan alt begge kan, og velger selv hvilken visning som vises.
   const MOD_VIEW_KEY = 'pc.modView';
@@ -646,7 +646,7 @@
       ${picker}
       <div class="weeknav">
         <button class="iconbtn" data-action="plan-week" data-id="-1" aria-label="Forrige uke">‹</button>
-        <div class="wk"><b>Uke ${isoWeek(from)}</b><span class="muted small">${esc(shortDate(from))} – ${esc(shortDate(to))}</span></div>
+        <button class="wk" data-action="cal-open" aria-label="Velg dato i kalenderen"><b>Uke ${isoWeek(from)} <span class="calico" aria-hidden="true">▾</span></b><span class="muted small">${esc(shortDate(from))} – ${esc(shortDate(to))}</span></button>
         <button class="iconbtn" data-action="plan-week" data-id="1" aria-label="Neste uke">›</button>
       </div>
       ${weekStartOf(todayK) !== from ? `<div style="text-align:center;margin:-4px 0 8px"><button class="back small" data-action="plan-week" data-id="0">Gå til denne uken</button></div>` : ''}
@@ -667,6 +667,74 @@
       </div>` : ''}
       ${follower && !Plan.canWrite ? '<p class="muted small" style="margin-top:14px">Du kan se planen. Bare utøveren og coacher kan endre den.</p>' : ''}`;
   }
+
+  // ---------- Kalender i planen ----------
+  // Måned for måned som på iPhone: piler eller sveip for å bla, måned og år velges fra hjul (native select),
+  // og et trykk på en dato åpner den uken og blar til dagen.
+  const Cal = { m: null };
+  function calHtml() {
+    const [y, mo] = Cal.m.split('-').map(Number);
+    const dim = new Date(y, mo, 0).getDate();
+    const last = `${Cal.m}-${String(dim).padStart(2, '0')}`;
+    const weeks = [];
+    for (let w = weekStartOf(Cal.m + '-01'); w <= last; w = PC.addDays(w, 7)) weeks.push(w);
+    const todayK = today();
+    const yNow = Number(todayK.slice(0, 4));
+    const years = [];
+    for (let i = Math.min(y, yNow - 5); i <= Math.max(y, yNow + 5); i++) years.push(i);
+    const months = Array.from({ length: 12 }, (_, i) => new Date(2026, i, 15).toLocaleDateString(LOC, { month: 'long' }));
+    const sel = Plan.week;
+    return `<div class="calhead">
+        <button type="button" class="iconbtn" data-action="cal-step" data-id="-1" aria-label="Forrige måned">‹</button>
+        <div class="calsel">
+          <select data-cal="m" aria-label="Måned">${months.map((n, i) => `<option value="${i + 1}" ${i + 1 === mo ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+          <select data-cal="y" aria-label="År">${years.map((n) => `<option value="${n}" ${n === y ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        </div>
+        <button type="button" class="iconbtn" data-action="cal-step" data-id="1" aria-label="Neste måned">›</button>
+      </div>
+      <div class="calgrid" id="cal-grid">
+        <span class="calwk">${esc(tr('Uke'))}</span>${DAY_NAMES.map((d) => `<span class="caldn">${esc(tr(d).slice(0, 2))}</span>`).join('')}
+        ${weeks.map((w) => `<span class="calwk">${isoWeek(w)}</span>` + Array.from({ length: 7 }, (_, i) => {
+          const d = PC.addDays(w, i);
+          const cls = [d.slice(0, 7) !== Cal.m ? 'out' : '', d === todayK ? 'today' : '', w === sel ? 'sel' : ''].filter(Boolean).join(' ');
+          return `<button type="button" class="calday ${cls}" data-action="cal-pick" data-id="${d}" aria-label="${esc(shortDate(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}">${Number(d.slice(8))}</button>`;
+        }).join('')).join('')}
+      </div>
+      <button type="button" class="btn block ghost" style="margin-top:14px" data-action="cal-pick" data-id="${todayK}">I dag</button>`;
+  }
+  function calPaint() { const r = $('#cal-root'); if (r) r.innerHTML = calHtml(); }
+  function calStep(n) {
+    const [y, mo] = Cal.m.split('-').map(Number);
+    const d = new Date(y, mo - 1 + n, 1);
+    Cal.m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    calPaint();
+  }
+  function calPick(d) {
+    Plan.week = weekStartOf(d);
+    closeSheet();
+    render();
+    // Planen for uken lastes kanskje fra serveren først: prøv å bla til dagen en liten stund.
+    let n = 0;
+    const go = () => {
+      const el = document.getElementById('day-' + d);
+      if (el && Plan.loadedKey === Plan.key()) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.classList.add('flash');
+        setTimeout(() => el.classList.remove('flash'), 1400);
+      } else if (n++ < 25) setTimeout(go, 120);
+    };
+    setTimeout(go, 60);
+  }
+  let calTouch = null;
+  document.addEventListener('touchstart', (e) => {
+    calTouch = e.target.closest && e.target.closest('#cal-grid') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (!calTouch) return;
+    const dx = e.changedTouches[0].clientX - calTouch.x, dy = e.changedTouches[0].clientY - calTouch.y;
+    calTouch = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) calStep(dx < 0 ? 1 : -1);
+  }, { passive: true });
 
   // ---------- Ukesmaler ----------
   // En uke med planpunkter lagret under et navn. Kan legges inn i én eller flere uker fremover,
@@ -1258,7 +1326,7 @@
         <h2>Hvor hardt føltes det? <span class="load-pre" id="rpe-txt">${sessDraft.rpe} · ${RPE_TEXT[sessDraft.rpe]}</span></h2>
         <input type="range" min="0" max="10" step="1" value="${sessDraft.rpe}" data-live="rpe" aria-label="RPE 0 til 10">
         <p class="muted small">Belastning: <span class="load-pre" id="load-prev">${load}</span> (RPE × minutter)</p>
-        ${s.combat
+        ${!['kamp','lag','racket','utholdenhet'].includes(s.kind) ? '' : s.combat
           ? `<h2>Runder</h2><div class="stepper"><button type="button" data-step="rounds" data-d="-1" aria-label="Færre">−</button><output>${sessDraft.rounds}</output><button type="button" data-step="rounds" data-d="1" aria-label="Flere">+</button></div>`
           : `<h2>Sprinter</h2><div class="stepper"><button type="button" data-step="sprints" data-d="-1" aria-label="Færre">−</button><output>${sessDraft.sprints}</output><button type="button" data-step="sprints" data-d="1" aria-label="Flere">+</button></div>`}
         <div class="field"><span>Dato</span><input type="date" name="date" value="${esc(sessDraft.date || today())}"></div>
@@ -1473,7 +1541,9 @@
       return `${subHead('Profil og plan')}
         <form class="card" data-form="athlete" novalidate>
           <div class="field"><span>Navn</span><input type="text" name="name" value="${esc(a.name)}" maxlength="40"></div>
-          <div class="field"><span>Idrett</span><select name="sport">${optionHtml(Object.fromEntries(Object.entries(PC.SPORTS).map(([k, v]) => [k, v.label])), a.sport)}</select></div>
+          ${sportPicker(a)}
+          <div class="field"><span>Mål med treningen</span><select name="goal">${optionHtml(PC.GOALS, PC.goalOf(a))}</select>
+            <small>Mål og idrett styrer forslaget til protein, karbohydrater og energi.</small></div>
           <div class="field"><span>Aktiv fase</span><select name="phase">${optionHtml(Object.fromEntries(PC.PHASES.map((p) => [p.id, p.label])), a.phase)}</select></div>
           <h4 class="sec">Til energibehov og matvurdering</h4>
           <div class="grid2" style="margin:0">
@@ -1672,13 +1742,13 @@
       if (!isPaid()) return null; // Gratis: ingenting lagres
       const entry = {
         id: uid(), date, meal, grams: Math.round(grams * 10) / 10,
-        name: item.name, brand: item.brand || '', source: item.source, ref: item.id, n: item.n,
+        name: item.name, brand: item.brand || '', source: item.source, ref: item.id, n: item.n, proc: item.proc || undefined,
         portion: portion || null, createdAt: Date.now(),
       };
       state.foods = (state.foods || []).concat(entry);
       // Nylig brukt: siste 40 ulike matvarer, med porsjoner, til raske valg og bruk uten nett.
       const rest = Food.recent().filter((x) => x.id !== item.id);
-      state.foodRecent = [{ id: item.id, name: item.name, brand: item.brand || '', source: item.source, n: item.n, portions: item.portions || [], lastGrams: entry.grams }]
+      state.foodRecent = [{ id: item.id, name: item.name, brand: item.brand || '', source: item.source, n: item.n, proc: item.proc || undefined, portions: item.portions || [], lastGrams: entry.grams }]
         .concat(rest).slice(0, 40);
       touch();
       return entry;
@@ -1962,16 +2032,16 @@
   // Kort vurdering per makronæringsstoff, og en pil som åpner alle mikronæringsstoffer. I alle versjoner.
   const TONE_TEXT = { green: 'Svært bra', lightgreen: 'Bra', yellow: 'Moderat', red: 'Lite gunstig' };
   // Vurderingen tilpasses mengden og dagsbehovet ditt (eget mål eller beregnet behov).
-  function insightRows(n, grams) {
+  function insightRows(n, grams, proc) {
     const g = Food.goal();
-    const list = PC.foodInsights(n, { grams, kcal: g && g.kcal });
+    const list = PC.foodInsights(n, { grams, kcal: g && g.kcal, proc });
     return list.map((x) => `<div class="ins ${x.tone}">
         <i aria-hidden="true" title="${esc(TONE_TEXT[x.tone])}"></i><div><b>${esc(x.label)}</b><span>${esc(x.text)}</span></div></div>`).join('');
   }
-  function foodInsightsHtml(n, grams) {
+  function foodInsightsHtml(n, grams, proc) {
     const g = Food.goal();
     const hint = g ? '' : `<p class="muted small" style="margin:-2px 2px 10px">Vurderingen bruker et vanlig dagsbehov (2000 kcal). Legg inn vekt i innsjekken og alder, høyde og aktivitet under <button type="button" class="back small" data-go="mer" data-sub="plan">Profil</button> for å tilpasse den til deg.</p>`;
-    return `<div class="insights" id="food-ins" aria-live="polite" aria-label="Vurdering">${insightRows(n, grams)}</div>${hint}
+    return `<div class="insights" id="food-ins" aria-live="polite" aria-label="Vurdering">${insightRows(n, grams, proc)}</div>${hint}
       <div class="ins-legend" aria-hidden="true">${Object.entries(TONE_TEXT).map(([k, t]) => `<span><i style="background:var(--${k})"></i>${t}</span>`).join('')}</div>
       <details class="ndetails"><summary><span>Mikronæringsstoffer og detaljer</span><span class="chev" aria-hidden="true">›</span></summary>
         <p class="muted small" style="margin:6px 2px 0">Per 100 g. Prosent er av omtrentlig dagsbehov for voksne.</p>${nutrientTableHtml(n)}</details>`;
@@ -1983,7 +2053,7 @@
     const paid = isPaid();
     return `<form data-form="food-add" novalidate>
       <p class="muted small" style="margin-top:-6px">${esc(item.brand ? item.brand + ' · ' : '')}${esc(SOURCE_TEXT[item.source] || '')} · ${fmt(item.n.kcal, 0)} kcal per 100 g</p>
-      ${foodInsightsHtml(item.n, g)}
+      ${foodInsightsHtml(item.n, g, item.proc)}
       <div class="field"><span>Mengde i gram</span><input type="number" inputmode="decimal" step="any" min="1" max="5000" name="grams" id="food-grams" value="${esc(g)}" required></div>
       ${portions.length ? `<div class="chips" style="margin:-4px 0 12px">${portions.map((p) => `<button type="button" class="chip" data-food-portion="${p.g}" data-name="${esc(p.name)}">${esc(p.name)} · ${fmt(p.g, 0)} g</button>`).join('')}</div>` : ''}
       <input type="hidden" name="portion" id="food-portion" value="">
@@ -2100,6 +2170,7 @@
     const row = (a, b) => `<div class="needrow"><span>${a}</span><b>${b}</b></div>`;
     return `<div class="card" style="margin:-6px 0 14px;padding:12px">
       <p class="small" style="margin:0 0 8px"><b>Forslag for deg: ${fmt(x.kcal, 0)} kcal</b> · ${x.prot} g protein · ${x.carb} g karbo · ${x.fat} g fett</p>
+      ${row('Idrett og mål', esc(tr(x.sport)) + ' · ' + esc(tr(PC.GOALS[x.goal] || '')))}
       ${row('Hvilestoffskifte', fmt(x.bmr, 0) + ' kcal')}
       ${row('Hverdagsaktivitet (× ' + fmt(x.pal, 2) + ')', '+' + fmt(x.base - x.bmr, 0) + ' kcal')}
       ${row(`Trening (snitt ${x.trainingMin} min/dag)`, '+' + fmt(x.training, 0) + ' kcal')}
@@ -2132,7 +2203,7 @@
       <div class="field"><span>Mengde i gram</span><input type="number" inputmode="decimal" step="any" min="1" max="5000" name="grams" id="food-grams" value="${esc(x.grams)}"></div>
       <div id="food-prev">${foodPreviewHtml(x, x.grams)}</div>
       <div class="field"><span>Måltid</span><select name="meal">${optionHtml(PC.MEALS, x.meal)}</select></div>
-      ${foodInsightsHtml(x.n, x.grams)}
+      ${foodInsightsHtml(x.n, x.grams, x.proc)}
       <details class="ndetails"><summary><span>Næringsstoffer i denne mengden</span><span class="chev" aria-hidden="true">›</span></summary>${nutrientTableHtml(PC.foodAmount(x))}</details>
       <button class="btn block" type="submit">Lagre</button>
       <button type="button" class="btn block ghost" style="margin-top:10px" data-action="food-again" data-id="${esc(x.id)}">Legg til igjen i dag</button>
@@ -2299,6 +2370,22 @@
       ${self ? '' : `<button type="button" class="btn block ghost" data-action="admin-reset" data-id="${esc(u.id)}" data-name="${esc(u.name)}">Nullstill passord</button>`}`;
   }
 
+
+  // Idrettsvelger: de vanligste som knapper, søk gir forslag, og «Annen» med eget navn.
+  function sportChips(ids, cur) {
+    return ids.map((id) => { const x = PC.SPORTS[id]; return `<button type="button" class="chip" data-sport="${esc(id)}" aria-pressed="${id === cur}">${esc(x.label)}</button>`; }).join('');
+  }
+  function sportPicker(a) {
+    const cur = PC.SPORTS[a.sport] ? a.sport : 'mosjon';
+    const list = PC.POPULAR_SPORTS.includes(cur) ? PC.POPULAR_SPORTS : [cur].concat(PC.POPULAR_SPORTS);
+    const x = PC.SPORTS[cur];
+    return `<div class="field sportpick"><span>Idrett eller aktivitet</span>
+        <input type="hidden" name="sport" value="${esc(cur)}">
+        <input type="search" data-sport-q placeholder="Søk: f.eks. padel, maraton, Hyrox, klatring" autocomplete="off">
+        <div class="chips" id="sport-res">${sportChips(list, cur)}</div>
+        <small id="sport-kind">${esc(PC.KINDS[x.kind])}</small></div>
+      <div class="field sport-other" ${x.other ? '' : 'hidden'}><span>Navn på idretten</span><input type="text" name="sportName" maxlength="40" value="${esc(a.sportName || '')}" placeholder="f.eks. Sandvolleyball"></div>`;
+  }
 
   // ---------- Øvelser i planen ----------
   // Biblioteket (exercises.js) og 3D-visningen (three.js + ex3d.js + modell) lastes først når de trengs.
@@ -2610,6 +2697,10 @@
       if (!x) return;
       title = (PLAN_KINDS[x.kind] || PLAN_KINDS.notat).label;
       body = planItemSheet(x);
+    } else if (kind === 'plan-cal') {
+      Cal.m = (Plan.week || today()).slice(0, 7);
+      title = 'Velg dato';
+      body = `<div id="cal-root">${calHtml()}</div>`;
     } else if (kind === 'tpl-save') {
       const items = Templates.fromWeek(Plan.items, Plan.week);
       title = 'Lagre uken som mal';
@@ -2795,6 +2886,7 @@
         Plan.update(sessDraft.planId, { done: true, sessionId: s.id }).then(render).catch((e) => toast(e.message, true));
       }
       if (sportOf().combat) { if (sessDraft.rounds) s.rounds = sessDraft.rounds; }
+      else if (sportOf().kind === 'mosjon' || sportOf().kind === 'styrke' || sportOf().kind === 'teknikk' || sportOf().kind === 'funksjonell') { /* ingen teller */ }
       else if (sessDraft.sprints) s.sprints = sessDraft.sprints;
       state.sessions.push(s);
       touch();
@@ -2848,7 +2940,9 @@
     },
     athlete(fd) {
       state.athlete.name = String(fd.get('name') || '').trim();
-      state.athlete.sport = String(fd.get('sport') || 'fotball');
+      state.athlete.sport = PC.SPORTS[fd.get('sport')] ? String(fd.get('sport')) : 'mosjon';
+      state.athlete.sportName = PC.SPORTS[state.athlete.sport].other ? String(fd.get('sportName') || '').trim().slice(0, 40) : '';
+      state.athlete.goal = PC.GOALS[fd.get('goal')] ? String(fd.get('goal')) : null;
       state.athlete.phase = String(fd.get('phase') || 'akkumulering');
       const by = numOrNull(fd.get('birthYear'));
       state.athlete.birthYear = by && by >= 1920 && by <= new Date().getFullYear() - 8 ? Math.round(by) : null;
@@ -3062,6 +3156,17 @@
     const t = e.target;
     if (t.closest('[data-ex-close]') || (t.matches('[data-ex-close-backdrop]') && e.target === t)) { closeExercise(); return; }
     if (t.closest('#ex-root')) { exViewClick(t); return; }
+    const sp = t.closest('[data-sport]');
+    if (sp) {
+      e.preventDefault();
+      const id = sp.dataset.sport; const x = PC.SPORTS[id]; const form = sp.closest('form');
+      form.elements.sport.value = id;
+      $$('[data-sport]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sport === id)));
+      const k = $('#sport-kind'); if (k) k.textContent = tr(PC.KINDS[x.kind]);
+      const o = form.querySelector('.sport-other'); if (o) o.hidden = !x.other;
+      if (!state.athlete.goal) form.elements.goal.value = PC.goalOf({ sport: id });
+      return;
+    }
     if (t.closest('.exsec, [data-ex-view]') && exFormClick(t, e)) return;
     const go = t.closest('[data-go]');
     if (go) {
@@ -3177,7 +3282,7 @@
       const pv = $('#food-prev');
       if (pv && Food.previewItem) pv.innerHTML = foodPreviewHtml(Food.previewItem, Number(portionBtn.dataset.foodPortion));
       const ins = $('#food-ins');
-      if (ins && Food.previewItem) ins.innerHTML = insightRows(Food.previewItem.n, Number(portionBtn.dataset.foodPortion));
+      if (ins && Food.previewItem) ins.innerHTML = insightRows(Food.previewItem.n, Number(portionBtn.dataset.foodPortion), Food.previewItem.proc);
       return;
     }
     const act = t.closest('[data-action]');
@@ -3346,6 +3451,9 @@
       return;
     }
     if (action === 'food-goal-reset') { delete state.athlete.foodGoal; touch(); closeSheet(); toast('Bruker forslaget'); render(); return; }
+    if (action === 'cal-open') { openSheet('plan-cal'); return; }
+    if (action === 'cal-step') { calStep(Number(id)); return; }
+    if (action === 'cal-pick') { calPick(id); return; }
     if (action && action.startsWith('plan-')) { await planAction(action, id, btn); return; }
     if (action === 'health-connect' || action === 'health-refresh') {
       btn.disabled = true;
@@ -3788,6 +3896,12 @@
     const t = e.target;
     if (t.id === 'ex3d-t' && View3D.v) { View3D.v.playing = false; View3D.v.setT(Number(t.value) / 1000); playBtn(); return; }
     if (t.dataset && t.dataset.exQ != null) { Ex.q = t.value; paintExResults(); return; }
+    if (t.dataset && t.dataset.sportQ != null) {
+      const form = t.closest('form'); const cur = form.elements.sport.value;
+      const ids = PC.searchSports(t.value);
+      $('#sport-res').innerHTML = ids.length ? sportChips(ids, cur) : '<span class="muted small">' + tr('Ingen treff. Velg «Annen» og skriv navnet.') + '</span>' + sportChips(Object.keys(PC.SPORTS).filter((k) => PC.SPORTS[k].other), cur);
+      return;
+    }
     if (t.dataset && t.dataset.exF && Ex.open >= 0 && Ex.draft[Ex.open]) {
       const x = Ex.draft[Ex.open]; const k = t.dataset.exF;
       x[k] = t.type === 'number' ? (t.value === '' ? null : Number(t.value)) : t.value;
@@ -3826,7 +3940,7 @@
       const pv = $('#food-prev');
       if (pv && Food.previewItem) pv.innerHTML = foodPreviewHtml(Food.previewItem, numOrNull(t.value) || 0);
       const ins = $('#food-ins');
-      if (ins && Food.previewItem && numOrNull(t.value) > 0) ins.innerHTML = insightRows(Food.previewItem.n, numOrNull(t.value));
+      if (ins && Food.previewItem && numOrNull(t.value) > 0) ins.innerHTML = insightRows(Food.previewItem.n, numOrNull(t.value), Food.previewItem.proc);
       const pi = $('#food-portion');
       if (pi) pi.value = '';
       document.querySelectorAll('[data-food-portion]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
@@ -3847,6 +3961,13 @@
 
   document.addEventListener('change', (e) => {
     if (e.target.id === 'ex3d-speed' && View3D.v) { View3D.v.speed = Number(e.target.value) || 1; return; }
+    if (e.target.dataset && e.target.dataset.cal) {
+      const [y, mo] = Cal.m.split('-');
+      const v = String(e.target.value);
+      Cal.m = e.target.dataset.cal === 'y' ? `${v}-${mo}` : `${y}-${v.padStart(2, '0')}`;
+      calPaint();
+      return;
+    }
     if (e.target.dataset && e.target.dataset.exF === 'p' && Ex.open >= 0) { Ex.draft[Ex.open].p = e.target.value; return; }
     const langSel = e.target.closest && e.target.closest('[data-lang-set]');
     if (langSel && window.PCI18N) { window.PCI18N.set(langSel.value); return; }

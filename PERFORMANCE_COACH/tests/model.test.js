@@ -211,4 +211,19 @@ test('Form: kort sikt, lang sikt og samlet', () => {
   assert.equal(E.total, null);
 });
 
+test('idrett og mål styrer protein og karbo', () => {
+  const base = { weightKg: 80, heightCm: 180, birthYear: 1995, sex: 'mann', sessions: [], checkins: [] };
+  const days = ['2026-11-20', '2026-11-22', '2026-11-24', '2026-11-26', '2026-11-28', '2026-11-30', '2026-12-01', '2026-12-02'];
+  const sess = days.map((d, i) => ({ id: 's' + i, date: d, type: 'utholdenhet', minutes: 90, rpe: 6 }));
+  const lift = PC.energyNeeds({ ...base, sport: 'styrketrening', goal: 'styrke', sessions: sess }, '2026-12-03');
+  const mma = PC.energyNeeds({ ...base, sport: 'mma', goal: 'utholdenhet', sessions: sess }, '2026-12-03');
+  assert.equal(lift.protPerKg, 2);
+  assert.ok(mma.carbPerKg > lift.carbPerKg, 'kampsport med utholdenhetsmål får mer karbo');
+  assert.ok(lift.protPerKg > mma.protPerKg);
+  assert.equal(PC.goalOf({ sport: 'maraton' }), 'utholdenhet');
+  assert.equal(PC.sportOf('finnes-ikke').kind, 'mosjon');
+  assert.ok(PC.searchSports('hyrox').includes('hyrox'));
+  assert.ok(PC.searchSports('maraton').length > 0);
+});
+
 console.log(`\n${passed} tester bestått`);

@@ -88,10 +88,11 @@ jevnlig (Render tar også øyeblikksbilder av disken).
 | Fane | Innhold |
 |---|---|
 | **Hjem** | Dagsformring, trafikklys, streak, belastningsforhold, dagens plan, dagens råd, 14-dagers graf, siste økter. Coacher ser kort per utøver (fanen heter Oppfølging). |
-| **Plan** | Ukekalender med treningsøkter, måltider, restitusjon og kommentarer. Kryss av når det er gjort, logg en planlagt økt med ett trykk, gjenta punkter ukentlig, kopier hele uken, eller lagre uken som **ukesmal** og legg den inn i valgfrie uker fremover (opptil 12 uker frem, 30 maler per bruker). Coachen kan legge inn i utøverens plan; utøveren krysser av og kommenterer. |
+| **Plan** | Trykk på ukenummeret for en månedskalender som på iPhone: bla med piler eller sveip, velg måned og år fra hjul og trykk en dato for å gå dit. Ukekalender med treningsøkter, måltider, restitusjon og kommentarer. Kryss av når det er gjort, logg en planlagt økt med ett trykk, gjenta punkter ukentlig, kopier hele uken, eller lagre uken som **ukesmal** og legg den inn i valgfrie uker fremover (opptil 12 uker frem, 30 maler per bruker). Coachen kan legge inn i utøverens plan; utøveren krysser av og kommenterer. |
 | **Innsjekk** | Ett spørsmål om gangen: søvn, energi, ømhet, humør, stress, smerte i aktive skader. Valgfri HRV, hvilepuls og vekt. |
 | **Apple Helse / Health Connect** | I mobilappen: søvn, HRV, hvilepuls og vekt (også fra Apple Watch) fyller ut innsjekken. Treningsøkter fra klokken kan legges til i Logg med ett trykk. Bare lesing. |
-| **Logg** (+) | **Økt:** økttype, varighet, RPE-slider med live belastning, sprinter (fotball) eller runder (kampsport). **Mat:** matdagbok per måltid. Søk på navn eller skann strekkode/QR-kode, velg mengde eller porsjon, og appen regner ut kalorier, protein, karbo, fett, fiber, vitaminer og mineraler. Dagsmål med personlig forslag ut fra alder, høyde, vekt, hverdagsaktivitet, trening, søvn og idrett. |
+| **Logg** (+) | **Økt:** økttype, varighet, RPE-slider med live belastning, sprinter (lagidrett, racket, utholdenhet) eller runder (kampsport). **Mat:** matdagbok per måltid. Søk på navn eller skann strekkode/QR-kode, velg mengde eller porsjon, og appen regner ut kalorier, protein, karbo, fett, fiber, vitaminer og mineraler. Dagsmål med personlig forslag ut fra alder, høyde, vekt, hverdagsaktivitet, trening, søvn og idrett. |
+| **Idrett og mål** | Under Profil og plan: ca. 45 idretter i åtte typer (lagidrett, kampsport, styrke, funksjonell trening som Hyrox og CrossFit, utholdenhet, racketsport, teknikk og presisjon, mosjon og helse). De vanligste vises som knapper, og søk gir forslag (også på engelske navn). «Annen» med eget navn finnes for hver type. Målet (prestere, styrke, utholdenhet, vektnedgang, helse) styrer ernæringsforslaget, og tester følger idretten. |
 | **Mer** | Tester og progresjon (graf per test), følgere og tilgang, mål og skader, vekt og vektkutt, ukeoppfølging, profil og plan, konto og data, kilder. |
 | **Utseende** | Under Mer: System (følger telefonen), Lys eller Mørk. Lagres på enheten (`app/theme.js`), settes før appen tegnes, og styrer også statuslinjen i mobilappen. |
 | **Språk** | Norsk, English, Español, Srpskohrvatski og Deutsch, under Mer → Språk og på innloggingssiden. Første gang velges språket fra telefonen (norsk hvis norsk står i telefonens språkliste). Tall og datoer følger språket. Matnavn fra Matvaretabellen og personvernsiden er på norsk. |
@@ -107,6 +108,13 @@ og fett vurderes på fettkvaliteten (andel mettet fett) og mettet fett i mengden
 En spiseskje olivenolje er grønn for en aktiv utøver, mens 100 g er rødt for alle. Uten profil brukes et vanlig dagsbehov på 2000 kcal.
 Sukker, salt, fiber og protein følger EUs ernæringspåstander og britisk trafikklysmerking (se `foodInsights` i `model.js`).
 
+**Bearbeiding** (merkevarer fra Open Food Facts): ultraprosessert er ikke automatisk usunt, så kommentaren nevner bare det som er verdt å vite.
+Serveren leser NOVA-gruppe, tilsetningsstoffer og ingredienslisten (`processing` i `server/food.js`), og `processingInsight` i `model.js` lager én kort setning:
+konserveringsmidler (nitritt/nitrat, benzoater, sulfitter), syntetiske antioksidanter (BHA, BHT, TBHQ) og omstridte fargestoffer (azofarger, titandioksid) gir rødt;
+kunstige søtstoffer, emulgatorer (karragenan, polysorbater, CMC), tilsatte fosfater, palmeolje og raffinerte frøoljer (solsikke, soya, mais m.fl.) tidlig i ingredienslisten gir gult.
+Herdet fett gir rødt. Rapsolje, olivenolje og soyalecitin flagges ikke. Ultraprosessert uten noe av dette får «Ultraprosessert, men uten ugunstige tilsetningsstoffer eller mye frøoljer».
+Mengden tilsetningsstoffer oppgis ikke, så teksten sier «inneholder»; for oljer betyr «høyt innhold» at de står blant de første 40 % av ingrediensene.
+
 **Dagsbehov** (`energyNeeds` i `model.js`), vist med utregning under «Sett mål»:
 
 | Del | Hvordan |
@@ -114,8 +122,9 @@ Sukker, salt, fiber og protein følger EUs ernæringspåstander og britisk trafi
 | Hvilestoffskifte | Mifflin-St Jeor ut fra vekt (siste innsjekk), høyde, alder og kjønn (Profil og plan) |
 | Hverdagsaktivitet | × 1,4 sitter mye, × 1,55 går og står en del, × 1,75 fysisk jobb (NNR 2023) |
 | Trening | Loggede økter siste 28 dager: minutter × MET ut fra RPE (4–10 MET, Compendium of Physical Activities) |
-| Karbohydrater | Etter treningstimer per dag: 4 / 5 / 6,5 / 8 / 10 g/kg (IOC/ACSM 2016) |
-| Protein | 1,6 g/kg, 1,8 fra 50 år, 2,0 for kampsport over vektmålet |
+| Karbohydrater | Etter treningstimer per dag: 4 / 5 / 6,5 / 8 / 10 g/kg (IOC/ACSM 2016). +1 g/kg for glykogenkrevende idrett eller mål (utholdenhet, Hyrox/CrossFit, kampsport med utholdenhetsmål). −1 g/kg (3–6) for styrke. Høyst 5 g/kg ved vektnedgang |
+| Protein | 1,6 g/kg; 2,0 for styrke og vektnedgang; 1,4 for helse; minst 1,8 fra 50 år; 2,0 for kampsport over vektmålet |
+| Mål | Styrke: +10 % energi. Vektnedgang: −15 % (aldri under hvilestoffskifte × 1,2, ikke under 18 år) |
 | Fett | Resten, minst 20 % og høyst 35 % av energien. Trenger karbohydratene mer, økes energien i stedet for å kutte fett |
 | Søvn og alder | Under 7 t søvn i snitt eller under 18 år: råd om å unngå kaloriunderskudd |
 Matdagboken, dagsmål og summen for dagen krever Pro. På Gratis lagres ingenting.
