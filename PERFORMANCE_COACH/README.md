@@ -88,8 +88,25 @@ jevnlig (Render tar også øyeblikksbilder av disken).
 | **Plan** | Ukekalender med treningsøkter, måltider, restitusjon og kommentarer. Kryss av når det er gjort, logg en planlagt økt med ett trykk, gjenta punkter ukentlig, kopier hele uken, eller lagre uken som **ukesmal** og legg den inn i valgfrie uker fremover (opptil 12 uker frem, 30 maler per bruker). Coachen kan legge inn i utøverens plan; utøveren krysser av og kommenterer. |
 | **Innsjekk** | Ett spørsmål om gangen: søvn, energi, ømhet, humør, stress, smerte i aktive skader. Valgfri HRV, hvilepuls og vekt. |
 | **Apple Helse / Health Connect** | I mobilappen: søvn, HRV, hvilepuls og vekt (også fra Apple Watch) fyller ut innsjekken. Treningsøkter fra klokken kan legges til i Logg med ett trykk. Bare lesing. |
-| **Logg** (+) | Økttype, varighet, RPE-slider med live belastning, sprinter (fotball) eller runder (kampsport). |
+| **Logg** (+) | **Økt:** økttype, varighet, RPE-slider med live belastning, sprinter (fotball) eller runder (kampsport). **Mat:** matdagbok per måltid. Søk på navn eller skann strekkode/QR-kode, velg mengde eller porsjon, og appen regner ut kalorier, protein, karbo, fett, fiber, vitaminer og mineraler. Dagsmål med forslag ut fra vekt. |
 | **Mer** | Tester og progresjon (graf per test), følgere og tilgang, mål og skader, vekt og vektkutt, ukeoppfølging, profil og plan, konto og data, kilder. |
+
+## Kosthold og matvaresøk
+
+Søket går via serveren (`GET /api/food/search?q=`, `GET /api/food/barcode/:kode`), som er åpne uten innlogging, maks 90 kall per minutt per IP.
+
+| Kilde | Hva | Lisens |
+|---|---|---|
+| [Matvaretabellen](https://www.matvaretabellen.no) (Mattilsynet) | Ca. 2100 rene matvarer og retter med fullt næringsinnhold og porsjonsstørrelser. Hele tabellen lastes ned og lagres som `matvaretabellen.json` ved siden av databasen, fornyes hver 30. dag og søkes lokalt. | CC BY 4.0 |
+| [Open Food Facts](https://world.openfoodfacts.org) | Merkevarer og strekkoder. Slås opp ved behov og mellomlagres i minnet. Legges inn av frivillige, så vitaminer mangler ofte. | ODbL |
+
+Skanneren bruker kameraet i nettleseren eller appen: `BarcodeDetector` der den finnes (Android), ellers ZXing
+(`app/vendor/zxing.min.js`, Apache 2.0, lastes først når skanneren åpnes). Den leser EAN-13, EAN-8, UPC og QR-koder.
+QR-koder med GS1 Digital Link (`…/01/<GTIN>`) gir strekkoden. Bildene lagres ikke og sendes ikke noe sted.
+
+Hver loggført matvare lagrer navn, mengde og næringsinnhold per 100 g i `state.foods`, så dagboken og summene virker uten nett.
+Dagsbehov for vitaminer og mineraler er omtrentlige verdier for voksne fra nordiske anbefalinger (NNR 2023).
+Forslaget til dagsmål er ca. 33 kcal og 1,6 g protein per kg kroppsvekt, med 30 % av energien fra fett.
 
 ## Varsler
 
@@ -124,7 +141,8 @@ PERFORMANCE_COACH/
 │   ├── model.js          Beregningsmodell (ren JS, deles med serveren)
 │   ├── manifest.webmanifest, sw.js, icon*.png/svg   PWA og offline-skall
 ├── server/
-│   └── server.js         HTTP-server uten avhengigheter: konto, synk, invitasjon, sammendrag
+│   ├── server.js         HTTP-server uten avhengigheter: konto, synk, invitasjon, sammendrag
+│   └── food.js           Matvaresøk: Matvaretabellen og Open Food Facts
 ├── mobile/               Mobilappen (Capacitor): android/, ios/, app.config.json, assets/
 ├── tests/
 │   ├── model.test.js
@@ -144,7 +162,8 @@ slik at den fungerer offline. Ved konflikt vinner den nyeste endringen.
 `POST /api/invites`, `POST /api/links/accept`, `GET /api/links`,
 `POST /api/links/:id/approve`, `DELETE /api/links/:id`, `GET /api/athletes/:id/summary`,
 `DELETE /api/account`, `POST /api/password`, `POST /api/billing/revenuecat`,
-`GET /api/admin/users`, `POST /api/admin/users/:id/reset`, `POST /api/admin/users/:id/pro`.
+`GET /api/admin/users`, `POST /api/admin/users/:id/reset`, `POST /api/admin/users/:id/pro`,
+`GET /api/food/search?q=`, `GET /api/food/barcode/:kode`.
 
 ## Hva er gjort for sikkerhet og personvern
 
@@ -187,6 +206,7 @@ Beregningene er dokumentert i koden og følger samme prinsipper som tidligere ve
 - **Beredskap:** søvn, energi, ømhet, humør og stress, med trekk for HRV-fall under baseline og hvilepuls 5+ slag over 7-dagers snitt (Hooper & Mackinnon, 1995).
 - **Periodisering:** blokkmodell (Issurin, 2010; Bompa & Haff, 2009), taper (Bosquet et al., 2007).
 - **Vektkutt:** veiledende terskler, se Reale et al. (2017) og Haff & Triplett (2016).
+- **Kosthold:** næringsinnhold fra Matvaretabellen (Mattilsynet) og Open Food Facts. Dagsbehov fra Nordic Nutrition Recommendations 2023. Proteinforslag 1,6 g/kg (Morton et al., 2018).
 
 Referansene er bakgrunn for modellen. De bør verifiseres før formell bruk.
 

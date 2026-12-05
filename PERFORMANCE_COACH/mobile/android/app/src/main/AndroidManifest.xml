@@ -33,6 +33,9 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Kamera: skanne strekkoder på matvarer. Appen virker uten kamera. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- Health Connect: appen leser bare søvn, HRV, hvilepuls, vekt og treningsøkter.
          Helsepluginen ber om flere tillatelser; de fjernes her, for Google Play krever begrunnelse for hver av dem. -->

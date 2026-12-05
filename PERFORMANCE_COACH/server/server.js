@@ -12,6 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const PC = require('../app/model.js');
+const { createFood } = require('./food.js');
 
 const APP_DIR = path.join(__dirname, '..', 'app');
 const DATA_FILE = process.env.PC_DATA || path.join(__dirname, 'data', 'db.json');
@@ -19,7 +20,9 @@ const TOKEN_TTL_MS = 30 * 24 * 3600 * 1000;
 const INVITE_TTL_MS = 7 * 24 * 3600 * 1000;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_TRIES = 10;
-const MAX_BODY = 2 * 1024 * 1024;
+const MAX_BODY = 4 * 1024 * 1024;
+const FOOD_WINDOW_MS = 60 * 1000;
+const FOOD_MAX_PER_MIN = 90;
 // Roller: utøver og coach. Admin (PC_ADMINS) er moderator: kan alt en utøver og en coach kan, med Coaching inkludert.
 // Abonnement: Gratis (ingenting lagres), Pro 19,90 (lagrer alt, score og resultater),
 // Coaching 39,90 (alt i Pro + personlig oppfølging av ubegrenset antall utøvere).
@@ -289,6 +292,9 @@ function createServer(options = {}) {
   const db = loadDb(file);
   const loginTries = new Map();
   const signupTries = new Map();
+  const foodTries = new Map();
+  // Matvaresøk (Matvaretabellen + Open Food Facts). Tabellen lagres ved siden av databasen.
+  const food = options.food || createFood({ cacheFile: path.join(path.dirname(file), 'matvaretabellen.json'), offline: !!options.foodOffline });
   // Registreringskode: når den er satt, må den oppgis for å lage konto.
   const signupCode = String(options.signupCode != null ? options.signupCode : process.env.PC_SIGNUP_CODE || '').trim();
   // Admin-brukere (brukernavn, kommaseparert) kan nullstille passord for andre.
@@ -388,6 +394,31 @@ function createServer(options = {}) {
 
     if (m === 'GET' && p === '/api/health') {
       return send(res, 200, { ok: true, signupCodeRequired: !!signupCode });
+    }
+
+    // Matvaresøk er åpent for alle (også gratis og lokal modus), men begrenset per IP.
+    if (m === 'GET' && (p === '/api/food/search' || p.startsWith('/api/food/barcode/'))) {
+      const ip = clientIp(req);
+      const now = Date.now();
+      const tries = (foodTries.get(ip) || []).filter((t) => t > now - FOOD_WINDOW_MS);
+      if (tries.length >= FOOD_MAX_PER_MIN) return send(res, 429, { error: 'For mange søk. Vent litt.' });
+      tries.push(now);
+      foodTries.set(ip, tries);
+      if (foodTries.size > 5000) foodTries.clear();
+      if (p === '/api/food/search') {
+        const r = await food.search(String(url.searchParams.get('q') || ''));
+        return send(res, 200, r);
+      }
+      const code = decodeURIComponent(p.slice('/api/food/barcode/'.length));
+      if (!/^\d{6,14}$/.test(code)) throw new HttpError(400, 'Ugyldig strekkode');
+      let item;
+      try {
+        item = await food.barcode(code);
+      } catch (e) {
+        return send(res, 502, { error: 'Fikk ikke kontakt med matvaredatabasen. Prøv igjen, eller søk på navn.' });
+      }
+      if (!item) return send(res, 404, { error: 'Fant ikke varen, eller den mangler næringsinnhold. Søk på navnet i stedet.', code });
+      return send(res, 200, { item });
     }
 
     if (m === 'POST' && p === '/api/register') {

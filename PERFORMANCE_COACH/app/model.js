@@ -543,6 +543,83 @@
       .sort((a, b) => b.date.localeCompare(a.date));
   }
 
+
+  // ---------- Kosthold ----------
+
+  // Næringsstoffer per 100 g fra Matvaretabellen og Open Food Facts (se server/food.js).
+  // ref: omtrentlig dagsbehov for voksne, gjennomsnitt av kvinner og menn (NNR 2023).
+  // max: øvre anbefaling (salt, mettet fett, sukker) i stedet for behov.
+  const NUTRIENTS = [
+    { k: 'kcal', label: 'Energi', unit: 'kcal', group: 'makro' },
+    { k: 'prot', label: 'Protein', unit: 'g', group: 'makro' },
+    { k: 'carb', label: 'Karbohydrater', unit: 'g', group: 'makro' },
+    { k: 'fat', label: 'Fett', unit: 'g', group: 'makro' },
+    { k: 'fiber', label: 'Kostfiber', unit: 'g', group: 'makro', ref: 30 },
+    { k: 'sugar', label: 'Sukkerarter', unit: 'g', group: 'detalj' },
+    { k: 'sat', label: 'Mettet fett', unit: 'g', group: 'detalj' },
+    { k: 'omega3', label: 'Omega-3', unit: 'g', group: 'detalj' },
+    { k: 'salt', label: 'Salt', unit: 'g', group: 'detalj', max: 5 },
+    { k: 'vitA', label: 'Vitamin A', unit: 'µg', group: 'vitamin', ref: 800 },
+    { k: 'vitD', label: 'Vitamin D', unit: 'µg', group: 'vitamin', ref: 10 },
+    { k: 'vitE', label: 'Vitamin E', unit: 'mg', group: 'vitamin', ref: 10 },
+    { k: 'b1', label: 'Tiamin (B1)', unit: 'mg', group: 'vitamin', ref: 1.1 },
+    { k: 'b2', label: 'Riboflavin (B2)', unit: 'mg', group: 'vitamin', ref: 1.6 },
+    { k: 'b3', label: 'Niacin (B3)', unit: 'mg', group: 'vitamin', ref: 15 },
+    { k: 'b6', label: 'Vitamin B6', unit: 'mg', group: 'vitamin', ref: 1.6 },
+    { k: 'folate', label: 'Folat', unit: 'µg', group: 'vitamin', ref: 330 },
+    { k: 'b12', label: 'Vitamin B12', unit: 'µg', group: 'vitamin', ref: 4 },
+    { k: 'vitC', label: 'Vitamin C', unit: 'mg', group: 'vitamin', ref: 100 },
+    { k: 'ca', label: 'Kalsium', unit: 'mg', group: 'mineral', ref: 950 },
+    { k: 'fe', label: 'Jern', unit: 'mg', group: 'mineral', ref: 12 },
+    { k: 'mg', label: 'Magnesium', unit: 'mg', group: 'mineral', ref: 330 },
+    { k: 'k', label: 'Kalium', unit: 'mg', group: 'mineral', ref: 3500 },
+    { k: 'zn', label: 'Sink', unit: 'mg', group: 'mineral', ref: 9 },
+    { k: 'se', label: 'Selen', unit: 'µg', group: 'mineral', ref: 80 },
+    { k: 'i', label: 'Jod', unit: 'µg', group: 'mineral', ref: 150 },
+    { k: 'p', label: 'Fosfor', unit: 'mg', group: 'mineral', ref: 550 },
+    { k: 'cu', label: 'Kobber', unit: 'mg', group: 'mineral', ref: 0.9 },
+  ];
+
+  const MEALS = { frokost: 'Frokost', lunsj: 'Lunsj', middag: 'Middag', kveldsmat: 'Kveldsmat', snacks: 'Mellommåltid' };
+
+  // Måltid som passer klokkeslettet.
+  function mealFor(date) {
+    const h = (date || new Date()).getHours();
+    return h < 10 ? 'frokost' : h < 14 ? 'lunsj' : h < 16 ? 'snacks' : h < 19 ? 'middag' : 'kveldsmat';
+  }
+
+  // Næringsinnhold i én loggført porsjon: verdiene per 100 g ganget med mengden.
+  function foodAmount(entry) {
+    const out = {};
+    const g = Number(entry && entry.grams) || 0;
+    const n = (entry && entry.n) || {};
+    for (const k of Object.keys(n)) if (n[k] != null && isFinite(n[k])) out[k] = n[k] * g / 100;
+    return out;
+  }
+
+  // Sum for en liste med loggførte matvarer. has[k] = antall matvarer som har tall for k
+  // (Open Food Facts mangler ofte vitaminer, så summen kan være for lav).
+  function foodTotals(entries) {
+    const sum = {};
+    const has = {};
+    for (const e of entries || []) {
+      const a = foodAmount(e);
+      for (const k of Object.keys(a)) { sum[k] = (sum[k] || 0) + a[k]; has[k] = (has[k] || 0) + 1; }
+    }
+    return { sum, has, count: (entries || []).length };
+  }
+
+  // Forslag til dagsmål for en utøver: ca. 33 kcal per kg, protein 1,6 g/kg, fett 30 % av energien, resten karbohydrater.
+  function foodTargets(weightKg) {
+    const w = Number(weightKg);
+    if (!(w > 30 && w < 250)) return null;
+    const kcal = Math.round(w * 33 / 50) * 50;
+    const prot = Math.round(w * 1.6);
+    const fat = Math.round(kcal * 0.3 / 9);
+    const carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4));
+    return { kcal, prot, carb, fat };
+  }
+
   return {
     TYPES, SPORTS, TESTS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
@@ -550,5 +627,6 @@
     readiness, traffic, weightStatus, recommendations,
     computeState, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
+    NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets,
   };
 });

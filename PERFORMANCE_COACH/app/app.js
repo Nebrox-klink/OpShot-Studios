@@ -78,6 +78,7 @@
   let wiz = null;
   let sessDraft = null;
   let sessFromPlan = false;
+  let logMode = 'okt';
   let progTest = null;
   let followed = null;
   let links = null;
@@ -153,6 +154,8 @@
     }
     const rev = (state.reviews || []).filter((r) => !r.weekStart || r.weekStart >= wk);
     if (rev.length !== (state.reviews || []).length) { state.reviews = rev; changed = true; }
+    const foods = (state.foods || []).filter((x) => x.date >= t);
+    if (foods.length !== (state.foods || []).length) { state.foods = foods; changed = true; }
     const plan = (state.plan || []).filter((x) => x.date >= t);
     if (plan.length !== (state.plan || []).length) { state.plan = plan; changed = true; }
     if (!state._free) { state._free = true; changed = true; }
@@ -162,7 +165,7 @@
   // Når en gratisbruker oppgraderer: slå sammen det som ligger på serveren fra før med det som er på enheten.
   function mergeStates(remote, local) {
     const out = normalize(remote);
-    for (const k of ['sessions', 'checkins', 'tests', 'goals', 'injuries', 'reviews']) {
+    for (const k of ['sessions', 'checkins', 'tests', 'goals', 'injuries', 'reviews', 'foods']) {
       const byId = new Map((out[k] || []).map((x) => [x.id, x]));
       for (const x of local[k] || []) byId.set(x.id, x);
       let list = [...byId.values()];
@@ -174,6 +177,7 @@
       }
       out[k] = list;
     }
+    if ((!out.foodRecent || !out.foodRecent.length) && local.foodRecent) out.foodRecent = local.foodRecent;
     if (local.athlete && local.athlete.name) out.athlete = Object.assign({}, out.athlete, local.athlete);
     return out;
   }
@@ -838,6 +842,7 @@
       </section>
       ${proLock('Beredskapsscore og trafikklys', 'Dagsformen som score fra 0 til 100, med råd for dagen.')}
       ${todayPlanHtml()}
+      ${foodHomeCard()}
       <h2>Økter i dag</h2>
       ${todays.length ? `<div class="list">${todays.map((x) => `<div class="item"><div><div class="t">${esc(SESSION_TYPES[x.type] || x.type)}</div>
           <div class="s">${esc(x.minutes)} min · RPE ${esc(x.rpe)}</div></div></div>`).join('')}</div>`
@@ -877,6 +882,7 @@
         <div class="stat"><div class="l">Aktive skader</div><div class="v">${S.activeInjuries.length}</div><div class="l">${S.activeInjuries.length ? esc(S.activeInjuries[0].area) : 'ingen'}</div></div>
       </div>
       ${todayPlanHtml()}
+      ${foodHomeCard()}
       <h2>Dagens råd</h2>
       <ul class="tips">${S.recs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
       <h2>Beredskap, 14 dager</h2>
@@ -1043,12 +1049,14 @@
   }
 
   function viewOkter() {
+    if (logMode === 'mat') return viewMat();
     const s = sportOf();
     if (!sessDraft) sessDraft = { type: 'styrke', minutes: 60, rpe: 5, sprints: 0, rounds: 0, note: '' };
     const load = Math.round(sessDraft.rpe * sessDraft.minutes);
     const fromPlan = sessDraft.planId ? `<p class="hk-note">${kindIcon('trening', 'sm')}Fra planen: ${esc(sessDraft.label || 'økt')}. Juster det som ble annerledes.</p>` : '';
     const fromHealth = sessDraft.healthId ? `<p class="hk-note">${HEART}${esc(sessDraft.label || 'Økt')} fra ${esc(Health.name())}. Velg hvor hard den føltes.</p>` : '';
-    return `<div class="screen-head"><h1>Logg økt</h1></div>
+    return `<div class="screen-head"><h1>Logg</h1></div>
+      ${sessDraft.healthId || sessDraft.planId ? '' : logSeg()}
       ${sessDraft.healthId || sessDraft.planId ? '' : workoutsCard()}
       ${fromHealth}${fromPlan}
       <form data-form="session" novalidate>
@@ -1406,6 +1414,372 @@
     return Object.entries(items).map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(selected) ? ' selected' : ''}>${esc(l)}</option>`).join('');
   }
 
+  // ---------- Kosthold: matdagbok, matvaresøk og strekkodeskanner ----------
+  // Søk går via serveren (/api/food), som slår opp i Matvaretabellen og Open Food Facts.
+  // Hver loggført matvare lagrer næringsinnhold per 100 g, så dagbok og summer virker uten nett.
+
+  const SCAN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8V5.5a2 2 0 0 1 2-2H8M16 3.5h2.5a2 2 0 0 1 2 2V8M20.5 16v2.5a2 2 0 0 1-2 2H16M8 20.5H5.5a2 2 0 0 1-2-2V16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 8v8M10 8v8M12.5 8v8M15 8v8M17.5 8v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  const SOURCE_TEXT = { mvt: 'Matvaretabellen', off: 'Open Food Facts', egen: 'Egen' };
+  const NUT = Object.fromEntries(PC.NUTRIENTS.map((x) => [x.k, x]));
+
+  const Food = {
+    date: null,
+    results: null,
+    query: '',
+    pick: null,
+    meal: null,
+    timer: null,
+    seq: 0,
+    entries(date) { return (state.foods || []).filter((x) => x.date === date); },
+    recent() { return state.foodRecent || []; },
+    goal() {
+      const g = state.athlete.foodGoal;
+      if (g && g.kcal) return g;
+      return PC.foodTargets(latestWeight());
+    },
+    async search(q) {
+      const my = ++Food.seq;
+      Food.query = q;
+      if (q.trim().length < 2) { Food.results = null; paintFoodResults(); return; }
+      Food.results = 'loading';
+      paintFoodResults();
+      try {
+        const r = await api('GET', '/api/food/search?q=' + encodeURIComponent(q.trim()));
+        if (my !== Food.seq) return;
+        Food.results = r.items || [];
+        Food.brandedDown = !!r.brandedUnavailable;
+      } catch (e) {
+        if (my !== Food.seq) return;
+        Food.results = { error: e.status === 0 ? 'Ingen nettforbindelse. Søk krever nett, men nylig brukte matvarer virker uten.' : e.message };
+      }
+      paintFoodResults();
+    },
+    async barcode(code) {
+      const r = await api('GET', '/api/food/barcode/' + encodeURIComponent(code));
+      return r.item;
+    },
+    add(item, grams, meal, date, portion) {
+      const entry = {
+        id: uid(), date, meal, grams: Math.round(grams * 10) / 10,
+        name: item.name, brand: item.brand || '', source: item.source, ref: item.id, n: item.n,
+        portion: portion || null, createdAt: Date.now(),
+      };
+      state.foods = (state.foods || []).concat(entry);
+      // Nylig brukt: siste 40 ulike matvarer, med porsjoner, til raske valg og bruk uten nett.
+      const rest = Food.recent().filter((x) => x.id !== item.id);
+      state.foodRecent = [{ id: item.id, name: item.name, brand: item.brand || '', source: item.source, n: item.n, portions: item.portions || [], lastGrams: entry.grams }]
+        .concat(rest).slice(0, 40);
+      touch();
+      return entry;
+    },
+  };
+
+  function latestWeight() {
+    const c = sortDesc(state.checkins.filter((x) => x.bodyMassKg != null), 'date')[0];
+    return c ? c.bodyMassKg : null;
+  }
+
+  const fmtN = (v, unit) => {
+    if (v == null) return '–';
+    const d = unit === 'kcal' || v >= 100 ? 0 : v >= 10 ? 1 : v >= 1 ? 1 : 2;
+    return fmt(v, d);
+  };
+
+  function macroBar(label, val, goal, color) {
+    const pct = goal ? Math.min(100, Math.round(val / goal * 100)) : 0;
+    return `<div class="mbar"><div class="mbar-top"><span>${esc(label)}</span><span><b>${fmt(val, 0)}</b>${goal ? ` / ${fmt(goal, 0)}` : ''} g</span></div>
+      <div class="mbar-track"><i style="width:${pct}%;background:${color}"></i></div></div>`;
+  }
+
+  function foodSummaryHtml(date, compact) {
+    const T = PC.foodTotals(Food.entries(date));
+    const s = T.sum;
+    const g = Food.goal();
+    const kcal = s.kcal || 0;
+    const left = g ? g.kcal - kcal : null;
+    const pct = g ? Math.min(100, Math.round(kcal / g.kcal * 100)) : 0;
+    return `<div class="food-sum">
+        <div class="food-kcal"><div><span class="big">${fmt(kcal, 0)}</span> <span class="muted">${g ? `av ${fmt(g.kcal, 0)} ` : ''}kcal</span></div>
+          ${g ? `<span class="pill ${left < 0 ? 'warn' : ''}">${left < 0 ? `${fmt(-left, 0)} over` : `${fmt(left, 0)} igjen`}</span>` : ''}</div>
+        ${g ? `<div class="mbar-track lg"><i style="width:${pct}%;background:var(--accent)"></i></div>` : ''}
+        <div class="mbars">${macroBar('Protein', s.prot || 0, g && g.prot, 'var(--blue)')}${macroBar('Karbo', s.carb || 0, g && g.carb, 'var(--green)')}${macroBar('Fett', s.fat || 0, g && g.fat, 'var(--yellow, #ffcc00)')}</div>
+        ${compact ? '' : `<div class="row" style="gap:8px;margin-top:12px">
+          <button class="btn small ghost" style="flex:1" data-open-sheet="food-nutr" data-id="${esc(date)}">Næringsinnhold</button>
+          <button class="btn small ghost" style="flex:1" data-open-sheet="food-goal">${state.athlete.foodGoal ? 'Endre mål' : 'Sett mål'}</button></div>`}
+      </div>`;
+  }
+
+  function foodHomeCard() {
+    const t = today();
+    const list = Food.entries(t);
+    return `<h2>Kosthold i dag</h2>
+      <button class="card tap" data-action="food-open">${list.length ? foodSummaryHtml(t, true)
+        : `<b>Ingen mat logget i dag</b><div class="muted small">Søk eller skann strekkoden, så regner appen ut kalorier, makro og vitaminer.</div>`}</button>`;
+  }
+
+  function logSeg() {
+    return `<div class="seg" role="group" aria-label="Hva vil du logge?">
+      <button type="button" data-action="log-mode" data-id="okt" aria-pressed="${logMode !== 'mat'}">Økt</button>
+      <button type="button" data-action="log-mode" data-id="mat" aria-pressed="${logMode === 'mat'}">Mat</button></div>`;
+  }
+
+  function viewMat() {
+    const d = Food.date || today();
+    const entries = Food.entries(d);
+    const label = d === today() ? 'I dag' : d === PC.addDays(today(), -1) ? 'I går'
+      : new Date(d + 'T12:00').toLocaleDateString('no-NO', { weekday: 'long', day: 'numeric', month: 'long' });
+    const meals = Object.entries(PC.MEALS).map(([k, name]) => {
+      const list = entries.filter((x) => x.meal === k);
+      const kc = PC.foodTotals(list).sum.kcal || 0;
+      return `<div class="meal"><div class="meal-head"><h3>${esc(name)}</h3><span class="muted small">${list.length ? fmt(kc, 0) + ' kcal' : ''}</span></div>
+        ${list.length ? `<div class="list">${list.map((x) => `<button class="item tap" data-open-sheet="food-entry" data-id="${esc(x.id)}">
+            <div><div class="t">${esc(x.name)}</div><div class="s">${esc(x.brand ? x.brand + ' · ' : '')}${fmt(x.grams, 0)} g${x.portion ? ' · ' + esc(x.portion) : ''}</div></div>
+            <span class="pill">${fmt(PC.foodAmount(x).kcal || 0, 0)} kcal</span></button>`).join('')}</div>` : ''}
+        <button class="addrow" data-action="food-add" data-id="${k}">+ Legg til i ${esc(name.toLowerCase())}</button></div>`;
+    }).join('');
+    return `<div class="screen-head"><h1>Logg</h1></div>
+      ${logSeg()}
+      <div class="daynav"><button class="iconbtn" data-action="food-day" data-id="-1" aria-label="Forrige dag">‹</button>
+        <b>${esc(label.charAt(0).toUpperCase() + label.slice(1))}</b>
+        <button class="iconbtn" data-action="food-day" data-id="1" aria-label="Neste dag" ${d >= today() ? 'disabled' : ''}>›</button></div>
+      <div class="row" style="gap:10px;margin-bottom:12px">
+        <button class="btn" style="flex:1" data-action="food-add">Søk etter mat</button>
+        <button class="btn ghost scanbtn" data-action="food-scan" aria-label="Skann strekkode eller QR-kode">${SCAN_ICON}<span>Skann</span></button></div>
+      <section class="card">${foodSummaryHtml(d)}</section>
+      ${isPaid() ? '' : '<p class="muted small">Gratis: dagboken lagres bare på denne enheten og tømmes ved midnatt. Med Pro lagres alt, og du kan se tilbake.</p>'}
+      ${meals}
+      <p class="muted small" style="margin-top:16px">Næringsinnhold fra Matvaretabellen (Mattilsynet) og Open Food Facts. Merkevarer i Open Food Facts legges inn av frivillige og kan mangle vitaminer og mineraler.</p>`;
+  }
+
+  function foodHitHtml(x, i, list) {
+    return `<button class="item tap food-hit" data-food-hit="${i}" data-list="${list}">
+      <div><div class="t">${esc(x.name)}</div><div class="s">${esc(x.brand ? x.brand + ' · ' : '')}${esc(SOURCE_TEXT[x.source] || '')}${x.lastGrams ? ` · sist ${fmt(x.lastGrams, 0)} g` : ''}</div></div>
+      <span class="kc"><b>${fmt(x.n.kcal, 0)}</b><small>kcal/100 g</small></span></button>`;
+  }
+
+  function foodResultsHtml() {
+    const r = Food.results;
+    if (r == null) {
+      const rec = Food.recent();
+      return rec.length ? `<h4 class="sec">Nylig brukt</h4><div class="list">${rec.slice(0, 15).map((x, i) => foodHitHtml(x, i, 'recent')).join('')}</div>`
+        : '<p class="muted small" style="text-align:center;margin:18px 0">Skriv for eksempel «havregryn», «egg» eller et merke som «Tine».<br>Eller skann strekkoden på pakken.</p>';
+    }
+    if (r === 'loading') return '<p class="muted small" style="text-align:center;margin:18px 0">Søker…</p>';
+    if (r.error) return `<div class="empty">${esc(r.error)}</div>`;
+    if (!r.length) return `<div class="empty">Fant ingen treff på «${esc(Food.query)}». Prøv et kortere eller annet ord.</div>`;
+    const gen = r.map((x, i) => [x, i]).filter(([x]) => x.source === 'mvt');
+    const br = r.map((x, i) => [x, i]).filter(([x]) => x.source !== 'mvt');
+    return (gen.length ? `<h4 class="sec">Matvarer</h4><div class="list">${gen.map(([x, i]) => foodHitHtml(x, i, 'results')).join('')}</div>` : '')
+      + (br.length ? `<h4 class="sec">Merkevarer</h4><div class="list">${br.map(([x, i]) => foodHitHtml(x, i, 'results')).join('')}</div>` : '')
+      + (Food.brandedDown ? '<p class="muted small">Merkevaresøket svarer ikke akkurat nå. Prøv igjen om litt.</p>' : '');
+  }
+
+  function paintFoodResults() {
+    const el = $('#food-results');
+    if (el) el.innerHTML = foodResultsHtml();
+  }
+
+  function foodPreviewHtml(item, grams) {
+    const a = PC.foodAmount({ n: item.n, grams });
+    const cell = (l, v, u) => `<div><b>${fmtN(v, u)}</b><span>${l}</span></div>`;
+    return `<div class="food-prev">${cell('kcal', a.kcal, 'kcal')}${cell('protein', a.prot, 'g')}${cell('karbo', a.carb, 'g')}${cell('fett', a.fat, 'g')}</div>`;
+  }
+
+  function nutrientTableHtml(sum, has, count) {
+    const groups = { makro: 'Energi og makro', detalj: 'Fett, sukker og salt', vitamin: 'Vitaminer', mineral: 'Mineraler' };
+    return Object.entries(groups).map(([g, title]) => {
+      const rows = PC.NUTRIENTS.filter((x) => x.group === g).map((x) => {
+        const v = sum[x.k];
+        const ref = x.ref || x.max;
+        const pct = v != null && ref ? Math.round(v / ref * 100) : null;
+        const partial = count != null && has && has[x.k] && has[x.k] < count;
+        return `<div class="nrow"><span>${esc(x.label)}</span><span>${v == null ? '<span class="muted">mangler</span>' : `${fmtN(v, x.unit)} ${esc(x.unit)}${partial ? '<sup title="Noen matvarer mangler tall">*</sup>' : ''}`}</span>
+          <span class="npct ${x.max && pct > 100 ? 'over' : ''}">${pct != null ? `${pct} %` : ''}</span>
+          ${pct != null ? `<i class="nbar"><i style="width:${Math.min(100, pct)}%;${x.max ? 'background:var(--red)' : ''}"></i></i>` : ''}</div>`;
+      }).join('');
+      return `<h4 class="sec">${title}</h4><div class="ntable">${rows}</div>`;
+    }).join('');
+  }
+
+  function foodAmountSheet(item, meal, grams) {
+    const portions = (item.portions || []).filter((p) => p.g > 0).slice(0, 5);
+    const g = grams || item.lastGrams || (portions[0] && portions[0].g) || 100;
+    return `<form data-form="food-add" novalidate>
+      <p class="muted small" style="margin-top:-6px">${esc(item.brand ? item.brand + ' · ' : '')}${esc(SOURCE_TEXT[item.source] || '')} · ${fmt(item.n.kcal, 0)} kcal per 100 g</p>
+      <div class="field"><span>Mengde i gram</span><input type="number" inputmode="decimal" step="any" min="1" max="5000" name="grams" id="food-grams" value="${esc(g)}" required></div>
+      ${portions.length ? `<div class="chips" style="margin:-4px 0 12px">${portions.map((p) => `<button type="button" class="chip" data-food-portion="${p.g}" data-name="${esc(p.name)}">${esc(p.name)} · ${fmt(p.g, 0)} g</button>`).join('')}</div>` : ''}
+      <input type="hidden" name="portion" id="food-portion" value="">
+      <div id="food-prev">${foodPreviewHtml(item, g)}</div>
+      <div class="field"><span>Måltid</span><select name="meal">${optionHtml(PC.MEALS, meal)}</select></div>
+      <details class="ndetails"><summary>Alle næringsstoffer per 100 g</summary>${nutrientTableHtml(item.n)}</details>
+      <button class="btn block" type="submit">Legg til</button></form>`;
+  }
+
+  function foodNutrSheet(date) {
+    const T = PC.foodTotals(Food.entries(date));
+    if (!T.count) return '<p class="muted">Ingen mat logget denne dagen.</p>';
+    return `<p class="muted small" style="margin-top:-6px">Sum for ${T.count} matvarer. Prosent er av omtrentlig dagsbehov for voksne (nordiske anbefalinger 2023). For salt er det maksgrensen.
+      ${Object.keys(T.has).some((k) => T.has[k] < T.count) ? 'Tall med * mangler for noen matvarer, så summen kan være for lav.' : ''}</p>
+      ${nutrientTableHtml(T.sum, T.has, T.count)}`;
+  }
+
+  function foodGoalSheet() {
+    const g = Food.goal() || {};
+    const sug = PC.foodTargets(latestWeight());
+    return `<form data-form="food-goal" novalidate>
+      <p class="muted small" style="margin-top:-6px">${sug ? `Forslag ut fra vekten din (${fmt(latestWeight())} kg): ${fmt(sug.kcal, 0)} kcal og ${sug.prot} g protein. Juster etter treningsmengde og mål.`
+        : 'Legg inn vekt i innsjekken for å få et forslag. Behovet varierer mye med treningsmengde.'}</p>
+      <div class="field"><span>Kalorier per dag</span><input type="number" inputmode="numeric" name="kcal" min="800" max="8000" value="${esc(g.kcal || '')}"></div>
+      <div class="grid2" style="margin:0">
+        <div class="field"><span>Protein (g)</span><input type="number" inputmode="numeric" name="prot" min="0" max="500" value="${esc(g.prot || '')}"></div>
+        <div class="field"><span>Karbo (g)</span><input type="number" inputmode="numeric" name="carb" min="0" max="1500" value="${esc(g.carb || '')}"></div>
+        <div class="field"><span>Fett (g)</span><input type="number" inputmode="numeric" name="fat" min="0" max="500" value="${esc(g.fat || '')}"></div></div>
+      <button class="btn block" type="submit">Lagre mål</button>
+      ${state.athlete.foodGoal ? '<button type="button" class="btn block ghost" style="margin-top:10px" data-action="food-goal-reset">Bruk forslaget i stedet</button>' : ''}</form>`;
+  }
+
+  function foodEntrySheet(x) {
+    return `<form data-form="food-edit" novalidate>
+      <input type="hidden" name="id" value="${esc(x.id)}">
+      <p class="muted small" style="margin-top:-6px">${esc(x.brand ? x.brand + ' · ' : '')}${esc(SOURCE_TEXT[x.source] || '')} · ${fmt(x.n.kcal, 0)} kcal per 100 g</p>
+      <div class="field"><span>Mengde i gram</span><input type="number" inputmode="decimal" step="any" min="1" max="5000" name="grams" id="food-grams" value="${esc(x.grams)}"></div>
+      <div id="food-prev">${foodPreviewHtml(x, x.grams)}</div>
+      <div class="field"><span>Måltid</span><select name="meal">${optionHtml(PC.MEALS, x.meal)}</select></div>
+      <details class="ndetails"><summary>Alle næringsstoffer i denne mengden</summary>${nutrientTableHtml(PC.foodAmount(x))}</details>
+      <button class="btn block" type="submit">Lagre</button>
+      <button type="button" class="btn block ghost" style="margin-top:10px" data-action="food-again" data-id="${esc(x.id)}">Legg til igjen i dag</button>
+      <button type="button" class="btn block danger" style="margin-top:10px" data-action="food-del" data-id="${esc(x.id)}">Fjern</button></form>`;
+  }
+
+  // Strekkoden i en QR-kode: rene tall, eller GS1 Digital Link (…/01/<GTIN>).
+  function barcodeFrom(text) {
+    const s = String(text || '').trim();
+    if (/^\d{8,14}$/.test(s)) return s;
+    const m = /\/01\/(\d{8,14})(?:[/?#]|$)/.exec(s) || /^\(?01\)?(\d{14})/.exec(s);
+    if (m) return m[1].replace(/^0+(?=\d{13}$)/, '');
+    return null;
+  }
+
+  // Kameraskanner: BarcodeDetector der nettleseren har det (Android/Chrome), ellers ZXing (lastes ved behov).
+  const Scanner = {
+    stream: null,
+    timer: null,
+    busy: false,
+    async open() {
+      const root = document.createElement('div');
+      root.className = 'scanner';
+      root.id = 'scanner';
+      root.innerHTML = `<video playsinline muted autoplay></video><div class="scan-frame"><i></i></div>
+        <div class="scan-top"><button class="iconbtn" data-action="scan-close" aria-label="Lukk">✕</button></div>
+        <div class="scan-bottom"><p id="scan-msg">Hold strekkoden eller QR-koden inne i rammen</p>
+          <form data-form="scan-code" class="scan-manual" novalidate><input type="text" name="code" inputmode="numeric" pattern="[0-9]*" placeholder="Eller skriv inn tallene under strekkoden" autocomplete="off"><button class="btn small" type="submit">Søk</button></form></div>`;
+      document.body.appendChild(root);
+      const msg = (t) => { const m = $('#scan-msg'); if (m) m.textContent = t; };
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg('Kameraet er ikke tilgjengelig her. Skriv inn tallene under strekkoden.'); return; }
+      try {
+        Scanner.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      } catch (e) {
+        msg(e && e.name === 'NotAllowedError'
+          ? 'Appen har ikke tilgang til kameraet. Gi tilgang i innstillingene på telefonen, eller skriv inn tallene.'
+          : 'Fikk ikke startet kameraet. Skriv inn tallene under strekkoden.');
+        return;
+      }
+      if (!$('#scanner')) { Scanner.stop(); return; }
+      const video = root.querySelector('video');
+      video.srcObject = Scanner.stream;
+      await video.play().catch(() => {});
+      let detect;
+      try { detect = await Scanner.detector(); } catch (e) { msg('Skanneren kunne ikke lastes. Skriv inn tallene under strekkoden.'); return; }
+      const loop = async () => {
+        if (!Scanner.stream) return;
+        if (!Scanner.busy && video.readyState >= 2) {
+          Scanner.busy = true;
+          const text = await detect(video).catch(() => null);
+          Scanner.busy = false;
+          if (text && Scanner.stream) {
+            const code = barcodeFrom(text);
+            if (code) { if (navigator.vibrate) navigator.vibrate(40); Scanner.found(code); return; }
+            msg('Fant en kode, men den er ikke en strekkode for mat. Prøv strekkoden på pakken.');
+          }
+        }
+        Scanner.timer = setTimeout(loop, 180);
+      };
+      loop();
+    },
+    async detector() {
+      if ('BarcodeDetector' in window) {
+        const want = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code'];
+        const have = await window.BarcodeDetector.getSupportedFormats().catch(() => []);
+        const formats = want.filter((f) => have.includes(f));
+        if (formats.includes('ean_13')) {
+          const bd = new window.BarcodeDetector({ formats });
+          return async (video) => { const r = await bd.detect(video); return r[0] ? r[0].rawValue : null; };
+        }
+      }
+      if (!window.ZXing) {
+        await new Promise((ok, fail) => {
+          const s = document.createElement('script');
+          s.src = 'vendor/zxing.min.js';
+          s.onload = ok;
+          s.onerror = fail;
+          document.head.appendChild(s);
+        });
+      }
+      const Z = window.ZXing;
+      const hints = new Map();
+      hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E, Z.BarcodeFormat.QR_CODE]);
+      hints.set(Z.DecodeHintType.TRY_HARDER, true);
+      const reader = new Z.MultiFormatReader();
+      reader.setHints(hints);
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      return async (video) => {
+        // Midten av bildet, der rammen er. Mindre bilde gir raskere avlesning.
+        const vw = video.videoWidth, vh = video.videoHeight;
+        if (!vw || !vh) return null;
+        const cw = Math.round(vw * 0.8), ch = Math.round(vh * 0.6);
+        const scale = Math.min(1, 900 / cw);
+        canvas.width = Math.round(cw * scale);
+        canvas.height = Math.round(ch * scale);
+        ctx.drawImage(video, (vw - cw) / 2, (vh - ch) / 2, cw, ch, 0, 0, canvas.width, canvas.height);
+        try {
+          const bmp = new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(canvas)));
+          return reader.decodeWithState(bmp).getText();
+        } catch (e) {
+          return null;
+        } finally {
+          reader.reset();
+        }
+      };
+    },
+    stop() {
+      clearTimeout(Scanner.timer);
+      if (Scanner.stream) Scanner.stream.getTracks().forEach((t) => t.stop());
+      Scanner.stream = null;
+      Scanner.busy = false;
+    },
+    close() {
+      Scanner.stop();
+      const el = $('#scanner');
+      if (el) el.remove();
+    },
+    async found(code) {
+      Scanner.stop();
+      const m = $('#scan-msg');
+      if (m) m.textContent = `Slår opp ${code}…`;
+      try {
+        const item = await Food.barcode(code);
+        Scanner.close();
+        Food.pick = item;
+        openSheet('food-amount');
+      } catch (e) {
+        Scanner.close();
+        toast(e.status === 404 ? 'Fant ikke varen. Søk på navnet i stedet.' : e.message, true);
+        openSheet('food-search');
+      }
+    },
+  };
+
   const VIEWS = { hjem: viewHjem, plan: viewPlan, innsjekk: viewInnsjekk, okter: viewOkter, mer: viewMer };
 
   // ---------- Ark (bottom sheet) ----------
@@ -1462,6 +1836,32 @@
       if (!t) return;
       title = t.name;
       body = tplApplyHtml(t);
+    } else if (kind === 'food-search') {
+      Food.results = null;
+      Food.query = '';
+      title = `Legg til i ${(PC.MEALS[Food.meal] || 'dagboken').toLowerCase()}`;
+      body = `<div class="food-search"><input type="search" id="food-q" placeholder="Søk på matvare eller merke" autocomplete="off" enterkeyhint="search" aria-label="Søk etter mat">
+          <button class="btn ghost scanbtn" data-action="food-scan" aria-label="Skann strekkode">${SCAN_ICON}</button></div>
+        <div id="food-results">${foodResultsHtml()}</div>
+        <p class="muted small" style="margin-top:14px">Kilder: Matvaretabellen (Mattilsynet, CC BY 4.0) og Open Food Facts (ODbL).</p>`;
+    } else if (kind === 'food-amount') {
+      const item = Food.pick;
+      if (!item) return;
+      Food.previewItem = item;
+      title = item.name;
+      body = foodAmountSheet(item, Food.meal || PC.mealFor());
+    } else if (kind === 'food-entry') {
+      const x = (state.foods || []).find((f) => f.id === extra);
+      if (!x) return;
+      Food.previewItem = x;
+      title = x.name;
+      body = foodEntrySheet(x);
+    } else if (kind === 'food-nutr') {
+      title = 'Næringsinnhold';
+      body = foodNutrSheet(extra || Food.date || today());
+    } else if (kind === 'food-goal') {
+      title = 'Dagsmål';
+      body = foodGoalSheet();
     } else if (kind === 'varsler') {
       title = 'Varsler';
       body = Notif.listHtml();
@@ -1478,6 +1878,7 @@
         <div class="sheet-head"><h3>${esc(title)}</h3><button class="iconbtn" data-close aria-label="Lukk">✕</button></div>
         ${body}
       </div></div>`;
+    if (kind === 'food-search') setTimeout(() => { const q = $('#food-q'); if (q) q.focus(); }, 60);
   }
 
   function closeSheet() {
@@ -1504,6 +1905,44 @@
       await Plan.add(list);
       if (weekStartOf(date) !== Plan.week) Plan.week = weekStartOf(date);
       return [list.length > 1 ? `Lagt inn i ${list.length} uker` : 'Lagt til i planen'];
+    },
+    'food-add'(fd) {
+      const item = Food.pick;
+      const grams = numOrNull(fd.get('grams'));
+      if (!item) return ['Velg en matvare', true];
+      if (!(grams > 0 && grams <= 5000)) return ['Skriv inn mengde i gram', true];
+      const meal = String(fd.get('meal') || 'snacks');
+      const d = Food.date || today();
+      Food.add(item, grams, meal, d, String(fd.get('portion') || '') || null);
+      Food.meal = meal;
+      tab = 'okter';
+      logMode = 'mat';
+      return [`${item.name} er lagt til`];
+    },
+    'food-edit'(fd) {
+      const x = (state.foods || []).find((f) => f.id === String(fd.get('id')));
+      const grams = numOrNull(fd.get('grams'));
+      if (!x) return ['Fant ikke matvaren', true];
+      if (!(grams > 0 && grams <= 5000)) return ['Skriv inn mengde i gram', true];
+      if (grams !== x.grams) x.portion = null;
+      x.grams = grams;
+      x.meal = String(fd.get('meal') || x.meal);
+      touch();
+      return ['Lagret'];
+    },
+    'food-goal'(fd) {
+      const kcal = numOrNull(fd.get('kcal'));
+      if (!(kcal >= 800 && kcal <= 8000)) return ['Skriv inn kalorier mellom 800 og 8000', true];
+      const pos = (v) => { const n = numOrNull(v); return n != null && n >= 0 ? Math.round(n) : null; };
+      state.athlete.foodGoal = { kcal: Math.round(kcal), prot: pos(fd.get('prot')), carb: pos(fd.get('carb')), fat: pos(fd.get('fat')) };
+      touch();
+      return ['Målet er lagret'];
+    },
+    'scan-code'(fd) {
+      const code = barcodeFrom(String(fd.get('code') || '').replace(/\s/g, ''));
+      if (!code) return ['Skriv inn 8 til 14 siffer', true];
+      Scanner.found(code);
+      return [''];
     },
     async 'tpl-save'(fd) {
       const name = String(fd.get('name') || '').trim();
@@ -1847,6 +2286,24 @@
     }
     if (t.closest('[data-wiz-next]') && wiz) { advanceWizard(); return; }
     if (t.closest('[data-wiz-back]') && wiz) { wiz.step = Math.max(0, wiz.step - 1); render(); return; }
+    const hit = t.closest('[data-food-hit]');
+    if (hit) {
+      const list = hit.dataset.list === 'recent' ? Food.recent() : Array.isArray(Food.results) ? Food.results : [];
+      const item = list[Number(hit.dataset.foodHit)];
+      if (item) { Food.pick = item; openSheet('food-amount'); }
+      return;
+    }
+    const portionBtn = t.closest('[data-food-portion]');
+    if (portionBtn) {
+      const gi = $('#food-grams');
+      if (gi) gi.value = portionBtn.dataset.foodPortion;
+      const pi = $('#food-portion');
+      if (pi) pi.value = portionBtn.dataset.name;
+      document.querySelectorAll('[data-food-portion]').forEach((b) => b.setAttribute('aria-pressed', String(b === portionBtn)));
+      const pv = $('#food-prev');
+      if (pv && Food.previewItem) pv.innerHTML = foodPreviewHtml(Food.previewItem, Number(portionBtn.dataset.foodPortion));
+      return;
+    }
     const act = t.closest('[data-action]');
     if (!act) return;
     handleAction(act, e);
@@ -1936,6 +2393,33 @@
       return;
     }
     if (action === 'export') { exportJson(); return; }
+    if (action === 'log-mode') { logMode = id === 'mat' ? 'mat' : 'okt'; render(); return; }
+    if (action === 'food-open') { tab = 'okter'; logMode = 'mat'; Food.date = today(); render(); window.scrollTo(0, 0); return; }
+    if (action === 'food-add') { Food.meal = id || PC.mealFor(); openSheet('food-search'); return; }
+    if (action === 'food-scan') { if (!btn.closest('.sheet') || !Food.meal) Food.meal = PC.mealFor(); closeSheet(); Scanner.open(); return; }
+    if (action === 'scan-close') { Scanner.close(); return; }
+    if (action === 'food-day') {
+      const d = PC.addDays(Food.date || today(), Number(id));
+      Food.date = d > today() ? today() : d;
+      render();
+      return;
+    }
+    if (action === 'food-del') {
+      state.foods = (state.foods || []).filter((x) => x.id !== id);
+      touch();
+      closeSheet();
+      toast('Fjernet');
+      render();
+      return;
+    }
+    if (action === 'food-again') {
+      const x = (state.foods || []).find((f) => f.id === id);
+      if (x) { Food.add({ id: x.ref, name: x.name, brand: x.brand, source: x.source, n: x.n }, x.grams, x.meal, today(), x.portion); toast('Lagt til i dag'); }
+      closeSheet();
+      render();
+      return;
+    }
+    if (action === 'food-goal-reset') { delete state.athlete.foodGoal; touch(); closeSheet(); toast('Bruker forslaget'); render(); return; }
     if (action && action.startsWith('plan-')) { await planAction(action, id, btn); return; }
     if (action === 'health-connect' || action === 'health-refresh') {
       btn.disabled = true;
@@ -2362,6 +2846,19 @@
 
   document.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.id === 'food-q') {
+      clearTimeout(Food.timer);
+      Food.timer = setTimeout(() => Food.search(t.value), 280);
+      return;
+    }
+    if (t.id === 'food-grams') {
+      const pv = $('#food-prev');
+      if (pv && Food.previewItem) pv.innerHTML = foodPreviewHtml(Food.previewItem, numOrNull(t.value) || 0);
+      const pi = $('#food-portion');
+      if (pi) pi.value = '';
+      document.querySelectorAll('[data-food-portion]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+      return;
+    }
     if (t.dataset.live === 'rpe' && sessDraft) {
       sessDraft.rpe = Number(t.value);
       const txt = $('#rpe-txt');
@@ -2407,6 +2904,7 @@
         else toast(msg, true);
         return;
       }
+      if (name === 'scan-code') return;
       if (e.target.reset) e.target.reset(); // ellers holder paint() på det som ble skrevet
       if (name === 'auth') { return; }
       if (name === 'accept-code') { await loadLinks(); toast(msg); render(); return; }

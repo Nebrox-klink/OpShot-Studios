@@ -1,0 +1,191 @@
+// Kjør med: node PERFORMANCE_COACH/tests/food.test.js
+// Matvaresøk og strekkoder: omregning fra Matvaretabellen og Open Food Facts, søk, cache, feil og summer i modellen.
+// Bruker en falsk fetch med data i samme format som de ekte tjenestene. Ingen nettverk.
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createServer } = require('../server/server.js');
+const { createFood, compactOff } = require('../server/food.js');
+const PC = require('../app/model.js');
+
+const c = (nutrientId, quantity, unit) => ({ sourceId: 'MI0002', nutrientId, quantity, unit });
+const MVT = {
+  foods: [
+    {
+      foodId: '05.003', foodName: 'Havregryn', foodGroupId: '5.2', searchKeywords: [],
+      calories: { quantity: 369, unit: 'kcal' }, energy: { quantity: 1550, unit: 'kJ' },
+      portions: [{ portionName: 'desiliter', quantity: 40, unit: 'g' }, { portionName: 'spiseskje', quantity: 6, unit: 'g' }],
+      constituents: [c('Protein', 14.1, 'g'), c('Karbo', 57.6, 'g'), c('Fett', 6.9, 'g'), c('Fiber', 10.1, 'g'),
+        c('Fe', 4.4, 'mg'), c('Mg', 130, 'mg'), c('Vit B1', 0.43, 'mg'), c('Se', 2, 'µg'), { sourceId: '10', nutrientId: 'Vit C' }],
+    },
+    {
+      foodId: '02.001', foodName: 'Egg, rå', foodGroupId: '2', searchKeywords: ['hønseegg'],
+      calories: { quantity: 149, unit: 'kcal' },
+      portions: [{ portionName: 'stk', quantity: 55, unit: 'g' }, { portionName: 'desiliter', quantity: 100, unit: 'g' }],
+      constituents: [c('Protein', 13, 'g'), c('Fett', 10.6, 'g'), c('Karbo', 0.4, 'g'), c('Vit D', 3.2, 'µg'), c('Vit B12', 1.1, 'µg')],
+    },
+    {
+      foodId: '11.010', foodName: 'Barnemat, grøt, havregryn', foodGroupId: '11', searchKeywords: [],
+      calories: { quantity: 90, unit: 'kcal' }, portions: [], constituents: [c('Protein', 3, 'g')],
+    },
+    {
+      foodId: '10.100', foodName: 'Kjøleskapsgrøt, havregryn', foodGroupId: '10', searchKeywords: [],
+      calories: { quantity: 114, unit: 'kcal' }, portions: [], constituents: [c('Protein', 5.5, 'g')],
+    },
+  ],
+};
+for (let i = 0; i < 120; i++) {
+  MVT.foods.push({ foodId: 'x.' + i, foodName: `Fyllvare ${i}`, foodGroupId: '10', calories: { quantity: 100 }, portions: [], constituents: [] });
+}
+
+const OFF_PRODUCT = {
+  code: '7038010009457',
+  status: 1,
+  product: {
+    code: '7038010009457', product_name: 'Tine Skogsbaer Youghurt', product_name_nb: 'Tine Skogsbær Yoghurt', brands: 'Tine',
+    quantity: '600 g', serving_quantity: 150, serving_size: '150 g',
+    nutriments: {
+      'energy-kcal_100g': 82, proteins_100g: 3.8, carbohydrates_100g: 9.4, fat_100g: 3, 'saturated-fat_100g': 1.9,
+      sugars_100g: 9.3, fiber_100g: 0, salt_100g: 0.4, sodium_100g: 0.043, calcium_100g: 0.12, 'vitamin-d_100g': 0.0000004, 'vitamin-c_100g': 0.002,
+    },
+  },
+};
+const OFF_SEARCH = {
+  hits: [
+    { code: '5705830016553', product_name: 'Finvalsede havregryn', brands: ['xx:rema-1000'], nutriments: { 'energy-kcal_100g': 366, proteins_100g: 14 } },
+    { code: '7072978006448', product_name: 'Havregryn', brands: ['xx:Felleskjøpet'], nutriments: { 'energy-kj_100g': 1573, proteins_100g: 12 } },
+    { code: '7340191158016', product_name: 'Havregryn uten tall', brands: ['xx:365'] },
+  ],
+};
+
+function fakeFetch(log, opts = {}) {
+  return async (url, init) => {
+    log.push({ url: String(url), ua: init && init.headers && init.headers['User-Agent'] });
+    const json = (status, body) => ({ ok: status < 400, status, json: async () => body });
+    const u = String(url);
+    if (opts.down) throw new Error('getaddrinfo ENOTFOUND');
+    if (u.startsWith('https://www.matvaretabellen.no/api/nb/foods.json')) return json(200, MVT);
+    if (u.startsWith('https://search.openfoodfacts.org/search')) return opts.offDown ? json(503, {}) : json(200, OFF_SEARCH);
+    if (u.startsWith('https://world.openfoodfacts.org/api/v2/product/7038010009457.json')) return json(200, OFF_PRODUCT);
+    if (u.startsWith('https://world.openfoodfacts.org/api/v2/product/')) return json(404, { status: 0, status_verbose: 'product not found' });
+    return json(500, {});
+  };
+}
+
+async function run() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-food-'));
+
+  // --- Omregning fra Open Food Facts (gram til mg/µg, kJ til kcal, natrium til salt) ---
+  const y = compactOff(OFF_PRODUCT.product);
+  assert.equal(y.id, 'off:7038010009457');
+  assert.equal(y.name, 'Tine Skogsbær Yoghurt', 'norsk navn foretrekkes');
+  assert.equal(y.brand, 'Tine');
+  assert.equal(y.n.kcal, 82);
+  assert.equal(y.n.ca, 120, 'kalsium i mg');
+  assert.equal(y.n.vitD, 0.4, 'vitamin D i µg');
+  assert.equal(y.n.vitC, 2, 'vitamin C i mg');
+  assert.equal(y.n.na, 43, 'natrium i mg');
+  assert.deepEqual(y.portions, [{ name: 'porsjon (150 g)', g: 150 }, { name: 'hele pakken', g: 600 }]);
+  assert.equal(compactOff({ code: '1', product_name: 'X', nutriments: { 'energy-kj_100g': 418.4 } }).n.kcal, 100);
+  assert.equal(compactOff({ code: '1', product_name: 'X', nutriments: { 'energy-kcal_100g': 10, sodium_100g: 0.4 } }).n.salt, 1);
+  assert.equal(compactOff({ code: '1', product_name: 'Uten næring', nutriments: {} }), null, 'varer uten kalorier tas ikke med');
+  assert.equal(compactOff({ code: '1', product_name: '', nutriments: { 'energy-kcal_100g': 1 } }), null);
+
+  // --- Søk: Matvaretabellen først, cache på disk, merkevarer etterpå ---
+  const log = [];
+  const cacheFile = path.join(dir, 'mvt.json');
+  const food = createFood({ fetch: fakeFetch(log), cacheFile });
+  let r = await food.search('havregryn');
+  const names = r.items.map((x) => x.name);
+  assert.equal(names[0], 'Havregryn', 'eksakt treff først');
+  assert.ok(names.indexOf('Kjøleskapsgrøt, havregryn') > 0);
+  assert.ok(names.indexOf('Kjøleskapsgrøt, havregryn') < names.indexOf('Barnemat, grøt, havregryn'), 'barnemat sist');
+  const oats = r.items[0];
+  assert.equal(oats.id, 'mvt:05.003');
+  assert.deepEqual(oats.n, { kcal: 369, prot: 14.1, carb: 57.6, fat: 6.9, fiber: 10.1, b1: 0.43, fe: 4.4, mg: 130, se: 2 });
+  assert.deepEqual(oats.portions, [{ name: 'desiliter', g: 40 }, { name: 'spiseskje', g: 6 }]);
+  assert.equal(oats.kw, undefined, 'interne felt sendes ikke');
+  const branded = r.items.filter((x) => x.source === 'off');
+  assert.deepEqual(branded.map((x) => x.name), ['Havregryn', 'Finvalsede havregryn'], 'norske strekkoder først, varer uten tall fjernet');
+  assert.equal(branded[0].n.kcal, 376, 'kJ regnes om');
+  assert.equal(branded[1].brand, 'Rema 1000');
+  assert.ok(fs.existsSync(cacheFile), 'tabellen lagres på disk');
+  assert.ok(log.every((x) => /^Restro/.test(x.ua)), 'egen User-Agent');
+
+  r = await food.search('hønseegg');
+  assert.equal(r.items[0].name, 'Egg, rå', 'søkeord fra tabellen');
+  r = await food.search('egg rå');
+  assert.equal(r.items[0].name, 'Egg, rå', 'flere ord');
+  assert.deepEqual((await food.search('e')).items, [], 'for kort søk');
+
+  const before = log.length;
+  await food.search('havregryn');
+  assert.equal(log.length, before, 'samme søk hentes fra cache');
+
+  // Ny instans leser tabellen fra disk uten å laste ned på nytt.
+  const log2 = [];
+  const food2 = createFood({ fetch: fakeFetch(log2, { offDown: true }), cacheFile });
+  r = await food2.search('havregryn');
+  assert.equal(r.items[0].name, 'Havregryn');
+  assert.equal(r.brandedUnavailable, true, 'Open Food Facts nede: tabellen virker likevel');
+  assert.ok(!log2.some((x) => x.url.includes('matvaretabellen')));
+
+  // Helt uten nett og uten cache: tomt svar, ingen krasj.
+  const food3 = createFood({ fetch: fakeFetch([], { down: true }), cacheFile: path.join(dir, 'tom.json') });
+  r = await food3.search('havregryn');
+  assert.deepEqual(r.items, []);
+
+  // --- Strekkoder ---
+  const b = await food.barcode('7038010009457');
+  assert.equal(b.name, 'Tine Skogsbær Yoghurt');
+  assert.equal(await food.barcode('7000000000000'), null);
+  assert.equal(await food.barcode('12'), null, 'for kort kode slås ikke opp');
+
+  // --- Endepunktene i serveren ---
+  const server = createServer({ dataFile: path.join(dir, 'db.json'), signupCode: '', food: createFood({ fetch: fakeFetch([]), cacheFile: path.join(dir, 'srv.json') }) });
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = async (p) => { const res = await fetch(base + p); return { status: res.status, data: await res.json() }; };
+  try {
+    let s = await get('/api/food/search?q=Havregryn');
+    assert.equal(s.status, 200, 'åpent uten innlogging');
+    assert.equal(s.data.items[0].name, 'Havregryn');
+    s = await get('/api/food/barcode/7038010009457');
+    assert.equal(s.status, 200);
+    assert.equal(s.data.item.n.kcal, 82);
+    s = await get('/api/food/barcode/7000000000000');
+    assert.equal(s.status, 404);
+    assert.match(s.data.error, /Fant ikke varen/);
+    assert.equal((await get('/api/food/barcode/abc')).status, 400);
+    assert.equal((await get('/api/food/barcode/12')).status, 400);
+    // Begrensning per IP
+    let last;
+    for (let i = 0; i < 90; i++) last = await get('/api/food/search?q=x');
+    assert.equal(last.status, 429);
+  } finally {
+    server.close();
+  }
+
+  // --- Modellen: summer, porsjoner og forslag til mål ---
+  const entries = [
+    { grams: 60, n: oats.n },
+    { grams: 110, n: { kcal: 149, prot: 13, vitD: 3.2 } },
+  ];
+  const T = PC.foodTotals(entries);
+  assert.equal(Math.round(T.sum.kcal), Math.round(369 * 0.6 + 149 * 1.1));
+  assert.equal(Math.round(T.sum.prot * 10) / 10, Math.round((14.1 * 0.6 + 13 * 1.1) * 10) / 10);
+  assert.equal(T.has.vitD, 1, 'teller hvor mange matvarer som har tallet');
+  assert.equal(T.count, 2);
+  assert.deepEqual(PC.foodTotals([]).sum, {});
+  assert.deepEqual(PC.foodTargets(75), { kcal: 2500, prot: 120, carb: 318, fat: 83 });
+  assert.equal(PC.foodTargets(null), null);
+  assert.equal(PC.mealFor(new Date('2026-12-05T07:30')), 'frokost');
+  assert.equal(PC.mealFor(new Date('2026-12-05T17:30')), 'middag');
+  for (const x of PC.NUTRIENTS) assert.ok(require('../server/food.js').MAP[x.k], 'alle nøkler finnes i serveren: ' + x.k);
+
+  console.log('food: alle tester bestått');
+}
+
+run().catch((e) => { console.error(e); process.exit(1); });
