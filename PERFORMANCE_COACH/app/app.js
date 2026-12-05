@@ -889,7 +889,7 @@
     });
   }
 
-  // Tre ringer inni hverandre: samlet form ytterst, kort sikt i midten, lang sikt innerst.
+  // Tre ringer inni hverandre: dagsform (kort sikt) innerst, grunnform (lang sikt) i midten, samlet form ytterst.
   function formRings(F) {
     const ring = (r, w, v, cls) => {
       const C = 2 * Math.PI * r; const pct = v == null ? 0 : Math.max(0, Math.min(100, v));
@@ -898,7 +898,7 @@
           stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct / 100)).toFixed(1)}" style="--c:${C.toFixed(1)}"></circle>`;
     };
     return `<div class="rings3">
-      <svg viewBox="0 0 160 160" aria-hidden="true">${ring(70, 12, F.total, 'r-tot')}${ring(55, 9, F.short, 'r-short')}${ring(43, 9, F.long, 'r-long')}</svg>
+      <svg viewBox="0 0 160 160" aria-hidden="true">${ring(70, 12, F.total, 'r-tot')}${ring(55, 9, F.long, 'r-long')}${ring(43, 9, F.short, 'r-short')}</svg>
       <div class="rc"><b ${F.total != null ? `data-count="${F.total}"` : ''}>${F.total == null ? '–' : F.total}</b><span>form</span></div></div>`;
   }
 
@@ -937,7 +937,7 @@
       <div class="row" style="align-items:flex-start"><div><h3 style="margin:0">Belastning</h3><div class="muted small">12 uker · RPE × minutter</div></div>
         <span class="pill">${esc(S.load.zone)}</span></div>
       <svg class="loadbars" viewBox="0 0 ${W} ${H}" aria-hidden="true">
-        <defs><linearGradient id="lbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3c"></stop><stop offset="1" stop-color="#f2610c" stop-opacity=".55"></stop></linearGradient></defs>
+        <defs><linearGradient id="lbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2cc5c0"></stop><stop offset="1" stop-color="#2cc5c0" stop-opacity=".45"></stop></linearGradient></defs>
         ${bars}
         ${F.chronicWeek ? `<line class="chron" x1="${P}" x2="${W - P}" y1="${cy.toFixed(1)}" y2="${cy.toFixed(1)}"></line>` : ''}
         <line class="base" x1="${P}" x2="${W - P}" y1="${H - 14}" y2="${H - 14}"></line>
