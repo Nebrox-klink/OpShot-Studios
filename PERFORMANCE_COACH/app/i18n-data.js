@@ -2635,6 +2635,21 @@ window.PC_I18N_DATA = {
     ["Slette alle andre brukere og alle dataene deres for godt?","Permanently delete all other users and all their data?","¿Eliminar para siempre a todos los demás usuarios y sus datos?","Trajno obrisati sve ostale korisnike i sve njihove podatke?","Alle anderen Nutzer und alle ihre Daten endgültig löschen?"],
     ["{} brukere er slettet","{} users deleted","{} usuarios eliminados","Obrisano korisnika: {}","{} Nutzer gelöscht"],
     ["Kontoen din er slettet fordi appen er nullstilt. Lag en ny bruker for å fortsette.","Your account was deleted because the app was reset. Create a new account to continue.","Tu cuenta se eliminó porque la app se restableció. Crea una cuenta nueva para continuar.","Tvoj račun je obrisan jer je aplikacija resetirana. Napravi novi račun za nastavak.","Dein Konto wurde gelöscht, weil die App zurückgesetzt wurde. Lege ein neues Konto an, um fortzufahren."],
-    ["Dagsform, grunnform og detaljer","Daily form, base form and details","Forma del día, forma base y detalles","Dnevna forma, osnovna forma i detalji","Tagesform, Grundform und Details"]
+    ["Dagsform, grunnform og detaljer","Daily form, base form and details","Forma del día, forma base y detalles","Dnevna forma, osnovna forma i detalji","Tagesform, Grundform und Details"],
+    ["Formen din","Your form","Tu forma","Tvoja forma","Deine Form"],
+    ["Hva formen består av","What your form is made of","De qué se compone tu forma","Od čega se sastoji forma","Woraus deine Form besteht"],
+    ["Dagsform bygger på","Daily form is based on","La forma del día se basa en","Dnevna forma se temelji na","Die Tagesform basiert auf"],
+    ["Grunnform bygger på","Base form is based on","La forma base se basa en","Osnovna forma se temelji na","Die Grundform basiert auf"],
+    ["Siste ukene","Recent weeks","Últimas semanas","Zadnji tjedni","Letzte Wochen"],
+    ["Ikke nok data ennå","Not enough data yet","Aún no hay datos suficientes","Još nema dovoljno podataka","Noch nicht genug Daten"],
+    ["Slik regnes det ut","How it's calculated","Cómo se calcula","Kako se računa","So wird es berechnet"],
+    ["Siste 4 uker mot ditt beste nivå","Last 4 weeks vs your best level","Últimas 4 semanas frente a tu mejor nivel","Zadnja 4 tjedna u odnosu na tvoju najbolju razinu","Letzte 4 Wochen im Vergleich zu deinem besten Niveau"],
+    ["Uker med minst to økter","Weeks with at least two sessions","Semanas con al menos dos sesiones","Tjedni s najmanje dva treninga","Wochen mit mindestens zwei Einheiten"],
+    ["Snitt siste 4 uker","Average last 4 weeks","Media de las últimas 4 semanas","Prosjek zadnja 4 tjedna","Durchschnitt der letzten 4 Wochen"],
+    ["8 timer eller mer er best","8 hours or more is best","8 horas o más es lo mejor","8 sati ili više je najbolje","8 Stunden oder mehr sind am besten"],
+    ["Ømhet","Soreness","Agujetas","Upala mišića","Muskelkater"],
+    ["Fra dagens innsjekk, jevnet ut med de to siste dagene.","From today's check-in, smoothed with the two previous days.","Del registro de hoy, suavizado con los dos días anteriores.","Iz današnje prijave, izglađeno s prethodna dva dana.","Aus dem heutigen Check-in, geglättet mit den beiden Vortagen."],
+    [" Trukket litt ned fordi du har trent mye mer enn vanlig siste uka."," Lowered slightly because you trained much more than usual last week."," Rebajada un poco porque entrenaste mucho más de lo habitual la última semana."," Malo spušteno jer si prošli tjedan trenirao puno više nego inače."," Etwas gesenkt, weil du letzte Woche viel mehr als üblich trainiert hast."],
+    ["Samlet form er 60 % dagsform og 40 % grunnform, på en skala fra 0 til 100.","Overall form is 60% daily form and 40% base form, on a scale from 0 to 100.","La forma total es 60 % forma del día y 40 % forma base, en una escala de 0 a 100.","Ukupna forma je 60 % dnevne i 40 % osnovne forme, na ljestvici od 0 do 100.","Die Gesamtform besteht zu 60 % aus Tagesform und zu 40 % aus Grundform, auf einer Skala von 0 bis 100."]
   ]
 };

@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '61'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '62'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1459,25 +1459,51 @@
 
   // Forklaring av formscoren: hva kort og lang sikt består av.
   function formSheet() {
-    const S = PC.computeState(state, today()); const F = S.form;
-    const bar = (label, v, note) => `<div class="fpart"><div class="row"><span>${esc(label)}</span><b>${v == null ? '–' : v}</b></div>
-      <div class="fbar"><i style="width:${v == null ? 0 : v}%"></i></div>${note ? `<div class="muted small">${esc(note)}</div>` : ''}</div>`;
-    const P = F.parts;
-    return `<div class="fsheet">${formScale(F, { why: true })}
-      ${formMix(F)}
-      <div class="g-legend">${ZONES.map((x) => `<span>${esc(x.label)} ${x.from}–${x.to}</span>`).join('')}</div>
-      <h3>Kort sikt: dagsform ${F.short == null ? '–' : F.short}</h3>
-      <p class="muted small">Dagens innsjekk (søvn, energi, ømhet, humør, stress, HRV og hvilepuls), glattet med de to forrige dagene.</p>${F.penalty ? `<p class="muted small">Trukket ${-F.penalty} poeng fordi belastningen siste 7 dager er mye høyere enn snittet.</p>` : ''}
-      <h3>Lang sikt: grunnform ${F.long == null ? '–' : F.long}</h3>
-      <p class="muted small">Hvordan kroppen har hatt det og hva den har tålt de siste ukene og månedene.</p>
-      ${bar('Treningsmengde', P.capacity, 'Snitt siste 4 uker mot ditt beste 4-ukersnivå (12 uker).')}
-      ${bar('Jevnhet', P.consistency, 'Uker med minst to økter, siste 6 uker.')}
-      ${bar('Snitt dagsform', P.readiness, 'Siste 28 dager.')}
-      ${bar('Søvn', P.sleep, 'Snitt siste 28 dager. 8 timer eller mer gir full score.')}
-      <h3>Samlet form ${F.total == null ? '–' : F.total}</h3>
-      <p class="muted small">60 % kort sikt + 40 % lang sikt. Høy grunnform tåler en dårlig dag bedre; lav grunnform betyr at du bør bygge opp gradvis selv om dagsformen er god.</p>
+    const S = PC.computeState(state, today()); const F = S.form; const P = F.parts;
+    const lvl = (v) => (v == null ? '–' : LEVELS[levelOf(v)]);
+    const ring = (v, cls) => {
+      const C = 2 * Math.PI * 12; const p = v == null ? 0 : Math.max(0, Math.min(100, v)) / 100;
+      return `<svg class="fm-ring ${cls}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"></circle>
+        <circle class="on" cx="16" cy="16" r="12" style="stroke-dasharray:${C.toFixed(1)};--off:${(C * (1 - p)).toFixed(1)}"></circle></svg>`;
+    };
+    const tile = (cls, name, when, v) => `<div class="fs-tile ${cls}">${ring(v, cls)}
+        <div><small>${esc(name)}</small><b>${esc(lvl(v))}</b><span>${esc(when)}</span></div></div>`;
+    const part = (name, v, note) => `<div class="fs-part"><div class="fs-pt"><b>${esc(name)}</b><span>${esc(v == null ? 'Ikke nok data ennå' : lvl(v))}</span></div>
+        <div class="fbar"><i style="width:${v == null ? 0 : v}%"></i></div><small>${esc(note)}</small></div>`;
+    const why = formWhy(F);
+    const k = F.short, l = F.long;
+    const note = why || (k == null ? 'Gjør dagens innsjekk, så ser du hvordan du er i dag.'
+      : l == null ? 'Grunnformen kommer etter noen uker med trening og innsjekk.'
+      : k - l >= 10 ? 'Du er i god form i dag. Bygg videre gradvis, så holder det seg.'
+      : k - l <= -10 ? 'Dagen er tyngre enn vanlig, men du har et godt fundament å stå på.'
+      : 'Dagen din og treningen over tid henger godt sammen.');
+    return `<div class="fsheet">
+      <section class="fs-card">${formScale(F)}</section>
+      <h4 class="fs-h">Hva formen består av</h4>
+      <section class="fs-card">
+        <div class="fs-tiles">${tile('fm-k', 'Dagsform', 'I dag', k)}${tile('fm-l', 'Grunnform', 'Siste ukene', l)}</div>
+        <p class="fs-note">${why ? '<b>Hvorfor ikke hardere?</b> ' : ''}${esc(note)}</p>
+      </section>
+      <h4 class="fs-h">Dagsform bygger på</h4>
+      <section class="fs-card">
+        <div class="fs-chips">${['Søvn', 'Energi', 'Ømhet', 'Humør', 'Stress', 'HRV', 'Hvilepuls'].map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+        <small class="fs-sub">Fra dagens innsjekk, jevnet ut med de to siste dagene.${F.penalty ? ' Trukket litt ned fordi du har trent mye mer enn vanlig siste uka.' : ''}</small>
+      </section>
+      <h4 class="fs-h">Grunnform bygger på</h4>
+      <section class="fs-card">
+        ${part('Treningsmengde', P.capacity, 'Siste 4 uker mot ditt beste nivå')}
+        ${part('Jevnhet', P.consistency, 'Uker med minst to økter')}
+        ${part('Dagsform over tid', P.readiness, 'Snitt siste 4 uker')}
+        ${part('Søvn', P.sleep, '8 timer eller mer er best')}
+      </section>
+      <details class="fs-how"><summary>Slik regnes det ut</summary>
+        <p>Samlet form er 60 % dagsform og 40 % grunnform, på en skala fra 0 til 100.</p>
+        <div class="g-legend">${ZONES.map((x) => `<span>${esc(x.label)} ${x.from}–${x.to}</span>`).join('')}</div>
+        <p>Dagsform ${k == null ? '–' : k} · Grunnform ${l == null ? '–' : l} · Samlet ${F.total == null ? '–' : F.total}</p>
+      </details>
     </div>`;
   }
+
 
   function viewHjem() {
     if (isFollower()) return viewFolgerHjem();
@@ -5274,7 +5300,7 @@
       title = u ? u.name : 'Bruker';
       body = u ? adminUserSheet(u) : '<p class="muted">Fant ikke brukeren.</p>';
     } else if (kind === 'form') {
-      title = 'Form: kort og lang sikt';
+      title = 'Formen din';
       body = formSheet();
     } else if (kind === 'hr') {
       const x = state.sessions.find((q) => q.id === extra);
