@@ -56,7 +56,7 @@ async function run() {
     r = await call('POST', '/api/plan', { date: '2026-12-09', kind: 'trening', title: 'Intervall', exercises: exs }, ath.token);
     assert.equal(r.status, 201);
     const ex = r.data.item.exercises;
-    assert.equal(ex.length, 38, 'maks 40 inn, tomme fjernes');
+    assert.equal(ex.length, 53, 'maks 60 inn, tomme fjernes');
     assert.deepEqual([ex[0].ex, ex[0].rounds, ex[0].work, ex[0].workRest], ['4x4', 4, 240, 180]);
     assert.equal(ex[1].sets, 20, 'sett begrenses');
     assert.equal(ex[0].rpe, 10, 'RPE maks 10');
@@ -67,6 +67,14 @@ async function run() {
     assert.equal(r.status, 200);
     assert.deepEqual(r.data.item.exercises.map((e) => e.ex), ['planke']);
     await call('DELETE', `/api/plan/${r.data.item.id}`, null, ath.token);
+    // Deler av økta: overskrifter med runder og pause, ukjente typer fjernes
+    let r2 = await call('POST', '/api/plan', { date: '2026-12-10', kind: 'trening', title: 'Sirkel', exercises: [
+      { sec: 'oppvarming' }, { ex: 'knebøy', sets: 2 }, { sec: 'supersett', title: 'Bein', rounds: 3, rest: 90, x: 1 }, { ex: 'a' }, { ex: 'b' }, { sec: 'tull' }, { sec: 'amrap', minutes: 999 } ] }, ath.token);
+    assert.equal(r2.status, 201);
+    assert.deepEqual(r2.data.item.exercises.map((e) => e.sec || e.ex), ['oppvarming', 'knebøy', 'supersett', 'a', 'b', 'amrap']);
+    assert.deepEqual(r2.data.item.exercises[2], { sec: 'supersett', title: 'Bein', rounds: 3, rest: 90, minutes: null });
+    assert.equal(r2.data.item.exercises[5].minutes, 120, 'kappes ved grensen');
+    await call('DELETE', `/api/plan/${r2.data.item.id}`, null, ath.token);
     assert.equal((await call('POST', '/api/plan', { date: '2026-12-07', title: '' }, ath.token)).status, 400, 'tittel kreves');
     assert.equal((await call('POST', '/api/plan', { date: '2026-12-07', title: 'x', kind: 'fest' }, ath.token)).status, 400, 'ukjent type');
     assert.equal((await call('POST', '/api/plan', { date: '2026-12-07', title: 'x', time: '25:00' }, ath.token)).status, 400, 'ugyldig klokkeslett');

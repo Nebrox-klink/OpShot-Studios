@@ -384,14 +384,17 @@ function planFields(b) {
 function planExercises(list) {
   if (!Array.isArray(list)) return [];
   const word = (v, max) => { const s = str(v, max); return /^[A-Za-z]*$/.test(s) ? s : ''; };
-  return list.slice(0, 40).map((e) => {
+  const SECS = ['oppvarming', 'hoveddel', 'avslutning', 'supersett', 'sirkel', 'power', 'amrap', 'emom'];
+  return list.slice(0, 60).map((e) => {
     e = e && typeof e === 'object' ? e : {};
+    // Del av økta (oppvarming, supersett, sirkel …): overskrift for øvelsene under.
+    if (e.sec) return SECS.includes(e.sec) ? { sec: e.sec, title: str(e.title, 40), rounds: intIn(e.rounds, 0, 50), rest: intIn(e.rest, 0, 900), minutes: intIn(e.minutes, 0, 120) } : {};
     return {
       ex: str(e.ex, 40), name: str(e.name, 80), p: word(e.p, 30), eq: word(e.eq, 10), cue: str(e.cue, 600), note: str(e.note, 300),
       sets: intIn(e.sets, 0, 20), reps: str(e.reps, 20), load: str(e.load, 30), rest: intIn(e.rest, 0, 900), tempo: str(e.tempo, 12),
       work: intIn(e.work, 0, 3600), workRest: intIn(e.workRest, 0, 3600), rounds: intIn(e.rounds, 0, 100), minutes: intIn(e.minutes, 0, 600), rpe: intIn(e.rpe, 1, 10),
     };
-  }).filter((e) => e.ex || e.name);
+  }).filter((e) => e.sec || e.ex || e.name);
 }
 
 // Felt alle med skrivetilgang kan endre (utøveren krysser av og kommenterer også coachens punkter).

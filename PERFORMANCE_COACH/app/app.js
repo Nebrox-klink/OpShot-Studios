@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '83'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '84'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -695,7 +695,7 @@
     if (x.kind === 'trening' && x.sessionType) parts.push(SESSION_TYPES[x.sessionType] || x.sessionType);
     if (x.minutes) parts.push(`${x.minutes} min`);
     if (x.kind === 'trening' && x.rpe != null) parts.push(`RPE ${x.rpe}`);
-    if (Array.isArray(x.exercises) && x.exercises.length) parts.push(`${x.exercises.length} øvelser`);
+    if (exCount(x.exercises)) parts.push(`${exCount(x.exercises)} øvelser`);
     if (!Plan.local() && x.createdByRole === 'coach' && !(me && x.createdBy === me.id)) parts.push(`fra ${x.createdByName}`);
     return parts.join(' · ');
   }
@@ -6105,7 +6105,7 @@
   const Ex = {
     draft: [],          // øvelsene i skjemaet som er åpent
     open: -1,           // raden som redigeres
-    q: '', cat: '',
+    q: '', cat: '', into: -1,
     lib() { return window.PCExercises || null; },
     load() { return loadScript('exercises.js'); },
     async load3d() { await this.load(); await loadScript('vendor/three/three.pc.min.js'); await loadScript('ex3d.js'); },
@@ -6147,15 +6147,87 @@
     if (r >= 3) return `RPE ${r}: lett, kan prate uanstrengt`;
     return `RPE ${r}: veldig lett`;
   }
+  // Deler av økta: overskrifter i øvelseslista. Øvelsene under hører til delen til neste overskrift.
+  // Del = oppvarming/hoveddel/avslutning. Gruppe = øvelser som gjøres sammen i runder (A1, A2 …).
+  const EX_BLOCKS = {
+    oppvarming: { label: 'Oppvarming', c: '#e0a526', hint: 'Gjør øvelsene i rekkefølge, rolig opp i fart' },
+    hoveddel: { label: 'Hoveddel', c: 'var(--accent)', hint: 'Det viktigste i økta' },
+    supersett: { label: 'Supersett', c: '#3fa66b', group: true, rounds: 3, rest: 90, hint: 'To øvelser rett etter hverandre, så pause' },
+    sirkel: { label: 'Sirkeltrening', c: '#2f9fc2', group: true, rounds: 3, rest: 60, hint: 'Alle øvelsene etter hverandre, pause etter hver runde' },
+    power: { label: 'Power circuit', c: '#e5484d', group: true, rounds: 4, rest: 120, hint: 'Eksplosivt og med full innsats, god pause mellom rundene' },
+    amrap: { label: 'AMRAP', c: '#8e6bd6', group: true, minutes: 12, hint: 'Så mange runder som mulig på tiden' },
+    emom: { label: 'EMOM', c: '#d46aa5', group: true, minutes: 10, hint: 'Start en ny runde hvert minutt' },
+    avslutning: { label: 'Avslutning', c: 'var(--indigo)', hint: 'Nedtrapping og tøying' },
+  };
+  const exBlk = (x) => EX_BLOCKS[x.sec] || EX_BLOCKS.hoveddel;
+  function exBlkMeta(x) {
+    const parts = [];
+    if (x.minutes) parts.push(`${x.minutes} min`);
+    if (x.rounds) parts.push(`${x.rounds} ${x.rounds === 1 ? 'runde' : 'runder'}`);
+    if (x.rest) parts.push(`${secTxt(x.rest)} pause ${exBlk(x).group ? 'etter runden' : ''}`.trim());
+    return parts.join(' · ');
+  }
+  const exCount = (list) => (list || []).filter((e) => e && !e.sec).length;
+  // Slutten av delen som starter på h (der neste del begynner).
+  function exBlkEnd(list, h) { let j = h + 1; while (j < list.length && !list[j].sec) j++; return j; }
+  function exNewBlock(sec) { const b = EX_BLOCKS[sec]; return { sec, title: '', rounds: b.rounds || null, rest: b.rest || null, minutes: b.minutes || null }; }
+  function exBlockHead(x, i, editable) {
+    const b = exBlk(x);
+    const meta = exBlkMeta(x);
+    const open = editable && Ex.open === i;
+    const f = (k, label, extra) => `<label class="field"><span>${esc(label)}</span><input type="number" inputmode="numeric" data-ex-f="${k}" value="${esc(x[k] == null ? '' : x[k])}" ${extra}></label>`;
+    return `<div class="exhd${open ? ' open' : ''}">
+      <${editable ? `button type="button" data-ex-edit="${i}"` : 'div'} class="exhd-main">
+        ${x.title ? `<span class="exhd-tag">${esc(b.label)}</span>` : ''}
+        <span class="exhd-t"><b>${esc(x.title || b.label)}</b><small>${esc(meta || b.hint)}</small></span>
+        ${editable ? `<span class="exhd-ed">${open ? '✓' : '✎'}</span>` : ''}</${editable ? 'button' : 'div'}>
+      ${open ? `<div class="exedit">
+        <label class="field"><span>${esc(tr('Navn på delen (valgfritt)'))}</span><input type="text" data-ex-f="title" maxlength="40" value="${esc(x.title || '')}" placeholder="${esc(b.label)}"></label>
+        <div class="grid3">${b.minutes || x.sec === 'amrap' || x.sec === 'emom' ? f('minutes', 'Minutter', 'min="1" max="120"') : f('rounds', 'Runder', 'min="1" max="50"')}
+          ${x.sec === 'amrap' || x.sec === 'emom' ? '' : f('rest', b.group ? 'Pause etter runden (s)' : 'Pause (s)', 'min="0" max="900"')}
+          ${b.group || x.sec === 'amrap' || x.sec === 'emom' ? '' : f('minutes', 'Minutter', 'min="0" max="120"')}</div>
+        <div class="row exbtns"><button type="button" class="btn small ghost" data-ex-move="-1" data-i="${i}" ${i ? '' : 'disabled'}>↑</button>
+          <button type="button" class="btn small ghost" data-ex-move="1" data-i="${i}" ${i < Ex.draft.length - 1 ? '' : 'disabled'}>↓</button>
+          <button type="button" class="btn small ghost danger-t" data-ex-del="${i}">${esc(tr('Fjern delen'))}</button></div></div>` : ''}
+    </div>`;
+  }
+  // Valg for å dele opp økta, under lista.
+  function exBlockAdd() {
+    const has = Ex.draft.some((e) => e.sec);
+    return `<div class="exba">
+      ${has ? '' : `<button type="button" class="exba-std" data-ex-std>${glyph('week')}<span><b>${esc(tr('Del opp økten'))}</b><small>${esc(tr('Oppvarming, hoveddel og avslutning'))}</small></span></button>`}
+      <div class="exba-chips">${Object.entries(EX_BLOCKS).map(([k, b]) => `<button type="button" class="exba-c" data-ex-blk="${k}" style="--bc:${b.c}">+ ${esc(b.label)}</button>`).join('')}</div></div>`;
+  }
   // Lite piktogram av mønsteret når 3D ikke er lastet: kategori-farge og forbokstav.
   function exRows(list, editable) {
-    if (!list.length) return editable ? '<p class="muted small" style="margin:4px 2px 10px">Ingen øvelser ennå. Legg til fra banken eller lag din egen.</p>' : '';
-    return `<div class="exlist">${list.map((x, i) => `<div class="exrow${editable && Ex.open === i ? ' open' : ''}">
+    if (!list.length) return editable ? '<p class="muted small" style="margin:4px 2px 10px">Ingen øvelser ennå. Legg til fra banken eller lag din egen, og del gjerne opp økten.</p>' : '';
+    const out = [];
+    let blk = null, letter = 0, n = 0, inBlk = false;
+    list.forEach((x, i) => {
+      if (x.sec) {
+        if (inBlk) out.push('</div></div>');
+        blk = exBlk(x); n = 0;
+        if (blk.group) letter++;
+        out.push(`<div class="exblk${blk.group ? ' grp' : ''}" style="--bc:${blk.c}">${exBlockHead(x, i, editable)}<div class="exblk-l">`);
+        inBlk = true;
+        if (editable && exBlkEnd(list, i) === i + 1) out.push(`<p class="exblk-empty">${esc(tr('Ingen øvelser i denne delen ennå.'))}</p>`);
+        if (editable) out.push(`<!--add:${i}-->`);
+        return;
+      }
+      n++;
+      const label = blk && blk.group ? String.fromCharCode(64 + Math.min(26, letter)) + n : (blk ? n : i + 1);
+      out.push(`<div class="exrow${editable && Ex.open === i ? ' open' : ''}">
       <button type="button" class="exmain" ${editable ? `data-ex-edit="${i}"` : `data-ex-view="${i}"`}>
-        <span class="exn">${i + 1}</span>
+        <span class="exn">${label}</span>
         <span class="ext"><b>${esc(Ex.name(x))}</b><small>${esc(exDose(x))}</small></span>
         <span class="explay" data-ex-view="${i}" aria-label="Vis øvelsen">${glyph('play')}</span></button>
-      ${editable && Ex.open === i ? exEditor(x, i) : ''}</div>`).join('')}</div>`;
+      ${editable && Ex.open === i ? exEditor(x, i) : ''}</div>`);
+    });
+    if (inBlk) out.push('</div></div>');
+    // «+ Øvelse» nederst i hver del
+    let html = out.join('');
+    if (editable) html = html.replace(/<!--add:(\d+)-->([\s\S]*?)(<\/div><\/div>)/g, (m, h, body, end) => `${body}<button type="button" class="exblk-add${Ex.into === Number(h) && Ex.picking ? ' on' : ''}" data-ex-into="${h}">+ ${esc(tr('Øvelse i denne delen'))}</button>${end}`);
+    return `<div class="exlist">${html}</div>`;
   }
   function exEditor(x, i) {
     const L = Ex.lib();
@@ -6184,7 +6256,9 @@
     if (!L) return '<p class="muted small">Laster øvelsesbanken…</p>';
     const res = L.search(Ex.q, Ex.cat, LANG).slice(0, 120);
     const mine = Ex.mine().filter((m) => !Ex.q || m.name.toLowerCase().includes(Ex.q.toLowerCase()));
+    const into = Ex.into >= 0 && Ex.draft[Ex.into] && Ex.draft[Ex.into].sec ? Ex.draft[Ex.into] : null;
     return `<div class="expick">
+      ${into ? `<p class="expick-into" style="--bc:${exBlk(into).c}">${esc(tr('Legger til i'))} <b>${esc(into.title || exBlk(into).label)}</b></p>` : ''}
       <input type="search" class="exq" data-ex-q placeholder="Søk i ${L.list.length} øvelser, intervaller og teknikker" value="${esc(Ex.q)}">
       ${aiButton('exercise')}<div id="ai-exercise">${aiResultHtml('exercise')}</div>
       <div class="chips excats"><button type="button" class="chip${Ex.cat ? '' : ' on'}" data-ex-cat="">Alle</button>${L.cats.map((c) => `<button type="button" class="chip${Ex.cat === c[0] ? ' on' : ''}" data-ex-cat="${c[0]}">${esc(c[1 + Math.max(0, L.langs.indexOf(LANG))])}</button>`).join('')}</div>
@@ -6196,10 +6270,12 @@
     return `<div class="exsec only-trening">
       <div class="row"><b>Øvelser</b><button type="button" class="back small" data-ex-pick>${Ex.picking ? 'Ferdig' : '+ Legg til'}</button></div>
       <div id="ex-list">${exRows(Ex.draft, true)}</div>
-      <div id="ex-pick">${Ex.picking ? exPicker() : ''}</div></div>`;
+      <div id="ex-pick">${Ex.picking ? exPicker() : ''}</div>
+      <div id="ex-blk">${exBlockAdd()}</div></div>`;
   }
   function paintEx() {
     const l = $('#ex-list'); if (l) l.innerHTML = exRows(Ex.draft, true);
+    const bl = $('#ex-blk'); if (bl) bl.innerHTML = exBlockAdd();
     const pk = $('#ex-pick'); if (pk) pk.innerHTML = Ex.picking ? exPicker() : '';
     const b = $('[data-ex-pick]'); if (b) b.textContent = Ex.picking ? 'Ferdig' : '+ Legg til';
   }
@@ -6331,32 +6407,53 @@
       if (list[i]) openExercise(list[i]);
       return true;
     }
-    const b = t.closest('[data-ex-pick],[data-ex-edit],[data-ex-add],[data-ex-mine],[data-ex-custom],[data-ex-cat],[data-ex-del],[data-ex-move],[data-ex-mode]');
+    const b = t.closest('[data-ex-pick],[data-ex-edit],[data-ex-add],[data-ex-mine],[data-ex-custom],[data-ex-cat],[data-ex-del],[data-ex-move],[data-ex-mode],[data-ex-into],[data-ex-blk],[data-ex-std]');
     if (!b) return false;
     e.preventDefault();
     const d = b.dataset;
-    if (d.exPick != null) { Ex.picking = !Ex.picking; paintEx(); if (Ex.picking) { const q = $('[data-ex-q]'); if (q) q.focus(); } return true; }
+    // Ny øvelse havner nederst i delen man valgte, ellers nederst i økta.
+    const put = (x) => {
+      const h = Ex.into >= 0 && Ex.draft[Ex.into] && Ex.draft[Ex.into].sec ? Ex.into : -1;
+      const at = h >= 0 ? exBlkEnd(Ex.draft, h) : Ex.draft.length;
+      if (h >= 0 && exBlk(Ex.draft[h]).group && !x.work) x.rest = null; // pausen kommer etter runden
+      Ex.draft.splice(at, 0, x);
+      return at;
+    };
+    if (d.exInto != null) { const h = Number(d.exInto); const same = Ex.picking && Ex.into === h; Ex.into = same ? -1 : h; Ex.picking = !same; Ex.open = -1; paintEx(); if (Ex.picking) setTimeout(() => { const pk = $('#ex-pick'); if (pk) pk.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); return true; }
+    if (d.exBlk != null) {
+      // Nye deler legges før avslutningen (avslutning og oppvarming på sine faste plasser).
+      const endAt = Ex.draft.findIndex((e) => e.sec === 'avslutning');
+      const at = d.exBlk === 'oppvarming' ? 0 : d.exBlk !== 'avslutning' && endAt >= 0 ? endAt : Ex.draft.length;
+      Ex.draft.splice(at, 0, exNewBlock(d.exBlk)); Ex.into = at; Ex.open = -1; Ex.picking = true; paintEx();
+      setTimeout(() => { const pk = $('#ex-pick'); if (pk) pk.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+      return true;
+    }
+    if (d.exStd != null) {
+      Ex.draft = [exNewBlock('oppvarming'), exNewBlock('hoveddel')].concat(Ex.draft, [exNewBlock('avslutning')]);
+      Ex.into = 0; Ex.open = -1; Ex.picking = true; paintEx();
+      return true;
+    }
+    if (d.exPick != null) { Ex.picking = !Ex.picking; if (Ex.picking) Ex.into = -1; paintEx(); if (Ex.picking) { const q = $('[data-ex-q]'); if (q) q.focus(); } return true; }
     if (d.exEdit != null) { const i = Number(d.exEdit); Ex.open = Ex.open === i ? -1 : i; paintEx(); return true; }
-    if (d.exAdd != null && L) { Ex.draft.push(Ex.fromLib(d.exAdd)); toast('La til ' + Ex.name(Ex.draft[Ex.draft.length - 1])); paintEx(); return true; }
+    if (d.exAdd != null && L) { const at = put(Ex.fromLib(d.exAdd)); toast('La til ' + Ex.name(Ex.draft[at])); paintEx(); return true; }
     if (d.exMine != null) {
       const m = Ex.mine().filter((y) => !Ex.q || y.name.toLowerCase().includes(Ex.q.toLowerCase()))[Number(d.exMine)];
-      if (m) { Ex.draft.push(Object.assign(cleanEx({}), { name: m.name, p: m.p, cue: m.cue, sets: 3, reps: '10' })); paintEx(); }
+      if (m) { put(Object.assign(cleanEx({}), { name: m.name, p: m.p, cue: m.cue, sets: 3, reps: '10' })); paintEx(); }
       return true;
     }
     if (d.exCustom != null) {
-      Ex.draft.push(Object.assign(cleanEx({}), { name: '', p: 'squat', sets: 3, reps: '10' }));
-      Ex.open = Ex.draft.length - 1; Ex.picking = false; paintEx();
+      Ex.open = put(Object.assign(cleanEx({}), { name: '', p: 'squat', sets: 3, reps: '10' })); Ex.picking = false; paintEx();
       const n = $('.exedit [data-ex-f="name"]'); if (n) n.focus();
       return true;
     }
     if (d.exCat != null) { Ex.cat = d.exCat; paintExResults(); return true; }
-    if (d.exDel != null) { Ex.draft.splice(Number(d.exDel), 1); Ex.open = -1; paintEx(); return true; }
+    if (d.exDel != null) { const i = Number(d.exDel); Ex.draft.splice(i, 1); Ex.open = -1; if (Ex.into === i) Ex.into = -1; else if (Ex.into > i) Ex.into--; paintEx(); return true; }
     if (d.exMove != null) {
       const i = Number(d.i), j = i + Number(d.exMove);
-      if (j >= 0 && j < Ex.draft.length) { const x = Ex.draft.splice(i, 1)[0]; Ex.draft.splice(j, 0, x); Ex.open = j; paintEx(); }
+      if (j >= 0 && j < Ex.draft.length) { const x = Ex.draft.splice(i, 1)[0]; Ex.draft.splice(j, 0, x); Ex.open = j; Ex.into = -1; paintEx(); }
       return true;
     }
-    if (d.exMode != null && Ex.open >= 0) {
+    if (d.exMode != null && Ex.open >= 0 && !Ex.draft[Ex.open].sec) {
       const x = Ex.draft[Ex.open];
       if (d.exMode === 'int' && !x.work) { x.work = 240; x.workRest = 180; x.rounds = 4; x.sets = 1; x.reps = ''; x.rest = null; }
       if (d.exMode === 'sett' && x.work) { x.work = null; x.workRest = null; x.rounds = null; x.sets = 3; x.reps = '10'; }
@@ -6424,7 +6521,7 @@
         <button class="btn block nf-go" type="submit">${esc(tr('Lagre måling'))}</button></form>`;
     } else if (kind === 'plan-new' || kind === 'plan-edit') {
       const x = kind === 'plan-edit' ? Plan.find(extra) : null;
-      if (!Ex.keep) { Ex.draft = x && Array.isArray(x.exercises) ? x.exercises.map((e) => Object.assign({}, e)) : []; Ex.open = -1; Ex.picking = false; Ex.q = ''; }
+      if (!Ex.keep) { Ex.draft = x && Array.isArray(x.exercises) ? x.exercises.map((e) => Object.assign({}, e)) : []; Ex.open = -1; Ex.picking = false; Ex.q = ''; Ex.into = -1; }
       Ex.keep = false;
       Ex.load().then(() => paintEx()).catch(() => {});
       title = x ? 'Rediger' : 'Legg til i planen';
@@ -6567,6 +6664,7 @@
   function cleanEx(e) {
     const n = (v, max) => { const x = Number(v); return v === '' || v == null || !Number.isFinite(x) ? null : Math.max(0, Math.min(max, Math.round(x))); };
     const t = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+    if (e.sec) return { sec: EX_BLOCKS[e.sec] ? e.sec : 'hoveddel', title: t(e.title, 40), rounds: n(e.rounds, 50), rest: n(e.rest, 900), minutes: n(e.minutes, 120) };
     return { ex: t(e.ex, 40), name: t(e.name, 80), p: t(e.p, 30), eq: t(e.eq, 10), cue: t(e.cue, 600), note: t(e.note, 300),
       sets: n(e.sets, 20), reps: t(e.reps, 20), load: t(e.load, 30), rest: n(e.rest, 900), tempo: t(e.tempo, 12),
       work: n(e.work, 3600), workRest: n(e.workRest, 3600), rounds: n(e.rounds, 100), minutes: n(e.minutes, 600), rpe: n(e.rpe, 10) || null };
@@ -6582,8 +6680,8 @@
       item.minutes = kind === 'trening' || kind === 'restitusjon' ? numOrNull(fd.get('minutes')) : null;
       item.rpe = kind === 'trening' ? numOrNull(fd.get('rpe')) : null;
       item.sessionType = kind === 'trening' ? String(fd.get('sessionType') || 'styrke').slice(0, 40) : null;
-      item.exercises = kind === 'trening' ? Ex.draft.filter((e) => (e.name || e.ex)).map(cleanEx) : [];
-      item.exercises.filter((e) => !e.ex).forEach((e) => Ex.saveMine(e));
+      item.exercises = kind === 'trening' ? Ex.draft.filter((e) => e.sec || e.name || e.ex).map(cleanEx) : [];
+      item.exercises.filter((e) => !e.ex && !e.sec).forEach((e) => Ex.saveMine(e));
       if (id) { await Plan.update(id, item); Plan.loadedKey = null; return ['Lagret']; }
       const repeat = Number(fd.get('repeat') || 0);
       const list = [item];
@@ -8247,6 +8345,7 @@
       const x = Ex.draft[Ex.open]; const k = t.dataset.exF;
       x[k] = t.type === 'number' ? (t.value === '' ? null : Number(t.value)) : t.value;
       if (k === 'rpe') { x.rpe = Number(t.value) || null; const h = t.parentNode.querySelector('.exrpe'); if (h) h.textContent = rpeText(x.rpe); }
+      if (x.sec) { const hd = t.closest('.exhd'); const tt = hd && hd.querySelector('.exhd-t'); if (tt) tt.innerHTML = `<b>${esc(x.title || exBlk(x).label)}</b><small>${esc(exBlkMeta(x) || exBlk(x).hint)}</small>`; return; }
       if (k === 'name' || k === 'p' || k !== 'cue') { const row = t.closest('.exrow'); const sm = row && row.querySelector('.ext'); if (sm) sm.innerHTML = `<b>${esc(Ex.name(x))}</b><small>${esc(exDose(x))}</small>`; }
       return;
     }
