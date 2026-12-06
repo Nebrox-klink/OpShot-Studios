@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '55'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '56'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1209,8 +1209,8 @@
   // Formmåler: halvsirkel 0–100 delt i soner (lav, middels, god, topp). Fargen fylles inn opp til verdien og en markør
   // viser hvor du ligger. Fem nivåer à 20 poeng, hvert med en kort forklaring av hva kroppen er klar for.
   const ZONES = [
-    { k: 'lav', from: 0, to: 20, label: 'Lav', long: 'Lav form', say: 'Kroppen trenger hvile i dag' },
-    { k: 'littlav', from: 20, to: 40, label: 'Litt lav', long: 'Litt lav form', say: 'Kroppen trenger en rolig dag' },
+    { k: 'lav', from: 0, to: 20, label: 'Lav', long: 'Lav form', say: 'Kroppen trenger en lett dag' },
+    { k: 'littlav', from: 20, to: 40, label: 'Litt lav', long: 'Litt lav form', say: 'Kroppen trenger en roligere dag' },
     { k: 'god', from: 40, to: 60, label: 'God', long: 'God form', say: 'Kroppen er klar for vanlig trening' },
     { k: 'vgod', from: 60, to: 80, label: 'Veldig god', long: 'Veldig god form', say: 'Kroppen er klar for intensiv trening' },
     { k: 'topp', from: 80, to: 100, label: 'Topp', long: 'Toppform', say: 'Kroppen er klar for å yte maks' },
@@ -1247,12 +1247,36 @@
     return `<span class="fvb${v == null ? ' empty' : ''}" role="img" aria-label="${v == null ? 'Ukjent' : esc(LEVELS[lv])}">${LEVELS.map((x, i) =>
       `<i class="${i === lv ? 'cur' : ''}"><b style="height:${fill(i)}%;--d:${(i * 0.14).toFixed(2)}s"></b></i>`).join('')}</span>`;
   }
-  // Dagens hovedbeskjed: et kort, veiledende tips ut fra formen og målet til utøveren.
+  // Dagens hovedbeskjed: et kort, veiledende tips ut fra formen, målet og idretten.
+  // Lav form betyr ikke automatisk hviledag: mosjonister får rolig, oppbyggende aktivitet, idrettsutøvere
+  // får en lett økt som passer idretten (for eksempel sone 2). Hvile anbefales ved mye smerte.
+  const LOW_TIPS = {
+    utholdenhet: [['Rolig sone 2-økt', '30–45 minutter i et tempo der du kan prate. Bygger formen uten å slite deg ut.'],
+      ['Hold det i sone 2', 'Dropp intervallene i dag. Rolig distanse holder formen ved like.']],
+    styrke: [['Lett teknikkøkt', 'Lette vekter, få sett og god teknikk. Avslutt med litt bevegelighet.'],
+      ['Senk vektene litt', 'Gjør økta som planlagt, men med litt lavere vekter eller færre sett.']],
+    lag: [['Lett teknikk og ballføling', 'Kort økt i rolig tempo. Ingen sprint eller kamp i dag.'],
+      ['Hold intensiteten nede', 'Bli med på trening, men skru ned på sprint og dueller.']],
+    racket: [['Lett teknikkøkt', 'Slag og fotarbeid i rolig tempo. Ingen kamp i dag.'],
+      ['Hold intensiteten nede', 'Fokuser på teknikk og spar de harde ballvekslingene.']],
+    kamp: [['Lett drilling', 'Teknikk i rolig tempo, uten sparring. Litt bevegelighet etterpå.'],
+      ['Teknikk fremfor sparring', 'Drill og lett sparring. Spar de harde rundene til en annen dag.']],
+    funksjonell: [['Rolig kondisjon', 'Lett sone 2 og bevegelighet. Spar den harde økta.'],
+      ['Skaler ned økta', 'Lavere vekter og roligere tempo enn planlagt.']],
+    teknikk: [['Rolig teknikkøkt', 'Kort økt med fokus på presisjon, ikke mengde.'],
+      ['Kortere økt', 'Fokuser på kvalitet og ta flere pauser enn vanlig.']],
+    mosjon: [['Litt bevegelse gjør godt', 'En rolig gåtur eller sykkeltur på 20–30 minutter. Det bygger formen gradvis.'],
+      ['Moderat trening', 'Velg en økt der du kan prate underveis. Litt og jevnt er det som bygger form.']],
+  };
   function formTip(S) {
     const v = S.form.total; const lv = levelOf(v); const goal = PC.goalOf(state.athlete);
     if (v == null) return { t: 'Sjekk inn for dagens råd', p: 'Ett minutt, så tilpasser appen dagen til deg.' };
-    if (S.traffic === 'rød' || lv === 0) return { t: 'Prioriter hvile', p: 'Rolig bevegelse, god søvn og nok mat gir mest effekt i dag.' };
-    if (lv === 1) return { t: 'Ta det litt roligere', p: 'Senk intensiteten eller kort ned økta. Teknikk og rolig trening passer bra.' };
+    if ((S.maxPain || 0) >= 7) return { t: 'Prioriter hvile', p: 'Du har mye vondt i dag. Hvil den vonde kroppsdelen, og snakk med trener eller fysio hvis det ikke går over.' };
+    if (lv <= 1 || S.traffic === 'rød') {
+      const kind = goal === 'helse' || goal === 'vektned' ? 'mosjon' : sportOf().kind;
+      const x = (LOW_TIPS[kind] || LOW_TIPS.mosjon)[lv === 0 || S.traffic === 'rød' ? 0 : 1];
+      return { t: x[0], p: x[1] };
+    }
     const hi = {
       prestasjon: 'Bra dag for kvalitet og fart. Gå for det i hovedøkta.',
       styrke: 'Gå for de tunge løftene i dag, med god teknikk på de tyngste settene.',
@@ -1265,7 +1289,7 @@
       prestasjon: 'Følg planen og hold kvaliteten. Lytt til kroppen underveis.',
       styrke: 'Følg planen. Velg vekter du kontrollerer godt i dag.',
       utholdenhet: 'Følg planen, og hold de rolige øktene rolige.',
-      helse: 'En vanlig, god dag. Litt bevegelse gjør godt.',
+      helse: 'Fin dag for en moderat økt. Litt mer enn sist bygger formen gradvis.',
       vektned: 'Følg planen, og spis nok protein gjennom dagen.',
       vektklasse: 'Følg planen, og drikk og spis jevnt gjennom dagen.',
     };
