@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '76'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '77'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -4622,7 +4622,11 @@
   const Intro = {
     on: false, i: 0, slides: [], tx: null,
     key() { return 'pc.intro.' + (me && me.id); },
-    due() { return !!(me && me.introPending && !localStorage.getItem(this.key())); },
+    due() {
+      if (!me) return false;
+      if (me.introPending && !localStorage.getItem(this.key())) return true;
+      return !isFollower() && !localStorage.getItem(this.key() + '.v2');
+    },
     build() {
       const pro = unlocked() ? '' : ' <span class="pill pro">Pro</span>';
       if (isFollower()) {
@@ -4636,14 +4640,35 @@
           { ic: 'klar', t: 'Klar!', p: 'Innstillinger, språk, utseende og abonnement finner du under Mer. Du kan se denne introduksjonen igjen der.', end: true },
         ];
       }
+      const fresh = !!(me && me.introPending);
       return [
-        { ic: 'hei', t: 'Velkommen til Tenata', p: 'Appen hjelper deg å trene smart og hvile riktig. Her er det viktigste på ett minutt.' },
-        { ic: 'logg', t: 'Logg det du gjør', p: 'Trykk på + nederst for å logge en økt eller mat. Du kan også ta opp økten mens du trener, med puls fra klokke eller pulsbelte.' },
-        { ic: 'plan', t: 'Planlegg uka', p: 'Under Plan legger du inn økter, måltider og hvile. Har du en coach, kan coachen legge inn planen for deg.' },
-        { ic: 'form', t: 'Sjekk inn hver morgen' + pro, p: 'Svar på noen korte spørsmål om søvn, overskudd og stølhet. Du får en dagsform fra 0 til 100 og et trafikklys: grønt betyr tren som planlagt, gult betyr følg med, rødt betyr ta det rolig.' },
-        { ic: 'folg', t: 'Oppfølging' + pro, p: 'Her samles mål, skader, tester, vekt, syklus og klokker. Følger en coach deg, chatter dere her også. Trykk på et svar for å endre det.' },
-        { ic: 'klar', t: 'Klar!', p: 'Innstillinger, språk, utseende og abonnement finner du under Mer. Du kan se denne introduksjonen igjen der.' + (unlocked() ? '' : ' Gratis gir deg Logg og Plan.'), end: true },
+        { ic: 'hei', vis: 'hei', t: fresh ? 'Velkommen til Tenata' : 'Nytt i Tenata', p: fresh ? 'Tren smart, spis riktig og hvil nok. Her er appen på ett minutt.' : 'Mye er nytt. Her er det viktigste på ett minutt.' },
+        { ic: 'logg', vis: 'logg', t: 'Logg med +', p: 'Den runde knappen nederst. Logg en økt (eller ta den opp med puls), mat og drikke, eller en test.' },
+        { ic: 'form', vis: 'hjem', t: 'Hjem viser dagen din', p: 'Øverst: energi og mat i dag. Lenger ned: belastningen din, og om den passer til fasen du er i.' },
+        { ic: 'form', vis: 'form', t: 'Sjekk inn hver morgen' + pro, p: 'Seks raske spørsmål, under ett minutt. Du får en dagsform fra 0 til 100: <b>grønt</b> tren, <b>gult</b> følg med, <b>rødt</b> ta det rolig.' },
+        { ic: 'folg', vis: 'folg', t: 'Oppfølging' + pro, p: 'Rutene øverst viser hva som venter på deg. Er noe nytt, som en melding eller en plan fra coachen, <b>rister ruten</b>.' },
+        { ic: 'folk', vis: 'venner', t: 'Venner', p: 'Følg venner og se øktene og fremgangen deres. Du godkjenner alle som vil følge deg. Bare trening deles, aldri innsjekk, mat eller vekt.' },
+        { ic: 'kode', vis: 'coach', t: 'Coach', p: 'En coach får tilgang med en kode du lager, og ser mer: dagsform og plan. Dere chatter under Oppfølging.' },
+        { ic: 'plan', vis: 'fase', t: 'Plan og fase', p: 'Under Plan legger du opp uka. Under Mer → Profil og trening velger du idrett og <b>treningsfase</b>, som setter målet for belastningen din.' },
+        { ic: 'klar', vis: 'klar', t: 'Klar!', p: 'Du finner denne introduksjonen igjen under Mer.' + (unlocked() ? '' : ' Gratis gir deg Logg og Plan.'), end: true },
       ];
+    },
+    // Små levende utsnitt av appen, så man kjenner igjen det man ser etterpå.
+    vis(k) {
+      const G = (n) => glyph(n);
+      const V = {
+        hei: `<div class="iv-hei"><img src="tenata-192.png" alt=""><i></i><i></i><i></i></div>`,
+        logg: `<div class="iv-logg"><span class="iv-chip c1">${G('run')} Økt</span><span class="iv-chip c2">${G('food')} Mat</span><span class="iv-chip c3">${G('trend')} Test</span><span class="iv-plus">+</span></div>`,
+        hjem: `<div class="iv-hjem"><div class="iv-card"><small>Energi i dag</small><b>1 850 <em>/ 2 600 kcal</em></b><span class="iv-bar"><i></i></span></div>
+          <div class="iv-card"><small>Belastning</small><span class="iv-band"><i class="z1"></i><i class="z2"></i><i class="z3"></i><i class="z4"></i><u></u><s></s></span><em class="iv-ok">Innenfor målet for fasen</em></div></div>`,
+        form: `<div class="iv-form"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="bg"/><circle cx="60" cy="60" r="50" class="fg"/></svg><b>80</b><span class="iv-lights"><i class="g"></i><i class="y"></i><i class="r"></i></span></div>`,
+        folg: `<div class="iv-folg"><span class="iv-t">${G('ok')}<b>80</b></span><span class="iv-t alert">${G('chat')}<b>1 ny</b><i>1</i></span><span class="iv-t alert a2">${G('calendar')}<b>Ny plan</b><i>1</i></span><span class="iv-t">${G('week')}<b>Uka</b></span></div>`,
+        venner: `<div class="iv-ven"><span class="on"><i>KH</i></span><span class="on"><i>JL</i></span><span><i>AN</i></span><span class="add"><i>+</i></span></div>`,
+        coach: `<div class="iv-coach"><span class="iv-code">7F3A 9C21</span><span class="iv-arrow">→</span><span class="iv-av">${G('users')}</span></div>`,
+        fase: `<div class="iv-fase">${['Grunnlag', 'Styrke', 'Kraft', 'Konk.', 'Taper', 'Hvile'].map((n, i) => `<span style="--i:${i}"><i></i><small>${n}</small></span>`).join('')}</div>`,
+        klar: `<div class="iv-klar">${G('ok')}</div>`,
+      };
+      return V[k] || '';
     },
     open() {
       this.on = true; this.i = 0; this.slides = this.build();
@@ -4671,7 +4696,7 @@
       box.innerHTML = `
         <div class="intro-top"><span class="muted small">${this.i + 1} av ${n}</span>${last ? '' : '<button type="button" class="btn small ghost" data-intro="skip">Hopp over</button>'}</div>
         <div class="intro-body" aria-live="polite">
-          <div class="intro-ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${INTRO_ICON[s.ic]}</svg></div>
+          ${s.vis ? `<div class="intro-vis" aria-hidden="true">${this.vis(s.vis)}</div>` : `<div class="intro-ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${INTRO_ICON[s.ic]}</svg></div>`}
           <h2>${s.t}</h2>
           <p>${s.p}</p>
         </div>
@@ -4698,6 +4723,7 @@
       const firstRun = !!(me && me.introPending);
       const r = $('#intro-root'); if (r) r.remove();
       document.body.classList.remove('intro-open');
+      if (me) localStorage.setItem(this.key() + '.v2', '1');
       if (me && me.introPending) {
         localStorage.setItem(this.key(), '1');
         me.introPending = false; localStorage.setItem(ME_KEY, JSON.stringify(me));

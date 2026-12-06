@@ -1923,3 +1923,74 @@ html.soc-open #tabbar { visibility: hidden; }
 .ci-det > summary .fic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent); flex: none; }
 .ci-det > summary .fic svg { width: 17px; height: 17px; }
 .fq-ic { box-shadow: var(--shadow); }
+
+/* Introduksjon: små levende utsnitt av appen */
+.intro-vis { width: 100%; max-width: 300px; height: 190px; display: grid; place-items: center; margin-bottom: 6px; }
+.intro-vis svg { width: 1em; height: 1em; }
+.intro-vis > div { animation: ivIn .45s cubic-bezier(.2,.9,.2,1) both; }
+@keyframes ivIn { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+
+.iv-hei { position: relative; width: 120px; height: 120px; display: grid; place-items: center; }
+.iv-hei img { width: 96px; height: 96px; border-radius: 26px; box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 35%, transparent); position: relative; z-index: 1; }
+.iv-hei i { position: absolute; inset: 12px; border-radius: 30px; border: 2px solid var(--accent); opacity: 0; animation: ivRing 2.6s ease-out infinite; }
+.iv-hei i:nth-child(3) { animation-delay: .85s; } .iv-hei i:nth-child(4) { animation-delay: 1.7s; }
+@keyframes ivRing { 0% { transform: scale(.9); opacity: .6; } 100% { transform: scale(1.6); opacity: 0; } }
+
+.iv-logg { position: relative; width: 240px; height: 180px; }
+.iv-plus { position: absolute; left: 50%; bottom: 0; width: 64px; height: 64px; margin-left: -32px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 38px; font-weight: 400; display: grid; place-items: center; box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 45%, transparent); animation: ivTap 3s ease-in-out infinite; }
+@keyframes ivTap { 0%, 20%, 100% { transform: none; } 10% { transform: scale(.88); } }
+.iv-chip { position: absolute; left: 50%; bottom: 74px; display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 99px; background: var(--surface); box-shadow: var(--shadow); font-weight: 650; font-size: 14px; white-space: nowrap; color: var(--ink); opacity: 0; animation: ivPop 3s ease-out infinite; }
+.iv-chip svg { color: var(--accent); }
+.iv-chip.c1 { --x: -118px; --y: -34px; } .iv-chip.c2 { --x: -34px; --y: -76px; animation-delay: .1s; } .iv-chip.c3 { --x: 44px; --y: -34px; animation-delay: .2s; }
+@keyframes ivPop { 0%, 12% { opacity: 0; transform: translate(-50%, 30px) scale(.6); } 26%, 85% { opacity: 1; transform: translate(calc(-50% + var(--x) + 40px), var(--y)) scale(1); } 100% { opacity: 0; transform: translate(calc(-50% + var(--x) + 40px), var(--y)) scale(1); } }
+
+.iv-hjem { width: 260px; display: grid; gap: 10px; text-align: left; }
+.iv-card { background: var(--surface); border-radius: 16px; padding: 11px 14px; box-shadow: var(--shadow); display: grid; gap: 5px; }
+.iv-card small { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.iv-card b { font-size: 18px; } .iv-card b em { font-style: normal; font-size: 13px; color: var(--muted); font-weight: 600; }
+.iv-bar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; } .iv-bar i { display: block; height: 100%; width: 71%; background: var(--green); border-radius: 4px; animation: barin 1.2s .3s ease-out both; }
+.iv-band { position: relative; display: flex; height: 10px; border-radius: 5px; overflow: visible; }
+.iv-band i { flex: 1; } .iv-band .z1 { background: #8ec5ff; border-radius: 5px 0 0 5px; } .iv-band .z2 { background: var(--green); } .iv-band .z3 { background: var(--yellow); } .iv-band .z4 { background: var(--red); border-radius: 0 5px 5px 0; }
+.iv-band u { position: absolute; left: 27%; width: 30%; top: -4px; bottom: -4px; border: 2px solid var(--ink); border-radius: 7px; opacity: .55; }
+.iv-band s { position: absolute; top: -5px; width: 4px; height: 20px; border-radius: 2px; background: var(--ink); left: 10%; animation: ivSlide 1.6s .4s ease-out both; }
+@keyframes ivSlide { to { left: 44%; } }
+.iv-ok { font-style: normal; font-size: 12.5px; font-weight: 650; color: var(--green); }
+
+.iv-form { position: relative; width: 150px; height: 150px; display: grid; place-items: center; }
+.iv-form svg { position: absolute; inset: 0; width: 150px !important; height: 150px !important; transform: rotate(-90deg); }
+.iv-form circle { fill: none; stroke-width: 10; } .iv-form .bg { stroke: var(--surface-2); }
+.iv-form .fg { stroke: var(--green); stroke-linecap: round; stroke-dasharray: 314; stroke-dashoffset: 63; animation: ivFill 1.4s .2s ease-out both; }
+@keyframes ivFill { from { stroke-dashoffset: 314; } }
+.iv-form b { font-size: 44px; font-weight: 800; color: var(--green); }
+.iv-lights { position: absolute; bottom: -22px; display: flex; gap: 8px; }
+.iv-lights i { width: 12px; height: 12px; border-radius: 50%; } .iv-lights .g { background: var(--green); } .iv-lights .y { background: var(--yellow); opacity: .35; } .iv-lights .r { background: var(--red); opacity: .35; }
+
+.iv-folg { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; width: 250px; }
+.iv-t { position: relative; display: flex; align-items: center; gap: 8px; padding: 14px 12px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); border: 1.5px solid transparent; color: var(--accent); font-size: 18px; }
+.iv-t b { color: var(--ink); font-size: 15px; }
+.iv-t i { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%; background: var(--red); color: #fff; font-style: normal; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+.iv-t.alert { border-color: color-mix(in srgb, var(--accent) 70%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), var(--surface) 70%); animation: ivShake 2.4s ease-in-out infinite; }
+.iv-t.a2 { animation-delay: 1.2s; }
+@keyframes ivShake { 0%, 60%, 100% { transform: none; } 65% { transform: rotate(-3deg) scale(1.03); } 70% { transform: rotate(3deg) scale(1.03); } 75% { transform: rotate(-2deg); } 80% { transform: rotate(1deg); } 85% { transform: none; } }
+
+.iv-ven { display: flex; gap: 14px; }
+.iv-ven span { width: 60px; height: 60px; border-radius: 50%; padding: 3px; background: color-mix(in srgb, var(--ink) 14%, transparent); display: grid; animation: ivIn .4s both; }
+.iv-ven span:nth-child(2) { animation-delay: .1s; } .iv-ven span:nth-child(3) { animation-delay: .2s; } .iv-ven span:nth-child(4) { animation-delay: .3s; }
+.iv-ven span.on { background: conic-gradient(var(--accent), #ffb347, var(--accent)); }
+.iv-ven i { border-radius: 50%; border: 2.5px solid var(--bg); background: var(--surface-2); display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 15px; color: var(--ink); }
+.iv-ven .add i { color: var(--accent); font-size: 26px; font-weight: 400; }
+
+.iv-coach { display: flex; align-items: center; gap: 12px; }
+.iv-code { padding: 12px 14px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); font: 700 18px/1 ui-monospace, Menlo, monospace; letter-spacing: .08em; }
+.iv-arrow { font-size: 24px; color: var(--accent); animation: ivNudge 1.6s ease-in-out infinite; }
+@keyframes ivNudge { 50% { transform: translateX(5px); } }
+.iv-av { width: 56px; height: 56px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); display: grid; place-items: center; font-size: 26px; }
+
+.iv-fase { display: flex; gap: 4px; width: 290px; }
+.iv-fase span { flex: 1; display: grid; justify-items: center; gap: 6px; }
+.iv-fase i { width: 100%; height: 10px; border-radius: 5px; background: var(--surface-2); animation: ivStep 6s infinite; animation-delay: calc(var(--i) * 1s); }
+.iv-fase small { font-size: 11px; color: var(--muted); font-weight: 600; }
+@keyframes ivStep { 0%, 16% { background: var(--accent); transform: scaleY(1.5); } 18%, 100% { background: var(--surface-2); transform: none; } }
+
+.iv-klar { width: 112px; height: 112px; border-radius: 50%; background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); display: grid; place-items: center; font-size: 56px; animation: pl-pop .5s cubic-bezier(.2,1.4,.4,1) both; }
+@media (prefers-reduced-motion: reduce) { .intro-vis * { animation: none !important; opacity: 1 !important; } }
