@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '50'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '51'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1165,8 +1165,8 @@
       <button type="button" class="formhero t-ukjent locked${anim}" data-go="mer" data-sub="pro">
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="fh-top"><span class="fh-chip"><i></i>Pro</span><span class="fh-src">${c ? 'Innsjekk gjort i dag' : 'Ikke sjekket inn i dag'}</span></div>
-        ${formGauge({ total: 72 })}
-        <div class="fh-strips">${zoneStrip('short', 'Kort sikt', 'dagsform', 74, 'I dag og de siste dagene')}${zoneStrip('long', 'Lang sikt', 'grunnform', 58, 'Siste 4–12 uker')}</div>
+        ${formScale({ total: 68, short: 74, long: 58 })}
+        <div class="fh-kl">${klStat('k', 'Kort sikt', 'dagsform', 74, 'I dag og de siste dagene')}${klStat('l', 'Lang sikt', 'grunnform', 58, 'Siste 4–12 uker')}</div>
         <div class="fh-sum">Formscore, trafikklys og råd med Pro ›</div>
       </button>
       ${topicTiles(S, false)}
@@ -1214,39 +1214,34 @@
     { k: 'topp', from: 80, to: 100, label: 'Topp', long: 'Toppform', c: '#00c7be' },
   ];
   const zoneOf = (v) => (v == null ? null : ZONES.find((z) => v < z.to) || ZONES[3]);
-  let gaugeN = 0;
-  function formGauge(F, opts) {
-    const v = F.total == null ? null : Math.max(0, Math.min(100, F.total));
-    const z = zoneOf(v); const id = 'gm' + (++gaugeN);
-    const R = 80, CX = 100, CY = 100;
-    const pt = (x) => { const a = Math.PI * (1 - x / 100); return [(CX + R * Math.cos(a)).toFixed(2), (CY - R * Math.sin(a)).toFixed(2)]; };
-    const arc = (a, b) => { const p = pt(a), q = pt(b); return `M${p[0]} ${p[1]} A${R} ${R} 0 0 1 ${q[0]} ${q[1]}`; };
-    const segs = ZONES.map((x) => `<path d="${arc(x.from + (x.from ? 0.9 : 0), x.to - (x.to < 100 ? 0.9 : 0))}" stroke="${x.c}"/>`).join('');
-    const ticks = [0, 40, 60, 80, 100].map((t) => { const a = Math.PI * (1 - t / 100); const r = R + 15;
-      return `<text x="${(CX + r * Math.cos(a)).toFixed(1)}" y="${(CY - r * Math.sin(a) + 3).toFixed(1)}">${t}</text>`; }).join('');
+  // Formskala: én stripe 0–100 med sonene. Samlet form er hovedmarkøren; kort (K) og lang sikt (L) er små markører
+  // på samme skala, så man ser hvor de ligger i forhold til hverandre og til sonene.
+  function formScale(F, opts) {
+    const cl = (x) => (x == null ? null : Math.max(0, Math.min(100, x)));
+    const v = cl(F.total), k = cl(F.short), l = cl(F.long);
+    const z = zoneOf(v);
     const next = z && z.k !== 'topp' ? ZONES[ZONES.indexOf(z) + 1] : null;
     const hint = v == null ? (opts && opts.hint) || 'Gjør innsjekk for å se formen'
       : next ? `${next.from - v} poeng til ${next.label.toLowerCase()}` : 'Du er i toppsonen';
-    return `<div class="gauge${v == null ? ' empty' : ''}" style="--rot:${v == null ? 0 : (v * 1.8).toFixed(1)}deg;--v:${v == null ? 0 : v};--zc:${z ? z.c : 'var(--muted)'}">
-      <div class="g-wrap"><svg viewBox="0 -14 200 122" aria-hidden="true">
-        <defs><mask id="${id}"><path class="g-fill" d="${arc(0, 100)}" pathLength="100" stroke="#fff" stroke-dasharray="${v == null ? 0 : v} 200"/></mask></defs>
-        <g class="g-dim">${segs}</g>
-        <g class="g-on" mask="url(#${id})">${segs}</g>
-        <g class="g-ticks">${ticks}</g>
-        ${v == null ? '' : `<g class="g-mk"><circle class="g-halo" cx="${CX - R}" cy="${CY}" r="11"/><circle class="g-dot" cx="${CX - R}" cy="${CY}" r="8"/></g>`}
-      </svg>
-      <div class="g-c"><b ${v != null ? `data-count="${v}"` : ''}>${v == null ? '–' : v}</b><span class="g-z">${z ? esc(z.long) : 'Samlet form'}</span></div></div>
-      <div class="g-hint">${esc(hint)}</div></div>`;
+    const pins = [['k', 'K', k], ['l', 'L', l]].filter((x) => x[2] != null).sort((x, y) => x[2] - y[2]);
+    const stack = pins.length === 2 && pins[1][2] - pins[0][2] < 14;
+    return `<div class="fscale${v == null ? ' empty' : ''}" style="--zc:${z ? z.c : 'var(--muted)'}">
+      <div class="fs-head"><b ${v != null ? `data-count="${v}"` : ''}>${v == null ? '–' : v}</b>
+        <div><span class="fs-z">${z ? esc(z.long) : 'Samlet form'}</span><span class="fs-hint">${esc(hint)}</span></div></div>
+      <div class="fs-zl">${ZONES.map((x) => `<span style="flex:${x.to - x.from};${z === x ? `color:${x.c}` : ''}"${z === x ? ' class="on"' : ''}>${esc(x.label)}</span>`).join('')}</div>
+      <div class="fs-bar">
+        ${ZONES.map((x) => `<i style="flex:${x.to - x.from};background:${x.c}"${z === x ? ' class="on"' : ''}></i>`).join('')}
+        ${v == null ? '' : `<em class="fs-mk" style="left:${v}%"><s></s></em>`}
+      </div>
+      <div class="fs-pins${stack ? ' stack' : ''}">${pins.map((x, i) => `<span class="fs-pin p-${x[0]}${stack && i === 1 ? ' low' : ''}" style="left:${x[2]}%"><i></i>${x[1]} ${x[2]}</span>`).join('')}</div>
+    </div>`;
   }
-  // Sonestripe for kort eller lang sikt: hvor verdien ligger mellom lav og topp.
-  function zoneStrip(cls, title, name, v, sub) {
+  // Kort og lang sikt under skalaen: tall, sonenavn og hva det bygger på.
+  function klStat(cls, title, name, v, sub) {
     const z = zoneOf(v);
-    return `<div class="zs ${cls}">
-      <div class="zs-top"><span class="zs-t">${esc(title)}</span><span class="zs-z" style="${z ? `color:${z.c}` : ''}">${z ? esc(z.label) : ''}</span></div>
-      <div class="zs-v"><b ${v != null ? `data-count="${v}"` : ''}>${v == null ? '–' : v}</b><span>${esc(name)}</span></div>
-      <div class="zs-bar">${ZONES.map((x) => `<i style="flex:${x.to - x.from};background:${x.c}"${z === x ? ' class="on"' : ''}></i>`).join('')}
-        ${v == null ? '' : `<em style="left:${v}%;--zc:${z.c}"></em>`}</div>
-      <div class="zs-s">${esc(sub)}</div></div>`;
+    return `<div class="kl kl-${cls}"><div class="kl-t"><i></i>${esc(title)}</div>
+      <div class="kl-v"><b ${v != null ? `data-count="${v}"` : ''}>${v == null ? '–' : v}</b><span>${esc(name)}</span>${z ? `<em style="color:${z.c}">${esc(z.label)}</em>` : ''}</div>
+      <div class="kl-s">${esc(sub)}</div></div>`;
   }
 
   function formHero(S, anim) {
@@ -1255,10 +1250,10 @@
       <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="fh-top"><span class="fh-chip"><i></i>${esc(TRAFFIC_TEXT[S.traffic])}</span>
         <span class="fh-src">${S.checkin ? 'Basert på dagens innsjekk' : 'Du har ikke gjort innsjekk i dag'}${S.readiness && S.readiness.adj ? ' · HRV-justert' : ''}</span></div>
-      ${formGauge(F)}
-      <div class="fh-strips">
-        ${zoneStrip('short', 'Kort sikt', 'dagsform', F.short, S.checkin ? 'I dag og de siste dagene' : 'Krever dagens innsjekk')}
-        ${zoneStrip('long', 'Lang sikt', 'grunnform', F.long, F.long == null ? 'Bygges opp over noen uker' : 'Siste 4–12 uker')}
+      ${formScale(F)}
+      <div class="fh-kl">
+        ${klStat('k', 'Kort sikt', 'dagsform', F.short, S.checkin ? 'I dag og de siste dagene' : 'Krever dagens innsjekk')}
+        ${klStat('l', 'Lang sikt', 'grunnform', F.long, F.long == null ? 'Bygges opp over noen uker' : 'Siste 4–12 uker')}
       </div>
       <div class="fh-sum">Samlet form = 60 % kort + 40 % lang sikt&nbsp;›</div>
     </button>
@@ -1386,7 +1381,7 @@
     const bar = (label, v, note) => `<div class="fpart"><div class="row"><span>${esc(label)}</span><b>${v == null ? '–' : v}</b></div>
       <div class="fbar"><i style="width:${v == null ? 0 : v}%"></i></div>${note ? `<div class="muted small">${esc(note)}</div>` : ''}</div>`;
     const P = F.parts;
-    return `<div class="fsheet">${formGauge(F)}
+    return `<div class="fsheet">${formScale(F)}
       <div class="g-legend">${ZONES.map((x) => `<span><i style="background:${x.c}"></i>${esc(x.label)} ${x.from}–${x.to}</span>`).join('')}</div>
       <h3>Kort sikt: dagsform ${F.short == null ? '–' : F.short}</h3>
       <p class="muted small">Dagens innsjekk (søvn, energi, ømhet, humør, stress, HRV og hvilepuls), glattet med de to forrige dagene.</p>${F.penalty ? `<p class="muted small">Trukket ${-F.penalty} poeng fordi belastningen siste 7 dager er mye høyere enn snittet.</p>` : ''}
