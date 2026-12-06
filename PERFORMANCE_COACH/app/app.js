@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '78'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '79'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -222,7 +222,7 @@
   // Når en gratisbruker oppgraderer: slå sammen det som ligger på serveren fra før med det som er på enheten.
   function mergeStates(remote, local) {
     const out = normalize(remote);
-    for (const k of ['sessions', 'checkins', 'tests', 'goals', 'injuries', 'reviews', 'foods', 'dishes']) {
+    for (const k of ['sessions', 'checkins', 'tests', 'goals', 'injuries', 'reviews', 'foods', 'dishes', 'weighIns']) {
       const byId = new Map((out[k] || []).map((x) => [x.id, x]));
       for (const x of local[k] || []) byId.set(x.id, x);
       let list = [...byId.values()];
@@ -2581,7 +2581,7 @@
       s: lt ? `${tr(PC.TESTS[lt.test].label)} · ${shortDate(lt.date)}` : tr('Mål fremgangen din'),
       spark: lt ? sparkline(tests.filter((t) => t.test === lt.test).slice(-8).map((t) => Number(t.value))) : '', attr: 'data-sub="progresjon"', add: 'data-open-sheet="test"', addLabel: 'Ny test' });
     // Vekt
-    const ws = sortDesc(state.checkins.filter((x) => x.bodyMassKg != null), 'date').slice(0, 10).reverse();
+    const ws = allWeighIns().slice(-10).map((x) => ({ date: x.date, bodyMassKg: x.kg }));
     const kg = latestWeight();
     const diff = ws.length > 1 ? ws[ws.length - 1].bodyMassKg - ws[0].bodyMassKg : null;
     a.push({ area: 1, ic: 'scale', t: 'Vekt', v: kg ? esc(`${fmt(kg, 1)} kg`) : esc(tr('Ikke registrert')), s: diff != null && Math.abs(diff) >= 0.1 ? `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff), 1)} kg ${tr('siste veiinger')}` : tr('Vektkutt og trend'),
@@ -2883,37 +2883,65 @@
           <button class="btn block ghost" style="margin-top:10px;color:var(--red)" data-action="health-disconnect">Slutt å hente data</button>` : ''}`;
     },
     mal() {
-      const goals = state.goals.map((g) => `<div class="item">
-          <label class="row" style="justify-content:flex-start;gap:10px;cursor:pointer"><input type="checkbox" data-action="goal" data-id="${esc(g.id)}" ${g.done ? 'checked' : ''} style="width:20px;height:20px"><span class="t ${g.done ? 'muted' : ''}" style="${g.done ? 'text-decoration:line-through' : ''}">${esc(g.text)}</span></label>
-          <span class="pill">${esc(g.kind)}</span></div>`).join('');
-      const inj = state.injuries.map((i) => `<div class="item"><div style="flex:1"><div class="t">${esc(i.area)}</div>
-          ${ownSelect('status-' + i.id, { aktiv: 'Aktiv', 'under behandling': 'Under behandling', gjenopptatt: 'Gjenopptatt' }, i.status, `data-change="injstatus" data-id="${esc(i.id)}" style="margin-top:6px;padding:8px;font-size:14px"`)}</div>
-          <button class="btn small danger" data-action="del" data-coll="injuries" data-id="${esc(i.id)}">Slett</button></div>`).join('');
+      const kindL = Object.fromEntries(GOAL_KINDS.map(([v, l]) => [v, l]));
+      const open = state.goals.filter((g) => !g.done), done = state.goals.filter((g) => g.done);
+      const goalRow = (g) => `<div class="gl${g.done ? ' done' : ''}">
+          <label class="gl-chk"><input type="checkbox" data-action="goal" data-id="${esc(g.id)}" ${g.done ? 'checked' : ''} aria-label="${esc(tr('Fullført'))}"><i>${glyph('ok')}</i></label>
+          <span class="gl-main"><b>${esc(g.text)}</b><small>${esc(tr(kindL[g.kind] || g.kind))}${g.due ? ` · ${esc(tr('frist'))} ${esc(shortDate(g.due))}` : ''}</small></span>
+          <button type="button" class="gl-x" data-action="del" data-coll="goals" data-id="${esc(g.id)}" aria-label="${esc(tr('Slett'))}">×</button></div>`;
+      const injCard = (i) => {
+        const sev = Number(i.severity) || 0;
+        return `<section class="card ij${i.status === 'gjenopptatt' ? ' healed' : ''}">
+          <div class="ij-top"><span class="ij-ic" aria-hidden="true">${glyph('pain')}</span><span class="ij-main"><b>${esc(i.area)}</b>
+            <small>${esc(sayPain(sev))} · ${sev}/10${i.startDate ? ` · ${esc(tr('siden'))} ${esc(shortDate(i.startDate))}` : ''}</small></span>
+            <button type="button" class="gl-x" data-action="del" data-coll="injuries" data-id="${esc(i.id)}" aria-label="${esc(tr('Slett'))}">×</button></div>
+          <span class="ij-bar" style="--v:${sev / 10}"><i></i></span>
+          ${i.note ? `<p class="small muted ij-note">${esc(i.note)}</p>` : ''}
+          <div class="pq pk-sm">${INJ_STATUS.map(([v, l]) => `<button type="button" class="pk-c${i.status === v ? ' on' : ''}" data-action="inj-status" data-id="${esc(i.id)}" data-v="${esc(v)}"><span>${esc(tr(l))}</span></button>`).join('')}</div></section>`;
+      };
+      const inj = sortDesc(state.injuries, 'startDate').sort((x, y) => (x.status === 'gjenopptatt') - (y.status === 'gjenopptatt'));
       return `${subHead('Mål og skader')}
-        <h2>Mål</h2>
-        <div class="list">${goals || '<div class="empty">Ingen mål ennå.</div>'}</div>
-        <button class="btn block ghost" style="margin-top:10px" data-open-sheet="goal">+ Nytt mål</button>
-        <h2>Skader og ømhet</h2>
-        <div class="list">${inj || '<div class="empty">Ingen registrerte skader.</div>'}</div>
-        <button class="btn block ghost" style="margin-top:10px" data-open-sheet="injury">+ Registrer skade eller ømhet</button>
-        <p class="muted small" style="margin-top:14px">Ikke medisinsk diagnose. Henvis til lege eller fysioterapeut ved vedvarende smerte.</p>`;
+        <div class="sec-h"><h2>${esc(tr('Mål'))}</h2><button type="button" class="sec-add" data-open-sheet="goal">+ ${esc(tr('Nytt mål'))}</button></div>
+        ${open.length ? `<section class="card gl-list">${open.map(goalRow).join('')}</section>`
+          : `<button type="button" class="card tap empty-cta" data-open-sheet="goal"><span class="ec-ic">${glyph('target')}</span><b>${esc(tr('Sett deg et mål'))}</b><span class="muted small">${esc(tr('Et mål gjør det lettere å se fremgangen. Det tar ti sekunder.'))}</span></button>`}
+        ${done.length ? `<details class="gl-done"><summary>${esc(tr('Fullført'))} (${done.length})</summary><section class="card gl-list">${done.map(goalRow).join('')}</section></details>` : ''}
+        <div class="sec-h"><h2>${esc(tr('Skader og ømhet'))}</h2><button type="button" class="sec-add" data-open-sheet="injury">+ ${esc(tr('Registrer'))}</button></div>
+        ${inj.length ? inj.map(injCard).join('')
+          : `<button type="button" class="card tap empty-cta" data-open-sheet="injury"><span class="ec-ic ok">${glyph('ok')}</span><b>${esc(tr('Ingen skader'))}</b><span class="muted small">${esc(tr('Kjenner du noe? Trykk her og vis hvor på kroppen.'))}</span></button>`}
+        <p class="muted small" style="margin-top:14px">${esc(tr('Ikke medisinsk diagnose. Gå til lege eller fysioterapeut ved vedvarende smerte.'))}</p>`;
     },
     vekt() {
       const S = PC.computeState(state, today());
       const w = S.weight;
-      const status = w
-        ? `<p>Nå ${fmt(w.nowKg)} kg · mål ${fmt(w.targetKg)} kg · skal ned ${fmt(w.toLoseKg)} kg</p>
-           <p>${w.daysLeft != null ? w.daysLeft + ' dager til veiing' : 'Ingen veiedato'}${w.perDayPct != null && w.daysLeft > 0 ? ` · krever ${fmt(w.perDayPct, 2)} % per dag` : ''}</p>
-           <p>Risiko: <span class="pill ${w.risk === 'ok' ? 'ok' : w.risk === 'lav' ? '' : 'warn'}">${esc(w.risk)}</span></p>`
-        : '<p class="muted">Legg inn måltall og veiedato for å få status.</p>';
+      const kg = latestWeight();
+      const hist = allWeighIns();
+      const recent = hist.slice(-12);
+      const tgt = state.athlete.targetWeightKg;
+      const status = w ? `<div class="vk-stats">
+          <div><small>${esc(tr('Igjen'))}</small><b>${fmt(w.toLoseKg)} kg</b></div>
+          <div><small>${esc(tr('Dager'))}</small><b>${w.daysLeft != null ? w.daysLeft : '–'}</b></div>
+          <div><small>${esc(tr('Per dag'))}</small><b>${w.perDayPct != null && w.daysLeft > 0 ? fmt(w.perDayPct, 2) + ' %' : '–'}</b></div></div>
+          <p class="vk-risk r-${esc(w.risk)}">${esc(tr('Risiko'))}: <b>${esc(tr(w.risk))}</b></p>` : '';
       return `${subHead('Vekt og vektkutt')}
-        ${isPaid() ? `<section class="card">${status}</section>` : proLock('Status for vektkutt', 'Hvor mye som gjenstår, tempo per dag og risiko, basert på veiingene dine.')}
-        <form class="card" data-form="weight" novalidate>
-          <div class="field"><span>Måltall (kg)</span><input type="text" inputmode="decimal" autocomplete="off" step="0.1" name="targetWeightKg" value="${esc(state.athlete.targetWeightKg ?? '')}"></div>
-          <div class="field"><span>Veiedato</span><input type="date" name="weighInDate" value="${esc(state.athlete.weighInDate || '')}"></div>
-          <button class="btn block" type="submit">Lagre</button>
+        <form class="card nf" data-form="weigh" novalidate>
+          <div class="vk-h"><b>${esc(tr('Veiing'))}</b>${recent.length > 1 ? sparkline(recent.map((x) => x.kg)) : ''}</div>
+          ${numStep('kg', kg != null ? fmt(kg, 1).replace(',', '.') : '', 0.1, 'kg', { req: true, ph: '70' })}
+          ${dateQuick('date', today())}
+          <button class="btn block nf-go" type="submit">${esc(tr('Lagre veiing'))}</button>
+          ${recent.length ? `<div class="vk-hist">${recent.slice(-5).reverse().map((x) => `<span><b>${fmt(x.kg, 1)}</b> ${esc(shortDate(x.date))}</span>`).join('')}</div>` : ''}
         </form>
-        <p class="muted small">Veiledende terskler: over 0,5 % per dag eller 3 % totalt gir middels risiko, over 1 % per dag eller 5 % totalt gir høy risiko. Diskuter kutt med lege eller ernæringsfysiolog.</p>`;
+        <form class="card nf" data-form="weight" novalidate>
+          <div class="vk-h"><b>${esc(tr('Skal du ned i vekt til en veiing?'))}</b></div>
+          <p class="muted small" style="margin:0 0 10px">${esc(tr('Legg inn måltall og dato for veiingen, så ser du hvor mye som er igjen og om tempoet er trygt.'))}</p>
+          ${isPaid() ? status : (tgt ? proLock('Status for vektkutt', 'Hvor mye som gjenstår, tempo per dag og risiko, basert på veiingene dine.') : '')}
+          <p class="nf-q">${esc(tr('Måltall'))}</p>
+          ${numStep('targetWeightKg', tgt ?? (kg ? fmt(kg - 2, 1).replace(',', '.') : ''), 0.1, 'kg')}
+          <p class="nf-q">${esc(tr('Dato for veiing'))}</p>
+          ${dateQuick('weighInDate', state.athlete.weighInDate || '', { items: [['7', tr('Om 1 uke')], ['14', tr('2 uker')], ['28', tr('4 uker')], ['56', tr('8 uker')]] })}
+          <button class="btn block nf-go" type="submit">${esc(tr(tgt ? 'Oppdater' : 'Lagre'))}</button>
+          ${tgt ? `<button type="button" class="btn block ghost" data-action="cut-clear" style="margin-top:8px">${esc(tr('Fjern vektkutt'))}</button>` : ''}
+        </form>
+        <p class="muted small">${esc(tr('Veiledende: over 0,5 % per dag eller 3 % totalt gir middels risiko, over 1 % per dag eller 5 % totalt gir høy risiko. Snakk med lege eller ernæringsfysiolog før et kutt.'))}</p>`;
     },
     uke() {
       const d = today();
@@ -2924,32 +2952,34 @@
       const load = ws.reduce((a, s) => a + PC.sessionLoad(s), 0);
       const existing = state.reviews.find((r) => r.weekStart === weekStart) || {};
       const ratings = existing.ratings || {};
-      const RATINGS = [['progresjon', 'Progresjon mot mål'], ['soevn', 'Søvn og restitusjon'], ['helse', 'Helse og skader'], ['motivasjon', 'Motivasjon']];
-      const hist = sortDesc(state.reviews, 'weekStart').slice(0, 6);
+      const Q = [['progresjon', 'Kom du nærmere målet ditt?'], ['soevn', 'Sov og hvilte du nok?'], ['helse', 'Hvordan var kroppen?'], ['motivasjon', 'Hvor motivert var du?']];
+      const T = [['highlights', 'Det beste med uka', 'f.eks. ny pers i knebøy'], ['problems', 'Det som var vanskelig', 'f.eks. lite søvn før kampen'], ['nextFocus', 'Fokus neste uke', 'f.eks. legge meg før 23']];
+      const hist = sortDesc(state.reviews, 'weekStart').filter((r) => r.weekStart !== weekStart).slice(0, 6);
+      const wk = `${tr('Uke')} ${isoWeek(weekStart)} · ${shortDate(weekStart)}–${shortDate(PC.addDays(weekStart, 6))}`;
       return `${subHead('Ukeoppfølging')}
+        <div class="uk-stats" ${isPaid() ? '' : 'hidden'}>
+          <div><b>${ws.length}</b><small>${esc(tr(ws.length === 1 ? 'økt' : 'økter'))}</small></div>
+          <div><b>${fmt(load, 0)}</b><small>${esc(tr('belastning'))}</small></div>
+          <div><b>${wc.length}/7</b><small>${esc(tr('innsjekker'))}</small></div></div>
         ${isPaid() ? '' : proLock('Ukesummer og historikk', 'Økter, belastning og innsjekker for uken, og tidligere uker.')}
-        <section class="card" ${isPaid() ? '' : 'hidden'}><div class="grid2">
-          <div><div class="l muted small">Økter</div><div class="v" style="font-size:24px;font-weight:750">${ws.length}</div></div>
-          <div><div class="l muted small">Belastning</div><div class="v" style="font-size:24px;font-weight:750">${fmt(load, 0)}</div></div>
-          <div><div class="l muted small">Innsjekker</div><div class="v" style="font-size:24px;font-weight:750">${wc.length}/7</div></div>
-        </div></section>
-        <form class="card" data-form="review" novalidate>
-          <h3>Vurdering, uke fra ${esc(weekStart)}</h3>
-          ${RATINGS.map(([k, l]) => `<div class="field"><span>${esc(l)} (1–10)</span><input type="number" min="1" max="10" name="r_${k}" value="${esc(ratings[k] ?? '')}"></div>`).join('')}
-          <div class="field"><span>Høydepunkter</span><textarea name="highlights">${esc(existing.highlights || '')}</textarea></div>
-          <div class="field"><span>Utfordringer</span><textarea name="problems">${esc(existing.problems || '')}</textarea></div>
-          <div class="field"><span>Fokus neste uke</span><textarea name="nextFocus">${esc(existing.nextFocus || '')}</textarea></div>
-          <div class="field"><span>Tilbakemelding fra trener</span><textarea name="coachNote">${esc(existing.coachNote || '')}</textarea></div>
+        <form data-form="review" novalidate class="nf">
+          <p class="muted small uk-wk">${esc(wk)}${existing.id ? ` · ${esc(tr('lagret'))}` : ''}</p>
+          ${Q.map(([k, q]) => `<section class="card uk-q"><b>${esc(tr(q))}</b>${scalePick('r_' + k, 1, 10, ratings[k] ?? '', sayWeek)}</section>`).join('')}
+          <section class="card uk-q">${T.map(([k, l, ph]) => `<label class="uk-t"><b>${esc(tr(l))}</b><textarea name="${k}" rows="2" placeholder="${esc(tr(ph))}">${esc(existing[k] || '')}</textarea></label>`).join('')}</section>
+          ${existing.coachNote ? `<section class="card uk-coach"><small>${esc(tr('Fra coachen'))}</small><p>${esc(existing.coachNote)}</p></section>` : ''}
+          <input type="hidden" name="coachNote" value="${esc(existing.coachNote || '')}">
           <input type="hidden" name="weekStart" value="${esc(weekStart)}">
-          <button class="btn block" type="submit">Lagre ukeoppfølging</button>
+          <button class="btn block nf-go" type="submit">${esc(tr(existing.id ? 'Oppdater uka' : 'Lagre uka'))}</button>
         </form>
-        <h2>Tidligere uker</h2>
-        ${hist.length ? hist.map((r) => `<details class="card" style="padding:12px 14px"><summary style="font-weight:700">Uke fra ${esc(r.weekStart)}</summary>
-          <p class="small" style="margin-top:8px"><b>Fokus:</b> ${esc(r.nextFocus || '–')}</p>
-          <p class="small"><b>Høydepunkter:</b> ${esc(r.highlights || '–')}</p>
-          <p class="small"><b>Utfordringer:</b> ${esc(r.problems || '–')}</p>
-          <p class="small"><b>Trener:</b> ${esc(r.coachNote || '–')}</p>
-          <button class="btn small danger" data-action="del" data-coll="reviews" data-id="${esc(r.id)}">Slett uke</button></details>`).join('') : '<p class="muted">Ingen tidligere uker.</p>'}`;
+        ${hist.length ? `<h2>${esc(tr('Tidligere uker'))}</h2>${hist.map((r) => {
+          const rs = Object.values(r.ratings || {}); const avg = rs.length ? rs.reduce((x, y) => x + y, 0) / rs.length : null;
+          return `<details class="card uk-old"><summary><span><b>${esc(tr('Uke'))} ${isoWeek(r.weekStart)}</b><small class="muted"> · ${esc(shortDate(r.weekStart))}</small></span>${avg != null ? `<span class="pill">${fmt(avg, 1)}/10</span>` : ''}<span class="chev">›</span></summary>
+          ${r.highlights ? `<p class="small"><b>${esc(tr('Det beste'))}:</b> ${esc(r.highlights)}</p>` : ''}
+          ${r.problems ? `<p class="small"><b>${esc(tr('Vanskelig'))}:</b> ${esc(r.problems)}</p>` : ''}
+          ${r.nextFocus ? `<p class="small"><b>${esc(tr('Fokus'))}:</b> ${esc(r.nextFocus)}</p>` : ''}
+          ${r.coachNote ? `<p class="small"><b>${esc(tr('Coach'))}:</b> ${esc(r.coachNote)}</p>` : ''}
+          <button class="btn small ghost danger" data-action="del" data-coll="reviews" data-id="${esc(r.id)}">${esc(tr('Slett uke'))}</button></details>`;
+        }).join('')}` : ''}`;
     },
     folgere() {
       const pendingCount = links ? links.asAthlete.filter((l) => l.status === 'pending').length : 0;
@@ -3137,6 +3167,137 @@
   function weekStartOf(key) {
     const d = new Date(key + 'T12:00:00');
     return PC.addDays(key, -((d.getDay() + 6) % 7));
+  }
+
+  // Oppførselen til de felles skjemadelene.
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t || !t.matches) return;
+    if (t.matches('input[data-dq]')) {
+      const f = t.form, inp = f && f.elements[t.dataset.dq];
+      if (!inp) return;
+      const v = dqValue(t.value);
+      if (v == null) { inp.hidden = false; try { inp.showPicker && inp.showPicker(); } catch (er) { inp.focus(); } }
+      else { inp.value = v; inp.hidden = true; }
+    } else if (t.matches('.sc-n input')) {
+      const say = t.closest('.sc').querySelector('.sc-say');
+      if (say) { say.textContent = t.dataset.say || ''; say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop'); }
+    } else if (t.matches('input[data-test-pick]')) {
+      const f = t.form;
+      f.querySelectorAll('.ns-u').forEach((u) => { u.textContent = t.dataset.unit; });
+      f.querySelectorAll('[data-num-step="value"]').forEach((b) => { b.dataset.d = (b.dataset.d.startsWith('-') ? '-' : '') + t.dataset.step; });
+      const pv = f.querySelector('.tp-prev'); if (pv) pv.textContent = t.dataset.prev ? `${tr('Forrige')}: ${t.dataset.prev}` : '';
+      f.elements.value.value = t.dataset.val || '';
+    }
+  });
+  document.addEventListener('click', (e) => {
+    const st = e.target.closest && e.target.closest('[data-num-step]');
+    if (st) {
+      const inp = st.closest('form').elements[st.dataset.numStep];
+      const d = Number(st.dataset.d);
+      const dec = String(Math.abs(d)).split('.')[1]?.length || 0;
+      const cur = parseFloat(String(inp.value).replace(',', '.'));
+      const base = isFinite(cur) ? cur : parseFloat(inp.placeholder) || 0;
+      inp.value = String(Math.max(0, Math.round((base + (isFinite(cur) ? d : 0)) * 10 ** dec) / 10 ** dec));
+      st.classList.remove('tick'); void st.offsetWidth; st.classList.add('tick');
+      return;
+    }
+    const fill = e.target.closest && e.target.closest('[data-fill]');
+    if (fill) { const inp = fill.closest('form').elements[fill.dataset.fill]; inp.value = fill.textContent; inp.focus(); return; }
+    const bp = e.target.closest && e.target.closest('.bm-p, .bm-chip');
+    if (bp) {
+      const box = bp.closest('.bm'), f = bp.closest('form');
+      const part = bp.dataset.part, side = bp.dataset.side;
+      f.elements.part.value = part; f.elements.side.value = side;
+      box.querySelectorAll('.bm-p, .bm-chip').forEach((x) => x.classList.toggle('on', x.dataset.part === part && x.dataset.side === side));
+      const name = tr(BODY_PARTS[part][0]) + (side ? ` · ${tr(side)}` : '');
+      box.querySelector('.bm-say').innerHTML = `<b>${esc(name)}</b>`;
+      const other = f.elements.areaText; if (other) { other.hidden = part !== 'annet'; if (part === 'annet') other.focus(); }
+      if (navigator.vibrate) navigator.vibrate(8);
+    }
+  });
+
+  // ---------- Felles skjemadeler: valg man trykker på i stedet for felt man fyller ut ----------
+  // Knapper der ett valg er aktivt. Virker som vanlige radioknapper, så FormData får verdien.
+  function pickChips(name, items, cur, opts) {
+    const o = opts || {};
+    return `<div class="pq ${o.cls || ''}" role="radiogroup">${items.map((it) => {
+      const [v, l, sub, extra] = Array.isArray(it) ? it : [it, it];
+      return `<label class="pk-c"><input type="radio" name="${esc(name)}" value="${esc(v)}" ${String(v) === String(cur) ? 'checked' : ''} ${extra || ''}><span>${o.html ? l : esc(l)}${sub ? `<small>${esc(sub)}</small>` : ''}</span></label>`;
+    }).join('')}</div>`;
+  }
+  // En skala man trykker på (f.eks. 1–10), med et ord under som endrer seg etter valget.
+  function scalePick(name, lo, hi, cur, say, ends) {
+    const word = (v) => (say ? say(v) : '');
+    const n = [];
+    for (let v = lo; v <= hi; v++) n.push(`<label class="sc-n" style="--t:${(v - lo) / (hi - lo)}"><input type="radio" name="${esc(name)}" value="${v}" ${Number(cur) === v && cur !== '' && cur != null ? 'checked' : ''} data-say="${esc(word(v))}"><span>${v}</span></label>`);
+    return `<div class="sc${hi - lo > 6 ? ' many' : ''}"><div class="sc-row">${n.join('')}</div>
+      <div class="sc-foot"><small>${esc(ends ? ends[0] : '')}</small><b class="sc-say">${cur != null && cur !== '' ? esc(word(Number(cur))) : ''}</b><small>${esc(ends ? ends[1] : '')}</small></div></div>`;
+  }
+  // Datoknapper: «I dag», «I går» eller en annen dato. Verdien ligger i et skjult datofelt.
+  function dateQuick(name, cur, opts) {
+    const o = opts || {};
+    const t = today(), y = PC.addDays(t, -1);
+    const items = o.items || [['today', tr('I dag')], ['yesterday', tr('I går')]];
+    const val = (q) => q === 'today' ? t : q === 'yesterday' ? y : q === 'none' ? '' : /^[+-]?\d+$/.test(q) ? PC.addDays(t, Number(q)) : null;
+    let sel = items.find(([q]) => val(q) === (cur || ''));
+    const other = !sel;
+    return `<div class="dq">${pickChips(name + '__q', items.concat([['other', tr('Velg dato')]]).map(([q, l]) => [q, l, '', `data-dq="${esc(name)}"`]), sel ? sel[0] : 'other')}
+      <input type="date" name="${esc(name)}" value="${esc(cur || '')}" class="dq-date"${other ? '' : ' hidden'}></div>`;
+  }
+  function dqValue(q) {
+    const t = today();
+    return q === 'today' ? t : q === 'yesterday' ? PC.addDays(t, -1) : q === 'none' ? '' : /^[+-]?\d+$/.test(q) ? PC.addDays(t, Number(q)) : null;
+  }
+  // Stort tall med − og +.
+  function numStep(name, cur, step, unit, opts) {
+    const o = opts || {};
+    return `<div class="ns"><button type="button" class="ns-b" data-num-step="${esc(name)}" data-d="-${step}" aria-label="${esc(tr('Mindre'))}">−</button>
+      <label class="ns-v"><input type="text" inputmode="decimal" autocomplete="off" name="${esc(name)}" value="${esc(cur ?? '')}" placeholder="${esc(o.ph || '–')}" ${o.req ? 'required' : ''}><span class="ns-u">${esc(unit || '')}</span></label>
+      <button type="button" class="ns-b" data-num-step="${esc(name)}" data-d="${step}" aria-label="${esc(tr('Mer'))}">+</button></div>`;
+  }
+  // Kroppskart for skader, sett forfra. Venstre side på skjermen er utøverens høyre.
+  const BODY_PARTS = {
+    hode: ['Hode og nakke'], skulder: ['Skulder', 1], bryst: ['Bryst og ribbein'], mage: ['Mage og hofteleddsbøyer'],
+    arm: ['Arm og albue', 1], haand: ['Håndledd og hånd', 1], hofte: ['Hofte og lyske', 1], laar: ['Lår', 1],
+    kne: ['Kne', 1], legg: ['Legg og akilles', 1], fot: ['Ankel og fot', 1],
+    nakke: ['Nakke'], ovrerygg: ['Øvre rygg'], korsrygg: ['Korsrygg'], baksidelaar: ['Baksiden av låret', 1], annet: ['Annet'],
+  };
+  function bodyMap() {
+    const P = (part, side, shape) => shape.replace('<', `<`).replace(/^<(\w+)/, `<$1 class="bm-p" data-part="${part}" data-side="${side}"`);
+    const pair = (part, l, r) => P(part, 'høyre', l) + P(part, 'venstre', r);
+    return `<div class="bm"><svg viewBox="0 0 160 290" role="img" aria-label="${esc(tr('Trykk der det gjør vondt'))}">
+      <text x="34" y="14" class="bm-lbl">H</text><text x="120" y="14" class="bm-lbl">V</text>
+      ${P('hode', '', '<circle cx="80" cy="24" r="16"/>')}
+      ${pair('skulder', '<ellipse cx="54" cy="62" rx="13" ry="10"/>', '<ellipse cx="106" cy="62" rx="13" ry="10"/>')}
+      ${P('bryst', '', '<rect x="66" y="54" width="28" height="40" rx="9"/>')}
+      ${P('mage', '', '<rect x="66" y="96" width="28" height="34" rx="9"/>')}
+      ${pair('arm', '<rect x="36" y="74" width="15" height="56" rx="7.5"/>', '<rect x="109" y="74" width="15" height="56" rx="7.5"/>')}
+      ${pair('haand', '<rect x="34" y="133" width="15" height="26" rx="7"/>', '<rect x="111" y="133" width="15" height="26" rx="7"/>')}
+      ${pair('hofte', '<rect x="62" y="133" width="17" height="22" rx="7"/>', '<rect x="81" y="133" width="17" height="22" rx="7"/>')}
+      ${pair('laar', '<rect x="62" y="157" width="17" height="45" rx="8"/>', '<rect x="81" y="157" width="17" height="45" rx="8"/>')}
+      ${pair('kne', '<rect x="63" y="204" width="15" height="17" rx="7"/>', '<rect x="82" y="204" width="15" height="17" rx="7"/>')}
+      ${pair('legg', '<rect x="63" y="223" width="15" height="42" rx="7"/>', '<rect x="82" y="223" width="15" height="42" rx="7"/>')}
+      ${pair('fot', '<rect x="59" y="267" width="19" height="14" rx="6"/>', '<rect x="82" y="267" width="19" height="14" rx="6"/>')}
+      </svg>
+      <div class="bm-side">
+        <p class="bm-say"><span class="muted">${esc(tr('Trykk der det gjør vondt'))}</span></p>
+        <p class="muted small">${esc(tr('Eller baksiden:'))}</p>
+        <div class="pq pk-col">${['nakke', 'ovrerygg', 'korsrygg', 'baksidelaar', 'annet'].map((k) => `<button type="button" class="pk-c bm-chip" data-part="${k}" data-side=""><span>${esc(tr(BODY_PARTS[k][0]))}</span></button>`).join('')}</div>
+      </div>
+      <input type="hidden" name="part"><input type="hidden" name="side"></div>`;
+  }
+  // Ord for skalaene.
+  const sayPain = (v) => tr(v === 0 ? 'Merker det knapt' : v <= 3 ? 'Litt øm' : v <= 6 ? 'Gjør vondt' : v <= 8 ? 'Begrenser treningen' : 'Kan ikke trene');
+  const sayWeek = (v) => tr(v <= 3 ? 'Dårlig' : v <= 5 ? 'Middels' : v <= 7 ? 'Bra' : v <= 9 ? 'Veldig bra' : 'Perfekt');
+  const INJ_STATUS = [['aktiv', 'Gjør vondt nå'], ['under behandling', 'Får behandling'], ['gjenopptatt', 'Bra igjen']];
+  const GOAL_KINDS = [['prosess', 'Prosess', 'Det du gjør hver uke'], ['prestasjon', 'Prestasjon', 'Et resultat du vil nå'], ['utvikling', 'Utvikling', 'Noe du vil bli bedre på']];
+  const TEST_STEP = { s: 0.01, cm: 0.5, kg: 2.5, m: 20, reps: 1, sek: 1, 'm/s': 0.05, W: 10 };
+  function allWeighIns() {
+    const m = new Map();
+    for (const c of state.checkins) if (c.bodyMassKg != null) m.set(c.date, Number(c.bodyMassKg));
+    for (const w of state.weighIns || []) m.set(w.date, Number(w.kg));
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([date, kg]) => ({ date, kg }));
   }
 
   function optionHtml(items, selected) {
@@ -6034,28 +6195,43 @@
       body = profileResultHtml(extra);
     } else if (kind === 'goal') {
       title = 'Nytt mål';
-      body = `<form data-form="goal" novalidate>
-        <div class="field"><span>Hva vil du oppnå?</span><input type="text" name="text" required maxlength="120"></div>
-        <div class="field"><span>Type</span>${ownSelect('kind', { prestasjon: 'Prestasjon', prosess: 'Prosess (det du gjør)', utvikling: 'Utvikling' }, 'prosess')}</div>
-        <div class="field"><span>Frist (valgfritt)</span><input type="date" name="due"></div>
-        <button class="btn block" type="submit">Legg til</button></form>`;
+      const t0 = sportOf().tests.find((t) => PC.TESTS[t]);
+      const ideas = ['Trene 3 ganger i uka', 'Sjekke inn hver morgen', 'Sove minst 8 timer', t0 ? `Ny pers i ${PC.TESTS[t0].label}` : 'Ny pers', 'Komme tilbake etter skade'];
+      body = `<form data-form="goal" novalidate class="nf">
+        <input class="nf-big" type="text" name="text" required maxlength="120" placeholder="${esc(tr('Hva vil du oppnå?'))}" autocomplete="off">
+        <div class="nf-ideas">${ideas.map((x) => `<button type="button" class="idea" data-fill="text">${esc(tr(x))}</button>`).join('')}</div>
+        <p class="nf-q">${esc(tr('Hva slags mål?'))}</p>
+        ${pickChips('kind', GOAL_KINDS.map(([v, l, d]) => [v, tr(l), tr(d)]), 'prosess', { cls: 'pk-col' })}
+        <p class="nf-q">${esc(tr('Når vil du nå det?'))}</p>
+        ${dateQuick('due', '', { items: [['none', tr('Ingen frist')], ['30', tr('1 mnd')], ['91', tr('3 mnd')], ['182', tr('6 mnd')]] })}
+        <button class="btn block nf-go" type="submit">${esc(tr('Legg til mål'))}</button></form>`;
     } else if (kind === 'injury') {
-      title = 'Ny skade eller ømhet';
-      body = `<form data-form="injury" novalidate>
-        <div class="field"><span>Område</span><input type="text" name="area" required maxlength="60" placeholder="f.eks. kne, skulder"></div>
-        <div class="field"><span>Alvorlighet 0–10</span><input type="number" min="0" max="10" name="severity" value="3"></div>
-        <div class="field"><span>Status</span>${ownSelect('status', { aktiv: 'Aktiv', 'under behandling': 'Under behandling', gjenopptatt: 'Gjenopptatt' }, 'aktiv')}</div>
-        <div class="field"><span>Notat</span><input type="text" name="note" maxlength="200"></div>
-        <button class="btn block" type="submit">Registrer</button></form>`;
+      title = 'Hvor gjør det vondt?';
+      body = `<form data-form="injury" novalidate class="nf">
+        ${bodyMap()}
+        <input class="nf-in" type="text" name="areaText" maxlength="60" placeholder="${esc(tr('Skriv hvor'))}" hidden>
+        <p class="nf-q">${esc(tr('Hvor vondt?'))}</p>
+        ${scalePick('severity', 0, 10, 3, sayPain, [tr('Ingenting'), tr('Verst')])}
+        <p class="nf-q">${esc(tr('Hvordan er det nå?'))}</p>
+        ${pickChips('status', INJ_STATUS.map(([v, l]) => [v, tr(l)]), 'aktiv')}
+        <input class="nf-in" type="text" name="note" maxlength="200" placeholder="${esc(tr('Hva skjedde? (valgfritt)'))}">
+        <button class="btn block nf-go" type="submit">${esc(tr('Lagre'))}</button></form>`;
     } else if (kind === 'test') {
       const tests = sportOf().tests.filter((t) => PC.TESTS[t]);
+      const cur = progTest && tests.includes(progTest) ? progTest : tests[0];
+      const lastOf = (t) => sortDesc(state.tests.filter((x) => x.test === t), 'date')[0];
+      const meta = (t) => { const d = PC.TESTS[t]; const l = lastOf(t); return `data-unit="${esc(d.unit || '')}" data-step="${TEST_STEP[d.unit] || 1}" data-prev="${l ? esc(`${fmt(Number(l.value), 2)} ${d.unit || ''} · ${shortDate(l.date)}`) : ''}" data-val="${l ? esc(l.value) : ''}"`; };
+      const d0 = PC.TESTS[cur]; const l0 = lastOf(cur);
       title = 'Ny testmåling';
-      body = `<form data-form="test" novalidate>
-        <div class="field"><span>Test</span><select name="test">${optionHtml(Object.fromEntries(tests.map((t) => [t, PC.TESTS[t].label])), progTest || tests[0])}</select></div>
-        <div class="field"><span>Verdi</span><input type="text" inputmode="decimal" autocomplete="off" step="0.01" name="value" required></div>
-        <div class="field"><span>Dato</span><input type="date" name="date" value="${today()}"></div>
-        <div class="field"><span>Notat</span><input type="text" name="note" maxlength="120"></div>
-        <button class="btn block" type="submit">Lagre måling</button></form>`;
+      body = `<form data-form="test" novalidate class="nf">
+        <p class="nf-q">${esc(tr('Hvilken test?'))}</p>
+        ${pickChips('test', tests.map((t) => [t, tr(PC.TESTS[t].label), '', `data-test-pick ${meta(t)}`]), cur, { cls: 'pk-wrap' })}
+        <p class="nf-q">${esc(tr('Resultat'))} <span class="muted small tp-prev">${l0 ? `${esc(tr('Forrige'))}: ${esc(`${fmt(Number(l0.value), 2)} ${d0.unit || ''} · ${shortDate(l0.date)}`)}` : ''}</span></p>
+        ${numStep('value', l0 ? l0.value : '', TEST_STEP[d0.unit] || 1, d0.unit, { req: true })}
+        <p class="nf-q">${esc(tr('Når?'))}</p>
+        ${dateQuick('date', today())}
+        <input class="nf-in" type="text" name="note" maxlength="120" placeholder="${esc(tr('Notat (valgfritt)'))}">
+        <button class="btn block nf-go" type="submit">${esc(tr('Lagre måling'))}</button></form>`;
     } else if (kind === 'plan-new' || kind === 'plan-edit') {
       const x = kind === 'plan-edit' ? Plan.find(extra) : null;
       if (!Ex.keep) { Ex.draft = x && Array.isArray(x.exercises) ? x.exercises.map((e) => Object.assign({}, e)) : []; Ex.open = -1; Ex.picking = false; Ex.q = ''; }
@@ -6311,7 +6487,7 @@
       const value = numOrNull(fd.get('value'));
       if (value == null) return ['Skriv inn en verdi', true];
       progTest = String(fd.get('test'));
-      state.tests.push({ id: uid(), date: String(fd.get('date') || today()), test: progTest, value, note: String(fd.get('note') || '') });
+      state.tests.push({ id: uid(), date: String(fd.get('date') || today()), test: progTest, value, note: String(fd.get('note') || '').trim() });
       touch();
       return ['Måling lagret'];
     },
@@ -6323,11 +6499,27 @@
       return ['Mål lagt til'];
     },
     injury(fd) {
-      const area = String(fd.get('area') || '').trim();
-      if (!area) return ['Skriv hvilket område', true];
+      const part = String(fd.get('part') || '');
+      const side = String(fd.get('side') || '');
+      const bp = BODY_PARTS[part];
+      const area = part === 'annet' || !bp ? String(fd.get('areaText') || fd.get('area') || '').trim().slice(0, 60)
+        : tr(bp[0]) + (bp[1] && side ? ` · ${tr(side)}` : '');
+      if (!area) return [part === 'annet' ? 'Skriv hvor det gjør vondt' : 'Trykk der det gjør vondt', true];
       state.injuries.push({ id: uid(), area, severity: numOrNull(fd.get('severity')) ?? 0, startDate: today(), status: String(fd.get('status') || 'aktiv').slice(0, 80), note: String(fd.get('note') || '') });
       touch();
       return ['Registrert'];
+    },
+    weigh(fd) {
+      const kg = numOrNull(fd.get('kg'));
+      if (kg == null || kg < 25 || kg > 250) return ['Skriv inn vekten i kg', true];
+      const date = String(fd.get('date') || today());
+      state.weighIns = (state.weighIns || []).filter((x) => x.date !== date).concat({ id: uid(), date, kg: Math.round(kg * 10) / 10 });
+      const c = state.checkins.find((x) => x.date === date);
+      if (c) c.bodyMassKg = Math.round(kg * 10) / 10;
+      const a = state.athlete;
+      if (!a.weightAt || date >= a.weightAt) { a.weightKg = Math.round(kg * 10) / 10; a.weightAt = date; }
+      touch();
+      return ['Veiing lagret'];
     },
     weight(fd) {
       state.athlete.targetWeightKg = numOrNull(fd.get('targetWeightKg'));
@@ -7393,6 +7585,11 @@
       if (!confirm('Slette denne posten?')) return;
       state[btn.dataset.coll] = state[btn.dataset.coll].filter((x) => x.id !== id);
       touch();
+    } else if (action === 'inj-status') {
+      const inj = state.injuries.find((x) => x.id === id);
+      if (inj) { inj.status = btn.dataset.v; touch(); }
+    } else if (action === 'cut-clear') {
+      state.athlete.targetWeightKg = null; state.athlete.weighInDate = null; touch(); toast(tr('Vektkutt fjernet'));
     } else if (action === 'goal') {
       const g = state.goals.find((x) => x.id === id);
       if (g) { g.done = btn.checked; touch(); }
