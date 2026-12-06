@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '53'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '54'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1166,7 +1166,7 @@
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="fh-top"><span class="fh-chip"><i></i>Pro</span><span class="fh-src">${c ? 'Innsjekk gjort i dag' : 'Ikke sjekket inn i dag'}</span></div>
         ${formScale({ total: 68, short: 74, long: 58 })}
-        ${formMix({ total: 68, short: 74, long: 58 }, 'Kort sikt · siste dager', 'Lang sikt · 4–12 uker')}
+        ${formMix({ total: 68, short: 74, long: 58 })}
         <div class="fh-sum">Formscore, trafikklys og råd med Pro ›</div>
       </button>
       ${topicTiles(S, false)}
@@ -1236,30 +1236,22 @@
       <div class="fs-pins${stack ? ' stack' : ''}">${pins.map((x, i) => `<span class="fs-pin p-${x[0]}${stack && i === 1 ? ' low' : ''}" style="left:${x[2]}%"><i></i>${x[1]} ${x[2]}</span>`).join('')}</div>
     </div>`;
   }
-  // Slik blir samlet form til: dagsform teller 60 %, grunnform 40 %. Stablet stripe med bidraget fra hver,
-  // og én setning om hvordan de to står i forhold til hverandre.
-  function formMix(F, subShort, subLong) {
+  // Under skalaen: hva dagsform og grunnform betyr, med vanlige ord, og én setning om hva de to sammen sier i dag.
+  function formMix(F) {
     const k = F.short, l = F.long;
-    const both = k != null && l != null;
-    const wk = both ? 0.6 : k != null ? 1 : 0, wl = both ? 0.4 : l != null ? 1 : 0;
-    const ck = k != null ? Math.round(k * wk) : 0;
-    const cl = l != null ? (F.total != null ? Math.max(0, F.total - ck) : Math.round(l * wl)) : 0;
     let note = '';
-    if (both) {
+    if (k != null && l != null) {
       const d = k - l;
-      note = d >= 10 ? 'Dagsformen er bedre enn grunnformen. En god dag, men bygg videre gradvis.'
-        : d <= -10 ? 'Grunnformen bærer deg. Dagen er tyngre, men fundamentet er godt.'
-        : 'Dagsform og grunnform er på linje.';
-    } else if (k == null) note = 'Gjør dagens innsjekk for å få med dagsformen.';
-    else note = 'Grunnformen bygges opp etter noen uker med trening og innsjekk.';
-    const row = (cls, name, v, w, c, sub) => `<div class="fm-row fm-${cls}"><i></i>
-        <div class="fm-n"><b>${esc(name)} ${v == null ? '–' : v}${v == null ? '' : `<span> × ${Math.round(w * 100)} %</span>`}</b><small>${esc(sub)}</small></div>
-        <div class="fm-c">${v == null ? '–' : '+' + c}</div></div>`;
+      note = d >= 10 ? 'Du er i god form i dag. Bygg videre gradvis, så holder det seg.'
+        : d <= -10 ? 'Dagen er tyngre enn vanlig, men du har et godt fundament å stå på.'
+        : 'Dagen din og treningen over tid henger godt sammen.';
+    } else if (k == null) note = 'Gjør dagens innsjekk, så ser du hvordan du er i dag.';
+    else note = 'Grunnformen kommer etter noen uker med trening og innsjekk.';
+    const row = (cls, name, v, text) => `<div class="fm-row fm-${cls}"><i></i>
+        <div class="fm-n"><b>${esc(name)}</b><small>${esc(text)}</small></div><div class="fm-c">${v == null ? '–' : v}</div></div>`;
     return `<div class="fmix">
-      <div class="fm-top"><span>Slik blir formen ${F.total == null ? '' : F.total}</span></div>
-      <div class="fm-bar"><b class="fb-k" style="width:${ck}%"></b><b class="fb-l" style="width:${cl}%"></b></div>
-      ${row('k', 'Dagsform', k, wk, ck, subShort)}
-      ${row('l', 'Grunnform', l, wl, cl, subLong)}
+      ${row('k', 'Dagsform', k, 'Hvordan du er i dag')}
+      ${row('l', 'Grunnform', l, 'Det du har bygget de siste ukene')}
       <p class="fm-note">${esc(note)}</p></div>`;
   }
 
@@ -1270,7 +1262,7 @@
       <div class="fh-top"><span class="fh-chip"><i></i>${esc(TRAFFIC_TEXT[S.traffic])}</span>
         <span class="fh-src">${S.checkin ? 'Basert på dagens innsjekk' : 'Du har ikke gjort innsjekk i dag'}${S.readiness && S.readiness.adj ? ' · HRV-justert' : ''}</span></div>
       ${formScale(F)}
-      ${formMix(F, S.checkin ? 'Kort sikt · siste dager' : 'Kort sikt · krever innsjekk', 'Lang sikt · 4–12 uker')}
+      ${formMix(F)}
       <div class="fh-sum">Se hva som ligger bak&nbsp;›</div>
     </button>
     ${S.checkin ? '' : '<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-4px 0 16px">Start innsjekk</button>'}`;

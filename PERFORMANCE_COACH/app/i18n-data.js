@@ -2552,6 +2552,14 @@ window.PC_I18N_DATA = {
     ["Dagsform og grunnform er på linje.","Daily form and base form are in line.","La forma diaria y la base están alineadas.","Dnevna i osnovna forma su usklađene.","Tagesform und Grundform liegen gleichauf."],
     ["Gjør dagens innsjekk for å få med dagsformen.","Do today's check-in to include your daily form.","Haz el registro de hoy para incluir tu forma diaria.","Napravi današnju prijavu da uključiš dnevnu formu.","Mach den heutigen Check-in, um die Tagesform einzubeziehen."],
     ["Grunnformen bygges opp etter noen uker med trening og innsjekk.","Your base form builds up after a few weeks of training and check-ins.","La forma base se construye tras unas semanas de entreno y registros.","Osnovna forma se gradi nakon nekoliko tjedana treninga i prijava.","Die Grundform baut sich nach einigen Wochen Training und Check-ins auf."],
-    ["Se hva som ligger bak ›","See what's behind it ›","Ver qué hay detrás ›","Pogledaj što stoji iza ›","Sieh, was dahintersteckt ›"]
+    ["Se hva som ligger bak ›","See what's behind it ›","Ver qué hay detrás ›","Pogledaj što stoji iza ›","Sieh, was dahintersteckt ›"],
+    ["Grunnform","Base form","Forma base","Osnovna forma","Grundform"],
+    ["Hvordan du er i dag","How you are today","Cómo estás hoy","Kako si danas","Wie es dir heute geht"],
+    ["Det du har bygget de siste ukene","What you have built over the last weeks","Lo que has construido en las últimas semanas","Ono što si izgradio zadnjih tjedana","Was du in den letzten Wochen aufgebaut hast"],
+    ["Du er i god form i dag. Bygg videre gradvis, så holder det seg.","You are in good shape today. Keep building gradually and it will last.","Hoy estás en buena forma. Sigue poco a poco y se mantendrá.","Danas si u dobroj formi. Nastavi postupno pa će potrajati.","Du bist heute gut in Form. Bau schrittweise weiter, dann bleibt es so."],
+    ["Dagen er tyngre enn vanlig, men du har et godt fundament å stå på.","Today is heavier than usual, but you have a solid foundation.","Hoy cuesta más de lo normal, pero tienes una buena base.","Dan je teži nego inače, ali imaš dobar temelj.","Der Tag ist schwerer als sonst, aber du hast ein gutes Fundament."],
+    ["Dagen din og treningen over tid henger godt sammen.","Your day and your training over time are well in line.","Tu día y tu entrenamiento a lo largo del tiempo van de la mano.","Tvoj dan i trening kroz vrijeme dobro se slažu.","Dein Tag und dein Training über die Zeit passen gut zusammen."],
+    ["Gjør dagens innsjekk, så ser du hvordan du er i dag.","Do today's check-in to see how you are today.","Haz el registro de hoy para ver cómo estás.","Napravi današnju prijavu da vidiš kako si danas.","Mach den heutigen Check-in, um zu sehen, wie es dir heute geht."],
+    ["Grunnformen kommer etter noen uker med trening og innsjekk.","Your base form appears after a few weeks of training and check-ins.","La forma base aparece tras unas semanas de entreno y registros.","Osnovna forma se pojavi nakon nekoliko tjedana treninga i prijava.","Die Grundform erscheint nach einigen Wochen Training und Check-ins."]
   ]
 };
