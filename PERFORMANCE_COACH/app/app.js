@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '48'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '49'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -6861,7 +6861,7 @@
     bar.innerHTML = tabsFor().map((k) => {
       const on = tab === k;
       if (k === 'okter') {
-        return `<button class="plus ${on ? 'on' : ''}" data-tab="okter" aria-label="Logg økt" aria-current="${on ? 'page' : 'false'}">${icon('okter', on)}<span>Logg</span></button>`;
+        return `<button class="plus ${on ? 'on' : ''}" data-tab="okter" aria-label="Logg økt eller mat" aria-current="${on ? 'page' : 'false'}"><span class="fab" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span>Logg</span></button>`;
       }
       const label = k === 'hjem' && isFollower() ? 'Oppfølging' : TAB_LABEL[k];
       return `<button data-tab="${k}" class="${on ? 'on' : ''}" aria-current="${on ? 'page' : 'false'}">${icon(k, on)}<span>${esc(label)}</span></button>`;

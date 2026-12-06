@@ -209,7 +209,15 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
 .tabbar button svg { width: 26px; height: 26px; }
 .tabbar button.on { color: var(--ink); font-weight: 700; }
 .tabbar button.on svg { color: var(--accent); }
-.tabbar .plus svg { width: 30px; height: 30px; margin-top: -2px; color: var(--accent); }
+.tabbar .plus { position: relative; color: var(--accent); font-weight: 700; }
+.tabbar .plus .fab { width: 60px; height: 60px; margin-top: -30px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 82%, #fff 18%), var(--accent) 70%);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 0 5px var(--bg); transition: transform .15s; }
+.tabbar .plus .fab svg { width: 28px; height: 28px; color: #fff; }
+.tabbar .plus.on > span:last-child { color: var(--ink); }
+.tabbar .plus.on .fab svg { color: #fff; }
+.tabbar .plus.pressed { transform: none; } .tabbar .plus.pressed .fab { transform: scale(.9); }
+.tabbar .plus > span:last-child { margin-top: 2px; font-size: 12px; }
 
 /* Ark (sheet) */
 .sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 10; display: flex; align-items: flex-end; justify-content: center;

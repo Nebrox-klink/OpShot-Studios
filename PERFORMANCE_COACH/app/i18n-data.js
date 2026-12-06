@@ -2520,6 +2520,7 @@ window.PC_I18N_DATA = {
     ["Pulsbelte eller klokke","Chest strap or watch","Banda de pecho o reloj","Pojas za puls ili sat","Brustgurt oder Uhr"],
     ["Næring","Nutrients","Nutrientes","Nutrijenti","Nährstoffe"],
     ["Fra ingrediensliste eller bilde","From an ingredient list or photo","Desde una lista de ingredientes o foto","Iz popisa sastojaka ili fotografije","Aus Zutatenliste oder Foto"],
-    ["Skriv inn vekten, så regner appen ut resten.","Enter your weight and the app works out the rest.","Escribe tu peso y la app calcula el resto.","Upiši težinu i aplikacija izračuna ostalo.","Gib dein Gewicht ein, die App rechnet den Rest aus."]
+    ["Skriv inn vekten, så regner appen ut resten.","Enter your weight and the app works out the rest.","Escribe tu peso y la app calcula el resto.","Upiši težinu i aplikacija izračuna ostalo.","Gib dein Gewicht ein, die App rechnet den Rest aus."],
+    ["Logg økt eller mat","Log a session or food","Registrar sesión o comida","Zabilježi trening ili hranu","Einheit oder Essen erfassen"]
   ]
 };
