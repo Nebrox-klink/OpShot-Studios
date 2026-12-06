@@ -58,7 +58,7 @@ function gzipped(full, buf) {
 // ---------- Lagring ----------
 
 function emptyDb() {
-  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {}, connections: [], messages: [], chatRead: {} };
+  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {}, connections: [], messages: [], chatRead: {}, purged: [] };
 }
 
 function loadDb(file) {
@@ -549,6 +549,26 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
     return token;
   }
 
+  // Sletter en bruker og alle data om brukeren.
+  function removeUser(id) {
+    const u = { id };
+    db.users = db.users.filter((x) => x.id !== u.id);
+    db.sessions = db.sessions.filter((s) => s.userId !== u.id);
+    db.invites = db.invites.filter((i) => i.athleteId !== u.id);
+    db.links = db.links.filter((l) => l.athleteId !== u.id && l.followerId !== u.id);
+    db.messages = db.messages.filter((x) => db.links.some((l) => l.id === x.linkId));
+    for (const k of Object.keys(db.chatRead)) if (k.startsWith(u.id + ':')) delete db.chatRead[k];
+    db.notifications = db.notifications.filter((x) => x.userId !== u.id);
+    connect.forget(db, u.id);
+    delete db.data[u.id];
+    delete db.plans[u.id];
+    delete db.templates[u.id];
+    // Punkter en coach har lagt i andres planer beholdes, men uten navnet.
+    for (const list of Object.values(db.plans)) {
+      for (const x of list) if (x.createdBy === u.id) { x.createdBy = null; x.createdByName = 'Slettet bruker'; }
+    }
+  }
+
   async function route(req, res, url) {
     const p = url.pathname;
     const m = req.method;
@@ -667,6 +687,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const { salt, hash } = hashPassword(b.password);
       const user = { id: crypto.randomUUID(), username, name, role, salt, hash, createdAt: new Date().toISOString(), consentAt: new Date().toISOString(), introPending: true };
       db.users.push(user);
+      db.purged = db.purged.filter((h) => h !== sha(username));
       const token = issueSession(user.id);
       save();
       return send(res, 201, { token, user: publicUser(user) });
@@ -677,6 +698,9 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const username = String(b.username || '').toLowerCase().trim();
       const tries = limited(loginTries, username, LOGIN_MAX_TRIES);
       const user = db.users.find((u) => u.username === username);
+      if (!user && db.purged.includes(sha(username))) {
+        throw new HttpError(410, 'Kontoen din er slettet fordi appen er nullstilt. Lag en ny bruker for å fortsette.');
+      }
       if (!user || !checkPassword(String(b.password || ''), user)) {
         tries.push(Date.now());
         throw new HttpError(401, 'Feil brukernavn eller passord');
@@ -751,21 +775,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         tries.push(Date.now());
         throw new HttpError(401, 'Feil passord');
       }
-      db.users = db.users.filter((x) => x.id !== u.id);
-      db.sessions = db.sessions.filter((s) => s.userId !== u.id);
-      db.invites = db.invites.filter((i) => i.athleteId !== u.id);
-      db.links = db.links.filter((l) => l.athleteId !== u.id && l.followerId !== u.id);
-      db.messages = db.messages.filter((x) => db.links.some((l) => l.id === x.linkId));
-      for (const k of Object.keys(db.chatRead)) if (k.startsWith(u.id + ':')) delete db.chatRead[k];
-      db.notifications = db.notifications.filter((x) => x.userId !== u.id);
-      connect.forget(db, u.id);
-      delete db.data[u.id];
-      delete db.plans[u.id];
-      delete db.templates[u.id];
-      // Punkter en coach har lagt i andres planer beholdes, men uten navnet.
-      for (const list of Object.values(db.plans)) {
-        for (const x of list) if (x.createdBy === u.id) { x.createdBy = null; x.createdByName = 'Slettet bruker'; }
-      }
+      removeUser(u.id);
       loginTries.delete(u.username);
       save();
       return send(res, 200, { ok: true });
@@ -805,6 +815,24 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       if (!isAdmin(u)) throw new HttpError(403, 'Bare moderator');
       const users = db.users.map((x) => ({ id: x.id, username: x.username, name: x.name, role: x.role, moderator: isAdmin(x), fixedModerator: isEnvAdmin(x), createdAt: x.createdAt, tier: tierOf(x), proUntil: x.proUntil || null, coachingUntil: x.coachingUntil || null, proVia: !(x.proUntil > Date.now()) && !hasCoaching(x) && sponsorOf(x) ? sponsorOf(x).name : null }));
       return send(res, 200, { users });
+    }
+
+    if (m === 'POST' && p === '/api/admin/purge') {
+      // Nullstiller appen: sletter alle brukere unntatt moderatoren som ber om det og de faste moderatorene (PC_ADMINS).
+      // Brukernavnene huskes bare som hash, så de får beskjed om å lage ny bruker når de prøver å logge inn.
+      const u = requireUser(req);
+      if (!isAdmin(u)) throw new HttpError(403, 'Bare moderator');
+      const b = await readBody(req);
+      if (b.confirm !== 'SLETT') throw new HttpError(400, 'Skriv SLETT for å bekrefte');
+      const gone = db.users.filter((x) => x.id !== u.id && !isEnvAdmin(x));
+      for (const x of gone) {
+        removeUser(x.id);
+        loginTries.delete(x.username);
+        const h = sha(x.username);
+        if (!db.purged.includes(h)) db.purged.push(h);
+      }
+      save();
+      return send(res, 200, { deleted: gone.length, kept: db.users.length });
     }
 
     const proMatch = /^\/api\/admin\/users\/([\w-]+)\/pro$/.exec(p);

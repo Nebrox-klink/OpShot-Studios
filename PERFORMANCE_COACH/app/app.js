@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '59'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '60'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2321,7 +2321,13 @@
           <div><div class="muted small">Coaching</div><b style="font-size:22px">${count((u) => u.tier === 'coaching')}</b></div></div></section>
         <p class="muted small">Trykk på en bruker for å gi Pro eller Coaching, endre rolle, gjøre til moderator eller nullstille passord.</p>
         <div class="field" style="margin-top:8px"><input type="search" id="admin-q" placeholder="Søk etter navn eller brukernavn" value="${esc(adminQuery)}" autocomplete="off"></div>
-        <div class="list" id="admin-list">${rows}</div>`;
+        <div class="list" id="admin-list">${rows}</div>
+        <section class="card" style="margin-top:24px"><h3>Nullstill appen</h3>
+          <p class="muted small">Sletter alle brukere og alle data unntatt din konto og moderatorene i serveroppsettet. De som er slettet får beskjed om å lage ny bruker når de prøver å logge inn. Kan ikke angres.</p>
+          <form data-form="admin-purge" novalidate>
+            <label class="field"><span>Skriv SLETT for å bekrefte</span><input name="confirm" autocomplete="off" autocapitalize="characters" required></label>
+            <button class="btn block danger" type="submit">Slett alle andre brukere</button>
+          </form></section>`;
     },
     om() {
       return `${subHead('Om modellen og kilder')}
@@ -5579,6 +5585,14 @@
       localStorage.setItem(ME_KEY, JSON.stringify(me));
       return ['Passordet er byttet'];
     },
+    async 'admin-purge'(fd) {
+      const c = String(fd.get('confirm') || '').trim().toUpperCase();
+      if (c !== 'SLETT') return ['Skriv SLETT for å bekrefte', true];
+      if (!confirm('Slette alle andre brukere og alle dataene deres for godt?')) return ['Ikke slettet', true];
+      const r = await api('POST', '/api/admin/purge', { confirm: 'SLETT' });
+      await loadAdminUsers();
+      return [`${r.deleted} brukere er slettet`];
+    },
     async 'delete-account'(fd) {
       const password = String(fd.get('password') || '');
       if (!password) return ['Skriv passordet ditt', true];
@@ -6941,7 +6955,7 @@
       if (name === 'auth') { return; }
       if (name === 'accept-code') { await loadLinks(); toast(msg); render(); return; }
       if (name === 'password') { toast(msg); render(); return; }
-      if (name === 'delete-account') { toast(msg); render(); return; }
+      if (name === 'delete-account' || name === 'admin-purge') { toast(msg); render(); return; }
       toast(msg);
       closeSheet();
       if (name === 'session') { tab = sessFromPlan ? 'plan' : 'hjem'; sessFromPlan = false; }
