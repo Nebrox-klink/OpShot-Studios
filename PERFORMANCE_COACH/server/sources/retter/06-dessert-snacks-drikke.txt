@@ -1,0 +1,84 @@
+# Dessert og is
+Riskrem med rød saus|riskrem dessert jul|3,22,8,5,13,0.3,0.1|1 porsjon:200
+Sjokoladepudding med vaniljesaus|sjokoladepudding pudding dessert|3.5,20,4,2.5,16,0.8,0.2|1 porsjon:180
+Karamellpudding|karamellpudding pudding dessert|4,22,4,2.2,20,0,0.2|1 porsjon:150
+Crème brûlée|creme brulee dessert|4,20,25,15,19,0,0.1|1 porsjon:120
+Fruktsalat|fruktsalat frukt|0.7,13,0.2,0,11,1.6,0|1 skål:200
+Fruktsalat med vaniljesaus|fruktsalat vaniljesaus|2,16,2,1.2,13,1,0.1|1 skål:250
+Is, vanilje (fløteis)|is iskrem vanilje|3.5,22,11,7,20,0.3,0.1|1 kule:60;1 porsjon:120
+Is, sjokolade (fløteis)|is iskrem sjokolade|4,24,12,7.5,21,1,0.1|1 kule:60;1 porsjon:120
+Is på pinne med sjokoladetrekk (som Magnum)|is pinne sjokolade magnum|4,28,19,13,26,1,0.1|1 stk:80
+Isbåt eller kjeksis med sjokolade (som Krone-is)|is kroneis kjeksis|4,32,14,10,22,1,0.2|1 stk:90
+Sorbet|sorbet is|0.3,30,0.1,0,27,0.5,0|1 kule:60
+Sundae med sjokoladesaus (gatekjøkken)|sundae is sjokoladesaus|4,30,7,4.5,26,0.5,0.2|1 stk:180
+Iskrem med mixed topping (som McFlurry)|is mcflurry blizzard|4,32,9,5.5,28,0.5,0.2|1 stk:250
+Frozen yoghurt|frozen yoghurt froyo is|3.5,22,2,1.3,20,0.3,0.1|1 beger:200
+Pavlova med bær|pavlova marengs dessert|2.5,38,8,5,35,1,0.1|1 stykke:120
+Trifle|trifle dessert|3,25,10,6,18,0.5,0.1|1 porsjon:180
+Fondue, sjokolade med frukt|fondue sjokolade frukt|2,30,10,6,25,2,0|1 porsjon:150
+Brownie med is|brownie is dessert|5,42,20,10,32,1.5,0.3|1 porsjon:200
+Sjokoladefondant med is|fondant sjokolade dessert|5,35,22,13,28,1.5,0.2|1 porsjon:180
+Eplecrumble med vaniljeis|crumble eple dessert|2.5,35,11,6,22,2,0.2|1 porsjon:200
+Lapper med syltetøy|lapper syltetøy|6,32,7,2,12,1,0.4|3 stk:150
+# Snacks og småspising
+Potetgull, salt|potetgull chips|6,52,34,3,1,4.5,1.3|1 liten pose (100 g):100;1 skål:40
+Potetgull, sour cream og løk|potetgull chips sourcream|6,52,33,3,3,4.5,1.5|1 skål:40
+Popcorn, mikrobølge|popcorn|8,55,25,12,1,9,1.5|1 pose:90
+Popcorn, kino med smør|popcorn kino|6,50,30,15,1,8,1.5|liten:80;stor:180
+Peanøtter, saltede|peanøtter nøtter|26,12,50,7,4,8,1|1 neve:30
+Nøtteblanding|nøtter nøtteblanding cashew mandler|20,18,50,7,4,7,0.5|1 neve:30
+Ostepop|ostepop snacks|6,55,32,3.5,3,2,2|1 skål:40
+Saltstenger|saltstenger kringler|10,75,4,0.5,2,3,3|1 neve:30
+Smågodt, blandet|smågodt godteri godis|3,80,8,4,60,0.5,0.1|1 pose (200 g):200;1 neve:50
+Seigmenn|seigmenn godteri|5,78,0.2,0,55,0,0.1|1 neve:50
+Sjokolade, melkesjokolade|sjokolade melkesjokolade|7,56,31,19,54,1.5,0.2|1 rute:5;1 plate (100 g):100
+Sjokolade, mørk 70 %|sjokolade mørk|8,34,42,25,28,10,0|2 ruter:20
+Sjokoladebar med karamell og nøtter (som Snickers)|sjokolade snickers bar|9,58,24,9,48,2,0.6|1 stk:50
+Sjokoladebar med kjeks (som Twix/Kvikk Lunsj)|sjokolade twix kvikk lunsj|5,64,24,15,48,1.5,0.4|1 stk:50
+Proteinbar|proteinbar bar protein|33,35,15,6,5,5,0.6|1 stk:60
+Müslibar|müslibar bar|6,62,15,5,28,5,0.3|1 stk:30
+Riskaker|riskaker|8,80,3,0.6,0.5,4,0.5|1 stk:8
+Rosiner|rosiner tørket frukt|3,69,0.5,0,60,4,0|1 liten eske:15
+Dadler|dadler tørket frukt|2,66,0.4,0,63,7,0|3 stk:25
+Grønnsaksstaver med dip|grønnsaker staver dip|1.5,6,6,1,4,2,0.4|1 porsjon:150
+Ost og kjeks|ost kjeks|15,35,20,10,3,2,1.4|1 porsjon:80
+Spekemat-fat med flatbrød|spekemat flatbrød|20,20,20,7,1,2,3|1 porsjon:150
+Kokosboller|kokosbolle godteri|3,55,18,15,45,2,0.1|1 stk:30
+# Kaffe og kafé
+Caffe latte med melk|latte kaffe café latte|3.3,4.8,1.8,1.1,4.8,0,0.1|liten:250;medium:350;stor:470
+Caffe latte med havremelk|latte havre havremelk kaffe|0.8,5,1.5,0.2,3,0.5,0.1|medium:350
+Cappuccino|cappuccino kaffe|3.2,4.5,1.8,1.1,4.5,0,0.1|1 kopp:200;stor:350
+Flat white|flat white kaffe|3.5,5,2.5,1.5,5,0,0.1|1 kopp:200
+Iskaffe med melk og sirup|iskaffe iced latte kaffe|2,10,1.5,0.9,10,0,0.1|medium:400
+Mocha med krem|mocha kaffe sjokolade|3,11,4,2.5,10,0.4,0.1|medium:350
+Varm sjokolade med krem|varm sjokolade kakao krem|3.5,12,5,3,11,0.5,0.1|1 kopp:300
+Chai latte|chai latte te|2.5,11,1.5,0.9,11,0,0.1|medium:350
+Frappuccino med krem|frappuccino iskaffe krem|2,18,4,2.5,17,0,0.1|medium:400
+Svart kaffe|kaffe svart|0.1,0,0,0,0,0,0|1 kopp:200
+Kaffe med melk|kaffe melk|0.5,0.7,0.2,0.1,0.7,0,0|1 kopp:220
+Te med sukker|te sukker|0,4,0,0,4,0,0|1 kopp:250
+# Drikke
+Milkshake, sjokolade|milkshake sjokolade|3.5,19,3.5,2.3,17,0.4,0.2|medium:400
+Smoothie med bær og banan|smoothie bær banan|1,13,0.4,0.1,10,1.5,0|1 glass:300
+Proteinshake med melk|proteinshake shake protein melk|8,5,1.5,1,5,0,0.2|1 shaker:400
+Proteinshake med vann|proteinshake shake protein vann|8,1,0.5,0.2,0.5,0,0.1|1 shaker:330
+Brus med sukker (cola)|brus cola sukker|0,10.6,0,0,10.6,0,0|0,33 l:330;0,5 l:500;1,5 l:1500
+Brus uten sukker|brus cola zero sukkerfri|0,0,0,0,0,0,0|0,5 l:500
+Energidrikk med sukker|energidrikk red bull monster|0,11,0,0,11,0,0.1|1 boks (0,25 l):250;1 boks (0,5 l):500
+Energidrikk uten sukker|energidrikk sukkerfri|0,0.5,0,0,0,0,0.1|1 boks (0,33 l):330
+Iste med sukker|iste te|0,7,0,0,7,0,0|0,5 l:500
+Juice, appelsin|juice appelsinjuice|0.7,9,0.1,0,9,0.2,0|1 glass:200
+Eplejuice|juice eplejuice|0.1,10,0.1,0,10,0.1,0|1 glass:200
+Saft, blandet med vann|saft|0,7,0,0,7,0,0|1 glass:250
+Sportsdrikk|sportsdrikk isotonisk|0,6,0,0,5,0,0.1|1 flaske:500
+Øl, pils 4,7 %|øl pils alkohol|42,0.4,3.5,0,0,0,0,0|0,33 l:330;0,5 l:500
+Øl, IPA|øl ipa alkohol|55,0.5,4.5,0,0,0.5,0,0|0,33 l:330;0,5 l:500
+Øl, alkoholfri|øl alkoholfri|0.3,4.5,0,0,3,0,0|0,33 l:330
+Cider|cider alkohol|45,0,8,0,0,7,0,0|0,33 l:330
+Rødvin|vin rødvin alkohol|80,0.1,2.6,0,0,0.6,0,0|1 glass:150;1 flaske:750
+Hvitvin|vin hvitvin alkohol|75,0.1,2.6,0,0,1,0,0|1 glass:150;1 flaske:750
+Musserende vin (prosecco)|vin prosecco musserende champagne alkohol|72,0.1,1.5,0,0,1.5,0,0|1 glass:125
+Gin og tonic|gin tonic drink alkohol|70,0,6,0,0,6,0,0|1 drink:250
+Mojito|mojito drink alkohol|75,0,10,0,0,10,0,0|1 drink:250
+Piña colada|pina colada drink alkohol|170,0.5,20,5,4.5,18,0.3,0|1 drink:250
+Rusbrus / ferdigdrink|rusbrus drink alkohol|60,0,9,0,0,9,0,0|1 boks (0,33 l):330

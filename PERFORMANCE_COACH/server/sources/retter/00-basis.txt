@@ -1,0 +1,87 @@
+kebabpizza|Kebabpizza|pizza kebab|245,11,26,10.5,4.5,2.5,1.5,1.1|hel pizza (ca. 30 cm):850;1 stykke (1/8):105
+pepperonipizza|Pepperonipizza|pizza pepperoni|270,11,29,12,5,3,1.8,1.4|hel pizza (ca. 30 cm):750;1 stykke (1/8):95
+margherita|Pizza margherita|pizza ost tomat|245,10,30,9,4.5,3,1.8,1.2|hel pizza (ca. 30 cm):650;1 stykke (1/8):80
+pizza-skinke|Pizza med skinke og ost (frossenpizza)|pizza frossenpizza grandiosa|235,10,27,9.5,4.5,3.5,2,1.2|hel pizza:575;halv pizza:290
+pizza-kjottdeig|Pizza med kjøttdeig|pizza kjøttdeig|250,11,27,11,5,3,1.8,1.1|hel pizza (ca. 30 cm):800;1 stykke (1/8):100
+pizza-kylling|Pizza med kylling|pizza kylling|235,12,27,9,4,3,1.8,1.1|hel pizza (ca. 30 cm):750;1 stykke (1/8):95
+pizza-hawaii|Pizza hawaii|pizza skinke ananas|230,10,29,8,4,5,1.7,1.1|hel pizza (ca. 30 cm):750;1 stykke (1/8):95
+pizzastykke|Pizzastykke fra bensinstasjon eller kiosk|pizza stykke|265,11,30,11,5,3,1.8,1.3|1 stykke:200
+calzone|Calzone|pizza calzone|245,11,28,10,4.5,3,1.8,1.1|1 stk:450
+smashburger|Smashburger, dobbel med ost|burger hamburger smash smashburger|270,15,17,16,7,4,1,1.3|1 stk:280
+smashburger-enkel|Smashburger, enkel med ost|burger hamburger smash smashburger|265,14,20,14.5,6.5,4.5,1,1.3|1 stk:190
+cheeseburger|Cheeseburger (gatekjøkken)|burger hamburger ost|255,13,26,11,5,6,1.5,1.4|1 stk:120
+hamburger|Hamburger (gatekjøkken)|burger|245,12,29,9,3.5,6,1.5,1.2|1 stk:105
+baconburger|Hamburger, stor med ost og bacon|burger hamburger bacon|265,14,18,15,6.5,4,1,1.5|1 stk:330
+kyllingburger|Kyllingburger, panert|burger chicken kylling|245,12,25,11,2,4,1.5,1.3|1 stk:220
+vegetarburger|Vegetarburger, plantebasert|burger vegan vegetar|230,10,25,10,3,4,3,1.3|1 stk:230
+pommes|Pommes frites (gatekjøkken)|fries chips pommes frites|300,3.5,38,15,1.5,0.5,3.5,0.8|liten porsjon:110;medium porsjon:150;stor porsjon:220
+kebab-pita|Kebab i pita|kebab pita döner doner|215,11,21,9.5,3.5,2.5,1.5,1.2|1 stk:400
+kebabrull|Kebabrull (wrap)|kebab rull dürüm durum wrap|225,11,22,10.5,4,2,1.5,1.2|1 stk:450
+kebabtallerken|Kebabtallerken med pommes frites og saus|kebab tallerken|210,9,18,11.5,3.5,1.5,2,1|1 tallerken:650
+kebabboks|Kebab i boks (kebab, pommes frites, ost og saus)|kebab boks kebabboks|235,10,17,14,5,1.5,1.5,1.1|1 boks:600
+gyros|Gyros i pita|gyros pita|215,10,22,9.5,3,2.5,1.5,1.1|1 stk:350
+falafel|Falafel i pita|falafel vegetar pita|215,7,28,8.5,1.2,3,4.5,1.1|1 stk:350
+polse-brod|Grillpølse i brød med ketchup og sennep|pølse hotdog pølsebrød|250,8.5,24,13,5,5,1,1.6|1 stk:130
+polse-lompe|Grillpølse i lompe|pølse hotdog lompe|240,8,21,13.5,5,3,1.5,1.5|1 stk:120
+baconpolse|Baconsurret pølse i brød|pølse bacon hotdog|270,10,22,16,6,4,1,1.8|1 stk:160
+nuggets|Kyllingnuggets|nuggets kylling|265,15,17,15,2.5,0.5,1,1.2|6 stk:100;9 stk:150
+wings|Kyllingvinger, friterte|wings kylling vinger buffalo|260,20,3,19,5,1,0.2,1.5|6 stk:180
+grillkylling|Grillkylling med skinn (uten bein)|kylling grill|190,25,0.5,10,3,0,0,0.9|kvart kylling:180;halv kylling:350
+fish-chips|Fish and chips|fisk pommes frites|230,10,22,11.5,2,0.5,2,0.7|1 porsjon:400
+sushi-mix|Sushi, blandet (maki og nigiri)|sushi maki nigiri|150,6,26,2.5,0.5,5,1,1|8 biter:240;12 biter:360
+sushi-laks|Sushi, laks nigiri|sushi laks nigiri|160,7,26,3,0.6,5,0.4,0.9|1 bit:35;8 biter:280
+sushi-crispy|Sushi, crispy- eller tempurarull med majones|sushi crispy tempura|210,6,27,8.5,1.5,6,1,1.1|8 biter:280
+poke|Pokébolle med laks|poke bowl laks|155,8,18,5.5,1,3,1.8,0.9|1 bolle:450
+pad-thai|Pad thai med kylling|nudler wok thai|165,9,20,5.5,1,5,1.5,1.2|1 porsjon:400
+wok|Wok med kylling og ris|wok kylling ris|140,9,18,3.5,0.6,3,1.5,0.9|1 porsjon:450
+sursot|Svinekjøtt i sursøt saus med ris|kinesisk sursøt|170,6,24,5.5,1.2,9,0.8,0.7|1 porsjon:450
+varruller|Vårruller, friterte|vårrull springrull|240,6,26,12.5,2.5,3,2,1|2 stk:120
+dumplings|Dumplings eller gyoza, stekte|gyoza dumplings|200,8,25,7.5,2,2,1.5,1|6 stk:150
+ramen|Ramen med svinekjøtt|ramen nudelsuppe nudler|90,5,10,3.5,1.2,1,0.7,1.1|1 bolle:600
+butter-chicken|Butter chicken med ris|indisk curry kylling|155,8,18,5.5,2.5,2.5,1,0.7|1 porsjon:450
+tikka-masala|Kylling tikka masala med ris|indisk curry kylling tikka|150,8,18,5,2,3,1,0.7|1 porsjon:450
+naan|Naanbrød|naan indisk brød|290,9,48,7,2,3,2,1.2|1 stk:90
+burrito|Burrito med kjøtt, ris og bønner|burrito meksikansk|190,9,22,7,3,1.5,3,1.1|1 stk:350
+burrito-bowl|Burrito bowl|bowl burrito|140,8,17,4.5,1.5,1.5,3,0.7|1 bolle:450
+taco|Taco, fredagstaco i lompe eller tortilla med kjøttdeig og tilbehør|taco tortilla fredagstaco|200,10,17,10,4.5,2.5,2,1.1|1 ferdig fylt tortilla:160;2 tortillaer:320
+tacoskjell|Taco i tacoskjell med kjøttdeig og tilbehør|taco tacoskjell|210,10,15,12,5,2,2,1.1|1 skjell ferdig fylt:90
+nachos|Nachos med ost og kjøttdeig|nachos|260,11,22,14.5,6,2,2.5,1.2|1 porsjon:350
+wrap|Kyllingwrap|wrap kylling|200,11,21,8,2,2.5,2,1.1|1 stk:250
+baguett|Baguett med kylling og karri (kiosk)|baguett baguette kylling|240,11,28,9.5,1.5,3,1.5,1.1|1 stk:250
+toast|Toast med skinke og ost|toast skinke ost|260,13,25,12,6.5,3,2,1.6|1 stk:150
+caesar|Cæsarsalat med kylling|salat caesar cæsar kylling|155,11,6,9.5,2.5,1.5,1.2,0.8|1 porsjon:350
+kyllingsalat|Kyllingsalat, ferdig fra butikk|salat kylling|100,9,5,5,1,2,1.5,0.6|1 boks:300
+lasagne|Lasagne|lasagne pasta|150,8,12,7.5,3.5,2.5,1,0.7|1 porsjon:350
+bolognese|Spaghetti bolognese|pasta spagetti kjøttsaus|135,7,17,4,1.5,2.5,1.5,0.5|1 porsjon:400
+carbonara|Pasta carbonara|pasta carbonara|200,8,22,9,4,1.5,1,0.8|1 porsjon:350
+mac-cheese|Macaroni and cheese|pasta makaroni ost|185,8,20,8,4.5,2.5,1,0.8|1 porsjon:300
+biff-bearnaise|Biff med bearnaise og pommes frites|biff bearnaise steak|235,13,13,14.5,6,0.8,1.5,0.7|1 porsjon:450
+pinnekjott|Pinnekjøtt med kålrabistappe og poteter|pinnekjøtt jul julemat|175,11,8,11,5,2,1.5,1.6|1 porsjon:450
+ribbe|Ribbe med surkål og poteter|ribbe jul julemat|200,8,9,14.5,5.5,3,1.5,0.9|1 porsjon:450
+kjottkaker|Kjøttkaker i brun saus med poteter|kjøttkaker middag|120,7,9,6,2.5,1.2,1.2,0.7|1 porsjon:450
+farikal|Fårikål med poteter|fårikål lam|110,8,3,7.5,3.5,1.5,1.3,0.6|1 porsjon:450
+lapskaus|Lapskaus|lapskaus suppe|90,6,8,3.5,1.5,1,1.3,0.7|1 tallerken:400
+fiskesuppe|Fiskesuppe, fløtebasert|fiskesuppe suppe|95,5,5,6,3.5,1.5,0.3,0.7|1 tallerken:350
+fiskegrateng|Fiskegrateng|fiskegrateng fisk|130,8,9,7,3.5,2.5,0.5,0.7|1 porsjon:300
+fiskekaker|Fiskekaker med poteter og saus|fiskekaker fisk middag|125,6.5,12,5.5,1.5,1.5,1.2,0.8|1 porsjon:400
+laks-middag|Laks med poteter og grønnsaker|laks fisk middag|130,9,9,6.5,1.2,1.5,1.5,0.3|1 porsjon:450
+kylling-ris|Kylling med ris og grønnsaker|kylling ris middag|130,11,15,3,0.7,1.5,1.2,0.4|1 porsjon:450
+pyttipanne|Pyttipanne med egg|pyttipanne pytt|165,7,13,9.5,3,1.2,1.5,0.9|1 porsjon:400
+risgrot|Risgrøt|grøt risgrøt|115,3.5,17,3.5,2,6,0.2,0.2|1 tallerken:350
+havregrot|Havregrøt kokt på melk|grøt havregrøt havre|95,4,13,3,1.2,4.5,1.5,0.2|1 tallerken:300
+engelsk-frokost|Engelsk frokost (egg, bacon, pølse, bønner og toast)|frokost bacon|190,10,11,12,4,2.5,2,1.2|1 tallerken:450
+rekesmorbrod|Rekesmørbrød|smørbrød reker|195,9,12,12.5,3,2,1,1.3|1 stk:220
+brodskive-ost|Brødskive med smør og hvitost|brødskive matpakke ost|300,13,30,14,8,2.5,4,1.1|1 skive:60
+kanelbolle|Kanelbolle|bolle kanelbolle bakst|360,6.5,48,15.5,7,18,2,0.6|1 stk:90
+skolebolle|Skolebolle|bolle skolebolle bakst|330,6,48,12.5,6,20,1.5,0.4|1 stk:100
+croissant|Croissant|croissant bakst|405,8,45,21,12,8,2.5,1|1 stk:60
+wienerbrod|Wienerbrød|wienerbrød bakst|400,6,47,21,10,18,1.5,0.7|1 stk:100
+vaffel|Vaffel|vafler vaffel|270,6.5,32,13,2.5,9,1,0.5|1 vaffelhjerte:25;1 hel plate:125
+pannekake|Pannekake|pannekaker pannekake|185,7,23,7,2,5,1,0.4|1 stk:70
+donut|Donut med glasur|donut smultring|420,5,50,22,10,22,1.5,0.7|1 stk:70
+muffins|Sjokolademuffins|muffins muffin kake|410,5,50,21,6,30,2,0.6|1 stk:100
+brownie|Brownie|brownie kake|440,5,52,24,11,38,2.5,0.4|1 stk:70
+gulrotkake|Gulrotkake med ostekrem|gulrotkake kake|400,4.5,45,23,6,33,1.5,0.6|1 stykke:120
+sjokoladekake|Sjokoladekake i langpanne med glasur|sjokoladekake kake|400,5,52,19,8,38,2,0.5|1 stykke:90
+softis|Softis i kjeks|is softis|200,4.5,30,7,4.5,23,0.5,0.2|1 stk:130
+milkshake|Milkshake (gatekjøkken)|milkshake shake|115,3.5,18,3.5,2.3,16,0.3,0.2|medium:400

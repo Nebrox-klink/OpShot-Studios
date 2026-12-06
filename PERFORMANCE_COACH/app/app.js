@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '67'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '68'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2433,7 +2433,7 @@
   // Hver loggført matvare lagrer næringsinnhold per 100 g, så dagbok og summer virker uten nett.
 
   const SCAN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8V5.5a2 2 0 0 1 2-2H8M16 3.5h2.5a2 2 0 0 1 2 2V8M20.5 16v2.5a2 2 0 0 1-2 2H16M8 20.5H5.5a2 2 0 0 1-2-2V16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 8v8M10 8v8M12.5 8v8M15 8v8M17.5 8v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-  const SOURCE_TEXT = { mvt: 'Matvaretabellen', slv: 'Livsmedelsverket (Sverige)', fdc: 'USDA (USA)', off: 'Open Food Facts', egen: 'Egen', dish: 'Egen rett' };
+  const SOURCE_TEXT = { mvt: 'Matvaretabellen', slv: 'Livsmedelsverket (Sverige)', fdc: 'USDA (USA)', off: 'Open Food Facts', est: 'Estimat for en typisk rett', egen: 'Egen', dish: 'Egen rett' };
   const NUT = Object.fromEntries(PC.NUTRIENTS.map((x) => [x.k, x]));
 
   const Food = {
@@ -2769,10 +2769,16 @@
     if (r.error) return mine + `<div class="empty">${esc(r.error)}</div>`;
     if (!r.length) return mine + `<div class="empty">Fant ingen treff på «${esc(Food.query)}». Prøv et kortere eller annet ord.</div>`;
     // Matvarer: offisielle tabeller uten strekkode. Merkevarer: varer med strekkode (USDA og Open Food Facts).
+    const est = r.map((x, i) => [x, i]).filter(([x]) => x.source === 'est');
     const isGen = (x) => x.source === 'mvt' || x.source === 'slv' || (x.source === 'fdc' && !x.code);
     const gen = r.map((x, i) => [x, i]).filter(([x]) => isGen(x));
-    const br = r.map((x, i) => [x, i]).filter(([x]) => !isGen(x));
-    return mine + (gen.length ? `<h4 class="sec">Matvarer</h4><div class="list">${gen.map(([x, i]) => foodHitHtml(x, i, 'results')).join('')}</div>` : '')
+    const br = r.map((x, i) => [x, i]).filter(([x]) => !isGen(x) && x.source !== 'est');
+    const estHtml = est.length ? `<h4 class="sec">Retter (estimat)</h4><div class="list">${est.map(([x, i]) => foodHitHtml(x, i, 'results')).join('')}</div>` : '';
+    const genHtml = gen.length ? `<h4 class="sec">Matvarer</h4><div class="list">${gen.map(([x, i]) => foodHitHtml(x, i, 'results')).join('')}</div>` : '';
+    // Retter først når søket ser ut som et rettnavn («kebabpizza»), ellers etter de rene matvarene («egg»).
+    const fold = (t) => String(t || '').toLowerCase();
+    const estFirst = est.length && (!gen.length || fold(est[0][0].name).startsWith(q) || !fold(gen[0][0].name).startsWith(q));
+    return mine + (estFirst ? estHtml + genHtml : genHtml + estHtml)
       + (br.length ? `<h4 class="sec">Merkevarer</h4><div class="list">${br.map(([x, i]) => foodHitHtml(x, i, 'results')).join('')}</div>` : '')
       + (Food.brandedDown ? '<p class="muted small">Merkevaresøket svarer ikke akkurat nå. Prøv igjen om litt.</p>' : '');
   }
@@ -2942,6 +2948,7 @@
     return `<form data-form="food-add" novalidate>
       <p class="muted small" style="margin-top:-6px">${esc(item.brand ? item.brand + ' · ' : '')}${esc(SOURCE_TEXT[item.source] || '')} · ${fmt(item.n.kcal, 0)} kcal per 100 g</p>
       ${amountFieldHtml(item, g, grams ? null : item.lastAmt || (!item.lastGrams && portions[0] ? { k: PC.unitsFor(item).find((u) => u.g === portions[0].g && u.k !== 'g')?.k, q: 1 } : null))}
+      ${item.source === 'est' ? '<p class="muted small food-est">Dette er et anslag for en vanlig variant av retten. Størrelse, saus og oppskrift varierer, så de faktiske tallene kan avvike en del.</p>' : ''}
       <div id="food-prev">${foodPreviewHtml(item, g)}</div>
       ${foodInsightsHtml(item.n, g, item.proc)}
       ${paid ? `<div class="field"><span>Måltid</span><select name="meal">${optionHtml(PC.MEALS, meal)}</select></div>

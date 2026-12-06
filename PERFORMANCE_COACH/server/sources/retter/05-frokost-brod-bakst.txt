@@ -1,0 +1,109 @@
+# Frokost og brunsj
+Eggs Benedict|eggs benedict egg brunsj|10,13,17,8,1.5,0.7,1.1|1 porsjon:250
+Avokadotoast|avokadotoast avokado toast|5,20,12,1.8,1.5,5,0.8|1 skive:130
+Avokadotoast med egg|avokadotoast avokado egg toast|7.5,15,12,2.5,1.2,4,0.8|1 skive:180
+Amerikanske pannekaker med lønnesirup|pannekaker amerikanske lønnesirup pancakes|5,40,7,2.5,18,1,0.6|3 stk med sirup:250
+Amerikanske pannekaker, uten topping|pannekaker amerikanske pancakes|6.5,32,8,2.5,6,1.2,0.8|1 stk:50
+Proteinpannekaker|pannekaker protein proteinpannekaker|15,18,4,1.2,3,2.5,0.5|3 stk:180
+Fransk toast (arme riddere)|fransk toast arme riddere|8,28,10,4,8,1.5,0.7|2 skiver:160
+Belgisk vaffel med topping|vaffel belgisk|6,40,15,7,20,1.2,0.5|1 stk:150
+Frokostbolle med yoghurt, granola og bær|frokostbolle yoghurt granola bær|5,18,5,2,10,2,0.1|1 bolle:300
+Smoothiebowl med bær og banan|smoothiebowl acai bowl bær|2.5,20,3,1,13,3,0|1 bolle:350
+Acaibolle|acai bowl acaibolle|2.5,22,4,1.5,14,3,0|1 bolle:350
+Overnight oats|overnight oats havre kjøleskapsgrøt|5,16,3.5,1.2,5,2,0.1|1 glass:300
+Chiapudding|chiapudding chia|4,10,6,1,5,5,0.1|1 glass:200
+Skyr med müsli og bær|skyr müsli bær|8,13,1.5,0.5,8,1.5,0.1|1 bolle:250
+Gresk yoghurt med honning og nøtter|yoghurt gresk honning nøtter|7,13,9,4,11,0.7,0.1|1 bolle:200
+Havregrøt med banan og peanøttsmør|havregrøt grøt banan peanøttsmør|5,16,5,1,5,2,0.1|1 bolle:350
+Havregrøt kokt på vann|havregrøt grøt havre vann|2.5,11,1.5,0.3,0.2,1.7,0.2|1 tallerken:300
+Cornflakes med melk|cornflakes frokostblanding melk|4.5,20,1.5,0.9,7,0.7,0.3|1 bolle:250
+Frokostblanding, sjokolade (som Coco Pops) med melk|frokostblanding sjokolade coco pops melk|4,22,1.8,1,12,0.6,0.2|1 bolle:250
+Müsli med melk|müsli musli melk|5.5,18,3.5,1.2,8,2.5,0.1|1 bolle:250
+Granola med melk|granola melk|5.5,22,6,2,9,2.5,0.1|1 bolle:250
+Engelsk frokost, vegetar|frokost vegetar engelsk|7,12,10,3,2.5,2.5,0.9|1 tallerken:400
+Frokostbuffet-tallerken (hotell)|frokost buffet hotell|9,16,11,4,4,2,1.1|1 tallerken:400
+Brunsjtallerken|brunsj tallerken|9,15,12,4.5,3,1.8,1.1|1 tallerken:400
+Frokostburrito|burrito frokost egg|10,18,10,4,1.5,1.5,1|1 stk:300
+Bagel med kremost|bagel kremost|8,40,10,5.5,5,1.8,1|1 stk:130
+Bagel med laks og kremost|bagel laks kremost|11,32,9,4,4,1.5,1.3|1 stk:180
+Bagel med egg og bacon|bagel egg bacon|12,30,10,3.5,4,1.5,1.3|1 stk:200
+Croissant med skinke og ost|croissant skinke ost|12,30,18,10,4,1.5,1.3|1 stk:130
+Rundstykke med skinke og ost|rundstykke skinke ost|12,35,8,4,3,3,1.4|1 stk:100
+Rundstykke med smør og syltetøy|rundstykke syltetøy|6,48,8,4.5,14,3,0.8|1 stk:90
+# Brødmat og smørbrød
+Brødskive med leverpostei|brødskive leverpostei matpakke|8,33,9,3,2.5,4.5,1.1|1 skive:55
+Brødskive med brunost|brødskive brunost matpakke|8,40,11,6.5,13,4,0.7|1 skive:55
+Brødskive med kokt skinke|brødskive skinke matpakke|11,32,5,2,2.5,4.5,1.4|1 skive:55
+Brødskive med makrell i tomat|brødskive makrell tomat matpakke|10,30,10,2.5,3.5,4,1.1|1 skive:60
+Brødskive med egg og kaviar|brødskive egg kaviar matpakke|10,28,12,3,4,3.5,1.3|1 skive:65
+Brødskive med peanøttsmør|brødskive peanøttsmør|11,32,16,3,4,5,0.8|1 skive:55
+Brødskive med syltetøy|brødskive syltetøy|5.5,48,4.5,2.5,18,4,0.7|1 skive:55
+Brødskive med Nugatti/sjokoladepålegg|brødskive nugatti sjokoladepålegg|6.5,48,12,3.5,22,3.5,0.6|1 skive:55
+Brødskive med prim eller myseost|brødskive prim myseost|7,43,6,3.5,16,3.5,0.7|1 skive:55
+Brødskive med salami|brødskive salami|11,30,14,5,2,4,1.8|1 skive:55
+Brødskive med kylling og karri|brødskive kylling karri|10,30,8,1.5,3,4,1.2|1 skive:60
+Knekkebrød med ost|knekkebrød ost|15,40,15,8,1.5,10,1.4|2 stk:50
+Smørbrød med roastbiff og remulade|smørbrød roastbiff remulade|11,16,13,2.5,2.5,1.5,1.2|1 stk:180
+Smørbrød med laks og eggerøre|smørbrød laks eggerøre|11,13,13,4,1.5,1.2,1.4|1 stk:180
+Smørbrød med kylling og bacon (club sandwich)|club sandwich kylling bacon smørbrød|13,20,11,3,3,1.8,1.3|1 stk:300
+BLT-sandwich|blt sandwich bacon|10,22,14,4,3,1.8,1.4|1 stk:200
+Sandwich med tunfisk og majones|sandwich tunfisk|11,22,11,1.8,3,2,1|1 stk:200
+Sandwich med egg og majones|sandwich egg|9,22,12,2.5,3,2,1|1 stk:180
+Panini med kylling og pesto|panini kylling pesto|12,28,10,3,2.5,2,1.2|1 stk:220
+Panini med mozzarella og tomat|panini mozzarella tomat|11,30,11,5.5,3,2,1.1|1 stk:200
+Ciabatta med skinke og ost|ciabatta skinke ost|12,30,9,4.5,2.5,2,1.4|1 stk:200
+Subway-type sandwich, kylling 15 cm|sandwich sub subway kylling|10,22,4,1.2,4,2,1|1 stk (15 cm):230
+Subway-type sandwich, kjøttboller 15 cm|sandwich sub subway kjøttboller|10,22,8,3.5,5,2,1.2|1 stk (15 cm):280
+Wrap med falafel|wrap falafel vegetar|6,28,9,1.2,2.5,4,1|1 stk:250
+Wrap med laks|wrap laks|10,20,9,2,2,1.5,1.1|1 stk:230
+Wrap med kjøttdeig (tacowrap)|wrap taco kjøttdeig|10,22,10,4,2.5,2,1.1|1 stk:250
+Lefse med smør og sukker|lefse søt|5,50,15,7,18,1.5,0.6|1 stk:60
+Lompe med pølse og ketchup|lompe pølse|8,22,13,5,3,1.5,1.5|1 stk:120
+Pita med kylling og grønnsaker|pita kylling|11,22,5,1,2.5,2,1|1 stk:250
+# Bakst og kaker
+Skillingsbolle|skillingsbolle kanelbolle bolle bakst|6,50,16,7,20,2,0.5|1 stk:120
+Kardemommebolle|bolle kardemomme bakst|7,52,11,5,15,2,0.5|1 stk:80
+Bolle med rosiner|bolle rosin rosinbolle bakst|7,55,8,3.5,18,2.5,0.5|1 stk:80
+Berlinerbolle|berlinerbolle bolle bakst|6,48,17,8,18,1.5,0.4|1 stk:90
+Solskinnsbolle|solskinnsbolle bolle bakst vaniljekrem|6,46,14,6.5,18,1.5,0.5|1 stk:110
+Kanelsnurr, stor (kafé)|kanelsnurr kanelbolle bakst|6,50,18,8,22,2,0.6|1 stk:130
+Pain au chocolat|pain au chocolat sjokoladecroissant bakst|8,45,24,14,15,2.5,0.8|1 stk:70
+Mandelcroissant|croissant mandel bakst|8.5,42,25,11,20,2.5,0.6|1 stk:110
+Muffins med blåbær|muffins muffin blåbær|5,48,17,3,26,1.5,0.6|1 stk:110
+Cupcake med krem|cupcake kake|4,55,20,9,40,1,0.4|1 stk:80
+Cookie, stor sjokoladecookie|cookie kjeks sjokolade|5.5,62,22,11,35,2.5,0.7|1 stk:80
+Havrekjeks|havrekjeks kjeks|7,62,20,8,22,5,0.8|1 stk:15
+Kjeks, Kvikk Lunsj-type sjokoladekjeks|kjeks sjokolade kvikk lunsj|6.5,60,27,18,45,2,0.3|1 plate (47 g):47
+Bløtkake|bløtkake kake krem|4,30,14,8.5,22,0.5,0.2|1 stykke:150
+Sjokoladekake med krem|sjokoladekake kake krem|5,40,22,11,30,2,0.4|1 stykke:120
+Ostekake, bakt (cheesecake)|ostekake cheesecake kake|6,26,22,12,20,0.5,0.6|1 stykke:120
+Ostekake, kald (fromasj-type)|ostekake kake|5,24,18,11,18,0.3,0.4|1 stykke:120
+Eplekake|eplekake kake|3.5,40,13,6,25,1.5,0.3|1 stykke:120
+Eplepai med vaniljesaus|eplepai pai vaniljesaus|3,32,11,5.5,20,1.5,0.2|1 porsjon:180
+Kladdkake|kladdkake kake sjokolade|5,50,25,13,40,2.5,0.3|1 stykke:80
+Suksessterte|suksessterte kake|7,40,30,13,35,2,0.2|1 stykke:100
+Kvæfjordkake (verdens beste)|kvæfjordkake verdens beste kake|5,40,22,11,30,1,0.3|1 stykke:110
+Marsipankake|marsipankake kake|5,45,16,6,35,1.5,0.2|1 stykke:130
+Prinsesskake|prinsesskake kake marsipan|4.5,40,15,8,30,1,0.2|1 stykke:120
+Napoleonskake|napoleonskake kake|4,30,15,8,15,0.5,0.3|1 stykke:120
+Rullekake med syltetøy|rullekake kake|5,55,6,2,35,1,0.3|1 skive:60
+Sukkerbrød|sukkerbrød kake|7,55,6,2,32,0.8,0.3|1 stykke:50
+Banankake|banankake kake banan|5,45,14,5,25,1.8,0.5|1 skive:80
+Bananbrød|bananbrød banan|5,45,12,4,25,2,0.5|1 skive:80
+Brownies med nøtter|brownie nøtter kake|6,48,28,11,35,3,0.3|1 stk:70
+Lefse, tynn med smør og kanel (kanellefse)|lefse kanel|5,48,17,8,20,1.5,0.5|1 stk:60
+Krumkake|krumkake jul|5,60,20,11,35,1,0.3|1 stk:15
+Pepperkake|pepperkake pepperkaker jul|5,70,15,6,30,2,0.5|1 stk:8
+Smultring|smultring donut|5,48,22,8,18,1.5,0.6|1 stk:50
+Sirupssnipp|sirupssnipp jul kjeks|5,65,20,9,28,1.5,0.4|1 stk:10
+Julekake|julekake jul|7,52,10,4.5,18,2.5,0.5|1 skive:60
+Lussekatt|lussekatt bolle jul|7,52,9,4.5,15,2,0.5|1 stk:70
+Fastelavnsbolle med krem|fastelavnsbolle bolle krem|5.5,35,18,10,15,1.5,0.3|1 stk:130
+Wienerbrød med vaniljekrem (kafé)|wienerbrød bakst vaniljekrem|6,45,22,11,20,1.5,0.6|1 stk:120
+Kringle|kringle bakst|6,48,20,9,20,1.5,0.5|1 stykke:80
+Cinnamon roll med frosting|cinnamon roll kanelbolle frosting|5.5,52,15,6,25,1.5,0.6|1 stk:150
+Scones med smør og syltetøy|scones|6,45,17,9,15,1.5,0.8|1 stk:90
+Makroner (franske macarons)|macarons makroner|7,58,18,4,50,2,0.1|1 stk:15
+Eclair|eclair vannbakkels|5,30,18,10,18,0.5,0.3|1 stk:80
+Vannbakkels med krem|vannbakkels krem|5,22,24,14,10,0.5,0.3|1 stk:70
+Cupcake med smørkrem|cupcake smørkrem kake|3.5,55,22,12,42,0.8,0.4|1 stk:90

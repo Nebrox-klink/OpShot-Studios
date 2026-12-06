@@ -1,0 +1,111 @@
+# Kinesisk
+Kylling med cashewnøtter og ris|kinesisk kylling cashew|9,17,6,1,4,1.2,0.8|1 porsjon:450
+Kung pao-kylling med ris|kinesisk kung pao kylling|9.5,17,6.5,1,4,1.3,0.9|1 porsjon:450
+Biff med brokkoli og ris|kinesisk biff brokkoli oksekjøtt|9,16,4.5,1.5,2.5,1.2,0.8|1 porsjon:450
+Kylling i sursøt saus med ris|kinesisk sursøt kylling|7,24,5,1,9,0.8,0.6|1 porsjon:450
+Friterte svinekjøttbiter (sursøt) uten ris|kinesisk sursøt svin fritert|10,22,11,2.5,11,0.8,0.8|1 porsjon:250
+Stekt ris med kylling|stekt ris kylling fried rice|7,22,5,1,1,1,0.8|1 porsjon:400
+Stekt ris med reker|stekt ris reker fried rice|6.5,22,4.5,0.8,1,1,0.9|1 porsjon:400
+Stekt ris med egg|stekt ris egg fried rice|5,23,5.5,1,1,0.8,0.7|1 porsjon:350
+Chow mein med kylling|chow mein nudler kylling|8,18,6,1,2.5,1.5,1|1 porsjon:400
+Lo mein med grønnsaker|lo mein nudler|5,22,4,0.6,3,1.8,1|1 porsjon:400
+Stekte nudler med biff|nudler stekte biff wok|8,19,6.5,1.5,3,1.5,1.1|1 porsjon:400
+Mapo tofu med ris|mapo tofu kinesisk|7,15,6.5,1.5,1.5,1.2,1|1 porsjon:400
+Peking-and med pannekaker|peking and anda kinesisk|13,15,14,4,6,1,1.2|1 porsjon:250
+Char siu, glasert svinekjøtt|char siu svin glasert|20,9,8,3,8,0,1.4|1 porsjon:150
+Wonton-suppe|wonton suppe dumplings|4.5,8,2,0.5,0.5,0.5,0.9|1 bolle:400
+Dim sum, dampet (siu mai og har gow)|dim sum siu mai har gow|8.5,20,6,1.5,1.5,1,1|4 stk:120
+Dampede dumplings med svinekjøtt (jiaozi)|dumplings jiaozi kinesisk|8,22,6,2,1.5,1.2,1|10 stk:250
+Rekechips|rekechips chips|2,60,29,3,2,0.5,1.5|1 skål:30
+Hot and sour-suppe|suppe hot sour kinesisk|3.5,5,1.5,0.3,1,0.5,1|1 bolle:350
+General Tso-kylling med ris|general tso kylling kinesisk|9,22,7,1.2,7,0.8,0.9|1 porsjon:450
+Sitronkylling med ris|sitronkylling kylling kinesisk|8,23,6,1,7,0.6,0.6|1 porsjon:450
+# Thai
+Grønn karri med kylling og ris|thai grønn karri curry kylling|7.5,14,7.5,5,2,1,0.7|1 porsjon:450
+Rød karri med kylling og ris|thai rød karri curry kylling|7.5,14,7.5,5,2.5,1,0.7|1 porsjon:450
+Massaman-karri med biff og ris|thai massaman karri curry biff|7.5,15,8.5,5,3,1.2,0.6|1 porsjon:450
+Panang-karri med kylling og ris|thai panang karri curry|8,14,8.5,5.5,3,1,0.7|1 porsjon:450
+Gul karri med kylling og ris|thai gul karri curry|7,15,7,4.5,2.5,1,0.7|1 porsjon:450
+Pad thai med reker|pad thai reker nudler|8,21,5.5,1,5,1.3,1.1|1 porsjon:400
+Pad see ew med kylling|pad see ew nudler thai|8,22,6,1.2,4,1,1.2|1 porsjon:400
+Pad kra pao (kylling med basilikum) og ris|thai basilikum kylling kra pao|9,17,6,1.2,2.5,0.8,1.1|1 porsjon:400
+Tom yum-suppe med reker|tom yum suppe thai|4,3,1.5,0.5,1.5,0.5,1|1 bolle:400
+Tom kha gai (kokossuppe med kylling)|tom kha suppe kokos kylling thai|5,4,9,7.5,2,0.7,0.8|1 bolle:400
+Kylling satay med peanøttsaus|satay kylling spyd peanøtt|20,7,13,4,5,1.5,1.1|4 spyd:160
+Thaisalat med biff (yam nua)|thai salat biff|11,6,4.5,1.2,3.5,1.5,1.1|1 porsjon:250
+Papayasalat (som tam)|papayasalat thai salat|1.5,10,1.5,0.2,6,2,1.2|1 porsjon:200
+Mango sticky rice|mango sticky rice dessert thai|3,40,8,6.5,15,1.2,0.2|1 porsjon:200
+Thaistekt ris med kylling (khao pad)|thai stekt ris kylling|7.5,22,5.5,1,1.5,0.8,0.9|1 porsjon:400
+# Japansk
+Sushi, maki med agurk eller avokado|sushi maki agurk avokado vegetar|3,28,2.5,0.4,4.5,1.2,0.8|8 biter:200
+Sushi, California roll|sushi california roll|5.5,26,5,0.8,5,1.2,1|8 biter:240
+Sushi, nigiri med tunfisk|sushi nigiri tunfisk|9,25,0.8,0.2,4.5,0.3,0.8|1 bit:35;8 biter:280
+Sushi, nigiri med reker|sushi nigiri reker|7,26,0.6,0.1,4.5,0.3,0.9|1 bit:30;8 biter:240
+Sashimi, laks|sashimi laks|20,0,13,2.5,0,0,0.1|6 biter:90
+Sashimi, tunfisk|sashimi tunfisk|23,0,1,0.3,0,0,0.1|6 biter:90
+Sushi, uramaki med laks og ostekrem (Philadelphia)|sushi philadelphia laks ostekrem uramaki|6.5,25,7,2.5,4.5,0.8,1|8 biter:260
+Sushi, dragon roll med reke tempura og avokado|sushi dragon roll tempura|5.5,26,8,1.2,5,1.2,1.1|8 biter:300
+Sushibuffet, blandet tallerken|sushi buffet|6,27,4,0.8,5,1,1|1 tallerken:400
+Chirashi (sushiris med fisk)|chirashi sushi bolle|8.5,22,3,0.6,4,0.5,0.8|1 bolle:400
+Onigiri med laks|onigiri risball laks|5,30,2,0.4,1,0.5,0.9|1 stk:110
+Ramen, tonkotsu|ramen tonkotsu nudelsuppe|5.5,10,5,1.8,0.8,0.7,1.2|1 bolle:650
+Ramen, shoyu med kylling|ramen shoyu kylling nudelsuppe|5,10,2.5,0.7,1,0.7,1.2|1 bolle:600
+Ramen, miso|ramen miso nudelsuppe|4.5,11,3.5,1,1.5,1,1.3|1 bolle:600
+Instant nudler (kokt, med krydderpose)|nudler instant mr lee nudelsuppe|2.5,14,4.5,2.2,0.5,0.6,0.9|1 pakke ferdig:350
+Udon med tempura|udon nudler tempura|4.5,20,3.5,0.6,1.5,0.8,0.9|1 bolle:500
+Yakisoba|yakisoba nudler stekte|6,19,5,1,4,1.5,1.2|1 porsjon:400
+Misosuppe|misosuppe suppe miso|2,3,1,0.2,0.8,0.5,1|1 bolle:250
+Kylling teriyaki med ris|teriyaki kylling japansk|9,20,4,1,6,0.5,0.9|1 porsjon:450
+Laks teriyaki med ris|teriyaki laks japansk|9,19,6,1.2,5.5,0.5,0.9|1 porsjon:450
+Katsu curry (panert kylling med karrisaus og ris)|katsu curry kylling japansk|8,22,7,1.8,2.5,1.2,0.8|1 porsjon:500
+Tonkatsu, panert svinekotelett|tonkatsu svin panert|19,13,18,4.5,1,0.8,0.7|1 stk:180
+Gyoza, stekte|gyoza dumplings japansk|8,24,8,2,2,1.5,1|6 stk:150
+Edamame, med salt|edamame bønner|11,9,5,0.6,2,5,1|1 skål:150
+Tempura, reker og grønnsaker|tempura reker fritert|8,22,13,1.5,1.5,1.2,0.6|1 porsjon:200
+Yakitori, kyllingspyd|yakitori kyllingspyd spyd|20,7,7,2,6,0,1.4|3 spyd:120
+Okonomiyaki|okonomiyaki japansk pannekake|7,17,9,2,3,1.5,1|1 stk:300
+Donburi med biff (gyudon)|gyudon donburi biff ris|7,19,5,2,3,0.5,0.9|1 bolle:450
+Poke bowl med tunfisk|poke bowl tunfisk|9,18,4.5,0.7,3,1.8,1|1 bolle:450
+Poke bowl med kylling|poke bowl kylling|9,18,5,0.9,3,1.8,0.9|1 bolle:450
+Poke bowl med tofu|poke bowl tofu vegetar|5.5,19,5.5,0.8,3,2.3,0.9|1 bolle:450
+Mochi-is|mochi is dessert|3,40,6,3.5,25,0.3,0.1|1 stk:40
+# Koreansk
+Bibimbap med biff og egg|bibimbap koreansk|7,17,5,1.2,2.5,1.5,0.8|1 bolle:500
+Koreansk fritert kylling|koreansk kylling fritert korean chicken|17,18,14,2.5,8,0.5,1.3|1 porsjon:250
+Bulgogi med ris|bulgogi koreansk biff|9,17,5.5,2,5,0.6,0.9|1 porsjon:450
+Kimchi|kimchi koreansk|1.5,4,0.5,0.1,1.5,1.6,1.6|1 porsjon:50
+Tteokbokki (riskaker i chilisaus)|tteokbokki koreansk|3.5,35,2,0.4,8,1,1.3|1 porsjon:300
+Koreansk BBQ, svinebryst (samgyeopsal)|koreansk bbq svinebryst samgyeopsal|14,1,32,11,0.5,0,0.5|1 porsjon:200
+Japchae (glassnudler med grønnsaker)|japchae nudler koreansk|4,25,5,0.8,6,1.5,1|1 porsjon:300
+# Vietnamesisk og andre
+Pho med biff|pho nudelsuppe vietnamesisk biff|5,8,1.5,0.6,1,0.4,0.9|1 bolle:700
+Pho med kylling|pho nudelsuppe vietnamesisk kylling|5,8,1.2,0.3,1,0.4,0.9|1 bolle:700
+Banh mi med svinekjøtt|banh mi baguett vietnamesisk|10,27,8,2.5,4,1.5,1.2|1 stk:280
+Vårruller, friske (rispapir med reker)|vårruller rispapir sommerruller friske|5.5,18,1.5,0.3,2.5,1,0.7|2 stk:200
+Bun cha / nudelsalat med grillet svin|bun nudelsalat vietnamesisk|8,18,5,1.5,4,1,0.8|1 bolle:450
+Nasi goreng med kylling|nasi goreng indonesisk stekt ris|7,21,6,1.2,3,1,1|1 porsjon:450
+Bami goreng|bami goreng nudler indonesisk|7,20,6,1.2,3,1.3,1|1 porsjon:450
+Laksa (kokos-nudelsuppe)|laksa nudelsuppe kokos|5,11,7,5,1.5,0.8,1|1 bolle:600
+Rendang med ris|rendang biff karri|9,15,8.5,5.5,2,1,0.6|1 porsjon:450
+Adobo med kylling og ris|adobo kylling filippinsk|10,16,6,1.8,1.5,0.5,1|1 porsjon:450
+# Indisk
+Kylling korma med ris|korma kylling indisk curry|8,17,7.5,3.5,3,1,0.6|1 porsjon:450
+Vindaloo med lam og ris|vindaloo lam indisk curry|8.5,16,7.5,3,2,1.2,0.7|1 porsjon:450
+Lam rogan josh med ris|rogan josh lam indisk curry|8.5,16,7,3,2,1.2,0.7|1 porsjon:450
+Palak paneer med ris|palak paneer spinat indisk vegetar|6,16,8,4,1.5,1.8,0.6|1 porsjon:450
+Paneer tikka masala med ris|paneer tikka masala indisk vegetar|6.5,17,8.5,4.5,3,1.3,0.7|1 porsjon:450
+Chana masala (kikertgryte) med ris|chana masala kikerter indisk vegetar|5,22,4,0.6,2,4,0.6|1 porsjon:450
+Dal (linsegryte) med ris|dal linser indisk vegetar|5,20,3,1,1.5,3,0.5|1 porsjon:450
+Biryani med kylling|biryani kylling ris indisk|8,20,6,2,1.5,1,0.7|1 porsjon:450
+Tandoori kylling|tandoori kylling indisk|25,3,7,2,1.5,0.5,1|1 porsjon (2 lår):250
+Samosa, frityrstekt med grønnsaker|samosa indisk|5,30,15,3,2,3,0.8|1 stk:80
+Pakora, grønnsaker|pakora bhaji indisk|6,25,14,1.5,3,3.5,0.9|5 stk:120
+Naanbrød med hvitløk og smør|naan hvitløk garlic indisk brød|8.5,45,10,5,3,2,1.2|1 stk:110
+Cheese naan|naan ost indisk brød|10,40,13,6.5,3,1.8,1.3|1 stk:140
+Chapati|chapati roti indisk brød|9,46,7,1,2,7,0.7|1 stk:50
+Basmatiris, kokt|basmatiris ris|3,28,0.4,0.1,0,0.5,0|1 porsjon:180
+Raita|raita yoghurt dip|3.5,5,3,1.8,4.5,0.3,0.4|1 porsjon:80
+Mango lassi|mango lassi drikke|3,15,2,1.2,14,0.3,0.1|1 glass:300
+Thalitallerken (blandet indisk)|thali indisk|6,18,7,2.5,2.5,2,0.7|1 tallerken:600
+Butter chicken, uten ris|butter chicken kylling indisk|12,6,9,4,3.5,1,0.9|1 porsjon:250
+Tikka masala-saus, ferdig glass|tikka masala saus|1.8,9,6.5,1.5,6,1.5,1|1/2 glass:200

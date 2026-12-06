@@ -1,0 +1,101 @@
+# Norske og nordiske middager
+Kjøttboller i brun saus med poteter og tyttebær|kjøttboller brun saus middag|7,11,6,2.5,2.5,1.2,0.7|1 porsjon:450
+Kjøttkaker med ertestuing og poteter|kjøttkaker ertestuing middag|7,11,6.5,2.8,2,2,0.7|1 porsjon:450
+Medisterkaker med surkål og poteter|medisterkaker medister surkål|6.5,10,10,3.5,3,1.5,0.9|1 porsjon:450
+Medisterpølse med surkål og poteter|medisterpølse pølse surkål jul|6,9,11,4,3,1.5,1|1 porsjon:450
+Pølser med potetmos og grønnsaker|pølse potetmos middag|6,11,9,3.5,1.5,1.3,1.1|1 porsjon:400
+Karbonade med løk og poteter|karbonade kjøttdeig løk|8,11,6,2.5,1.5,1.2,0.6|1 porsjon:450
+Kjøttdeigsaus med spaghetti (familievariant)|kjøttdeig spaghetti|7,17,4.5,1.8,2.5,1.5,0.5|1 porsjon:450
+Kyllinggryte med ris|kyllinggryte gryte kylling ris|9,15,4,1.5,1.5,1,0.5|1 porsjon:450
+Kyllinggryte med karri og kokosmelk|kyllinggryte karri kokos|9,6,7,4.5,2,1,0.6|1 porsjon:300
+Kyllingfilet med poteter og saus|kylling kyllingfilet middag|11,10,4,1.5,1,1.2,0.5|1 porsjon:450
+Kyllinglår i ovn med poteter|kyllinglår kylling ovn|11,10,7,2,1,1.2,0.5|1 porsjon:450
+Kyllingtaco i form (gratinert)|kylling taco grateng|11,10,8,3.5,2.5,1.5,0.9|1 porsjon:350
+Ovnsbakt laks med ris og brokkoli|laks ris brokkoli|10,15,6,1.2,0.7,1.2,0.3|1 porsjon:450
+Laks med potetsalat|laks potetsalat|8,10,11,2,1.5,1,0.6|1 porsjon:400
+Torsk med poteter, gulrot og smør|torsk fisk poteter|8,9,4,2.2,1.5,1.3,0.4|1 porsjon:450
+Lutefisk med bacon, ertestuing og poteter|lutefisk jul julemat|6,10,6,2.5,1.5,2,0.6|1 porsjon:500
+Fiskeboller i hvit saus med poteter|fiskeboller hvit saus|5,11,3.5,1.5,2,1,0.8|1 porsjon:450
+Fiskepinner med poteter og remulade|fiskepinner fisk|7,16,9,1.3,1.5,1.5,0.6|1 porsjon:400
+Fiskepinner|fiskepinner fisk panert|13,20,9,0.9,1.5,1,0.8|4 stk:100;6 stk:150
+Fiskeburger med brød og salat|fiskeburger fisk burger|10,20,7,1,3,1.5,1|1 stk:220
+Sei, stekt med løk og poteter|sei fisk stekt|10,10,5,1.5,1.5,1.3,0.5|1 porsjon:450
+Seibiff med løk|seibiff sei fisk|11,8,6,1.5,2,1,0.6|1 porsjon:400
+Plukkfisk|plukkfisk fisk|7,10,5,2.5,2,1,0.7|1 porsjon:400
+Klippfisk, bacalao|bacalao klippfisk|10,8,6,1,3,1.5,1.4|1 porsjon:400
+Rakfisk med lompe og rømme|rakfisk|12,12,11,4.5,1.5,1,2|1 porsjon:250
+Reker med brød og majones|reker rekefest|10,14,15,2,1.5,1,1.6|1 porsjon:400
+Krabbe med brød og majones|krabbe|10,14,14,2,1.5,1,1.3|1 porsjon:400
+Kyllingwok med nudler, hjemmelaget|wok nudler kylling|8,17,4,0.8,3,1.5,0.9|1 porsjon:400
+Biffstrimler i fløtesaus med ris|biffstrimler stroganoff fløte|9,15,6,3,1.5,0.7,0.6|1 porsjon:450
+Biffsnadder med ris|biffsnadder biff ris|9,16,5,2,1.5,0.7,0.6|1 porsjon:450
+Stroganoff med ris|stroganoff ris|8,15,5.5,2.5,2,0.8,0.6|1 porsjon:450
+Svinekotelett med poteter og grønnsaker|svinekotelett kotelett svin|12,9,7,2.5,1.5,1.3,0.4|1 porsjon:450
+Svinefilet med fløtesaus og poteter|svinefilet svin fløtesaus|11,9,6,3,1.5,1,0.5|1 porsjon:450
+Pulled pork med coleslaw|pulled pork svin coleslaw|13,8,9,3,6,1,1|1 porsjon:300
+Lammestek med poteter og saus|lam lammestek|11,9,8,3.5,1.5,1.2,0.5|1 porsjon:450
+Kalkun med tilbehør (julemiddag)|kalkun jul|11,10,5,2,2,1.5,0.6|1 porsjon:450
+Elgkarbonader / viltkaker med poteter|elg vilt kjøttkaker|9,10,5,2,1.5,1.2,0.6|1 porsjon:450
+Finnbiff med potetmos og tyttebær|finnbiff reinsdyr vilt|9,10,6,3,3,1.2,0.6|1 porsjon:450
+Viltgryte|viltgryte vilt gryte|11,4,6,2.5,1.5,0.8,0.6|1 porsjon:350
+Sodd|sodd suppe kjøttboller|6,5,2.5,1,1,0.7,0.6|1 bolle:450
+Raspeballer med pølse, bacon og kålrabistappe|raspeballer komle kumle|5,18,6,2.5,1,1.5,0.9|1 porsjon:500
+Pannekaker med bacon og blåbærsyltetøy|pannekaker bacon|7,22,9,3,8,1,0.7|1 porsjon:300
+Kålruletter|kålruletter kål|6,6,6,2.5,2,1.5,0.6|1 porsjon:400
+Fiskesuppe, bergensk|fiskesuppe bergensk suppe|5,5,5.5,3,1.5,0.5,0.7|1 bolle:400
+Kremet blomkålsuppe|blomkålsuppe suppe|2.5,5,5,3,2,1,0.6|1 bolle:350
+Potetgrateng|potetgrateng grateng|3.5,12,7.5,4.5,1.5,1.2,0.5|1 porsjon:200
+Potetmos|potetmos mos|2,13,4,2.5,1.5,1.3,0.4|1 porsjon:200
+Kokte poteter|poteter kokte|1.9,16,0.1,0,0.8,1.6,0|3 poteter:200
+Ovnsbakte poteter med olje|poteter ovnsbakte|2,18,4,0.5,0.8,2,0.4|1 porsjon:200
+Brun saus|brun saus saus|1.5,6,4,2,0.8,0.2,0.9|1 porsjon:80
+Bearnaisesaus|bearnaise saus|1.2,2,55,32,1,0,0.8|1 porsjon:50
+Taco-middag, porsjon med alt tilbehør|taco fredagstaco middag|9,15,10,4.5,2.5,2,1|1 voksen porsjon:450
+Grillmat-tallerken (pølse, kotelett, potetsalat)|grill grillmat|11,8,15,5,2,1,1.2|1 tallerken:450
+Potetsalat|potetsalat salat|1.8,12,12,1.5,2,1,0.6|1 porsjon:150
+Coleslaw|coleslaw kålsalat|1,8,14,1.5,6,1.5,0.5|1 porsjon:100
+Kyllingvinger i ovn|kyllingvinger wings ovn|19,3,13,3.5,2,0,1.1|8 stk:250
+Ovnsbakt kyllingklubber|kyllingklubber kylling|18,1,10,3,0.5,0,0.8|4 stk:300
+Hel kylling i ovn med grønnsaker|kylling hel ovn|13,6,8,2.5,2.5,1.5,0.5|1 porsjon:450
+Omelett med skinke og ost|omelett egg skinke ost|13,1,13,5,0.8,0,1|1 stk:200
+Eggerøre|eggerøre egg|11,1.5,12,4.5,1,0,0.6|2 egg:120
+Speilegg|speilegg egg stekt|13,0.5,14,4,0.4,0,0.4|1 stk:50
+Bacon, stekt|bacon stekt|30,1,35,12,0,0,3.5|3 skiver:30
+# Supper
+Tomatsuppe med makaroni og egg|tomatsuppe suppe|2.5,9,1.5,0.4,4,0.8,0.7|1 bolle:400
+Kremet tomatsuppe|tomatsuppe suppe kremet|1.8,8,4.5,2.5,5,1,0.7|1 bolle:350
+Ertesuppe med flesk|ertesuppe suppe flesk|6,9,4,1.5,1.5,3,0.8|1 bolle:400
+Grønnsakssuppe|grønnsakssuppe suppe|1.5,6,1.5,0.3,2.5,1.5,0.6|1 bolle:400
+Kyllingsuppe med nudler|kyllingsuppe suppe kylling|4,6,1.5,0.4,1,0.5,0.8|1 bolle:400
+Kremet kyllingsuppe|kyllingsuppe suppe kremet|4,6,5,2.5,1.5,0.5,0.7|1 bolle:350
+Gulrotsuppe med ingefær|gulrotsuppe suppe|1,7,3,1.5,4,1.5,0.5|1 bolle:350
+Gresskarsuppe|gresskarsuppe suppe|1.2,7,3.5,2,3,1.2,0.5|1 bolle:350
+Brokkolisuppe|brokkolisuppe suppe|2.5,5,4,2.3,2,1.5,0.6|1 bolle:350
+Linsesuppe|linsesuppe suppe linser|4.5,10,2,0.3,1.5,2.5,0.5|1 bolle:400
+Minestrone|minestrone suppe|2.5,8,1.5,0.3,2,2,0.6|1 bolle:400
+Sopp-suppe, kremet|soppsuppe suppe sopp|1.8,5,5,3,1.5,0.7,0.6|1 bolle:350
+Kjøttsuppe med grønnsaker|kjøttsuppe suppe|5,5,2.5,1,1.5,1,0.6|1 bolle:450
+Posesuppe, ferdig laget|posesuppe suppe toro|1,5,1,0.5,0.8,0.4,0.8|1 porsjon:250
+Thaisuppe med kokos og kylling|thaisuppe suppe kokos|5,5,7,5.5,2,0.6,0.8|1 bolle:400
+Potet- og purreløksuppe|potetsuppe purreløk suppe|1.8,8,3.5,2,1.5,1,0.6|1 bolle:350
+Sjømatsuppe|sjømatsuppe suppe|6,4,5,2.8,1.5,0.4,0.8|1 bolle:400
+# Salater
+Kyllingsalat med dressing|salat kylling dressing|10,5,7,1.3,2,1.5,0.6|1 porsjon:350
+Tunfisksalat|salat tunfisk|11,4,6,1,2,1.5,0.7|1 porsjon:300
+Laksesalat|salat laks|9,4,9,1.8,2,1.5,0.6|1 porsjon:300
+Salat med reker og egg|salat reker egg|8,3,5,1,1.5,1.2,0.8|1 porsjon:300
+Cobb-salat|cobb salat|10,3,12,4,1.5,1.5,0.8|1 porsjon:350
+Nicoise-salat|nicoise salat tunfisk|8,6,7,1.3,2,1.8,0.6|1 porsjon:350
+Grønn salat med olivenolje|salat grønn|1.2,3.5,5,0.7,2,1.5,0.1|1 porsjon:150
+Grønn salat uten dressing|salat grønn|1.2,3,0.2,0,2,1.5,0|1 porsjon:100
+Quinoasalat med grønnsaker|quinoasalat quinoa salat|4,15,5,0.7,2,2.5,0.4|1 porsjon:300
+Bulgursalat|bulgur salat|3.5,17,4,0.6,2,3,0.4|1 porsjon:250
+Pastasalat med skinke|pastasalat skinke|7,18,8,1.5,2,1.5,0.8|1 boks:350
+Waldorfsalat|waldorfsalat salat|2,9,15,2,7,1.5,0.3|1 porsjon:150
+Rødbetsalat|rødbetsalat salat|1.5,9,9,1,6,1.5,0.6|1 porsjon:100
+Italiensk salat|italiensk salat|4,6,20,2.5,2,1.2,0.8|1 porsjon:100
+Rekesalat|rekesalat salat reker|6,4,24,2.5,2,0.5,1|1 porsjon:100
+Matboks med kylling, ris og grønnsaker|matboks meal prep kylling ris|11,16,3,0.7,1.2,1.3,0.4|1 boks:400
+Matboks med kjøttdeig og ris|matboks meal prep kjøttdeig ris|10,16,6,2.3,1.5,1.2,0.5|1 boks:400
+Matboks med laks og søtpotet|matboks meal prep laks søtpotet|10,12,6,1.2,3,2,0.4|1 boks:400
+Buddha bowl med kikerter|buddha bowl bolle vegetar kikerter|5,15,7,1,3,4,0.5|1 bolle:450

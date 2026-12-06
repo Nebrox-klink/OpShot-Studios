@@ -122,6 +122,32 @@ async function run() {
   assert.equal(r.items[0].n.pufa, 1.5);
   assert.deepEqual((await food.search('e')).items, [], 'for kort søk');
 
+  // Estimater for retter som ikke står i tabellene.
+  r = await food.search('kebabpizza');
+  assert.equal(r.items[0].name, 'Kebabpizza');
+  assert.equal(r.items[0].source, 'est');
+  assert.ok(r.items[0].portions.some((p) => p.g > 500), 'hel pizza som porsjon');
+  assert.equal(r.items[0].kw, undefined);
+  r = await food.search('smashburger');
+  assert.ok(r.items.filter((x) => x.source === 'est').length >= 2);
+  r = await food.search('kebab pizza');
+  assert.equal(r.items[0].name, 'Kebabpizza', 'to ord i annen rekkefølge');
+  r.items[0].n.kcal = 1;
+  assert.notEqual((await food.search('kebabpizza')).items[0].n.kcal, 1, 'listen endres ikke av den som bruker treffet');
+  const { DISHES } = require('../server/sources/retter.js');
+  assert.ok(DISHES.length >= 600, 'mange retter');
+  assert.equal(new Set(DISHES.map((d) => d.id)).size, DISHES.length, 'unike id-er');
+  for (const q of ['big mac', 'sushi', 'butter chicken', 'pinnekjøtt', 'latte', 'entrecote', 'kanelbolle']) {
+    assert.ok((await food.search(q)).items.some((x) => x.source === 'est'), 'treff på ' + q);
+  }
+  for (const d of DISHES) {
+    assert.ok(d.n.sat <= d.n.fat && d.n.sugar <= d.n.carb, 'mettet ≤ fett og sukker ≤ karbo: ' + d.name);
+    if (/alkohol/.test(d.kw)) continue;
+    const c = 4 * d.n.prot + 4 * d.n.carb + 9 * d.n.fat + 2 * d.n.fiber;
+    assert.ok(Math.abs(c - d.n.kcal) <= Math.max(8, d.n.kcal * 0.12), 'kalorier stemmer med makro: ' + d.name);
+    assert.ok(d.portions.length && d.portions.every((p) => p.g > 0), 'porsjon: ' + d.name);
+  }
+
   const before = log.length;
   await food.search('havregryn');
   assert.equal(log.length, before, 'samme søk hentes fra cache');

@@ -1,0 +1,43 @@
+# Biff, grill og steakhouse
+Entrecôte med pommes frites og bearnaise|entrecote entrecôte biff steak|14,12,16,7,0.5,1.3,0.6|1 porsjon:450
+Entrecôte, grillet (bare kjøttet)|entrecote entrecôte biff steak|24,0,16,7,0,0,0.3|1 stk:250
+Indrefilet med poteter og rødvinssaus|indrefilet biff filet|13,10,6,2.5,1.5,1.2,0.5|1 porsjon:450
+Ytrefilet med ovnsbakte poteter|ytrefilet biff|13,11,7,2.5,1,1.5,0.5|1 porsjon:450
+Ribeye-steak med tilbehør|ribeye steak biff|15,9,15,6.5,1,1,0.5|1 porsjon:450
+T-bone-steak|t-bone tbone steak biff|23,0,15,6.5,0,0,0.3|1 stk (uten bein):350
+Flankestek / flank steak|flank steak biff|25,0,8,3.5,0,0,0.3|1 porsjon:200
+Mørbrad med fløtesaus og ris|mørbrad svin fløtesaus|10,14,6,3,1,0.6,0.5|1 porsjon:450
+Grillet kyllingbryst med salat og dressing|kyllingbryst kylling grill salat|14,4,6,1.2,2,1.2,0.5|1 porsjon:350
+Grillet laks med salat|laks grill salat|12,3,10,2,1.5,1.2,0.4|1 porsjon:350
+Spareribs med BBQ-saus|spareribs ribs bbq svin|17,10,17,6,9,0.2,1.2|1 porsjon:400
+Grillspyd med kylling og grønnsaker|grillspyd spyd kylling|16,4,5,1.2,3,1,0.8|2 spyd:250
+Grillspyd med svinekjøtt|grillspyd spyd svin|17,4,10,3.5,3,0.7,1|2 spyd:250
+Hamburgerrygg / koteletter fra grill|kotelett grill svin|20,1,13,4.5,0.5,0,1.2|1 stk:150
+Biffsalat med parmesan|biffsalat biff salat|12,4,9,3,2,1.3,0.7|1 porsjon:300
+Tartar av okse med eggeplomme|tartar biff rå|17,2,10,3.5,1,0.4,0.7|1 porsjon:150
+Carpaccio|carpaccio biff|18,2,12,3.5,0.5,0.5,1|1 porsjon:100
+# Annet populært
+Ceviche|ceviche fisk|12,6,1.5,0.3,3,1,0.8|1 porsjon:200
+Fiskesuppe, thai med reker og kokos|fiskesuppe thai kokos reker|5,4,7,5.5,2,0.5,0.9|1 bolle:400
+Kyllingnudler i boks (take-away)|nudler kylling boks takeaway|8,19,5,1,3,1.3,1|1 boks:450
+Veganburger med søtpotetfries|vegan burger søtpotet|6,28,11,2.5,6,4,1|1 porsjon:450
+Tofu, stekt med grønnsaker og ris|tofu wok vegetar|6,16,5,0.8,2.5,1.5,0.7|1 porsjon:450
+Linsegryte med kokosmelk|linsegryte linser vegetar kokos|5,13,5,3.5,2,3.5,0.5|1 porsjon:400
+Bønnegryte|bønnegryte bønner vegetar|5,13,2.5,0.4,3,4.5,0.6|1 porsjon:400
+Vegetarlasagne med linser|lasagne vegetar linser|6.5,14,5,2.5,3,2.5,0.6|1 porsjon:350
+Halloumi med grønnsaker og couscous|halloumi couscous vegetar|9,15,10,5,2.5,1.8,1.1|1 porsjon:400
+Shakshuka|shakshuka egg tomat|6.5,5,6.5,1.5,3.5,1.5,0.6|1 porsjon:300
+Couscous med grønnsaker|couscous|4,20,3,0.4,2,2,0.4|1 porsjon:250
+Pølsegryte|pølsegryte gryte pølse|6,8,8,3,3,1.2,1|1 porsjon:400
+Tacogryte|tacogryte gryte taco|8,8,6,2.5,2.5,2,0.9|1 porsjon:400
+Kyllinggrateng med brokkoli|kyllinggrateng grateng kylling|11,4,8,4.5,1.5,1,0.6|1 porsjon:350
+Ovnsbakt fisk med grønnsaker|fisk ovn torsk|10,4,4,1.5,2,1.3,0.4|1 porsjon:400
+Laksewok med nudler|laks wok nudler|9,15,7,1.3,3,1.3,0.8|1 porsjon:400
+Reker i hvitløk (gambas al ajillo)|reker hvitløk gambas scampi|17,1,15,2.2,0.3,0.3,1|1 porsjon:150
+Blåskjell i hvitvin|blåskjell skjell|12,4,4,1.5,0.5,0.2,0.8|1 porsjon (uten skall):250
+Kamskjell, stekt|kamskjell|16,4,5,2.5,0,0,0.8|1 porsjon:120
+Hummer med smør|hummer|17,0.5,8,4.5,0,0,1|1 halv hummer (kjøtt):150
+Kongekrabbe|kongekrabbe krabbe|18,0,1.5,0.2,0,0,1.5|1 porsjon:200
+Taco-pai|taco pai|9,16,13,6,2,1.5,0.9|1 stykke:200
+Kebab på tallerken med ris (kylling)|kebab kylling ris tallerken|10,17,6,1.5,1.5,1.2,0.8|1 tallerken:600
+Pizza, kebabpizza med pommes på (kebabpizza special)|pizza kebabpizza pommes special|10,27,11,4.5,2.5,1.8,1.1|hel pizza (ca. 30 cm):1000;1 stykke (1/8):125

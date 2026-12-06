@@ -12,6 +12,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const R = require('./recipe.js');
+const { DISHES } = require('./sources/retter.js');
 
 const MVT_URL = 'https://www.matvaretabellen.no/api/nb/foods.json';
 const OFF_SEARCH = 'https://search.openfoodfacts.org/search';
@@ -415,7 +416,12 @@ function createFood(options = {}) {
     const slvHits = rank(slvList(), mvtHits.length >= 8 ? 4 : 8);
     const fdcGeneric = fdc.filter((x) => !x.code).slice(0, mvtHits.length + slvHits.length >= 8 ? 3 : 6);
     const fdcBranded = fdc.filter((x) => x.code).slice(0, 10);
-    const items = mvtHits.concat(slvHits, fdcGeneric, fdcBranded, (branded || []).slice(0, 12));
+    // Estimater for vanlige retter (kebabpizza, smashburger …) når ingen tabell har dem.
+    // Rettene kommer først bare når de treffer minst like godt som beste matvare i tabellen.
+    const best = (list) => list.reduce((m, f) => { const x = scoreMvt(f, q, qWords); return x != null && x > m ? x : m; }, -Infinity);
+    const estHits = rank(DISHES, 10).map((f) => Object.assign({}, f, { n: Object.assign({}, f.n), portions: f.portions.slice() }));
+    const estFirst = estHits.length && best(DISHES) >= best(table.foods);
+    const items = (estFirst ? estHits.concat(mvtHits) : mvtHits.concat(estHits)).concat(slvHits, fdcGeneric, fdcBranded, (branded || []).slice(0, 12));
     return { items, brandedUnavailable: branded == null };
   }
 
