@@ -13,6 +13,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const PC = require('../app/model.js');
 const CT = require('./coachtools.js');
+const SO = require('./social.js');
 const { createFood } = require('./food.js');
 const { createConnect } = require('./connect.js');
 const { createAi, AiError } = require('./ai.js');
@@ -60,7 +61,7 @@ function gzipped(full, buf) {
 // ---------- Lagring ----------
 
 function emptyDb() {
-  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {}, connections: [], messages: [], chatRead: {}, purged: [], coachSet: {}, assessments: {} };
+  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {}, connections: [], messages: [], chatRead: {}, purged: [], coachSet: {}, assessments: {}, social: {}, follows: [], kudos: {} };
 }
 
 function loadDb(file) {
@@ -580,6 +581,13 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
     delete db.templates[u.id];
     delete db.coachSet[u.id];
     delete db.assessments[u.id];
+    delete db.social[u.id];
+    db.follows = db.follows.filter((f) => f.from !== u.id && f.to !== u.id);
+    for (const k of Object.keys(db.kudos)) {
+      if (k.startsWith(u.id + ':')) { delete db.kudos[k]; continue; }
+      const list = db.kudos[k].filter((x) => x !== u.id);
+      if (list.length) db.kudos[k] = list; else delete db.kudos[k];
+    }
     for (const list of Object.values(db.assessments)) for (const x of list) if (x.by === u.id) { x.by = null; x.byName = 'Slettet bruker'; }
     // Punkter en coach har lagt i andres planer beholdes, men uten navnet.
     for (const list of Object.values(db.plans)) {
@@ -1250,6 +1258,149 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         return send(res, 200, { ok: true });
       }
       throw new HttpError(405, 'Metode ikke støttet');
+    }
+
+    // ---------- Sosialt: profil, følge og feed ----------
+    if (p.startsWith('/api/social/')) {
+      const u = requireUser(req);
+      const today = PC.dayKey(new Date());
+      const prof = (id) => (db.social[id] && db.social[id].on ? db.social[id] : null);
+      const userOf = (id) => db.users.find((x) => x.id === id);
+      const sport = (id) => { const a = (db.data[id] && db.data[id].athlete) || {}; return PC.SPORTS[a.sport] ? PC.SPORTS[a.sport].label : null; };
+      const card = (id) => { const x = userOf(id); return x ? { id: x.id, name: x.name, username: x.username, sport: sport(id) } : null; };
+      const rel = (from, to) => db.follows.find((f) => f.from === from && f.to === to) || null;
+      const followingOk = (id) => db.follows.filter((f) => f.from === id && f.status === 'ok' && prof(f.to)).map((f) => f.to);
+      const followersOk = (id) => db.follows.filter((f) => f.to === id && f.status === 'ok' && prof(f.from)).map((f) => f.from);
+      // Innleggene og tallene ser man selv, godkjente følgere, og alle når profilen er åpen.
+      const canSee = (id) => id === u.id || (prof(id) && (!prof(id).private || (rel(u.id, id) || {}).status === 'ok'));
+      const kudosOf = (owner, pid) => db.kudos[owner + ':' + pid] || [];
+      const decorate = (owner, posts) => posts.map((x) => {
+        const k = kudosOf(owner, x.id);
+        return Object.assign({ owner: card(owner), kudos: k.length, mine: k.includes(u.id), kudosBy: k.slice(-3).map((id) => (userOf(id) || {}).name).filter(Boolean) }, x);
+      });
+
+      if (m === 'GET' && p === '/api/social/me') {
+        const mine = db.social[u.id] || SO.cleanProfile({}, null);
+        const requests = db.follows.filter((f) => f.to === u.id && f.status === 'pending' && userOf(f.from))
+          .map((f) => ({ id: f.id, at: f.at, user: card(f.from) }));
+        return send(res, 200, {
+          profile: mine,
+          followers: followersOk(u.id).map(card).filter(Boolean),
+          following: db.follows.filter((f) => f.from === u.id && prof(f.to)).map((f) => Object.assign(card(f.to) || {}, { status: f.status })),
+          requests,
+          hasData: !!db.data[u.id],
+        });
+      }
+      if (m === 'PUT' && p === '/api/social/me') {
+        const b = await readBody(req);
+        const prev = db.social[u.id];
+        db.social[u.id] = SO.cleanProfile(b || {}, prev);
+        // Åpen profil: ventende forespørsler godkjennes.
+        if (!db.social[u.id].private) for (const f of db.follows) if (f.to === u.id && f.status === 'pending') f.status = 'ok';
+        save();
+        return send(res, 200, { profile: db.social[u.id] });
+      }
+      if (m === 'GET' && p === '/api/social/users') {
+        const q = String(url.searchParams.get('q') || '').trim().toLowerCase().replace(/^@/, '');
+        let list;
+        if (q.length >= 2) {
+          list = db.users.filter((x) => x.id !== u.id && prof(x.id) && (x.username.toLowerCase().includes(q) || String(x.name || '').toLowerCase().includes(q)));
+        } else {
+          // Forslag: de som følger deg som du ikke følger, og coacher og utøvere du er koblet til.
+          const ids = new Set(followersOk(u.id).filter((id) => !rel(u.id, id)));
+          for (const l of db.links) if (l.status === 'approved') { if (l.athleteId === u.id) ids.add(l.followerId); if (l.followerId === u.id) ids.add(l.athleteId); }
+          list = [...ids].filter((id) => id !== u.id && prof(id) && !rel(u.id, id)).map(userOf).filter(Boolean);
+        }
+        const users = list.slice(0, 20).map((x) => Object.assign(card(x.id), { private: prof(x.id).private, status: (rel(u.id, x.id) || {}).status || null }));
+        return send(res, 200, { users, suggested: q.length < 2 });
+      }
+      const userMatch = /^\/api\/social\/users\/([\w-]+)$/.exec(p);
+      if (m === 'GET' && userMatch) {
+        const id = userMatch[1];
+        if (id !== u.id && !prof(id)) throw new HttpError(404, 'Fant ikke profilen');
+        const sp = db.social[id] || SO.cleanProfile({}, null);
+        const r = rel(u.id, id);
+        const out = Object.assign(card(id) || {}, {
+          bio: sp.bio, private: sp.private, me: id === u.id, status: r ? r.status : null,
+          followsYou: (rel(id, u.id) || {}).status === 'ok',
+          followers: followersOk(id).length, following: followingOk(id).length,
+          visible: canSee(id),
+        });
+        if (out.visible) {
+          const st = db.data[id] || {};
+          out.stats = SO.statsOf(st, sp.share, today);
+          out.posts = decorate(id, SO.postsOf(st, sp.share, today, 90).slice(0, 40));
+        }
+        return send(res, 200, { profile: out });
+      }
+      const followMatch = /^\/api\/social\/follow\/([\w-]+)$/.exec(p);
+      if (followMatch) {
+        const id = followMatch[1];
+        if (m === 'POST') {
+          if (!prof(u.id)) throw new HttpError(409, 'Slå på den sosiale profilen din først, så andre ser hvem som følger dem.');
+          if (id === u.id) throw new HttpError(400, 'Du kan ikke følge deg selv');
+          const target = prof(id);
+          if (!target) throw new HttpError(404, 'Fant ikke profilen');
+          if (rel(u.id, id)) throw new HttpError(409, 'Du følger allerede, eller har sendt en forespørsel');
+          if (db.follows.filter((f) => f.from === u.id).length >= 1000) throw new HttpError(429, 'Du følger for mange');
+          const f = { id: crypto.randomUUID(), from: u.id, to: id, status: target.private ? 'pending' : 'ok', at: Date.now() };
+          db.follows.push(f);
+          if (f.status === 'pending') notify(id, 'follow-req', `${u.name} vil følge deg`, 'Godkjenn eller avslå under Venner.', { sub: 'sosial', social: 'requests' });
+          else notify(id, 'follow', `${u.name} følger deg nå`, '', { sub: 'sosial', user: u.id });
+          save();
+          return send(res, 201, { status: f.status });
+        }
+        if (m === 'DELETE') {
+          db.follows = db.follows.filter((f) => !(f.from === u.id && f.to === id));
+          save();
+          return send(res, 200, { ok: true });
+        }
+      }
+      const reqMatch = /^\/api\/social\/requests\/([\w-]+)(\/approve)?$/.exec(p);
+      if (reqMatch) {
+        const f = db.follows.find((x) => x.id === reqMatch[1] && x.to === u.id);
+        if (!f) throw new HttpError(404, 'Fant ikke forespørselen');
+        if (m === 'POST' && reqMatch[2]) {
+          f.status = 'ok';
+          notify(f.from, 'follow', `${u.name} godtok forespørselen din`, 'Nå ser du øktene og fremgangen i feeden.', { sub: 'sosial', user: u.id });
+          save();
+          return send(res, 200, { ok: true });
+        }
+        if (m === 'DELETE') { db.follows = db.follows.filter((x) => x !== f); save(); return send(res, 200, { ok: true }); }
+      }
+      const folMatch = /^\/api\/social\/followers\/([\w-]+)$/.exec(p);
+      if (m === 'DELETE' && folMatch) {
+        db.follows = db.follows.filter((f) => !(f.from === folMatch[1] && f.to === u.id));
+        save();
+        return send(res, 200, { ok: true });
+      }
+      if (m === 'GET' && p === '/api/social/feed') {
+        const skip = Math.max(0, Math.min(400, Number(url.searchParams.get('skip')) || 0));
+        const ids = [u.id, ...followingOk(u.id)];
+        let all = [];
+        for (const id of ids) {
+          const sp = id === u.id ? db.social[u.id] || SO.cleanProfile({}, null) : prof(id);
+          if (!sp) continue;
+          all = all.concat(decorate(id, SO.postsOf(db.data[id] || {}, sp.share, today, 30)));
+        }
+        all.sort((a, b) => b.date.localeCompare(a.date) || (a.owner.id === u.id) - (b.owner.id === u.id));
+        return send(res, 200, { posts: all.slice(skip, skip + 30), more: all.length > skip + 30, following: ids.length - 1 });
+      }
+      if (m === 'POST' && p === '/api/social/kudos') {
+        const b = await readBody(req);
+        const owner = String(b.owner || ''), pid = String(b.post || '').slice(0, 80);
+        if (!owner || !pid || !canSee(owner)) throw new HttpError(403, 'Ingen tilgang');
+        if (owner !== u.id && !prof(u.id)) throw new HttpError(409, 'Slå på den sosiale profilen din først.');
+        const key = owner + ':' + pid;
+        const list = db.kudos[key] || [];
+        const on = !list.includes(u.id);
+        db.kudos[key] = on ? list.concat(u.id) : list.filter((x) => x !== u.id);
+        if (!db.kudos[key].length) delete db.kudos[key];
+        if (on && owner !== u.id) notify(owner, 'kudos', `${u.name} heiet på deg`, b.title ? str(b.title, 120) : '', { sub: 'sosial', user: owner });
+        save();
+        return send(res, 200, { kudos: (db.kudos[key] || []).length, mine: on });
+      }
+      throw new HttpError(404, 'Finnes ikke');
     }
 
     // Utøveren: det coachen har satt, og coachens vurderinger.

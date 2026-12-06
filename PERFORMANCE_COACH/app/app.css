@@ -1716,3 +1716,76 @@ button .glyph:only-child { margin: auto; }
 .nb-app i { position: absolute; right: -5px; bottom: -5px; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center;
   background: var(--surface); color: var(--accent); box-shadow: 0 0 0 1.5px var(--material); }
 .nb-app i .glyph { width: 11px; height: 11px; }
+
+/* Venner: sosial profil, feed og følgere */
+.soc-seg { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 14px; }
+.soc-seg button { font-size: 14px; padding: 8px 2px; }
+.soc-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; }
+.avatar.sm { width: 38px; height: 38px; font-size: 14px; }
+.avatar.lg { width: 64px; height: 64px; font-size: 22px; }
+.sp { padding: 14px 16px; }
+.sp-head { appearance: none; border: 0; background: none; color: inherit; font: inherit; padding: 0; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; min-width: 0; }
+.sp-head > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.sp-head b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-head small { color: var(--muted); font-size: 13px; }
+.sp-date { margin-bottom: 2px; }
+.sp-title { font-size: 17px; font-weight: 700; margin: 10px 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sp-head + .sp-title { margin-top: 12px; }
+.sp-title .pill .glyph { width: 13px; height: 13px; vertical-align: -2px; }
+.sp-big { font: 700 28px var(--round); font-variant-numeric: tabular-nums; }
+.sp-big small, .soc-prof small.up, .kv small { font-size: 14px; font-weight: 600; }
+.sp .up, .kv .up { color: var(--green); }
+.sp .down, .kv .down { color: var(--muted); }
+.sp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; }
+.sp-stats div { display: flex; flex-direction: column; }
+.sp-stats b { font: 700 18px var(--round); font-variant-numeric: tabular-nums; }
+.sp-stats small { color: var(--muted); font-size: 12px; }
+.sp-foot { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: .5px solid var(--line); }
+.sp-kudos { appearance: none; border: 0; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.sp-kudos .glyph { width: 16px; height: 16px; color: var(--muted); }
+.sp-kudos.on { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent); }
+.sp-kudos.on .glyph { color: var(--accent); }
+.sp-kudos:disabled { opacity: .55; cursor: default; }
+.soc-prof { display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; align-items: center; }
+.sp-who { display: flex; flex-direction: column; min-width: 0; }
+.sp-who b { font-size: 19px; }
+.sp-who small { color: var(--muted); font-size: 13px; }
+.soc-counts { grid-column: 1 / -1; display: flex; gap: 22px; }
+.soc-counts div, .soc-kpis div { display: flex; flex-direction: column; }
+.soc-counts b { font: 700 18px var(--round); }
+.soc-counts small, .soc-kpis small { color: var(--muted); font-size: 12px; }
+.soc-act-btn { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+.soc-act-btn .btn { min-width: 120px; }
+.soc-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 12px; }
+.soc-kpis b { font: 700 22px var(--round); font-variant-numeric: tabular-nums; }
+.soc-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; height: 70px; align-items: end; }
+.soc-bars i { display: block; border-radius: 4px 4px 2px 2px; background: color-mix(in srgb, var(--accent) 45%, var(--surface-2)); }
+.soc-bars i.now { background: var(--accent); }
+.pill.lvl-lav { color: var(--muted); }
+.pill.lvl-moderat { color: color-mix(in srgb, var(--yellow) 75%, var(--ink)); background: color-mix(in srgb, var(--yellow) 18%, transparent); }
+.pill.lvl-hoy, .pill.lvl-svaert-hoy { color: var(--green); background: color-mix(in srgb, var(--green) 16%, transparent); }
+.soc-list { padding: 4px 16px; }
+.soc-user { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; }
+.soc-user + .soc-user { border-top: .5px solid var(--line); }
+.soc-btns { display: flex; gap: 6px; flex: none; }
+.soc-user > .btn { flex: none; }
+.soc-intro { text-align: left; }
+.soc-intro .eh-ic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); margin-bottom: 8px; }
+.soc-intro .eh-ic .glyph { width: 26px; height: 26px; }
+.soc-intro h3 { margin: 0 0 4px; }
+.soc-chk { display: flex; gap: 12px; align-items: flex-start; padding: 9px 0; cursor: pointer; }
+.soc-chk + .soc-chk { border-top: .5px solid var(--line); }
+.soc-chk input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; margin: 1px 0 0; }
+.soc-chk span { display: flex; flex-direction: column; }
+.soc-chk small { color: var(--muted); font-size: 13px; }
+.soc-never { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0 4px; }
+.soc-never .glyph { width: 16px; height: 16px; color: var(--green); flex: none; margin-top: 1px; }
+.soc-radio { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--surface-2); border-radius: 10px; padding: 3px; margin: 0 0 6px; }
+.soc-radio label { position: relative; cursor: pointer; }
+.soc-radio input { position: absolute; opacity: 0; pointer-events: none; }
+.soc-radio span { display: block; text-align: center; padding: 8px 4px; border-radius: 8px; font-size: 14px; font-weight: 500; }
+.soc-radio input:checked + span { background: var(--surface); font-weight: 600; box-shadow: 0 3px 8px rgba(0,0,0,.12); }
+.soc-radio input:focus-visible + span { outline: 2px solid var(--accent); }
+.sp-title .pill { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.sp-title { flex-direction: column; align-items: flex-start; gap: 6px; }
