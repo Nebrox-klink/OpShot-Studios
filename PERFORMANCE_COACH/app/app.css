@@ -1366,3 +1366,37 @@ button .glyph:only-child { margin: auto; }
 .food-need > .glyph { color: var(--accent); width: 24px; height: 24px; }
 .food-need span:not(.chev) { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .food-need small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+/* Plan: Uke/Dag, «Ikke gjort», verktøy */
+.pview { margin: 0 0 12px; }
+.dcell.sel .dd { box-shadow: inset 0 0 0 2px var(--accent); }
+.dcell.today.sel .dd { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.ptodo { padding: 12px 14px 8px; margin-bottom: 14px; }
+.ptodo-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+.ptodo-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; max-height: 80px; overflow: hidden;
+  transition: max-height .22s ease, opacity .22s ease, padding .22s ease; }
+.ptodo-row + .ptodo-row { border-top: 1px solid var(--line); }
+.ptodo-row .pcheck { margin-top: 0; }
+.ptodo-t { appearance: none; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0; cursor: pointer; }
+.ptodo-t .t { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ptodo-t .s { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ptodo-row.late .ptodo-t .s { color: var(--yellow, #e0b000); }
+.ptodo-undo { display: none; appearance: none; border: 0; border-radius: 99px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  background: var(--surface-2); color: var(--accent); }
+.ptodo-row.ticked .ptodo-undo { display: block; animation: pl-pop .2s ease; }
+.ptodo-row.ticked .ptodo-t .t { text-decoration: line-through; color: var(--muted); }
+.ptodo-row.gone { max-height: 0; opacity: 0; padding: 0; border-top-color: transparent; }
+@media (prefers-reduced-motion: reduce) { .ptodo-row { transition: none; } }
+.ptools { margin-top: 22px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.ptools > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; cursor: pointer; font-weight: 600; }
+.ptools > summary::-webkit-details-marker { display: none; }
+.ptools > summary .chev { transition: transform .2s; color: var(--muted); }
+.ptools[open] > summary .chev { transform: rotate(90deg); }
+.ptools > .list { margin: 0; box-shadow: none; border-radius: 0; border-top: 1px solid var(--line); }
+.pday-full { margin-top: 4px; }
+.pdf-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.pdf-title { flex: 1; text-align: center; }
+.pdf-title h2 { margin: 0; font-size: 26px; }
+.pdf-sum { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 6px; margin-bottom: 8px; }
+.pdf-sum b { display: block; font: 700 20px/1.1 var(--round); }
+.pdf-sum span { font-size: 12px; color: var(--muted); }
+.pday-full .plist .pitem { padding: 14px; }

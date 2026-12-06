@@ -2479,6 +2479,12 @@ window.PC_I18N_DATA = {
     ["Fyll ut for et mer treffsikkert tall.","Fill in for a more accurate number.","Rellénalo para obtener un número más preciso.","Ispuni za točniji broj.","Ausfüllen für eine genauere Zahl."],
     ["Få ditt eget dagsmål","Get your own daily target","Obtén tu propio objetivo diario","Dobij svoj dnevni cilj","Hol dir dein eigenes Tagesziel"],
     ["Legg inn vekt, alder, høyde og idrett, så regner appen ut kcal, protein og karbohydrater for hver dag, tilpasset treningen.","Add weight, age, height and sport, and the app works out kcal, protein and carbohydrates for each day, adjusted to your training.","Añade peso, edad, altura y deporte, y la app calculará kcal, proteína y carbohidratos para cada día, según tu entrenamiento.","Unesi težinu, dob, visinu i sport, a aplikacija će izračunati kcal, proteine i ugljikohidrate za svaki dan, prilagođeno treningu.","Gib Gewicht, Alter, Größe und Sport ein, dann berechnet die App kcal, Protein und Kohlenhydrate für jeden Tag, angepasst an dein Training."],
-    ["Hviledag: litt mindre energi og karbohydrater","Rest day: a little less energy and carbohydrates","Día de descanso: algo menos de energía y carbohidratos","Dan odmora: malo manje energije i ugljikohidrata","Ruhetag: etwas weniger Energie und Kohlenhydrate"]
+    ["Hviledag: litt mindre energi og karbohydrater","Rest day: a little less energy and carbohydrates","Día de descanso: algo menos de energía y carbohidratos","Dan odmora: malo manje energije i ugljikohidrata","Ruhetag: etwas weniger Energie und Kohlenhydrate"],
+    ["Ikke gjort","Not done","Sin hacer","Nije obavljeno","Nicht erledigt"],
+    ["{} igjen denne uken","{} left this week","{} pendientes esta semana","{} preostalo ovaj tjedan","{} offen diese Woche"],
+    ["Angre","Undo","Deshacer","Poništi","Rückgängig"],
+    ["Maler og kopiering","Templates and copying","Plantillas y copiar","Predlošci i kopiranje","Vorlagen und Kopieren"],
+    ["Ingenting planlagt denne dagen.","Nothing planned this day.","Nada planificado este día.","Ništa nije planirano za ovaj dan.","Für diesen Tag ist nichts geplant."],
+    ["I morgen","Tomorrow","Mañana","Sutra","Morgen"]
   ]
 };

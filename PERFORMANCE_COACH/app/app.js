@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '45'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '46'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -666,6 +666,50 @@
       </button></div>`;
   }
 
+  // Visning i Plan: hele uken, eller én dag om gangen. Huskes på enheten.
+  let planToolsOpen = false;
+  let planView = localStorage.getItem('pc.planView') === 'dag' ? 'dag' : 'uke';
+  let planDaySel = null;
+  // «Ikke gjort»-widgeten: avhuket rad står med Angre i 2 sekunder før den lagres og forsvinner.
+  const PlanTick = {
+    pending: new Map(),
+    tick(id) {
+      if (this.pending.has(id)) return;
+      const row = document.querySelector(`.ptodo-row[data-id="${CSS.escape(id)}"]`);
+      if (row) { row.classList.add('ticked'); const c = row.querySelector('.pcheck'); if (c) c.setAttribute('aria-pressed', 'true'); }
+      const t = setTimeout(async () => {
+        this.pending.delete(id);
+        const r = document.querySelector(`.ptodo-row[data-id="${CSS.escape(id)}"]`);
+        if (r) r.classList.add('gone');
+        try { await Plan.update(id, { done: true }); } catch (e) { toast(e.message, true); }
+        setTimeout(() => { if (tab === 'plan') render(); }, r ? 220 : 0);
+      }, 2000);
+      this.pending.set(id, t);
+    },
+    undo(id) {
+      clearTimeout(this.pending.get(id)); this.pending.delete(id);
+      const row = document.querySelector(`.ptodo-row[data-id="${CSS.escape(id)}"]`);
+      if (row) { row.classList.remove('ticked'); const c = row.querySelector('.pcheck'); if (c) c.setAttribute('aria-pressed', 'false'); }
+    },
+  };
+  function planTodoHtml(days, todayK) {
+    if (!Plan.canWrite || isFollower()) return '';
+    const open = [];
+    for (const d of days) for (const x of Plan.day(d)) if (!x.done || PlanTick.pending.has(x.id)) open.push([d, x]);
+    if (!open.length) return '';
+    const dayLabel = (d) => (d === todayK ? 'I dag' : d === PC.addDays(todayK, 1) ? 'I morgen' : d < todayK ? `${tr(DAY_NAMES[(new Date(d + 'T12:00').getDay() + 6) % 7])} · ikke gjort` : tr(DAY_NAMES[(new Date(d + 'T12:00').getDay() + 6) % 7]));
+    const show = open.slice(0, 6);
+    return `<section class="card ptodo"><div class="ptodo-h"><b>Ikke gjort</b><span class="muted small">${open.length} igjen denne uken</span></div>
+      ${show.map(([d, x]) => {
+        const k = PLAN_KINDS[x.kind] || PLAN_KINDS.notat; const pend = PlanTick.pending.has(x.id);
+        return `<div class="ptodo-row${pend ? ' ticked' : ''}${d < todayK ? ' late' : ''}" data-id="${esc(x.id)}">
+          <button class="pcheck" data-action="ptodo-tick" data-id="${esc(x.id)}" aria-pressed="${pend}" aria-label="Marker som gjort" style="--kc:${k.color}"></button>
+          <button class="ptodo-t" data-open-sheet="plan-item" data-id="${esc(x.id)}"><span class="t">${esc(x.title)}</span><span class="s">${esc(dayLabel(d))}${planMeta(x) ? ' · ' + esc(planMeta(x)) : ''}</span></button>
+          <button class="ptodo-undo" data-action="ptodo-undo" data-id="${esc(x.id)}">Angre</button></div>`;
+      }).join('')}
+      ${open.length > show.length ? `<p class="muted small" style="margin:6px 0 0">+ ${open.length - show.length} til lenger ned</p>` : ''}</section>`;
+  }
+
   function viewPlan() {
     Plan.ensure();
     const follower = isFollower();
@@ -684,12 +728,16 @@
     const strip = days.map((d, i) => {
       const its = Plan.day(d);
       const kinds = [...new Set(its.map((x) => x.kind))].slice(0, 4);
-      return `<button class="dcell ${d === todayK ? 'today' : ''}" data-action="plan-jump" data-id="${d}">
+      return `<button class="dcell ${d === todayK ? 'today' : ''}${planView === 'dag' && d === planDaySel ? ' sel' : ''}" data-action="plan-jump" data-id="${d}" ${planView === 'dag' ? `aria-pressed="${d === planDaySel}"` : ''}>
         <span class="dn">${esc(tr(DAY_NAMES[i]).slice(0, 2))}</span><span class="dd">${Number(d.slice(8))}</span>
         <span class="dots">${kinds.map((k) => `<i style="background:${PLAN_KINDS[k].color}"></i>`).join('')}</span></button>`;
     }).join('');
+    if (!planDaySel || planDaySel < from || planDaySel > to) planDaySel = todayK >= from && todayK <= to ? todayK : from;
+    const dayMode = planView === 'dag';
+    const ready = Plan.loadedKey === Plan.key() && !Plan.error;
     const body = Plan.loadedKey !== Plan.key() ? '<p class="muted">Laster…</p>'
       : Plan.error ? `<div class="empty">${esc(Plan.error)}<br><button class="btn small ghost" style="margin-top:10px" data-action="plan-reload">Prøv igjen</button></div>`
+      : dayMode ? planDayFull(planDaySel, days.indexOf(planDaySel), todayK)
       : days.map((d, i) => {
         const its = Plan.day(d);
         return `<section class="pday" id="day-${d}">
@@ -708,23 +756,46 @@
         <button class="iconbtn" data-action="plan-week" data-id="1" aria-label="Neste uke">›</button>
       </div>
       ${weekStartOf(todayK) !== from ? `<div style="text-align:center;margin:-4px 0 8px"><button class="back small" data-action="plan-week" data-id="0">Gå til denne uken</button></div>` : ''}
+      <div class="seg seg2 pview" role="group" aria-label="Visning">
+        <button type="button" data-action="plan-view" data-id="uke" aria-pressed="${!dayMode}">Uke</button>
+        <button type="button" data-action="plan-view" data-id="dag" aria-pressed="${dayMode}">Dag</button></div>
       <div class="dstrip">${strip}</div>
-      ${st.total ? `<div class="psum">
+      ${!dayMode && ready ? planTodoHtml(days, todayK) : ''}
+      ${!dayMode && st.total ? `<div class="psum">
         <div><b>${st.done}/${st.total}</b><span>gjort</span></div>
         <div><b>${st.sessions}</b><span>økter</span></div>
         <div><b>${st.minutes}</b><span>min trening</span></div>
         <div><b>${fmt(st.load, 0)}</b><span>planlagt belastning</span></div>
       </div><div class="pbar"><i style="width:${Math.round((st.done / st.total) * 100)}%"></i></div>` : ''}
       ${body}
-      ${Plan.canWrite && Plan.loadedKey === Plan.key() && !Plan.error ? `<div class="list" style="margin-top:22px">
+      ${Plan.canWrite && Plan.loadedKey === Plan.key() && !Plan.error ? `<details class="ptools"${planToolsOpen ? ' open' : ''}><summary><span>${glyph('repeat', 'inl')} Maler og kopiering</span><span class="chev" aria-hidden="true">›</span></summary><div class="list">
         ${st.total ? `<button class="setting" data-open-sheet="tpl-save"><span>Lagre uken som mal</span><span>›</span></button>` : ''}
         <button class="setting" data-open-sheet="tpl-list"><span>Bruk en ukesmal</span><span>›</span></button>
         ${st.total ? `<button class="setting" data-action="plan-copy" data-id="1"><span>Kopier uken til neste uke</span><span>›</span></button>
         <button class="setting" data-action="plan-copy" data-id="4"><span>Gjenta uken de neste 4 ukene</span><span>›</span></button>`
           : `<button class="setting" data-action="plan-copy-prev"><span>Hent fra forrige uke</span><span>›</span></button>`}
-      </div>` : ''}
+      </div></details>` : ''}
       ${follower && !Plan.canWrite ? '<p class="muted small" style="margin-top:14px">Du kan se planen. Bare utøveren og coacher kan endre den.</p>' : ''}
       ${!follower && !unlocked() ? `<p class="muted small" style="margin-top:14px;text-align:center">Gratis: planen slettes 24 timer etter at den er lagt inn. <button class="back small" data-go="mer" data-sub="pro">Lagre den med Pro ›</button></p>` : ''}`;
+  }
+
+  // Dagvisning: én dag med alt, oppsummering og bla til forrige/neste dag.
+  function planDayFull(d, i, todayK) {
+    const its = Plan.day(d);
+    const tr0 = its.filter((x) => x.kind === 'trening');
+    const min = tr0.reduce((a, x) => a + (Number(x.minutes) || 0), 0);
+    const done = its.filter((x) => x.done).length;
+    const name = DAY_NAMES[i >= 0 ? i : (new Date(d + 'T12:00').getDay() + 6) % 7];
+    return `<section class="pday pday-full" id="day-${d}">
+      <div class="pdf-nav"><button class="iconbtn" data-action="plan-dstep" data-id="-1" aria-label="Forrige dag">‹</button>
+        <div class="pdf-title"><h2>${esc(tr(name))}${d === todayK ? ' <span class="pill">I dag</span>' : ''}</h2><span class="muted">${esc(shortDate(d, { day: 'numeric', month: 'long' }))}</span></div>
+        <button class="iconbtn" data-action="plan-dstep" data-id="1" aria-label="Neste dag">›</button></div>
+      ${its.length ? `<div class="pdf-sum"><div><b>${done}/${its.length}</b><span>gjort</span></div><div><b>${tr0.length}</b><span>${tr0.length === 1 ? 'økt' : 'økter'}</span></div><div><b>${min}</b><span>min trening</span></div></div>
+        <div class="pbar"><i style="width:${Math.round(done / its.length * 100)}%"></i></div>` : ''}
+      ${its.length ? `<div class="list plist">${its.map(planItemHtml).join('')}</div>`
+        : `<div class="empty">Ingenting planlagt denne dagen.</div>`}
+      ${Plan.canWrite ? `<button class="btn block ghost" style="margin-top:12px" data-open-sheet="plan-new" data-id="${d}">+ Legg til ${esc(tr(name).toLowerCase())}</button>` : ''}
+    </section>`;
   }
 
   // ---------- Kalender i planen ----------
@@ -770,6 +841,7 @@
   }
   function calPick(d) {
     Plan.week = weekStartOf(d);
+    planDaySel = d;
     closeSheet();
     render();
     // Planen for uken lastes kanskje fra serveren først: prøv å bla til dagen en liten stund.
@@ -3880,6 +3952,7 @@
     return new Date(ms).toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
   };
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'chat-in') { Chat.grow(); Chat.paintCtx(); } });
+  document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('ptools')) planToolsOpen = e.target.open; }, true);
   // Skriver hun inn syklusens lengde selv, er den kjent: fjern «Vet ikke».
   document.addEventListener('input', (e) => { const t = e.target; if (t && t.name === 'cycleLen' && t.form && t.form.elements.unsure) t.form.elements.unsure.checked = false; });
   // «Annet, skriv selv»: vis tekstfeltet når det velges.
@@ -5718,6 +5791,13 @@
     try {
       if (action === 'plan-week') {
         Plan.week = id === '0' ? weekStartOf(today()) : PC.addDays(Plan.week, 7 * Number(id));
+      } else if (action === 'plan-jump' && planView === 'dag') {
+        planDaySel = id;
+      } else if (action === 'plan-dstep') {
+        const nd = PC.addDays(planDaySel || today(), Number(id));
+        const wk = weekStartOf(nd);
+        planDaySel = nd;
+        if (wk !== Plan.week) Plan.week = wk; else { render(); return; }
       } else if (action === 'plan-jump') {
         const el = document.getElementById('day-' + id);
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -5891,6 +5971,9 @@
     if (action === 'cal-open') { openSheet('plan-cal'); return; }
     if (action === 'cal-step') { calStep(Number(id)); return; }
     if (action === 'cal-pick') { calPick(id); return; }
+    if (action === 'plan-view') { planView = id === 'dag' ? 'dag' : 'uke'; localStorage.setItem('pc.planView', planView); render(); return; }
+    if (action === 'ptodo-tick') { PlanTick.tick(id); return; }
+    if (action === 'ptodo-undo') { PlanTick.undo(id); return; }
     if (action && action.startsWith('plan-')) { await planAction(action, id, btn); return; }
     if (action === 'health-connect' || action === 'health-refresh') {
       btn.disabled = true;
