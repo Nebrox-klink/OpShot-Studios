@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '63'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '64'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -5041,7 +5041,7 @@
   function exPicker() {
     const L = Ex.lib();
     if (!L) return '<p class="muted small">Laster øvelsesbanken…</p>';
-    const res = L.search(Ex.q, Ex.cat, LANG).slice(0, 60);
+    const res = L.search(Ex.q, Ex.cat, LANG).slice(0, 120);
     const mine = Ex.mine().filter((m) => !Ex.q || m.name.toLowerCase().includes(Ex.q.toLowerCase()));
     return `<div class="expick">
       <input type="search" class="exq" data-ex-q placeholder="Søk i ${L.list.length} øvelser, intervaller og teknikker" value="${esc(Ex.q)}">

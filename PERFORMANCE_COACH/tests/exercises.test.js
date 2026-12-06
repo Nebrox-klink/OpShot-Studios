@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict');
 const L = require('../app/exercises.js');
 
-assert.ok(L.list.length >= 90, 'minst 90 øvelser');
+assert.ok(L.list.length >= 600, 'minst 600 øvelser');
 const ids = new Set();
 for (const e of L.list) {
   assert.ok(!ids.has(e.id), 'dobbel id: ' + e.id);
@@ -32,3 +32,8 @@ assert.ok(L.search('4x4', '', 'nb').some((e) => e.id === '4x4'));
 assert.ok(L.search('', 'intervall', 'en').every((e) => e.cat === 'intervall'));
 assert.equal(L.name(L.byId['4x4'], 'en'), '4x4 intervals');
 console.log('Øvelses-tester bestått');
+// Søket tåler aksenter og flere ord, og finner via kategori
+assert.ok(L.search('lop', '', 'nb').length > 10, 'ø som o');
+assert.ok(L.search('kettlebell sving', '', 'nb').some((e) => e.id === 'kettlebellsving'));
+assert.ok(L.search('fotball', '', 'nb').some((e) => e.id === 'fotballkamp'));
+assert.ok(L.search('yoga', '', 'en').length >= 30, 'kategori-ord gir treff');
