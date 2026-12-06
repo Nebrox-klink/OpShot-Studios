@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '51'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '52'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1225,13 +1225,13 @@
       : next ? `${next.from - v} poeng til ${next.label.toLowerCase()}` : 'Du er i toppsonen';
     const pins = [['k', 'K', k], ['l', 'L', l]].filter((x) => x[2] != null).sort((x, y) => x[2] - y[2]);
     const stack = pins.length === 2 && pins[1][2] - pins[0][2] < 14;
-    return `<div class="fscale${v == null ? ' empty' : ''}" style="--zc:${z ? z.c : 'var(--muted)'}">
+    return `<div class="fscale${v == null ? ' empty' : ''}">
       <div class="fs-head"><b ${v != null ? `data-count="${v}"` : ''}>${v == null ? '–' : v}</b>
         <div><span class="fs-z">${z ? esc(z.long) : 'Samlet form'}</span><span class="fs-hint">${esc(hint)}</span></div></div>
-      <div class="fs-zl">${ZONES.map((x) => `<span style="flex:${x.to - x.from};${z === x ? `color:${x.c}` : ''}"${z === x ? ' class="on"' : ''}>${esc(x.label)}</span>`).join('')}</div>
+      <div class="fs-zl">${ZONES.map((x) => `<span style="flex:${x.to - x.from}"${z === x ? ' class="on"' : ''}>${esc(x.label)}</span>`).join('')}</div>
       <div class="fs-bar">
-        ${ZONES.map((x) => `<i style="flex:${x.to - x.from};background:${x.c}"${z === x ? ' class="on"' : ''}></i>`).join('')}
-        ${v == null ? '' : `<em class="fs-mk" style="left:${v}%"><s></s></em>`}
+        ${ZONES.map((x) => `<i style="flex:${x.to - x.from}"></i>`).join('')}
+        ${v == null ? '' : `<b class="fs-fill" style="width:${v}%"></b><em class="fs-mk" style="left:${v}%"></em>`}
       </div>
       <div class="fs-pins${stack ? ' stack' : ''}">${pins.map((x, i) => `<span class="fs-pin p-${x[0]}${stack && i === 1 ? ' low' : ''}" style="left:${x[2]}%"><i></i>${x[1]} ${x[2]}</span>`).join('')}</div>
     </div>`;
@@ -1240,7 +1240,7 @@
   function klStat(cls, title, name, v, sub) {
     const z = zoneOf(v);
     return `<div class="kl kl-${cls}"><div class="kl-t"><i></i>${esc(title)}</div>
-      <div class="kl-v"><b ${v != null ? `data-count="${v}"` : ''}>${v == null ? '–' : v}</b><span>${esc(name)}</span>${z ? `<em style="color:${z.c}">${esc(z.label)}</em>` : ''}</div>
+      <div class="kl-v"><b ${v != null ? `data-count="${v}"` : ''}>${v == null ? '–' : v}</b><span>${esc(name)}</span>${z ? `<em>${esc(z.label)}</em>` : ''}</div>
       <div class="kl-s">${esc(sub)}</div></div>`;
   }
 
@@ -1382,7 +1382,7 @@
       <div class="fbar"><i style="width:${v == null ? 0 : v}%"></i></div>${note ? `<div class="muted small">${esc(note)}</div>` : ''}</div>`;
     const P = F.parts;
     return `<div class="fsheet">${formScale(F)}
-      <div class="g-legend">${ZONES.map((x) => `<span><i style="background:${x.c}"></i>${esc(x.label)} ${x.from}–${x.to}</span>`).join('')}</div>
+      <div class="g-legend">${ZONES.map((x) => `<span>${esc(x.label)} ${x.from}–${x.to}</span>`).join('')}</div>
       <h3>Kort sikt: dagsform ${F.short == null ? '–' : F.short}</h3>
       <p class="muted small">Dagens innsjekk (søvn, energi, ømhet, humør, stress, HRV og hvilepuls), glattet med de to forrige dagene.</p>${F.penalty ? `<p class="muted small">Trukket ${-F.penalty} poeng fordi belastningen siste 7 dager er mye høyere enn snittet.</p>` : ''}
       <h3>Lang sikt: grunnform ${F.long == null ? '–' : F.long}</h3>
