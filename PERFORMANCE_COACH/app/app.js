@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '54'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '55'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1165,6 +1165,7 @@
       <button type="button" class="formhero t-ukjent locked${anim}" data-go="mer" data-sub="pro">
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="fh-top"><span class="fh-chip"><i></i>Pro</span><span class="fh-src">${c ? 'Innsjekk gjort i dag' : 'Ikke sjekket inn i dag'}</span></div>
+        <div class="fh-tip"><b>Tren som planlagt</b><span>Dagens råd tilpasset formen og målet ditt.</span></div>
         ${formScale({ total: 68, short: 74, long: 58 })}
         ${formMix({ total: 68, short: 74, long: 58 })}
         <div class="fh-sum">Formscore, trafikklys og råd med Pro ›</div>
@@ -1206,27 +1207,27 @@
   }
 
   // Formmåler: halvsirkel 0–100 delt i soner (lav, middels, god, topp). Fargen fylles inn opp til verdien og en markør
-  // viser hvor du ligger. Under: kort og lang sikt på hver sin sonestripe. Grensene følger trafikklyset (rød under 40, gul under 60).
+  // viser hvor du ligger. Fem nivåer à 20 poeng, hvert med en kort forklaring av hva kroppen er klar for.
   const ZONES = [
-    { k: 'lav', from: 0, to: 40, label: 'Lav', long: 'Lav form', c: '#ff453a' },
-    { k: 'mid', from: 40, to: 60, label: 'Middels', long: 'Middels form', c: '#ffb800' },
-    { k: 'god', from: 60, to: 80, label: 'God', long: 'God form', c: '#30d158' },
-    { k: 'topp', from: 80, to: 100, label: 'Topp', long: 'Toppform', c: '#00c7be' },
+    { k: 'lav', from: 0, to: 20, label: 'Lav', long: 'Lav form', say: 'Kroppen trenger hvile i dag' },
+    { k: 'littlav', from: 20, to: 40, label: 'Litt lav', long: 'Litt lav form', say: 'Kroppen trenger en rolig dag' },
+    { k: 'god', from: 40, to: 60, label: 'God', long: 'God form', say: 'Kroppen er klar for vanlig trening' },
+    { k: 'vgod', from: 60, to: 80, label: 'Veldig god', long: 'Veldig god form', say: 'Kroppen er klar for intensiv trening' },
+    { k: 'topp', from: 80, to: 100, label: 'Topp', long: 'Toppform', say: 'Kroppen er klar for å yte maks' },
   ];
-  const zoneOf = (v) => (v == null ? null : ZONES.find((z) => v < z.to) || ZONES[3]);
+  const zoneOf = (v) => (v == null ? null : ZONES[levelOf(v)]);
   // Formskala: én stripe 0–100 med sonene. Samlet form er hovedmarkøren; kort (K) og lang sikt (L) er små markører
   // på samme skala, så man ser hvor de ligger i forhold til hverandre og til sonene.
   function formScale(F, opts) {
     const cl = (x) => (x == null ? null : Math.max(0, Math.min(100, x)));
     const v = cl(F.total), k = cl(F.short), l = cl(F.long);
     const z = zoneOf(v);
-    const next = z && z.k !== 'topp' ? ZONES[ZONES.indexOf(z) + 1] : null;
     const hint = v == null ? (opts && opts.hint) || 'Gjør innsjekk for å se formen'
-      : next ? `${next.from - v} poeng til ${next.label.toLowerCase()}` : 'Du er i toppsonen';
+      : z.say;
     const pins = [['k', 'Dagsform', k], ['l', 'Grunnform', l]].filter((x) => x[2] != null).sort((x, y) => x[2] - y[2]);
     const stack = pins.length === 2 && pins[1][2] - pins[0][2] < 30;
     return `<div class="fscale${v == null ? ' empty' : ''}">
-      <div class="fs-head"><b ${v != null ? `data-count="${v}"` : ''}>${v == null ? '–' : v}</b>
+      <div class="fs-head">${formBars(v)}
         <div><span class="fs-z">${z ? esc(z.long) : 'Samlet form'}</span><span class="fs-hint">${esc(hint)}</span></div></div>
       <div class="fs-zl">${ZONES.map((x) => `<span style="flex:${x.to - x.from}"${z === x ? ' class="on"' : ''}>${esc(x.label)}</span>`).join('')}</div>
       <div class="fs-bar">
@@ -1235,6 +1236,41 @@
       </div>
       <div class="fs-pins${stack ? ' stack' : ''}">${pins.map((x, i) => `<span class="fs-pin p-${x[0]}${stack && i === 1 ? ' low' : ''}" style="left:${x[2]}%"><i></i>${x[1]} ${x[2]}</span>`).join('')}</div>
     </div>`;
+  }
+  // Formnivå i fem trinn (hvert trinn er 20 poeng): fem små, loddrette streker side om side (som romertall),
+  // som fylles nedenfra som et batteri. Erstatter det store tallet.
+  const LEVELS = ['Lav', 'Litt lav', 'God', 'Veldig god', 'Topp'];
+  function levelOf(v) { return v == null ? null : v <= 0 ? 0 : Math.min(4, Math.ceil(v / 20) - 1); }
+  function formBars(v) {
+    const fill = (i) => (v == null ? 0 : Math.max(0, Math.min(100, (v - i * 20) * 5)));
+    const lv = levelOf(v);
+    return `<span class="fvb${v == null ? ' empty' : ''}" role="img" aria-label="${v == null ? 'Ukjent' : esc(LEVELS[lv])}">${LEVELS.map((x, i) =>
+      `<i class="${i === lv ? 'cur' : ''}"><b style="height:${fill(i)}%;--d:${(i * 0.14).toFixed(2)}s"></b></i>`).join('')}</span>`;
+  }
+  // Dagens hovedbeskjed: et kort, veiledende tips ut fra formen og målet til utøveren.
+  function formTip(S) {
+    const v = S.form.total; const lv = levelOf(v); const goal = PC.goalOf(state.athlete);
+    if (v == null) return { t: 'Sjekk inn for dagens råd', p: 'Ett minutt, så tilpasser appen dagen til deg.' };
+    if (S.traffic === 'rød' || lv === 0) return { t: 'Prioriter hvile', p: 'Rolig bevegelse, god søvn og nok mat gir mest effekt i dag.' };
+    if (lv === 1) return { t: 'Ta det litt roligere', p: 'Senk intensiteten eller kort ned økta. Teknikk og rolig trening passer bra.' };
+    const hi = {
+      prestasjon: 'Bra dag for kvalitet og fart. Gå for det i hovedøkta.',
+      styrke: 'Gå for de tunge løftene i dag, med god teknikk på de tyngste settene.',
+      utholdenhet: 'Godt tidspunkt for intervaller eller en lengre økt.',
+      helse: 'Du har overskudd i dag. Bruk det på en aktiv og god økt.',
+      vektned: 'Tren godt og spis nok rundt økta, så holder du kvaliteten oppe.',
+      vektklasse: 'Hold kvaliteten på økta. Spis karbohydrater rundt treningen.',
+    };
+    const mid = {
+      prestasjon: 'Følg planen og hold kvaliteten. Lytt til kroppen underveis.',
+      styrke: 'Følg planen. Velg vekter du kontrollerer godt i dag.',
+      utholdenhet: 'Følg planen, og hold de rolige øktene rolige.',
+      helse: 'En vanlig, god dag. Litt bevegelse gjør godt.',
+      vektned: 'Følg planen, og spis nok protein gjennom dagen.',
+      vektklasse: 'Følg planen, og drikk og spis jevnt gjennom dagen.',
+    };
+    if (lv >= 3) return { t: lv === 4 ? 'Bruk overskuddet' : 'Tren som planlagt', p: hi[goal] || hi.prestasjon };
+    return { t: 'Tren som planlagt', p: mid[goal] || mid.prestasjon };
   }
   // Under skalaen: hva dagsform og grunnform betyr, med vanlige ord, og én setning om hva de to sammen sier i dag.
   function formMix(F) {
@@ -1256,11 +1292,12 @@
   }
 
   function formHero(S, anim) {
-    const F = S.form;
-    return `<button type="button" class="formhero t-${esc(S.traffic)}${anim}" data-open-sheet="form" aria-label="Form: ${F.total == null ? 'ukjent' : F.total + ' av 100'}">
+    const F = S.form; const tip = formTip(S);
+    return `<button type="button" class="formhero t-${esc(S.traffic)}${anim}" data-open-sheet="form" aria-label="Form: ${F.total == null ? 'ukjent' : esc(LEVELS[levelOf(F.total)])}">
       <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="fh-top"><span class="fh-chip"><i></i>${esc(TRAFFIC_TEXT[S.traffic])}</span>
         <span class="fh-src">${S.checkin ? 'Basert på dagens innsjekk' : 'Du har ikke gjort innsjekk i dag'}${S.readiness && S.readiness.adj ? ' · HRV-justert' : ''}</span></div>
+      <div class="fh-tip"><b>${esc(tip.t)}</b><span>${esc(tip.p)}</span></div>
       ${formScale(F)}
       ${formMix(F)}
       <div class="fh-sum">Se hva som ligger bak&nbsp;›</div>
