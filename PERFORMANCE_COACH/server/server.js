@@ -42,6 +42,7 @@ const MIME = {
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.glb': 'model/gltf-binary',
 };
 // Store filer (3D-modellen, three.js, ordlisten) sendes komprimert. Holdes i minnet så de bare pakkes én gang.

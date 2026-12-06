@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '64'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '65'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2403,6 +2403,10 @@
           <h3>Kilder</h3>
           <p class="small">Issurin (2010) · Bompa &amp; Haff (2009) · Haff &amp; Triplett (2016, NSCA) · Foster et al. (2001) · Gabbett (2016) · Impellizzeri et al. (2020) · Hooper &amp; Mackinnon (1995) · Kellmann et al. (2018) · Halson (2014) · Bosquet et al. (2007) · Bangsbo et al. (2006) · Reale et al. (2017).</p>
           <p class="muted small">Referansene er bakgrunn for modell og terskler, og bør verifiseres før formell bruk. Appen er ikke et medisinsk verktøy.</p>
+        </section>
+        <section class="card">
+          <h3>Øvelsesillustrasjoner</h3>
+          <p class="small">Animasjonene av øvelsene er fra <a href="https://github.com/laurentwu/open-exercises-dataset" target="_blank" rel="noopener" style="color:var(--accent)">Open Exercises Dataset</a> av Laurent Wu, lisensiert under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:var(--accent)">CC BY 4.0</a>. Vi har skalert dem ned og koblet dem til øvelsene i appen. Øvelser uten illustrasjon vises med appens egen 3D-figur.</p>
         </section>`;
     },
   };
@@ -5035,7 +5039,7 @@
       ${f('note', 'Notat', 'text', 'maxlength="300" placeholder="f.eks. øk vekten hvis lett"')}
       <div class="row exbtns"><button type="button" class="btn small ghost" data-ex-move="-1" data-i="${i}" ${i ? '' : 'disabled'}>↑</button>
         <button type="button" class="btn small ghost" data-ex-move="1" data-i="${i}" ${i < Ex.draft.length - 1 ? '' : 'disabled'}>↓</button>
-        <button type="button" class="btn small ghost" data-ex-view="${i}">Vis i 3D</button>
+        <button type="button" class="btn small ghost" data-ex-view="${i}">Vis øvelsen</button>
         <button type="button" class="btn small ghost danger-t" data-ex-del="${i}">Fjern</button></div></div>`;
   }
   function exPicker() {
@@ -5079,8 +5083,12 @@
     const cues = L ? L.cues(x.p, LANG) : [];
     const own = String(x.cue || '').split('\n').map((c) => c.trim()).filter(Boolean);
     const int = x.work ? protocolChart(x) : '';
+    const img = L && x.ex ? L.media(x.ex) : null;
+    const cr = L ? L.mediaCredit : null;
+    const stage = img ? `<div class="exillu"><img src="${esc(img)}" alt="${esc(Ex.name(x))}" loading="lazy" decoding="async"></div>
+      <p class="exillu-cr">Illustrasjon: <a href="${esc(cr.url)}" target="_blank" rel="noopener">${esc(cr.name)}</a> av ${esc(cr.author)}, <a href="${esc(cr.licenseUrl)}" target="_blank" rel="noopener">${esc(cr.license)}</a>. Nedskalert.</p>` : null;
     return `<div class="ex3d">
-      <div class="ex3d-stage"><canvas id="ex3d-c" aria-label="3D-animasjon av øvelsen"></canvas>
+      ${stage || `<div class="ex3d-stage"><canvas id="ex3d-c" aria-label="3D-animasjon av øvelsen"></canvas>
         <div class="ex3d-load" id="ex3d-load">Laster 3D…</div>
         <div class="ex3d-phase" id="ex3d-phase"></div><div class="ex3d-angle" id="ex3d-angle"></div>
         <div class="ex3d-cams" role="group" aria-label="Kameravinkel">
@@ -5090,7 +5098,7 @@
         <input type="range" id="ex3d-t" min="0" max="1000" value="0" aria-label="Tidslinje">
         <select id="ex3d-speed" aria-label="Fart"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option></select></div>
       <div class="ex3d-marks" id="ex3d-marks"></div>
-      <p class="muted small" style="margin:2px 0 10px">Dra i tidslinjen for å se hver fase, og dra i figuren for å snu den.</p>
+      <p class="muted small" style="margin:2px 0 10px">Dra i tidslinjen for å se hver fase, og dra i figuren for å snu den.</p>`}
       ${exDose(x) ? `<div class="pill" style="margin-bottom:10px">${esc(exDose(x))}</div>` : ''}
       ${x.rpe ? `<p class="small" style="margin:-4px 2px 10px"><b>Innsats:</b> ${esc(rpeText(x.rpe))}</p>` : ''}
       ${int}
@@ -5113,6 +5121,7 @@
   }
   async function startView3D(x) {
     View3D.x = x;
+    if (!$('#ex3d-c')) return; // Øvelsen har illustrasjon i stedet for 3D
     try { await Ex.load3d(); } catch (e) { const l = $('#ex3d-load'); if (l) l.textContent = 'Fikk ikke lastet 3D-visningen'; return; }
     const cv = $('#ex3d-c'); if (!cv) return;
     const v = await window.PCEx3D.create(cv, {});

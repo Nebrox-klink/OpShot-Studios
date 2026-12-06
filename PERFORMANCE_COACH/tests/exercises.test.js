@@ -37,3 +37,12 @@ assert.ok(L.search('lop', '', 'nb').length > 10, 'ø som o');
 assert.ok(L.search('kettlebell sving', '', 'nb').some((e) => e.id === 'kettlebellsving'));
 assert.ok(L.search('fotball', '', 'nb').some((e) => e.id === 'fotballkamp'));
 assert.ok(L.search('yoga', '', 'en').length >= 30, 'kategori-ord gir treff');
+// Illustrasjonene (Open Exercises Dataset) finnes som filer, og minst 400 øvelser har en
+{
+  const fs = require('node:fs'); const path = require('node:path');
+  const withMedia = L.list.filter((e) => L.media(e.id));
+  assert.ok(withMedia.length >= 400, 'illustrasjoner: ' + withMedia.length);
+  for (const e of withMedia) assert.ok(fs.existsSync(path.join(__dirname, '..', 'app', L.media(e.id))), 'mangler fil: ' + L.media(e.id));
+  assert.equal(L.media('finnes-ikke'), null);
+  assert.ok(L.mediaCredit.license === 'CC BY 4.0');
+}
