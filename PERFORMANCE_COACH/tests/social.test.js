@@ -44,7 +44,7 @@ function unit() {
 
   const p = SO.cleanProfile({ on: true, bio: '  Hei  ', share: { tests: false, tull: true } }, null);
   assert.deepEqual(p, { on: true, private: true, bio: 'Hei', share: { sessions: true, tests: false, activity: true } });
-  assert.equal(SO.cleanProfile({ private: false }, p).private, false);
+  assert.equal(SO.cleanProfile({ private: false }, p).private, true, 'alle følgere må godkjennes');
   console.log('ok - innlegg, tall og profil');
 }
 
@@ -76,7 +76,7 @@ async function api() {
     await call('PUT', '/api/social/me', { on: true }, ola.token);
     assert.equal((await call('GET', '/api/social/users?q=kar', null, ola.token)).data.users[0].id, kari.user.id);
 
-    // Privat profil: forespørsel, ingen innlegg før godkjenning.
+    // Forespørsel som må godtas, ingen innlegg før godkjenning.
     let r = await call('GET', `/api/social/users/${kari.user.id}`, null, ola.token);
     assert.equal(r.data.profile.visible, false);
     assert.equal(r.data.profile.posts, undefined);
@@ -115,10 +115,13 @@ async function api() {
     r = await call('GET', '/api/social/feed', null, ola.token);
     assert.ok(r.data.posts.every((x) => x.kind === 'test'));
 
-    // Åpen profil: alle kan følge uten godkjenning. Fjerne følger og slå av profilen.
+    // Også med private: false må forespørselen godtas. Fjerne følger og slå av profilen.
     await call('PUT', '/api/social/me', { on: true, private: false }, kari.token);
     await call('PUT', '/api/social/me', { on: true }, per.token);
-    assert.equal((await call('POST', `/api/social/follow/${kari.user.id}`, null, per.token)).data.status, 'ok');
+    assert.equal((await call('POST', `/api/social/follow/${kari.user.id}`, null, per.token)).data.status, 'pending');
+    assert.equal((await call('GET', `/api/social/users/${kari.user.id}`, null, per.token)).data.profile.visible, false);
+    const rq = (await call('GET', '/api/social/me', null, kari.token)).data.requests.find((x) => x.user.id === per.user.id);
+    await call('POST', `/api/social/requests/${rq.id}/approve`, null, kari.token);
     assert.equal((await call('GET', '/api/social/me', null, kari.token)).data.followers.length, 2);
     await call('DELETE', `/api/social/followers/${per.user.id}`, null, kari.token);
     assert.equal((await call('GET', '/api/social/me', null, kari.token)).data.followers.length, 1);

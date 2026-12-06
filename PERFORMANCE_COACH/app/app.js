@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '73'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '74'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1900,7 +1900,7 @@
     },
     async follow(id) {
       const r = await api('POST', '/api/social/follow/' + id);
-      toast(r.status === 'pending' ? 'Forespørsel sendt' : 'Du følger nå');
+      toast('Forespørsel sendt. Du ser treningen når den er godtatt.');
       this.feed = null;
       await this.refresh();
     },
@@ -1949,7 +1949,7 @@
     const st = x.status;
     const btn = extra != null ? extra
       : st === 'ok' ? `<button type="button" class="btn small ghost" data-action="soc-unfollow" data-id="${esc(x.id)}">${esc(tr('Følger'))}</button>`
-      : st === 'pending' ? `<button type="button" class="btn small ghost" data-action="soc-unfollow" data-id="${esc(x.id)}">${esc(tr('Sendt'))}</button>`
+      : st === 'pending' ? `<button type="button" class="btn small ghost" data-action="soc-unfollow" data-id="${esc(x.id)}">${esc(tr('Venter'))}</button>`
       : `<button type="button" class="btn small" data-action="soc-follow" data-id="${esc(x.id)}">${esc(tr('Følg'))}</button>`;
     return `<div class="soc-user"><button type="button" class="sp-head" data-action="soc-user" data-id="${esc(x.id)}">
         <span class="avatar sm">${esc(initialsOf(x.name || '?'))}</span>
@@ -1974,17 +1974,17 @@
     const followBtn = p.me ? `<button type="button" class="btn small ghost" data-open-sheet="soc-settings">${esc(tr('Rediger'))}</button>`
       : p.status === 'ok' ? `<button type="button" class="btn small ghost" data-action="soc-unfollow" data-id="${esc(p.id)}">${esc(tr('Følger'))}</button>`
       : p.status === 'pending' ? `<button type="button" class="btn small ghost" data-action="soc-unfollow" data-id="${esc(p.id)}">${esc(tr('Forespørsel sendt'))}</button>`
-      : `<button type="button" class="btn small" data-action="soc-follow" data-id="${esc(p.id)}">${esc(tr(p.followsYou ? 'Følg tilbake' : 'Følg'))}</button>`;
+      : `<button type="button" class="btn small" data-action="soc-follow" data-id="${esc(p.id)}">${esc(tr(p.followsYou ? 'Be om å følge tilbake' : 'Be om å følge'))}</button>`;
     const s = p.stats || {};
     return `<section class="card soc-prof">
         <span class="avatar lg">${esc(initialsOf(p.name || '?'))}</span>
-        <div class="sp-who"><b>${esc(p.name)}</b><small>@${esc(p.username)}${p.sport ? ' · ' + esc(tr(p.sport)) : ''}${p.private ? ' · ' + esc(tr('Privat')) : ''}</small>
+        <div class="sp-who"><b>${esc(p.name)}</b><small>@${esc(p.username)}${p.sport ? ' · ' + esc(tr(p.sport)) : ''}</small>
           ${p.bio ? `<p class="small" style="margin:6px 0 0">${esc(p.bio)}</p>` : ''}</div>
         <div class="soc-counts"><div><b>${p.followers}</b><small>${esc(tr('følgere'))}</small></div><div><b>${p.following}</b><small>${esc(tr('følger'))}</small></div>
           ${s.total ? `<div><b>${s.total.sessions}</b><small>${esc(tr('økter'))}</small></div>` : ''}</div>
         <div class="soc-act-btn">${followBtn}${p.followsYou && !p.me ? `<span class="muted small">${esc(tr('Følger deg'))}</span>` : ''}</div></section>
-      ${!p.visible ? `<section class="card empty-hero"><span class="eh-ic">${glyph('users')}</span><b>${esc(tr('Privat profil'))}</b>
-          <p class="muted small">${esc(tr('Følg for å se øktene og fremgangen. Forespørselen må godkjennes.'))}</p></section>` : `
+      ${!p.visible ? `<section class="card empty-hero"><span class="eh-ic">${glyph('users')}</span><b>${esc(tr(p.status === 'pending' ? 'Venter på svar' : 'Send en forespørsel'))}</b>
+          <p class="muted small">${esc(tr(p.status === 'pending' ? 'Du ser øktene og fremgangen når forespørselen er godtatt.' : 'Når forespørselen er godtatt, ser du øktene, aktivitetsnivået og testene.'))}</p></section>` : `
       ${socActivityHtml(s.activity)}
       ${s.topTypes && s.topTypes.length ? `<section class="card"><h3 style="margin:0 0 8px">${esc(tr('Mest trent siste 4 uker'))}</h3>
         <div class="chips">${s.topTypes.map((t) => `<span class="pill">${esc(socType(t.type))} · ${t.n}</span>`).join('')}</div></section>` : ''}
@@ -2014,10 +2014,10 @@
       ${chk('tests', 'Tester og progresjon', 'Resultater, personlige rekorder og fremgang')}
       <p class="muted small soc-never">${glyph('ok')} ${esc(tr('Deles aldri: innsjekk (søvn, stress, humør, smerte), kosthold, vekt, syklus, skader, notater og mål.'))}</p>
       <h4 class="sec">${esc(tr('Hvem kan se'))}</h4>
-      <div class="soc-radio" role="radiogroup">
-        <label><input type="radio" name="private" value="1" ${pr.private !== false ? 'checked' : ''}><span>${esc(tr('Godkjente følgere'))}</span></label>
-        <label><input type="radio" name="private" value="0" ${pr.private === false ? 'checked' : ''}><span>${esc(tr('Alle'))}</span></label></div>
-      <p class="muted small" style="margin:0 2px 10px">${esc(tr('Navnet ditt kan søkes opp. Med «Godkjente følgere» må du godta hver forespørsel før de ser treningen din.'))}</p>
+      <p class="muted small" style="margin:0 2px 6px">${esc(tr('Bare følgere du har godtatt. Alle som vil følge deg, sender en forespørsel som du godtar eller avslår, på samme måte som en coach. Navnet og brukernavnet ditt kan søkes opp.'))}</p>
+      <div class="soc-cmp">
+        <div><b>${glyph('users')} ${esc(tr('Venner'))}</b><span>${esc(tr('Sender forespørsel som du godtar. Ser bare treningen du deler her.'))}</span></div>
+        <div><b>${glyph('target')} ${esc(tr('Coach'))}</b><span>${esc(tr('Kobles med kode du lager. Ser også innsjekk, kosthold, vekt, skader og plan.'))}</span></div></div>
       <label class="field"><span>${esc(tr('Om deg (valgfritt)'))}</span><input name="bio" maxlength="160" value="${esc(pr.bio || '')}" placeholder="${esc(tr('F.eks. Løper og bryter fra Bergen'))}"></label>
       <button class="btn block" type="submit">${esc(tr(first ? 'Slå på profilen' : 'Lagre'))}</button>
       ${!first && pr.on ? `<button type="button" class="btn block danger" style="margin-top:10px" data-action="soc-off">${esc(tr('Slå av profilen'))}</button>
@@ -6220,7 +6220,7 @@
     },
     async 'soc-set'(fd) {
       const first = fd.get('first') === '1';
-      await Social.save({ on: true, private: fd.get('private') !== '0', bio: String(fd.get('bio') || ''),
+      await Social.save({ on: true, bio: String(fd.get('bio') || ''),
         share: { sessions: fd.get('share_sessions') === 'on', tests: fd.get('share_tests') === 'on', activity: fd.get('share_activity') === 'on' } });
       if (first) Social.view = 'finn';
       Social.users = null;

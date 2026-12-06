@@ -13,11 +13,11 @@ const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
 const SHARE_KEYS = ['sessions', 'tests', 'activity'];
 const DEFAULT_SHARE = { sessions: true, tests: true, activity: true };
 
-// Bare feltene som er med i b endres. Profilen er privat (følgere må godkjennes) til brukeren velger åpen.
+// Bare feltene som er med i b endres. Alle som vil følge, må godkjennes av brukeren, på samme måte som en coach.
 function cleanProfile(b, prev) {
-  const out = Object.assign({ on: false, private: true, bio: '', share: Object.assign({}, DEFAULT_SHARE) }, prev || {});
+  const out = Object.assign({ on: false, bio: '', share: Object.assign({}, DEFAULT_SHARE) }, prev || {});
+  out.private = true;
   if ('on' in b) out.on = b.on === true;
-  if ('private' in b) out.private = b.private !== false;
   if ('bio' in b) out.bio = str(b.bio, 160);
   if (b.share && typeof b.share === 'object') {
     out.share = Object.assign({}, out.share);

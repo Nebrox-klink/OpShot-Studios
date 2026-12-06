@@ -1271,8 +1271,8 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const rel = (from, to) => db.follows.find((f) => f.from === from && f.to === to) || null;
       const followingOk = (id) => db.follows.filter((f) => f.from === id && f.status === 'ok' && prof(f.to)).map((f) => f.to);
       const followersOk = (id) => db.follows.filter((f) => f.to === id && f.status === 'ok' && prof(f.from)).map((f) => f.from);
-      // Innleggene og tallene ser man selv, godkjente følgere, og alle når profilen er åpen.
-      const canSee = (id) => id === u.id || (prof(id) && (!prof(id).private || (rel(u.id, id) || {}).status === 'ok'));
+      // Innleggene og tallene ser man selv og følgere man har godkjent.
+      const canSee = (id) => id === u.id || (prof(id) && (rel(u.id, id) || {}).status === 'ok');
       const kudosOf = (owner, pid) => db.kudos[owner + ':' + pid] || [];
       const decorate = (owner, posts) => posts.map((x) => {
         const k = kudosOf(owner, x.id);
@@ -1295,8 +1295,6 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         const b = await readBody(req);
         const prev = db.social[u.id];
         db.social[u.id] = SO.cleanProfile(b || {}, prev);
-        // Åpen profil: ventende forespørsler godkjennes.
-        if (!db.social[u.id].private) for (const f of db.follows) if (f.to === u.id && f.status === 'pending') f.status = 'ok';
         save();
         return send(res, 200, { profile: db.social[u.id] });
       }
@@ -1311,7 +1309,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
           for (const l of db.links) if (l.status === 'approved') { if (l.athleteId === u.id) ids.add(l.followerId); if (l.followerId === u.id) ids.add(l.athleteId); }
           list = [...ids].filter((id) => id !== u.id && prof(id) && !rel(u.id, id)).map(userOf).filter(Boolean);
         }
-        const users = list.slice(0, 20).map((x) => Object.assign(card(x.id), { private: prof(x.id).private, status: (rel(u.id, x.id) || {}).status || null }));
+        const users = list.slice(0, 20).map((x) => Object.assign(card(x.id), { status: (rel(u.id, x.id) || {}).status || null }));
         return send(res, 200, { users, suggested: q.length < 2 });
       }
       const userMatch = /^\/api\/social\/users\/([\w-]+)$/.exec(p);
@@ -1321,7 +1319,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         const sp = db.social[id] || SO.cleanProfile({}, null);
         const r = rel(u.id, id);
         const out = Object.assign(card(id) || {}, {
-          bio: sp.bio, private: sp.private, me: id === u.id, status: r ? r.status : null,
+          bio: sp.bio, me: id === u.id, status: r ? r.status : null,
           followsYou: (rel(id, u.id) || {}).status === 'ok',
           followers: followersOk(id).length, following: followingOk(id).length,
           visible: canSee(id),
@@ -1343,10 +1341,9 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
           if (!target) throw new HttpError(404, 'Fant ikke profilen');
           if (rel(u.id, id)) throw new HttpError(409, 'Du følger allerede, eller har sendt en forespørsel');
           if (db.follows.filter((f) => f.from === u.id).length >= 1000) throw new HttpError(429, 'Du følger for mange');
-          const f = { id: crypto.randomUUID(), from: u.id, to: id, status: target.private ? 'pending' : 'ok', at: Date.now() };
+          const f = { id: crypto.randomUUID(), from: u.id, to: id, status: 'pending', at: Date.now() };
           db.follows.push(f);
-          if (f.status === 'pending') notify(id, 'follow-req', `${u.name} vil følge deg`, 'Godkjenn eller avslå under Venner.', { sub: 'sosial', social: 'requests' });
-          else notify(id, 'follow', `${u.name} følger deg nå`, '', { sub: 'sosial', user: u.id });
+          notify(id, 'follow-req', `${u.name} vil følge deg`, 'Godta eller avslå under Venner. Godtar du, ser hen øktene, aktivitetsnivået og testene dine.', { sub: 'sosial', social: 'requests' });
           save();
           return send(res, 201, { status: f.status });
         }

@@ -1789,3 +1789,8 @@ button .glyph:only-child { margin: auto; }
 .soc-radio input:focus-visible + span { outline: 2px solid var(--accent); }
 .sp-title .pill { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .sp-title { flex-direction: column; align-items: flex-start; gap: 6px; }
+.soc-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 12px; }
+.soc-cmp div { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.soc-cmp b { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.soc-cmp b .glyph { width: 16px; height: 16px; color: var(--accent); }
+.soc-cmp span { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
