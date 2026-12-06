@@ -2138,3 +2138,48 @@ html.soc-open #tabbar { visibility: hidden; }
 .dq .pq .pk-c { flex: 1 1 auto; }
 .pq.pk-sm .pk-c > span, .dq .pk-c > span { white-space: nowrap; }
 .bm svg { width: 160px; }
+
+/* Coachens Hjem: widgets, oversikt som rister og ukeplanen til valgt utøver */
+.fw.sel { border-color: var(--accent); }
+.cs-hint { text-align: center; margin-top: 6px; }
+.ov { margin: 4px 0 14px; }
+.ov-h { display: flex; justify-content: space-between; align-items: center; margin: 6px 2px 10px; }
+.ov-h b { font-size: 18px; }
+.ov-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 6px; }
+.ov-a { display: grid; justify-items: center; gap: 3px; padding: 6px 2px; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity .2s, transform .2s; }
+.ov-av { width: 60px; height: 60px; border-radius: 18px; display: grid; place-items: center; font-weight: 800; font-size: 19px; background: var(--surface); box-shadow: var(--shadow);
+  border: 2.5px solid var(--grey, #888); color: var(--ink); }
+.t-grønn .ov-av, .ov-av.t-grønn { border-color: var(--green); }
+.t-gul .ov-av, .ov-av.t-gul { border-color: var(--yellow); }
+.t-rød .ov-av, .ov-av.t-rød { border-color: var(--red); }
+.t-ukjent .ov-av, .ov-av.t-ukjent { border-color: color-mix(in srgb, var(--ink) 25%, transparent); border-style: dashed; }
+.ov-a b { font-size: 13.5px; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-a small { font-size: 11px; color: var(--muted); text-align: center; line-height: 1.2; }
+.ov.wiggle .ov-a { animation: ovWiggle .32s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.13s); }
+.ov.wiggle .ov-a:nth-child(even) { animation-direction: alternate-reverse; animation-duration: .29s; }
+@keyframes ovWiggle { from { transform: rotate(-2.4deg); } to { transform: rotate(2.4deg) translateY(-1px); } }
+.ov:not(.wiggle) .ov-a:not(.on) { opacity: .45; transform: scale(.92); }
+.ov-a.on .ov-av { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); transform: scale(1.06); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent); }
+@media (prefers-reduced-motion: reduce) { .ov.wiggle .ov-a { animation: none; } }
+
+.cw { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 14px; animation: ccIn .35s ease-out both; }
+.cw-h { display: flex; align-items: center; gap: 12px; }
+.ov-av.sm { width: 44px; height: 44px; border-radius: 14px; font-size: 15px; box-shadow: none; }
+.cw-n { display: grid; gap: 2px; } .cw-n b { font-size: 18px; } .cw-n small { color: var(--muted); }
+.cw-wk { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; }
+.cw-wk b { margin-left: auto; } .cw-wk .muted { margin-right: auto; }
+.cw-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+.cw-b { display: grid; justify-items: center; gap: 4px; padding: 10px 4px; border: 0; border-radius: 14px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+.cw-b svg { width: 20px; height: 20px; color: var(--accent); }
+.cw-b:active { transform: scale(.95); }
+.cw-day { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+.cw-day.past { opacity: .6; }
+.cw-dl { display: grid; justify-items: center; align-content: start; padding-top: 4px; }
+.cw-dl b { font-size: 13px; text-transform: uppercase; } .cw-dl small { font-size: 18px; font-weight: 750; }
+.cw-day.today .cw-dl { color: var(--accent); }
+.cw-items { display: grid; gap: 6px; min-width: 0; }
+.cw-free { color: var(--muted); font-size: 14px; padding: 6px 0 0; }
+.cw-add { justify-self: start; border: 1px dashed color-mix(in srgb, var(--accent) 50%, transparent); background: none; color: var(--accent); border-radius: 99px; padding: 5px 12px; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.rm-time { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface-2); border-radius: 14px; padding: 8px 14px; font-weight: 600; font-size: 14px; }
+.rm-time input { border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; }
+.tabbar { grid-template-columns: repeat(var(--tabs, 5), 1fr); }

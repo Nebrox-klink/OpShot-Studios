@@ -25,7 +25,7 @@
   // Fanen «innsjekk» heter Oppfølging: dagens innsjekk, chat med coach, mål, tester, vekt, syklus og tilkoblinger.
   // Mer er bare innstillinger: abonnement, profil, konto, språk og utseende.
   const ATHLETE_TABS = ['hjem', 'plan', 'okter', 'innsjekk', 'mer'];
-  const FOLLOWER_TABS = ['hjem', 'plan', 'mer'];
+  const FOLLOWER_TABS = ['start', 'hjem', 'plan', 'mer'];
   // Ikoner i SF Symbols-stil: kontur når fanen ikke er valgt, fylt når den er valgt.
   const ICONS = {
     hjem: ['<path d="M3.5 10.6 12 3.8l8.5 6.8V20a1 1 0 0 1-1 1H15v-6.2H9V21H4.5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '79'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '80'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1699,6 +1699,96 @@
         <button class="btn small" ${x.attr}>${esc(x.btn)}</button></div>`).join('')}</section>`;
   }
 
+  // ---------- Coachens Hjem ----------
+  // Fire store widgets for det man gjør oftest, og en oversikt der utøverne rister (som når man redigerer
+  // hjemskjermen på iPhone). Velger man en utøver, kommer ukeplanen hennes eller hans rett under.
+  let coachStartShown = false;
+  const CoachHome = { ov: false, sel: null };
+  function coachActive() { return (followed || []).filter((f) => !f.locked && f.summary); }
+  function viewCoachStart() {
+    if (followed == null) { loadFollowed().then(render).catch(() => {}); }
+    if (Chat.threads == null) Chat.loadThreads().then(() => { if (tab === 'start') render(); });
+    const h = new Date().getHours();
+    const hi = h < 10 ? 'God morgen' : h < 17 ? 'Hei' : 'God kveld';
+    const head = `<div class="screen-head"><div><div class="greet">${esc(tr(hi))}${me && me.name ? ', ' + esc(me.name.split(' ')[0]) : ''}</div><h1>${esc(tr('Hjem'))}</h1></div>${Notif.bell()}</div>`;
+    if (followed == null) return `${head}<p class="muted">${esc(tr('Laster…'))}</p>`;
+    const list = coachActive();
+    if (!list.length) {
+      return `${head}<button type="button" class="card tap empty-cta" data-tab="hjem"><span class="ec-ic">${glyph('adduser')}</span><b>${esc(tr('Legg til din første utøver'))}</b>
+        <span class="muted small">${esc(tr('Utøveren lager en kode under Oppfølging → Coach og tilgang. Du skriver den inn under Oppfølging.'))}</span></button>`;
+    }
+    const unread = Chat.unread();
+    const need = list.filter((f) => ['rød', 'gul'].includes(traffOf(f.summary))).length;
+    const noPlan = list.filter((f) => f.summary.nextWeekPlanned === 0).length;
+    const noCi = list.filter((f) => traffOf(f.summary) === 'ukjent').length;
+    const w = [
+      { ic: 'chat', t: 'Send melding', v: esc(unread ? `${unread} ${tr(unread === 1 ? 'ulest' : 'uleste')}` : tr('Skriv til en utøver')), s: unread ? tr('Trykk for å lese og svare') : tr('Velg hvem du vil skrive til'), alert: unread > 0, badge: unread ? (unread > 9 ? '9+' : unread) : '', attr: unread ? 'data-action="chat-list"' : 'data-action="coach-pick" data-kind="msg"' },
+      { ic: 'calendar', t: 'Plan', v: esc(tr('Lag eller endre')), s: noPlan ? `${noPlan} ${tr(noPlan === 1 ? 'mangler plan neste uke' : 'mangler plan neste uke')}` : tr('Alle har plan neste uke'), alert: noPlan > 0, badge: noPlan || '', attr: 'data-action="coach-pick" data-kind="plan"' },
+      { ic: 'bell', t: 'Påminnelse', v: esc(tr('Send varsel')), s: noCi ? `${noCi} ${tr('har ikke sjekket inn i dag')}` : tr('Innsjekk, møte eller frist'), attr: 'data-open-sheet="coach-remind"' },
+      { ic: 'users', t: 'Oversikt', v: esc(`${list.length} ${tr(list.length === 1 ? 'utøver' : 'utøvere')}`), s: need ? `${need} ${tr('trenger deg nå')}` : tr('Se uka til hver utøver'), tone: CoachHome.ov ? 'sel' : '', attr: 'data-action="cs-overview"' },
+    ];
+    return `${head}${fwGrid(w)}${CoachHome.ov ? coachOverviewHtml(list) : `<p class="muted small cs-hint">${esc(tr('Trykk på Oversikt for å velge en utøver og se uka.'))}</p>`}`;
+  }
+  function coachOverviewHtml(list) {
+    const sel = CoachHome.sel && list.find((f) => f.athleteId === CoachHome.sel);
+    const tiles = sortTeam(list).map((f, i) => {
+      const s = f.summary, t = traffOf(s);
+      const score = s.readiness != null ? s.readiness : s.today && s.today.readiness != null ? s.today.readiness : null;
+      return `<button type="button" class="ov-a t-${esc(t)}${sel && sel.athleteId === f.athleteId ? ' on' : ''}" data-action="cs-pick" data-id="${esc(f.athleteId)}" style="--i:${i}">
+        <span class="ov-av">${esc(initialsOf(s.name))}</span><b>${esc(String(s.name || '').split(' ')[0])}</b><small>${esc(t === 'rød' ? tr('Trenger hvile') : t === 'gul' ? tr('Følg med') : t === 'grønn' ? tr('Klar') : tr('Ikke sjekket inn'))}</small></button>`;
+    }).join('');
+    return `<section class="ov${sel ? '' : ' wiggle'}">
+      <div class="ov-h"><b>${esc(tr(sel ? 'Utøvere' : 'Velg en utøver'))}</b><button type="button" class="sec-add" data-action="cs-overview">${esc(tr('Ferdig'))}</button></div>
+      <div class="ov-grid">${tiles}</div></section>
+      ${sel ? coachWeekHtml(sel) : ''}`;
+  }
+  function coachWeekHtml(f) {
+    const s = f.summary;
+    if (Plan.athleteId !== f.athleteId) { Plan.athleteId = f.athleteId; Plan.week = weekStartOf(today()); Plan.loadedKey = null; }
+    if (Plan.loadedKey !== Plan.key()) { Plan.ensure(); if (Plan.loading) Plan.loading.then(() => { if (tab === 'start') render(); }); }
+    const days = [];
+    for (let i = 0; i < 7; i++) days.push(PC.addDays(Plan.week, i));
+    const ready = Plan.loadedKey === Plan.key();
+    const total = ready ? Plan.items.length : 0;
+    const done = ready ? Plan.items.filter((x) => x.done).length : 0;
+    const t = today();
+    return `<section class="cw">
+      <div class="cw-h"><span class="ov-av sm t-${esc(traffOf(s))}">${esc(initialsOf(s.name))}</span>
+        <span class="cw-n"><b>${esc(s.name)}</b><small>${ready ? `${total} ${tr(total === 1 ? 'punkt' : 'punkter')} · ${done} ${tr('gjort')}` : esc(tr('Henter planen…'))}</small></span></div>
+      <div class="cw-wk"><button type="button" class="iconbtn" data-action="cs-week" data-d="-7" aria-label="${esc(tr('Forrige uke'))}">‹</button>
+        <b>${esc(tr('Uke'))} ${isoWeek(Plan.week)}</b><span class="muted small">${esc(shortDate(Plan.week))}–${esc(shortDate(days[6]))}</span>
+        <button type="button" class="iconbtn" data-action="cs-week" data-d="7" aria-label="${esc(tr('Neste uke'))}">›</button></div>
+      <div class="cw-acts">
+        <button type="button" class="cw-b" data-action="chat-athlete" data-id="${esc(f.athleteId)}">${glyph('chat')}<span>${esc(tr('Melding'))}</span></button>
+        <button type="button" class="cw-b" data-action="coach-do" data-id="${esc(f.athleteId)}" data-kind="plan">${glyph('calendar')}<span>${esc(tr('Åpne i Plan'))}</span></button>
+        <button type="button" class="cw-b" data-action="coach-adjust-menu" data-id="${esc(f.athleteId)}">${glyph('target')}<span>${esc(tr('Juster'))}</span></button>
+        <button type="button" class="cw-b" data-action="athlete-open" data-id="${esc(f.athleteId)}">${glyph('trend')}<span>${esc(tr('Profil'))}</span></button></div>
+      ${!ready ? '' : days.map((d, i) => {
+        const its = Plan.items.filter((x) => x.date === d).sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+        return `<div class="cw-day${d === t ? ' today' : ''}${d < t ? ' past' : ''}"><div class="cw-dl"><b>${esc(tr(DAY_NAMES[i]).slice(0, 3))}</b><small>${esc(shortDate(d, { day: 'numeric' }))}</small></div>
+          <div class="cw-items">${its.length ? its.map(planItemHtml).join('') : `<span class="cw-free">${esc(tr('Fri'))}</span>`}
+          ${Plan.canWrite ? `<button type="button" class="cw-add" data-open-sheet="plan-new" data-id="${esc(d)}">+ ${esc(tr('Legg til'))}</button>` : ''}</div></div>`;
+      }).join('')}
+    </section>`;
+  }
+  // Påminnelse til én eller flere utøvere. Sendes som melding i chatten, så de får varsel.
+  function coachRemindSheet() {
+    const list = coachActive().filter((f) => Chat.byPerson(f.athleteId));
+    if (!list.length) return `<div class="empty">${esc(tr('Ingen utøvere du kan sende til ennå.'))}</div>`;
+    const pre = CoachHome.sel && list.some((f) => f.athleteId === CoachHome.sel) ? CoachHome.sel : null;
+    return `<form data-form="remind" novalidate class="nf">
+      <p class="nf-q">${esc(tr('Hva gjelder det?'))}</p>
+      ${pickChips('rtype', [['innsjekk', tr('Innsjekk')], ['mote', tr('Møte')], ['frist', tr('Frist')], ['annet', tr('Annet')]], 'innsjekk')}
+      <p class="nf-q">${esc(tr('Til hvem?'))}</p>
+      <div class="pq pk-wrap">${list.length > 1 ? `<label class="pk-c"><input type="checkbox" data-all-to><span>${esc(tr('Alle'))}</span></label>` : ''}
+        ${list.map((f) => `<label class="pk-c"><input type="checkbox" name="to" value="${esc(f.athleteId)}" ${pre === f.athleteId || list.length === 1 ? 'checked' : ''}><span>${esc(f.summary.name)}</span></label>`).join('')}</div>
+      <p class="nf-q">${esc(tr('Når?'))}</p>
+      ${dateQuick('when', today(), { items: [['today', tr('I dag')], ['1', tr('I morgen')], ['7', tr('Om en uke')]] })}
+      <label class="rm-time"><span>${esc(tr('Klokkeslett (valgfritt)'))}</span><input type="time" name="time"></label>
+      <input class="nf-in" type="text" name="note" maxlength="200" placeholder="${esc(tr('Melding (valgfritt), f.eks. ta med pulsbelte'))}">
+      <button class="btn block nf-go" type="submit">${esc(tr('Send påminnelse'))}</button></form>`;
+  }
+
   // Velg utøver for en snarvei. Med én utøver går man rett videre.
   function coachPickSheet(kind) {
     const list = (followed || []).filter((f) => !f.locked && f.summary && !f.summary.empty);
@@ -3173,6 +3263,8 @@
   document.addEventListener('change', (e) => {
     const t = e.target;
     if (!t || !t.matches) return;
+    if (t.matches('input[data-all-to]')) { t.form.querySelectorAll('input[name="to"]').forEach((x) => { x.checked = t.checked; }); return; }
+    if (t.matches('input[name="to"]') && t.form) { const all = t.form.querySelector('[data-all-to]'); if (all) all.checked = [...t.form.querySelectorAll('input[name="to"]')].every((x) => x.checked); return; }
     if (t.matches('input[data-dq]')) {
       const f = t.form, inp = f && f.elements[t.dataset.dq];
       if (!inp) return;
@@ -4211,7 +4303,7 @@
     },
   };
 
-  const VIEWS = { hjem: viewHjem, plan: viewPlan, innsjekk: viewInnsjekk, okter: viewOkter, mer: viewMer };
+  const VIEWS = { start: () => viewCoachStart(), hjem: viewHjem, plan: viewPlan, innsjekk: viewInnsjekk, okter: viewOkter, mer: viewMer };
 
   // ---------- Opptak av økt med live puls (Bluetooth) ----------
   // Leser standard pulsmåling (Heart Rate Service 0x180D) fra pulsbelte eller klokke som sender puls.
@@ -6321,8 +6413,11 @@
     } else if (kind === 'soc-settings') {
       title = 'Din sosiale profil';
       body = socSettingsForm((Social.me && Social.me.profile) || {}, false);
+    } else if (kind === 'coach-remind') {
+      title = 'Send påminnelse';
+      body = coachRemindSheet();
     } else if (kind === 'coach-pick') {
-      title = { 'plan-next': 'Planlegg neste uke for', uke: 'Ukevurdering for', mnd: 'Månedsvurdering for', juster: 'Juster for' }[extra] || 'Velg utøver';
+      title = { msg: 'Send melding til', plan: 'Lag eller endre plan for', 'plan-next': 'Planlegg neste uke for', uke: 'Ukevurdering for', mnd: 'Månedsvurdering for', juster: 'Juster for' }[extra] || 'Velg utøver';
       body = coachPickSheet(extra);
     } else if (kind === 'coach-adjust-menu') {
       const f = Coach.find(extra);
@@ -6508,6 +6603,29 @@
       state.injuries.push({ id: uid(), area, severity: numOrNull(fd.get('severity')) ?? 0, startDate: today(), status: String(fd.get('status') || 'aktiv').slice(0, 80), note: String(fd.get('note') || '') });
       touch();
       return ['Registrert'];
+    },
+    async remind(fd) {
+      const to = fd.getAll('to');
+      if (!to.length) return ['Velg hvem som skal få påminnelsen', true];
+      const type = String(fd.get('rtype') || 'innsjekk');
+      const when = String(fd.get('when') || today());
+      const time = String(fd.get('time') || '');
+      const note = String(fd.get('note') || '').trim();
+      const day = when === today() ? tr('i dag') : when === PC.addDays(today(), 1) ? tr('i morgen') : shortDate(when, { weekday: 'long', day: 'numeric', month: 'short' });
+      const at = `${day}${time ? ` ${tr('kl.')} ${time}` : ''}`;
+      const head = type === 'innsjekk' ? `${tr('Husk innsjekken')} ${at}.` : type === 'mote' ? `${tr('Påminnelse: møte')} ${at}.` : type === 'frist' ? `${tr('Påminnelse: frist')} ${at}.` : `${tr('Påminnelse')} (${at}):`;
+      if (type === 'annet' && !note) return ['Skriv hva påminnelsen gjelder', true];
+      const text = `🔔 ${head}${note ? ' ' + note : ''}`;
+      if (!Chat.threads) await Chat.loadThreads();
+      let n = 0;
+      for (const id of to) {
+        const th = Chat.byPerson(id);
+        if (!th) continue;
+        await api('POST', `/api/chat/${th.linkId}`, { text });
+        n++;
+      }
+      Chat.loadThreads();
+      return [n === 1 ? 'Påminnelse sendt' : `Påminnelse sendt til ${n}`];
     },
     weigh(fd) {
       const kg = numOrNull(fd.get('kg'));
@@ -7142,6 +7260,7 @@
   // Snarveiene for coachen: planlegg uke, vurdering eller justering for én utøver.
   async function coachDo(id, kind) {
     closeSheet();
+    if (kind === 'msg') { Chat.openWith(id); return; }
     if (kind === 'plan' || kind === 'plan-next') {
       Plan.athleteId = id;
       Plan.loadedKey = null;
@@ -7225,6 +7344,9 @@
       openSheet('coach-pick', btn.dataset.kind); return;
     }
     if (action === 'coach-do') { await coachDo(id, btn.dataset.kind); return; }
+    if (action === 'cs-overview') { CoachHome.ov = !CoachHome.ov; if (!CoachHome.ov) CoachHome.sel = null; render(); if (CoachHome.ov) setTimeout(() => { const o = $('.ov'); if (o) o.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); return; }
+    if (action === 'cs-pick') { CoachHome.sel = CoachHome.sel === id ? null : id; render(); if (CoachHome.sel) setTimeout(() => { const c = $('.cw'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); return; }
+    if (action === 'cs-week') { Plan.week = PC.addDays(Plan.week, Number(btn.dataset.d)); Plan.loadedKey = null; render(); return; }
     if (action === 'coach-adjust-menu') { openSheet('coach-adjust-menu', id); return; }
     if (action === 'coach-adjust') { openSheet('coach-adjust', { id, sec: btn.dataset.kind }); return; }
     if (action === 'coach-assess') { openSheet('coach-assess', { id, kind: btn.dataset.kind, period: btn.dataset.period }); return; }
@@ -8202,13 +8324,15 @@
     const bar = $('#tabbar');
     const icon = (k, on) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k][on ? 1 : 0]}</svg>`;
     bar.hidden = false;
+    bar.style.setProperty('--tabs', tabsFor().length);
     bar.innerHTML = tabsFor().map((k) => {
       const on = tab === k;
       if (k === 'okter') {
         return `<button class="plus ${on ? 'on' : ''}" data-tab="okter" aria-label="Logg økt eller mat" aria-current="${on ? 'page' : 'false'}"><span class="fab" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span>Logg</span></button>`;
       }
-      const label = k === 'hjem' && isFollower() ? 'Oppfølging' : TAB_LABEL[k];
-      return `<button data-tab="${k}" class="${on ? 'on' : ''}" aria-current="${on ? 'page' : 'false'}">${icon(k, on)}<span>${esc(label)}</span></button>`;
+      const label = isFollower() ? ({ start: 'Hjem', hjem: 'Oppfølging' }[k] || TAB_LABEL[k]) : TAB_LABEL[k];
+      const ik = isFollower() ? ({ start: 'hjem', hjem: 'innsjekk' }[k] || k) : k;
+      return `<button data-tab="${k}" class="${on ? 'on' : ''}" aria-current="${on ? 'page' : 'false'}">${icon(ik, on)}<span>${esc(label)}</span></button>`;
     }).join('');
   }
 
@@ -8220,7 +8344,8 @@
       paint(app, viewAuth());
       return;
     }
-    if (!tabsFor().includes(tab)) tab = 'hjem';
+    if (isFollower() && !coachStartShown) { coachStartShown = true; if (tab === 'hjem' && !sub) tab = 'start'; }
+    if (!tabsFor().includes(tab)) tab = isFollower() ? 'start' : 'hjem';
     pruneFree();
     renderTabbar();
     const fn = VIEWS[tab] || viewHjem;
