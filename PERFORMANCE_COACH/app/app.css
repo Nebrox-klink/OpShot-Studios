@@ -1508,6 +1508,8 @@ button .glyph:only-child { margin: auto; }
 .fs-z { font-size: 17px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
 .fs-hint { font-size: 13px; color: var(--muted); }
 .fscale.empty .fvb { opacity: .5; }
+.fs-why { margin: 14px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.fs-why b { color: var(--ink); font-weight: 600; }
 .fs-cap { margin: 18px 0 0; font-size: 12px; color: var(--muted); }
 .fs-zl { display: flex; margin: 8px 0 8px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; color: var(--muted); }
 .fs-zl span { text-align: center; opacity: .6; transition: opacity .3s, color .3s; }

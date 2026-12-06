@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '57'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '58'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1218,6 +1218,15 @@
   const zoneOf = (v) => (v == null ? null : ZONES[levelOf(v)]);
   // Formskala: én stripe 0–100 med sonene. Samlet form er hovedmarkøren; kort (K) og lang sikt (L) er små markører
   // på samme skala, så man ser hvor de ligger i forhold til hverandre og til sonene.
+  // Når dagsformen tilsier hardere trening enn linjen viser, forklar hvorfor (svakere grunnform, eller omvendt).
+  function formWhy(F) {
+    const k = F.short, l = F.long, v = F.total;
+    if (k == null || l == null || v == null) return null;
+    const lk = levelOf(k), ll = levelOf(l), lv = levelOf(v);
+    if (lk > lv && ll < lk) return 'Dagsformen er høy, men grunnformen er lavere. Kroppen tåler hardere trening når grunnformen bygges opp gradvis.';
+    if (ll > lv && lk < ll) return 'Grunnformen er god, men dagsformen er lavere i dag. Ta det litt roligere, så er du fort tilbake.';
+    return null;
+  }
   function formScale(F, opts) {
     const cl = (x) => (x == null ? null : Math.max(0, Math.min(100, x)));
     const v = cl(F.total);
@@ -1233,6 +1242,7 @@
         ${ZONES.map((x) => `<i style="flex:${x.to - x.from}"></i>`).join('')}
         ${v == null ? '' : `<b class="fs-fill" style="width:${v}%"></b><em class="fs-mk" style="left:${v}%"></em>`}
       </div>
+      ${formWhy(F) ? `<p class="fs-why"><b>Hvorfor ikke hardere?</b> ${esc(formWhy(F))}</p>` : ''}
     </div>`;
   }
   // Formnivå i fem trinn (hvert trinn er 20 poeng): fem små, loddrette streker side om side (som romertall),
@@ -1317,7 +1327,7 @@
     return `<div class="fmix">
       ${row('k', 'Dagsform', k, 'Hvordan du er i dag')}
       ${row('l', 'Grunnform', l, 'Det du har bygget de siste ukene')}
-      <p class="fm-note">${esc(note)}</p></div>`;
+      ${formWhy(F) ? '' : `<p class="fm-note">${esc(note)}</p>`}</div>`;
   }
 
   function formHero(S, anim) {
