@@ -134,6 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
+  const APP_VERSION = '45'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1674,10 +1675,10 @@
     } else {
       body = `${healthNote(['hrv', 'restingHr', 'bodyMassKg'])}
         <div class="grid2" style="margin:0">
-        <div class="field"><span>HRV (ms, valgfritt)</span><input type="number" inputmode="decimal" id="wiz-hrv" value="${esc(wiz.draft.hrv ?? '')}"></div>
+        <div class="field"><span>HRV (ms, valgfritt)</span><input type="text" inputmode="decimal" autocomplete="off" id="wiz-hrv" value="${esc(wiz.draft.hrv ?? '')}"></div>
         <div class="field"><span>Hvilepuls (valgfritt)</span><input type="number" inputmode="numeric" id="wiz-rhr" value="${esc(wiz.draft.restingHr ?? '')}"></div>
         </div>
-        <div class="field"><span>Kroppsvekt i kg (valgfritt)</span><input type="number" inputmode="decimal" step="0.1" id="wiz-weight" value="${esc(wiz.draft.bodyMassKg ?? '')}"></div>
+        <div class="field"><span>Kroppsvekt i kg (valgfritt)</span><input type="text" inputmode="decimal" autocomplete="off" step="0.1" id="wiz-weight" value="${esc(wiz.draft.bodyMassKg ?? '')}"></div>
         <div class="field"><span>Notat til trener</span><textarea id="wiz-note">${esc(wiz.draft.note || '')}</textarea></div>
         <button class="btn block" data-action="wiz-save">Lagre innsjekk</button>`;
     }
@@ -1819,7 +1820,8 @@
         ${row('om', 'Om modellen og kilder')}
         <a class="setting" href="personvern.html" target="_blank" rel="noopener"><span>Personvern og vilkår</span><span>›</span></a>
       </section>
-      <p class="muted small" style="text-align:center;margin-top:16px">${isFollower() ? 'Utøvere, chat og tilgang finner du under Oppfølging.' : 'Innsjekk, mål, tester, syklus og coach finner du under Oppfølging.'}</p>`;
+      <p class="muted small" style="text-align:center;margin-top:16px">${isFollower() ? 'Utøvere, chat og tilgang finner du under Oppfølging.' : 'Innsjekk, mål, tester, syklus og coach finner du under Oppfølging.'}</p>
+      <p class="muted small" style="text-align:center;margin-top:4px;opacity:.6">Versjon ${APP_VERSION}</p>`;
   }
 
   function subHead(title) {
@@ -1940,7 +1942,7 @@
       return `${subHead('Vekt og vektkutt')}
         ${isPaid() ? `<section class="card">${status}</section>` : proLock('Status for vektkutt', 'Hvor mye som gjenstår, tempo per dag og risiko, basert på veiingene dine.')}
         <form class="card" data-form="weight" novalidate>
-          <div class="field"><span>Måltall (kg)</span><input type="number" inputmode="decimal" step="0.1" name="targetWeightKg" value="${esc(state.athlete.targetWeightKg ?? '')}"></div>
+          <div class="field"><span>Måltall (kg)</span><input type="text" inputmode="decimal" autocomplete="off" step="0.1" name="targetWeightKg" value="${esc(state.athlete.targetWeightKg ?? '')}"></div>
           <div class="field"><span>Veiedato</span><input type="date" name="weighInDate" value="${esc(state.athlete.weighInDate || '')}"></div>
           <button class="btn block" type="submit">Lagre</button>
         </form>
@@ -3324,7 +3326,7 @@
         const v = has ? this.raw[k] : q.num.def;
         ctl = `<div class="kart-num${has ? '' : ' sugg'}">
             <button type="button" data-kart="num" data-k="${k}" data-d="-1" aria-label="Mindre">−</button>
-            <label class="cyc-val"><input type="number" inputmode="decimal" data-kart-in="${k}" min="${q.num.min}" max="${q.num.max}" step="${q.num.step}" value="${v}" aria-label="${esc(q.q)}"><span>${esc(q.num.unit)}</span></label>
+            <label class="cyc-val"><input type="text" inputmode="decimal" autocomplete="off" data-kart-in="${k}" min="${q.num.min}" max="${q.num.max}" step="${q.num.step}" value="${String(v).replace('.', ',')}" aria-label="${esc(q.q)}"><span>${esc(q.num.unit)}</span></label>
             <button type="button" data-kart="num" data-k="${k}" data-d="1" aria-label="Mer">+</button></div>
           <p class="kart-hint small muted">${has ? '' : 'Forslag. Trykk − eller +, eller trykk på tallet hvis det stemmer.'}</p>`;
       } else {
@@ -3357,7 +3359,7 @@
       if (f) {
         f.querySelector('.kart-num').classList.remove('sugg');
         const h = f.querySelector('.kart-hint'); if (h) h.textContent = '';
-        const inp = f.querySelector('[data-kart-in]'); if (inp && !keepInput) inp.value = x;
+        const inp = f.querySelector('[data-kart-in]'); if (inp && !keepInput) inp.value = String(x).replace('.', ',');
       }
       this.mark(k);
     },
@@ -3380,7 +3382,7 @@
           if (t.dataset.kartOwn) { const k = t.dataset.kartOwn; this.own[k] = t.value; this.mark(k); }
         });
         // Trykk på forslaget = «det stemmer».
-        r.addEventListener('focusin', (e) => { const k = e.target.dataset && e.target.dataset.kartIn; if (k && this.raw[k] == null) this.setNum(k, e.target.value); });
+        r.addEventListener('focusin', (e) => { const k = e.target.dataset && e.target.dataset.kartIn; if (k && this.raw[k] == null) this.setNum(k, e.target.value.replace(',', '.')); });
         r.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.kart-own-in, [data-kart-in]')) { e.preventDefault(); e.target.blur(); } });
       }
       document.body.classList.add('intro-open');
@@ -3961,7 +3963,7 @@
       <div class="grid3">
         <div class="field"><span>Fødselsår</span><input type="number" inputmode="numeric" name="birthYear" min="1920" max="${yMax}" placeholder="f.eks. 1998" value="${esc(a.birthYear || '')}"></div>
         <div class="field"><span>Høyde (cm)</span><input type="number" inputmode="numeric" name="heightCm" min="120" max="230" placeholder="175" value="${esc(a.heightCm || '')}"></div>
-        <div class="field"><span>Vekt (kg)</span><input type="number" inputmode="decimal" step="0.1" name="weightKg" min="30" max="250" placeholder="70" value="${esc(w != null ? w : '')}"></div></div>
+        <div class="field"><span>Vekt (kg)</span><input type="text" inputmode="decimal" autocomplete="off" step="0.1" name="weightKg" min="30" max="250" placeholder="70" value="${esc(w != null ? String(w).replace('.', ',') : '')}"></div></div>
       <h4 class="sec">Idrett og mål</h4>
       ${sportPicker(a)}
       <div class="field"><span>Mål med treningen</span>${ownSelect('goal', PC.GOALS, PC.GOALS[a.goal] ? a.goal : a.goal || PC.goalOf(a))}</div>
@@ -4961,7 +4963,7 @@
       title = 'Ny testmåling';
       body = `<form data-form="test" novalidate>
         <div class="field"><span>Test</span><select name="test">${optionHtml(Object.fromEntries(tests.map((t) => [t, PC.TESTS[t].label])), progTest || tests[0])}</select></div>
-        <div class="field"><span>Verdi</span><input type="number" inputmode="decimal" step="0.01" name="value" required></div>
+        <div class="field"><span>Verdi</span><input type="text" inputmode="decimal" autocomplete="off" step="0.01" name="value" required></div>
         <div class="field"><span>Dato</span><input type="date" name="date" value="${today()}"></div>
         <div class="field"><span>Notat</span><input type="text" name="note" maxlength="120"></div>
         <button class="btn block" type="submit">Lagre måling</button></form>`;
