@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '49'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '50'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1165,10 +1165,9 @@
       <button type="button" class="formhero t-ukjent locked${anim}" data-go="mer" data-sub="pro">
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="fh-top"><span class="fh-chip"><i></i>Pro</span><span class="fh-src">${c ? 'Innsjekk gjort i dag' : 'Ikke sjekket inn i dag'}</span></div>
-        <div class="fh-main">${formRings({ total: null, short: 72, long: 58 })}
-          <div class="fh-leg"><div class="fl short"><i></i><div><div class="fl-t">Kort sikt</div><div class="fl-v"><span>dagsform</span></div></div></div>
-            <div class="fl long"><i></i><div><div class="fl-t">Lang sikt</div><div class="fl-v"><span>grunnform</span></div></div></div>
-            <div class="fh-sum">Formscore, trafikklys og råd med Pro ›</div></div></div>
+        ${formGauge({ total: 72 })}
+        <div class="fh-strips">${zoneStrip('short', 'Kort sikt', 'dagsform', 74, 'I dag og de siste dagene')}${zoneStrip('long', 'Lang sikt', 'grunnform', 58, 'Siste 4–12 uker')}</div>
+        <div class="fh-sum">Formscore, trafikklys og råd med Pro ›</div>
       </button>
       ${topicTiles(S, false)}
       ${energyCardHtml()}
@@ -1206,34 +1205,62 @@
     });
   }
 
-  // Tre ringer inni hverandre: dagsform (kort sikt) innerst, grunnform (lang sikt) i midten, samlet form ytterst.
-  function formRings(F) {
-    const ring = (r, w, v, cls) => {
-      const C = 2 * Math.PI * r; const pct = v == null ? 0 : Math.max(0, Math.min(100, v));
-      return `<circle class="trk ${cls}" cx="80" cy="80" r="${r}" stroke-width="${w}"></circle>
-        <circle class="bar ${cls}" cx="80" cy="80" r="${r}" stroke-width="${w}" stroke-linecap="round"
-          stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct / 100)).toFixed(1)}" style="--c:${C.toFixed(1)}"></circle>`;
-    };
-    return `<div class="rings3">
-      <svg viewBox="0 0 160 160" aria-hidden="true">${ring(70, 12, F.total, 'r-tot')}${ring(55, 9, F.long, 'r-long')}${ring(43, 9, F.short, 'r-short')}</svg>
-      <div class="rc"><b ${F.total != null ? `data-count="${F.total}"` : ''}>${F.total == null ? '–' : F.total}</b><span>form</span></div></div>`;
+  // Formmåler: halvsirkel 0–100 delt i soner (lav, middels, god, topp). Fargen fylles inn opp til verdien og en markør
+  // viser hvor du ligger. Under: kort og lang sikt på hver sin sonestripe. Grensene følger trafikklyset (rød under 40, gul under 60).
+  const ZONES = [
+    { k: 'lav', from: 0, to: 40, label: 'Lav', long: 'Lav form', c: '#ff453a' },
+    { k: 'mid', from: 40, to: 60, label: 'Middels', long: 'Middels form', c: '#ffb800' },
+    { k: 'god', from: 60, to: 80, label: 'God', long: 'God form', c: '#30d158' },
+    { k: 'topp', from: 80, to: 100, label: 'Topp', long: 'Toppform', c: '#00c7be' },
+  ];
+  const zoneOf = (v) => (v == null ? null : ZONES.find((z) => v < z.to) || ZONES[3]);
+  let gaugeN = 0;
+  function formGauge(F, opts) {
+    const v = F.total == null ? null : Math.max(0, Math.min(100, F.total));
+    const z = zoneOf(v); const id = 'gm' + (++gaugeN);
+    const R = 80, CX = 100, CY = 100;
+    const pt = (x) => { const a = Math.PI * (1 - x / 100); return [(CX + R * Math.cos(a)).toFixed(2), (CY - R * Math.sin(a)).toFixed(2)]; };
+    const arc = (a, b) => { const p = pt(a), q = pt(b); return `M${p[0]} ${p[1]} A${R} ${R} 0 0 1 ${q[0]} ${q[1]}`; };
+    const segs = ZONES.map((x) => `<path d="${arc(x.from + (x.from ? 0.9 : 0), x.to - (x.to < 100 ? 0.9 : 0))}" stroke="${x.c}"/>`).join('');
+    const ticks = [0, 40, 60, 80, 100].map((t) => { const a = Math.PI * (1 - t / 100); const r = R + 15;
+      return `<text x="${(CX + r * Math.cos(a)).toFixed(1)}" y="${(CY - r * Math.sin(a) + 3).toFixed(1)}">${t}</text>`; }).join('');
+    const next = z && z.k !== 'topp' ? ZONES[ZONES.indexOf(z) + 1] : null;
+    const hint = v == null ? (opts && opts.hint) || 'Gjør innsjekk for å se formen'
+      : next ? `${next.from - v} poeng til ${next.label.toLowerCase()}` : 'Du er i toppsonen';
+    return `<div class="gauge${v == null ? ' empty' : ''}" style="--rot:${v == null ? 0 : (v * 1.8).toFixed(1)}deg;--v:${v == null ? 0 : v};--zc:${z ? z.c : 'var(--muted)'}">
+      <div class="g-wrap"><svg viewBox="0 -14 200 122" aria-hidden="true">
+        <defs><mask id="${id}"><path class="g-fill" d="${arc(0, 100)}" pathLength="100" stroke="#fff" stroke-dasharray="${v == null ? 0 : v} 200"/></mask></defs>
+        <g class="g-dim">${segs}</g>
+        <g class="g-on" mask="url(#${id})">${segs}</g>
+        <g class="g-ticks">${ticks}</g>
+        ${v == null ? '' : `<g class="g-mk"><circle class="g-halo" cx="${CX - R}" cy="${CY}" r="11"/><circle class="g-dot" cx="${CX - R}" cy="${CY}" r="8"/></g>`}
+      </svg>
+      <div class="g-c"><b ${v != null ? `data-count="${v}"` : ''}>${v == null ? '–' : v}</b><span class="g-z">${z ? esc(z.long) : 'Samlet form'}</span></div></div>
+      <div class="g-hint">${esc(hint)}</div></div>`;
+  }
+  // Sonestripe for kort eller lang sikt: hvor verdien ligger mellom lav og topp.
+  function zoneStrip(cls, title, name, v, sub) {
+    const z = zoneOf(v);
+    return `<div class="zs ${cls}">
+      <div class="zs-top"><span class="zs-t">${esc(title)}</span><span class="zs-z" style="${z ? `color:${z.c}` : ''}">${z ? esc(z.label) : ''}</span></div>
+      <div class="zs-v"><b ${v != null ? `data-count="${v}"` : ''}>${v == null ? '–' : v}</b><span>${esc(name)}</span></div>
+      <div class="zs-bar">${ZONES.map((x) => `<i style="flex:${x.to - x.from};background:${x.c}"${z === x ? ' class="on"' : ''}></i>`).join('')}
+        ${v == null ? '' : `<em style="left:${v}%;--zc:${z.c}"></em>`}</div>
+      <div class="zs-s">${esc(sub)}</div></div>`;
   }
 
   function formHero(S, anim) {
     const F = S.form;
-    const leg = (cls, title, name, v, sub) => `<div class="fl ${cls}"><i></i><div><div class="fl-t">${esc(title)}</div>
-      <div class="fl-v"><b ${v != null ? `data-count="${v}"` : ''}>${v == null ? '–' : v}</b> <span>${esc(name)}</span></div>
-      <div class="fl-s">${esc(sub)}</div></div></div>`;
-    return `<button type="button" class="formhero t-${esc(S.traffic)}${anim}" data-open-sheet="form" aria-label="Form: kort og lang sikt">
+    return `<button type="button" class="formhero t-${esc(S.traffic)}${anim}" data-open-sheet="form" aria-label="Form: ${F.total == null ? 'ukjent' : F.total + ' av 100'}">
       <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="fh-top"><span class="fh-chip"><i></i>${esc(TRAFFIC_TEXT[S.traffic])}</span>
         <span class="fh-src">${S.checkin ? 'Basert på dagens innsjekk' : 'Du har ikke gjort innsjekk i dag'}${S.readiness && S.readiness.adj ? ' · HRV-justert' : ''}</span></div>
-      <div class="fh-main">${formRings(F)}
-        <div class="fh-leg">
-          ${leg('short', 'Kort sikt', 'dagsform', F.short, S.checkin ? 'i dag og de siste dagene' : 'krever dagens innsjekk')}
-          ${leg('long', 'Lang sikt', 'grunnform', F.long, '4–12 uker')}
-          <div class="fh-sum">60 % kort + 40 % lang sikt&nbsp;›</div>
-        </div></div>
+      ${formGauge(F)}
+      <div class="fh-strips">
+        ${zoneStrip('short', 'Kort sikt', 'dagsform', F.short, S.checkin ? 'I dag og de siste dagene' : 'Krever dagens innsjekk')}
+        ${zoneStrip('long', 'Lang sikt', 'grunnform', F.long, F.long == null ? 'Bygges opp over noen uker' : 'Siste 4–12 uker')}
+      </div>
+      <div class="fh-sum">Samlet form = 60 % kort + 40 % lang sikt&nbsp;›</div>
     </button>
     ${S.checkin ? '' : '<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-4px 0 16px">Start innsjekk</button>'}`;
   }
@@ -1359,7 +1386,8 @@
     const bar = (label, v, note) => `<div class="fpart"><div class="row"><span>${esc(label)}</span><b>${v == null ? '–' : v}</b></div>
       <div class="fbar"><i style="width:${v == null ? 0 : v}%"></i></div>${note ? `<div class="muted small">${esc(note)}</div>` : ''}</div>`;
     const P = F.parts;
-    return `<div class="fsheet">${formRings(F)}
+    return `<div class="fsheet">${formGauge(F)}
+      <div class="g-legend">${ZONES.map((x) => `<span><i style="background:${x.c}"></i>${esc(x.label)} ${x.from}–${x.to}</span>`).join('')}</div>
       <h3>Kort sikt: dagsform ${F.short == null ? '–' : F.short}</h3>
       <p class="muted small">Dagens innsjekk (søvn, energi, ømhet, humør, stress, HRV og hvilepuls), glattet med de to forrige dagene.</p>${F.penalty ? `<p class="muted small">Trukket ${-F.penalty} poeng fordi belastningen siste 7 dager er mye høyere enn snittet.</p>` : ''}
       <h3>Lang sikt: grunnform ${F.long == null ? '–' : F.long}</h3>

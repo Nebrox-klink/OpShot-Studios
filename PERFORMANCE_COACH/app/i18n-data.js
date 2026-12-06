@@ -2521,6 +2521,25 @@ window.PC_I18N_DATA = {
     ["Næring","Nutrients","Nutrientes","Nutrijenti","Nährstoffe"],
     ["Fra ingrediensliste eller bilde","From an ingredient list or photo","Desde una lista de ingredientes o foto","Iz popisa sastojaka ili fotografije","Aus Zutatenliste oder Foto"],
     ["Skriv inn vekten, så regner appen ut resten.","Enter your weight and the app works out the rest.","Escribe tu peso y la app calcula el resto.","Upiši težinu i aplikacija izračuna ostalo.","Gib dein Gewicht ein, die App rechnet den Rest aus."],
-    ["Logg økt eller mat","Log a session or food","Registrar sesión o comida","Zabilježi trening ili hranu","Einheit oder Essen erfassen"]
+    ["Logg økt eller mat","Log a session or food","Registrar sesión o comida","Zabilježi trening ili hranu","Einheit oder Essen erfassen"],
+    ["Lav form","Low form","Forma baja","Niska forma","Niedrige Form"],
+    ["Middels form","Medium form","Forma media","Srednja forma","Mittlere Form"],
+    ["God form","Good form","Buena forma","Dobra forma","Gute Form"],
+    ["Toppform","Top form","Forma máxima","Vrhunska forma","Topform"],
+    ["Samlet form","Overall form","Forma total","Ukupna forma","Gesamtform"],
+    ["Gjør innsjekk for å se formen","Check in to see your form","Haz el registro para ver tu forma","Napravi prijavu da vidiš formu","Check-in machen, um deine Form zu sehen"],
+    ["{} poeng til middels","{} points to medium","{} puntos para media","{} bodova do srednje","{} Punkte bis Mittel"],
+    ["{} poeng til god","{} points to good","{} puntos para buena","{} bodova do dobre","{} Punkte bis Gut"],
+    ["{} poeng til topp","{} points to top","{} puntos para máxima","{} bodova do vrhunske","{} Punkte bis Top"],
+    ["Du er i toppsonen","You are in the top zone","Estás en la zona máxima","U vrhunskoj si zoni","Du bist in der Topzone"],
+    ["I dag og de siste dagene","Today and the last few days","Hoy y los últimos días","Danas i zadnjih dana","Heute und die letzten Tage"],
+    ["Siste 4–12 uker","Last 4–12 weeks","Últimas 4–12 semanas","Zadnjih 4–12 tjedana","Letzte 4–12 Wochen"],
+    ["Krever dagens innsjekk","Needs today's check-in","Requiere el registro de hoy","Treba današnja prijava","Braucht den heutigen Check-in"],
+    ["Bygges opp over noen uker","Builds up over a few weeks","Se construye en unas semanas","Gradi se kroz nekoliko tjedana","Baut sich über einige Wochen auf"],
+    ["Samlet form = 60 % kort + 40 % lang sikt ›","Overall form = 60% short + 40% long term ›","Forma total = 60 % corto + 40 % largo plazo ›","Ukupna forma = 60 % kratki + 40 % dugi rok ›","Gesamtform = 60 % kurz- + 40 % langfristig ›"],
+    ["Lav {}–{}","Low {}–{}","Baja {}–{}","Niska {}–{}","Niedrig {}–{}"],
+    ["Middels {}–{}","Medium {}–{}","Media {}–{}","Srednja {}–{}","Mittel {}–{}"],
+    ["God {}–{}","Good {}–{}","Buena {}–{}","Dobra {}–{}","Gut {}–{}"],
+    ["Topp {}–{}","Top {}–{}","Máxima {}–{}","Vrhunska {}–{}","Top {}–{}"]
   ]
 };
