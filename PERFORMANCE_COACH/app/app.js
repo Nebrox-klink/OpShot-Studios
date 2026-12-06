@@ -917,6 +917,17 @@
     return W;
   }
 
+  // Dagsmålet for én dato: samme tall som energikortet på Hjem (mer på treningsdager, mindre på hviledager).
+  function dayTarget(date) {
+    const W = energyWeek();
+    const D = W && W.days.find((x) => x.date === date);
+    if (D) return D;
+    if (state.athlete.foodGoal && state.athlete.foodGoal.kcal) return Food.goal();
+    const sessions = state.sessions.filter((x) => x.date === date).map((x) => ({ minutes: x.minutes, rpe: x.rpe, type: x.type }));
+    const one = PC.weekEnergy(Object.assign({}, state.athlete, Food.needInput()), [{ date, sessions }]);
+    return one ? one.days[0] : null;
+  }
+
   function energyCardHtml() {
     Plan.ensure();
     const W = energyWeek();
@@ -2373,10 +2384,28 @@
       <div class="mbar-track"><i style="width:${pct}%;background:${color}"></i></div></div>`;
   }
 
+  // Under tallene i dagboka: hvorfor målet er som det er, påminnelse for i dag, eller hva som mangler for å få et mål.
+  function foodTargetNote(date, g, s) {
+    if (!g) {
+      return `<button type="button" class="food-need" data-open-sheet="onboard-profile">${glyph('target')}<span><b>Få ditt eget dagsmål</b>
+        <small>Legg inn vekt, alder, høyde og idrett, så regner appen ut kcal, protein og karbohydrater for hver dag, tilpasset treningen.</small></span><span class="chev">›</span></button>`;
+    }
+    const parts = [];
+    if (g.sessions != null) parts.push(g.sessions ? `${glyph('run', 'inl')} ${g.planned ? 'Planlagt treningsdag' : 'Treningsdag'}: ${g.sessions} ${g.sessions === 1 ? 'økt' : 'økter'}, ${fmt(g.carbPerKg, 1)} g karbo per kg`
+      : `${glyph('sleep', 'inl')} Hviledag: litt mindre energi og karbohydrater`);
+    let tip = '';
+    if (date === today() && g.sessions != null) {
+      const list = Food.entries(date);
+      const r = PC.intakeReminder({ kcal: s.kcal || 0, prot: s.prot || 0, carb: s.carb || 0, fat: s.fat || 0 }, g, new Date().getHours(), { logged: list.length > 0 });
+      if (r && r.text) tip = `<div class="en-tip t-${r.tone}">${glyph(r.tone === 'warn' ? 'alert' : r.tone === 'ok' ? 'ok' : 'bulb')}<p>${esc(r.text)}</p></div>`;
+    }
+    return `${parts.length ? `<p class="food-why">${parts.join('')}</p>` : ''}${tip}`;
+  }
+
   function foodSummaryHtml(date, compact) {
     const T = PC.foodTotals(Food.entries(date));
     const s = T.sum;
-    const g = Food.goal();
+    const g = dayTarget(date) || Food.goal();
     const kcal = s.kcal || 0;
     const left = g ? g.kcal - kcal : null;
     const pct = g ? Math.min(100, Math.round(kcal / g.kcal * 100)) : 0;
@@ -2385,6 +2414,7 @@
           ${g ? `<span class="pill ${left < 0 ? 'warn' : ''}">${left < 0 ? `${fmt(-left, 0)} over` : `${fmt(left, 0)} igjen`}</span>` : ''}</div>
         ${g ? `<div class="mbar-track lg"><i style="width:${pct}%;background:var(--accent)"></i></div>` : ''}
         <div class="mbars">${macroBar('Protein', s.prot || 0, g && g.prot, 'var(--blue)')}${macroBar('Karbo', s.carb || 0, g && g.carb, 'var(--green)')}${macroBar('Fett', s.fat || 0, g && g.fat, 'var(--yellow, #ffcc00)')}</div>
+        ${compact ? '' : foodTargetNote(date, g, s)}
         ${compact ? '' : `<div class="row" style="gap:8px;margin-top:12px">
           <button class="btn small ghost" style="flex:1" data-open-sheet="food-nutr" data-id="${esc(date)}">Næringsinnhold</button>
           <button class="btn small ghost" style="flex:1" data-open-sheet="food-goal">${state.athlete.foodGoal ? 'Endre mål' : 'Sett mål'}</button></div>`}

@@ -1358,3 +1358,11 @@ button .glyph:only-child { margin: auto; }
 .pc-ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex: none; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .pc-k { display: block; margin-top: 4px; font-size: 13px; }
 .pc-k b { display: inline; }
+/* Matdagbok: dagsmål og hva som mangler */
+.food-why { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.food-sum .en-tip { margin: 10px 0 0; }
+.food-need { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 12px 14px; border-radius: 14px; text-align: left; cursor: pointer;
+  border: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--ink); font: inherit; }
+.food-need > .glyph { color: var(--accent); width: 24px; height: 24px; }
+.food-need span:not(.chev) { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.food-need small { color: var(--muted); font-size: 13px; line-height: 1.35; }
