@@ -256,4 +256,17 @@ test('intakeReminder: varsler om karbohydrater på treningsdag', () => {
   assert.equal(PC.intakeReminder({ kcal: 2900, prot: 105, carb: 400, fat: 78 }, target, 20, { logged: true }).key, 'ok');
 });
 
+test('kartlegging: tallsvar gir samme skala, egne svar blir med til coachen', () => {
+  const q = (d, id) => PC.PROFILE.find((x) => x.id === d).qs.find((x) => x.id === id);
+  assert.equal(PC.profileNumIndex(q('sovn', 'timer'), 8.5), 0);
+  assert.equal(PC.profileNumIndex(q('sovn', 'timer'), 7), 1);
+  assert.equal(PC.profileNumIndex(q('sovn', 'timer'), 6), 2);
+  assert.equal(PC.profileNumIndex(q('sovn', 'sovne'), 15), 0);
+  assert.equal(PC.profileNumIndex(q('sovn', 'sovne'), 45), 2);
+  assert.equal(PC.profileNumIndex(q('kropp', 'skade'), 3), 2);
+  const d = PC.profileDetails({ 'sovn.timer': 1 }, { 'sovn.timer': 7.5 }, { 'kropp.vondt': 'Ankel' }, {});
+  assert.deepEqual(d.map((x) => x.a), ['Ankel', '7,5 timer']);
+  assert.equal(d[0].own, true);
+});
+
 console.log(`\n${passed} tester bestått`);

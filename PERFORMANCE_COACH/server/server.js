@@ -244,7 +244,8 @@ function profileOf(state) {
   const ath = state.athlete || {};
   try {
     const sum = PC.profileSummary(p.answers, { sex: ath.sex });
-    return { at: typeof p.at === 'string' ? p.at.slice(0, 10) : null, domains: sum.domains, flags: sum.flags, answered: sum.answered, attention: sum.attention };
+    const details = PC.profileDetails(p.answers, p.raw, p.own, { sex: ath.sex });
+    return { at: typeof p.at === 'string' ? p.at.slice(0, 10) : null, domains: sum.domains, flags: sum.flags, answered: sum.answered, attention: sum.attention, details };
   } catch (e) { return null; }
 }
 
@@ -356,7 +357,7 @@ function planFields(b) {
   if ('details' in b) out.details = str(b.details, 2000);
   if ('minutes' in b) out.minutes = intIn(b.minutes, 0, 600);
   if ('rpe' in b) out.rpe = intIn(b.rpe, 0, 10);
-  if ('sessionType' in b) out.sessionType = PC.TYPES[b.sessionType] ? b.sessionType : null;
+  if ('sessionType' in b) out.sessionType = PC.TYPES[b.sessionType] ? b.sessionType : typeof b.sessionType === 'string' && b.sessionType.trim() ? b.sessionType.trim().slice(0, 40) : null;
   if ('exercises' in b) out.exercises = planExercises(b.exercises);
   return out;
 }

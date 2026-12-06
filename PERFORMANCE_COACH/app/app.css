@@ -1300,3 +1300,24 @@ button .glyph:only-child { margin: auto; }
   border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); -moz-appearance: textfield; }
 .cyc-val input::-webkit-outer-spin-button, .cyc-val input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .cyc-val span { color: var(--muted); font-size: 15px; }
+/* Kartlegging: tall med forslag, egne svar */
+.kart-num { display: flex; align-items: center; justify-content: center; gap: 18px; clear: both; padding: 4px 0; }
+.kart-num > button { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--accent); font-size: 26px; cursor: pointer; flex: none; }
+.kart-num > button:active { transform: scale(.92); }
+.kart-num .cyc-val input { width: 78px; font-size: 26px; }
+.kart-num.sugg .cyc-val input { color: var(--muted); border-style: dashed; }
+.kart-hint { text-align: center; margin: 6px 0 0; min-height: 0; }
+.kart-hint:empty { display: none; }
+.kart-ownrow { clear: both; margin-top: 8px; }
+.kart-ownrow .linkbtn { font-size: 14px; padding-left: 0; }
+.kart-own-in { width: 100%; margin-top: 8px; }
+.kart-q { transition: box-shadow .2s; }
+.kart-q.done { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent); }
+.kart-count { white-space: nowrap; font-weight: 600; color: var(--accent); }
+.kart-det { margin: 6px 0 0; } .kart-det .muted { display: block; font-size: 12px; }
+/* «Annet, skriv selv» */
+.own-sel { display: flex; flex-direction: column; gap: 8px; }
+.own-sel .own-in[hidden] { display: none; }
+.sym-own { display: inline-flex; gap: 6px; align-items: center; flex: 1 1 100%; }
+.sym-own .own-in { flex: 1; min-width: 0; padding: 8px 12px; }
+.ghost-chip { border-style: dashed !important; color: var(--muted) !important; background: transparent !important; }

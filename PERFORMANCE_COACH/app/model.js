@@ -1586,9 +1586,11 @@
     { id: 'kropp', label: 'Kropp og bevegelse', area: 'Biomekanisk', intro: 'Smerte, skader og hvordan kroppen beveger seg.',
       qs: [
         { id: 'vondt', q: 'Har du vondt et sted i kroppen når du trener nå?', opts: ['Nei', 'Litt', 'Ja, mye'] },
-        { id: 'skade', q: 'Har en skade holdt deg borte fra trening det siste året?', opts: ['Nei', 'Én gang', 'Flere ganger'] },
+        { id: 'skade', q: 'Hvor mange ganger har en skade holdt deg borte fra trening det siste året?', opts: ['Ingen', 'Én gang', 'Flere ganger'],
+          num: { min: 0, max: 20, step: 1, def: 0, unit: 'ganger', cut: [0, 1] } },
         { id: 'skjev', q: 'Kjennes den ene siden av kroppen stivere eller svakere enn den andre?', opts: ['Nei', 'Litt', 'Ja, tydelig'] },
-        { id: 'styrke', q: 'Hvor ofte gjør du styrke- eller bevegelighetstrening?', opts: ['2 ganger i uka eller mer', 'Av og til', 'Nesten aldri'] },
+        { id: 'styrke', q: 'Hvor mange ganger i uka gjør du styrke- eller bevegelighetstrening?', opts: ['2 ganger i uka eller mer', 'Av og til', 'Nesten aldri'],
+          num: { min: 0, max: 14, step: 1, def: 2, unit: 'i uka', cut: [2, 1], high: true } },
       ],
       tips: {
         ok: 'Kroppen virker sterk og hel. Fortsett med styrke og bevegelighet.',
@@ -1598,7 +1600,8 @@
       coach: 'Se på skadehistorikk og ubalanse før du øker mengden. Planlegg forebyggende styrke.' },
     { id: 'mage', label: 'Mat og mage', area: 'Metabolsk og fordøyelse', intro: 'Hvor ofte du spiser, og hvordan magen har det.',
       qs: [
-        { id: 'maltid', q: 'Hvor mange måltider spiser du på en vanlig dag?', opts: ['4 eller flere', '3', '2 eller færre'] },
+        { id: 'maltid', q: 'Hvor mange måltider spiser du på en vanlig dag?', opts: ['4 eller flere', '3', '2 eller færre'],
+          num: { min: 1, max: 10, step: 1, def: 4, unit: 'måltider', cut: [4, 3], high: true } },
         { id: 'rundt', q: 'Spiser du noe før og etter trening?', opts: ['Som regel', 'Noen ganger', 'Sjelden'] },
         { id: 'magevondt', q: 'Hvor ofte har du vondt i magen, blir oppblåst eller må brått på do?', opts: OFTEN },
         { id: 'tom', q: 'Hvor ofte går du tom for krefter midt i en økt?', opts: OFTEN },
@@ -1625,9 +1628,11 @@
       coach: 'Uteblitt mens, frysing og ufrivillig vekttap kan være tegn på for lite energi (RED-S). Ta det på alvor.' },
     { id: 'sovn', label: 'Søvn', area: 'Søvn', intro: 'Hvor mye og hvor godt du sover.',
       qs: [
-        { id: 'timer', q: 'Hvor mange timer sover du vanligvis?', opts: ['Mer enn 8 timer', '7–8 timer', 'Under 7 timer'] },
+        { id: 'timer', q: 'Hvor mange timer sover du vanligvis?', opts: ['8 timer eller mer', '7–8 timer', 'Under 7 timer'],
+          num: { min: 3, max: 14, step: 0.5, def: 8, unit: 'timer', cut: [8, 7], high: true } },
         { id: 'uthvilt', q: 'Hvor ofte våkner du uthvilt?', opts: ['Ofte', 'Noen ganger', 'Sjelden'] },
-        { id: 'sovne', q: 'Hvor lang tid tar det før du sovner?', opts: ['Under 20 minutter', '20–40 minutter', 'Mer enn 40 minutter'] },
+        { id: 'sovne', q: 'Hvor lang tid tar det før du sovner?', opts: ['Under 20 minutter', '20–40 minutter', 'Mer enn 40 minutter'],
+          num: { min: 0, max: 180, step: 5, def: 15, unit: 'min', cut: [19, 40] } },
         { id: 'skjerm', q: 'Bruker du mobil eller skjerm i senga før du sovner?', opts: ['Sjelden', 'Noen ganger', 'Nesten hver kveld'] },
       ],
       tips: {
@@ -1661,6 +1666,31 @@
   ];
   function profileQuestions(domain, sex) {
     return domain.qs.filter((q) => !q.who || q.who === sex);
+  }
+  // Tallsvar (num) gjøres om til samme skala som valgene: 0 = best, 2 = verst.
+  // high: jo mer, jo bedre (v >= cut[0] gir 0, v >= cut[1] gir 1). Ellers: v <= cut[0] gir 0, v <= cut[1] gir 1.
+  function profileNumIndex(q, v) {
+    const n = q && q.num; const x = Number(v);
+    if (!n || !Number.isFinite(x)) return null;
+    if (n.high) return x >= n.cut[0] ? 0 : x >= n.cut[1] ? 1 : 2;
+    return x <= n.cut[0] ? 0 : x <= n.cut[1] ? 1 : 2;
+  }
+  // Svarene som tekst, til coachen og AI: tall med enhet og egne svar skrevet med egne ord.
+  function profileDetails(answers, raw, own, opts) {
+    const a = answers || {}; const r = raw || {}; const o = own || {};
+    const sex = (opts && opts.sex) || null;
+    const out = [];
+    for (const dom of PROFILE) {
+      for (const q of profileQuestions(dom, sex)) {
+        const k = dom.id + '.' + q.id;
+        let text = null; let mine = false;
+        if (typeof o[k] === 'string' && o[k].trim()) { text = o[k].trim().slice(0, 300); mine = true; }
+        else if (q.num && Number.isFinite(Number(r[k]))) text = String(r[k]).replace('.', ',') + ' ' + q.num.unit;
+        else if (a[k] != null && q.opts[a[k]] != null) text = q.opts[a[k]];
+        if (text) out.push({ key: k, domain: dom.id, area: dom.label, q: q.q, a: text, own: mine });
+      }
+    }
+    return out;
   }
   function profileSummary(answers, opts) {
     const a = answers || {};
@@ -2037,7 +2067,7 @@
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
     MARKERS, assessAthlete,
-    CYCLE_PHASES, CYCLE_GUIDE, CYCLE_SYMPTOMS, MENO_STAGES, MENO_GUIDE, MENO_SYMPTOMS, MENO_SYMPTOM_TIPS, menoTips, menoSummary, cycleInfo, cycleDays, PROFILE, profileQuestions, profileSummary, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
+    CYCLE_PHASES, CYCLE_GUIDE, CYCLE_SYMPTOMS, MENO_STAGES, MENO_GUIDE, MENO_SYMPTOMS, MENO_SYMPTOM_TIPS, menoTips, menoSummary, cycleInfo, cycleDays, PROFILE, profileQuestions, profileNumIndex, profileDetails, profileSummary, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
     NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, processingInsight, ACTIVITY, energyNeeds, weekEnergy, intakeReminder, lowEnergySigns, ingredientGrams, dishNutrition,
     HR_ZONES, maxHrOf, hrZone, parseHrMeasurement, hexToBytes, hrSummary, hrDownsample,
     AMOUNT_UNITS, unitKey, unitsFor, unitGrams, parseAmount, gramsAs, amountText, qtyText,

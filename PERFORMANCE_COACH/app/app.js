@@ -642,7 +642,7 @@
   function planMeta(x) {
     const parts = [];
     if (x.time) parts.push(x.time);
-    if (x.kind === 'trening' && x.sessionType && SESSION_TYPES[x.sessionType]) parts.push(SESSION_TYPES[x.sessionType]);
+    if (x.kind === 'trening' && x.sessionType) parts.push(SESSION_TYPES[x.sessionType] || x.sessionType);
     if (x.minutes) parts.push(`${x.minutes} min`);
     if (x.kind === 'trening' && x.rpe != null) parts.push(`RPE ${x.rpe}`);
     if (Array.isArray(x.exercises) && x.exercises.length) parts.push(`${x.exercises.length} øvelser`);
@@ -991,7 +991,7 @@
         <div class="field"><span>Dato</span><input type="date" name="date" value="${esc(x ? x.date : date)}"></div>
         <div class="field"><span>Klokkeslett</span><input type="time" name="time" value="${esc(x ? x.time : '')}"></div>
       </div>
-      <div class="field only-trening"><span>Økttype</span><select name="sessionType">${optionHtml(SESSION_TYPES, x && x.sessionType ? x.sessionType : 'styrke')}</select></div>
+      <div class="field only-trening"><span>Økttype</span>${ownSelect('sessionType', SESSION_TYPES, x && x.sessionType ? x.sessionType : 'styrke')}</div>
       <div class="grid2 not-maltid not-notat" style="margin:0">
         <div class="field"><span>Varighet (min)</span><input type="number" inputmode="numeric" min="0" max="600" name="minutes" value="${esc(x && x.minutes != null ? x.minutes : '')}"></div>
         <div class="field only-trening"><span>Mål-RPE (0–10)</span><input type="number" inputmode="numeric" min="0" max="10" name="rpe" value="${esc(x && x.rpe != null ? x.rpe : '')}"></div>
@@ -1707,7 +1707,9 @@
         : `<button type="button" class="rec-entry" data-action="hrrec-open"><span class="rec-ic" aria-hidden="true">${glyph('heart')}</span><span><b>${esc(tr('Ta opp økt med puls'))}</b><small>${esc(tr('Live puls og pulssoner fra pulsbelte eller klokke'))}</small></span><span class="chev" aria-hidden="true">›</span></button>`}
       <form data-form="session" novalidate>
         <h2 style="margin-top:4px">Type</h2>
-        <div class="chips">${Object.entries(SESSION_TYPES).map(([k, v]) => `<button type="button" class="chip" data-pick="type" data-value="${k}" aria-pressed="${sessDraft.type === k}">${esc(v)}</button>`).join('')}</div>
+        <div class="chips">${Object.entries(SESSION_TYPES).map(([k, v]) => `<button type="button" class="chip" data-pick="type" data-value="${k}" aria-pressed="${!sessDraft.typeOwn && sessDraft.type === k}">${esc(v)}</button>`).join('')}
+          <button type="button" class="chip" data-pick="type-own" aria-pressed="${!!sessDraft.typeOwn}">Annet, skriv selv</button></div>
+        ${sessDraft.typeOwn ? `<div class="field" style="margin-top:10px"><input type="text" id="sess-type-own" maxlength="40" placeholder="Hva slags økt? F.eks. yoga, padel" aria-label="Egen økttype" value="${esc(SESSION_TYPES[sessDraft.type] ? '' : sessDraft.type || '')}"></div>` : ''}
         <h2>Varighet</h2>
         <div class="stepper"><button type="button" data-step="minutes" data-d="-5" aria-label="Kortere">−</button>
           <output>${sessDraft.minutes} min</output><button type="button" data-step="minutes" data-d="5" aria-label="Lengre">+</button></div>
@@ -1887,7 +1889,7 @@
           <label class="row" style="justify-content:flex-start;gap:10px;cursor:pointer"><input type="checkbox" data-action="goal" data-id="${esc(g.id)}" ${g.done ? 'checked' : ''} style="width:20px;height:20px"><span class="t ${g.done ? 'muted' : ''}" style="${g.done ? 'text-decoration:line-through' : ''}">${esc(g.text)}</span></label>
           <span class="pill">${esc(g.kind)}</span></div>`).join('');
       const inj = state.injuries.map((i) => `<div class="item"><div style="flex:1"><div class="t">${esc(i.area)}</div>
-          <select data-change="injstatus" data-id="${esc(i.id)}" style="margin-top:6px;padding:8px;font-size:14px">${optionHtml({ aktiv: 'Aktiv', 'under behandling': 'Under behandling', gjenopptatt: 'Gjenopptatt' }, i.status)}</select></div>
+          ${ownSelect('status-' + i.id, { aktiv: 'Aktiv', 'under behandling': 'Under behandling', gjenopptatt: 'Gjenopptatt' }, i.status, `data-change="injstatus" data-id="${esc(i.id)}" style="margin-top:6px;padding:8px;font-size:14px"`)}</div>
           <button class="btn small danger" data-action="del" data-coll="injuries" data-id="${esc(i.id)}">Slett</button></div>`).join('');
       return `${subHead('Mål og skader')}
         <h2>Mål</h2>
@@ -1999,9 +2001,9 @@
             <span><b>Følg menstruasjonssyklus</b><small>Settes opp med tre korte spørsmål. Fase, råd, kalender og prognose finner du under Oppfølging → Syklus.</small></span>
             <input type="checkbox" class="switch" name="cycle" value="1" ${a.cycle ? 'checked' : ''}></label>
           ${sportPicker(a)}
-          <div class="field"><span>Mål med treningen</span><select name="goal">${optionHtml(PC.GOALS, PC.goalOf(a))}</select>
+          <div class="field"><span>Mål med treningen</span>${ownSelect('goal', PC.GOALS, PC.GOALS[a.goal] ? a.goal : a.goal || PC.goalOf(a))}
             <small>Mål og idrett styrer forslaget til protein, karbohydrater og energi.</small></div>
-          <div class="field"><span>Aktiv fase</span><select name="phase">${optionHtml(Object.fromEntries(PC.PHASES.map((p) => [p.id, p.label])), a.phase)}</select></div>
+          <div class="field"><span>Aktiv fase</span>${ownSelect('phase', Object.fromEntries(PC.PHASES.map((p) => [p.id, p.label])), a.phase || 'akkumulering')}</div>
           <h4 class="sec">Til energibehov og matvurdering</h4>
           <div class="grid2" style="margin:0">
             <div class="field"><span>Fødselsår</span><input type="number" inputmode="numeric" name="birthYear" min="1920" max="${new Date().getFullYear() - 8}" value="${esc(a.birthYear || '')}"></div>
@@ -2141,6 +2143,14 @@
 
   function optionHtml(items, selected) {
     return Object.entries(items).map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(selected) ? ' selected' : ''}>${esc(l)}</option>`).join('');
+  }
+  // Valgliste med «Annet, skriv selv» til slutt. Et eget svar som er lagret fra før, vises i tekstfeltet.
+  // Før skjemaet sendes, gjøres teksten om til selve verdien (se submit-lytteren), så FORMS leser den som vanlig.
+  const OWN = '__own';
+  function ownSelect(name, items, cur, attrs) {
+    const custom = cur != null && cur !== '' && !Object.prototype.hasOwnProperty.call(items, cur);
+    return `<span class="own-sel"><select name="${esc(name)}" data-own-sel ${attrs || ''}>${optionHtml(items, custom ? OWN : cur)}<option value="${OWN}"${custom ? ' selected' : ''}>Annet, skriv selv …</option></select>
+      <input type="text" class="own-in" maxlength="80" placeholder="Skriv ditt eget svar" aria-label="Eget svar" value="${custom ? esc(cur) : ''}"${custom ? '' : ' hidden'}></span>`;
   }
 
   // ---------- Kosthold: matdagbok, matvaresøk og strekkodeskanner ----------
@@ -2784,7 +2794,7 @@
     const row = (a, b) => `<div class="needrow"><span>${a}</span><b>${b}</b></div>`;
     return `<div class="card" style="margin:-6px 0 14px;padding:12px">
       <p class="small" style="margin:0 0 8px"><b>Forslag for deg: ${fmt(x.kcal, 0)} kcal</b> · ${x.prot} g protein · ${x.carb} g karbo · ${x.fat} g fett</p>
-      ${row('Idrett og mål', esc(tr(x.sport)) + ' · ' + esc(tr(PC.GOALS[x.goal] || '')))}
+      ${row('Idrett og mål', esc(tr(x.sport)) + ' · ' + esc(tr(PC.GOALS[x.goal] || x.goal || '')))}
       ${row('Hvilestoffskifte', fmt(x.bmr, 0) + ' kcal')}
       ${row('Hverdagsaktivitet (× ' + fmt(x.pal, 2) + ')', '+' + fmt(x.base - x.bmr, 0) + ' kcal')}
       ${row(`Trening (snitt ${x.trainingMin} min/dag)`, '+' + fmt(x.training, 0) + ' kcal')}
@@ -3261,11 +3271,63 @@
   const profileSum = () => state.profile ? PC.profileSummary(state.profile.answers, { sex: state.athlete.sex }) : null;
 
   const Kart = {
-    on: false, step: 0, ans: {}, sex: null, share: false,
+    on: false, step: 0, ans: {}, raw: {}, own: {}, ownOpen: {}, sex: null, share: false,
     steps() { return PC.PROFILE.length + 2; },
+    q(k) { const [d, id] = k.split('.'); const dom = PC.PROFILE.find((x) => x.id === d); return dom && dom.qs.find((x) => x.id === id); },
+    done(k) { return this.ans[k] != null || !!(this.own[k] && this.own[k].trim()); },
+    // Ett spørsmål: tall med −/+ og et forslag i midten, eller knapper. Alle har «Skriv selv» for et eget svar.
+    qHtml(d, q) {
+      const k = d.id + '.' + q.id;
+      const ownOn = !!this.ownOpen[k];
+      let ctl;
+      if (q.num) {
+        const has = this.raw[k] != null && !ownOn;
+        const v = has ? this.raw[k] : q.num.def;
+        ctl = `<div class="kart-num${has ? '' : ' sugg'}">
+            <button type="button" data-kart="num" data-k="${k}" data-d="-1" aria-label="Mindre">−</button>
+            <label class="cyc-val"><input type="number" inputmode="decimal" data-kart-in="${k}" min="${q.num.min}" max="${q.num.max}" step="${q.num.step}" value="${v}" aria-label="${esc(q.q)}"><span>${esc(q.num.unit)}</span></label>
+            <button type="button" data-kart="num" data-k="${k}" data-d="1" aria-label="Mer">+</button></div>
+          <p class="kart-hint small muted">${has ? '' : 'Forslag. Trykk − eller +, eller trykk på tallet hvis det stemmer.'}</p>`;
+      } else {
+        ctl = `<div class="kart-opts">${q.opts.map((o, v) => `<button type="button" data-kart="ans" data-k="${k}" data-v="${v}" aria-pressed="${!ownOn && this.ans[k] === v}">${esc(o)}</button>`).join('')}</div>`;
+      }
+      return `<fieldset class="kart-q${this.done(k) ? ' done' : ''}" data-q="${k}"><legend>${esc(q.q)}</legend>${ctl}
+        <div class="kart-ownrow"><button type="button" class="linkbtn" data-kart="own" data-k="${k}" aria-expanded="${ownOn}">${ownOn ? 'Velg fra forslagene' : 'Annet, skriv selv'}</button></div>
+        ${ownOn ? `<input type="text" class="kart-own-in" data-kart-own="${k}" maxlength="300" placeholder="Skriv svaret ditt" value="${esc(this.own[k] || '')}">` : ''}</fieldset>`;
+    },
+    mark(k) {
+      const f = $(`#kart-root [data-q="${k}"]`); if (f) f.classList.toggle('done', this.done(k));
+      const d = PC.PROFILE[this.step - 1];
+      const c = $('#kart-root .kart-count');
+      if (d && c) { const qs = PC.profileQuestions(d, this.sex); c.textContent = `${qs.filter((q) => this.done(d.id + '.' + q.id)).length} av ${qs.length} besvart`; }
+    },
+    // Etter et svar: rull rolig ned til neste spørsmål som mangler svar.
+    nextQ(k) {
+      const all = [...document.querySelectorAll('#kart-root .kart-q')];
+      const i = all.findIndex((f) => f.dataset.q === k);
+      const nx = all.slice(i + 1).find((f) => !f.classList.contains('done'));
+      if (nx) setTimeout(() => nx.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }), 180);
+    },
+    setNum(k, v, keepInput) {
+      const q = this.q(k); if (!q || !q.num) return;
+      const n = q.num;
+      const x = Math.min(n.max, Math.max(n.min, Math.round(Number(v) / n.step) * n.step));
+      if (!Number.isFinite(x)) return;
+      this.raw[k] = x; this.ans[k] = PC.profileNumIndex(q, x); delete this.own[k];
+      const f = $(`#kart-root [data-q="${k}"]`);
+      if (f) {
+        f.querySelector('.kart-num').classList.remove('sugg');
+        const h = f.querySelector('.kart-hint'); if (h) h.textContent = '';
+        const inp = f.querySelector('[data-kart-in]'); if (inp && !keepInput) inp.value = x;
+      }
+      this.mark(k);
+    },
     open() {
       this.on = true; this.step = 0;
       this.ans = Object.assign({}, (state.profile && state.profile.answers) || {});
+      this.raw = Object.assign({}, (state.profile && state.profile.raw) || {});
+      this.own = Object.assign({}, (state.profile && state.profile.own) || {});
+      this.ownOpen = {}; for (const k of Object.keys(this.own)) if (this.own[k]) this.ownOpen[k] = true;
       this.sex = state.athlete.sex || null; this.share = !!state.athlete.cycleShare;
       let r = $('#kart-root');
       if (!r) {
@@ -3273,6 +3335,14 @@
         r.innerHTML = '<div class="intro kart" role="dialog" aria-modal="true" aria-label="Kartlegging"></div>';
         r.addEventListener('click', (e) => { const b = e.target.closest('[data-kart]'); if (b) this.act(b.dataset.kart, b); });
         r.addEventListener('change', (e) => { if (e.target.name === 'kart-share') this.share = e.target.checked; });
+        r.addEventListener('input', (e) => {
+          const t = e.target;
+          if (t.dataset.kartIn && t.value !== '') this.setNum(t.dataset.kartIn, t.value.replace(',', '.'), true);
+          if (t.dataset.kartOwn) { const k = t.dataset.kartOwn; this.own[k] = t.value; this.mark(k); }
+        });
+        // Trykk på forslaget = «det stemmer».
+        r.addEventListener('focusin', (e) => { const k = e.target.dataset && e.target.dataset.kartIn; if (k && this.raw[k] == null) this.setNum(k, e.target.value); });
+        r.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.kart-own-in, [data-kart-in]')) { e.preventDefault(); e.target.blur(); } });
       }
       document.body.classList.add('intro-open');
       this.paint();
@@ -3295,14 +3365,10 @@
         const d = PC.PROFILE[i - 1];
         const qs = PC.profileQuestions(d, this.sex);
         body = `<div class="kart-body">
-          <p class="kart-area">${esc(d.area)}</p>
+          <p class="kart-area"><span>Del ${i} av ${PC.PROFILE.length}</span> · <span>${esc(d.area)}</span></p>
           <h2>${esc(d.label)}</h2>
-          <p class="muted">${esc(d.intro)}</p>
-          ${qs.map((q) => {
-            const k = d.id + '.' + q.id;
-            return `<fieldset class="kart-q"><legend>${esc(q.q)}</legend><div class="kart-opts">
-              ${q.opts.map((o, v) => `<button type="button" data-kart="ans" data-k="${k}" data-v="${v}" aria-pressed="${this.ans[k] === v}">${esc(o)}</button>`).join('')}</div></fieldset>`;
-          }).join('')}
+          <p class="muted">${esc(d.intro)} <span class="kart-count">${qs.filter((q) => this.done(d.id + '.' + q.id)).length} av ${qs.length} besvart</span></p>
+          ${qs.map((q) => this.qHtml(d, q)).join('')}
         </div>`;
       } else {
         const sum = PC.profileSummary(this.ans, { sex: this.sex });
@@ -3329,20 +3395,48 @@
     act(a, b) {
       if (a === 'ans') {
         const k = b.dataset.k; const v = Number(b.dataset.v);
+        if (this.ownOpen[k]) { delete this.ownOpen[k]; delete this.own[k]; }
         if (this.ans[k] === v) delete this.ans[k]; else this.ans[k] = v;
+        const f = b.closest('.kart-q');
+        if (f && f.querySelector('.kart-own-in')) { this.paint(true); return; }
         b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(this.ans[k] === Number(x.dataset.v))));
+        this.mark(k);
+        if (this.ans[k] != null) this.nextQ(k);
+        return;
+      }
+      if (a === 'num') {
+        const k = b.dataset.k; const q = this.q(k); if (!q) return;
+        if (this.ownOpen[k]) { delete this.ownOpen[k]; delete this.own[k]; this.raw[k] = q.num.def; this.ans[k] = PC.profileNumIndex(q, q.num.def); this.paint(true); return; }
+        const cur = this.raw[k] != null ? this.raw[k] : q.num.def;
+        this.setNum(k, cur + Number(b.dataset.d) * q.num.step);
+        return;
+      }
+      if (a === 'own') {
+        const k = b.dataset.k;
+        if (this.ownOpen[k]) { delete this.ownOpen[k]; delete this.own[k]; }
+        else { this.ownOpen[k] = true; delete this.ans[k]; delete this.raw[k]; }
+        this.paint(true);
+        if (this.ownOpen[k]) setTimeout(() => { const i = $(`#kart-root [data-kart-own="${k}"]`); if (i) i.focus(); }, 40);
         return;
       }
       if (a === 'sex') { this.sex = b.dataset.v; this.paint(true); return; }
-      if (a === 'next') { this.step = Math.min(this.step + 1, this.steps() - 1); this.paint(); return; }
+      if (a === 'next') {
+        // Et eget svar må skrives før vi går videre, ellers blir det borte.
+        const empty = Object.keys(this.ownOpen).find((k) => this.ownOpen[k] && !(this.own[k] || '').trim() && $(`#kart-root [data-kart-own="${k}"]`));
+        if (empty) { toast('Skriv svaret ditt, eller velg et av forslagene', true); const i = $(`#kart-root [data-kart-own="${empty}"]`); i.focus(); return; }
+        this.step = Math.min(this.step + 1, this.steps() - 1); this.paint(); return;
+      }
       if (a === 'prev') { this.step = Math.max(this.step - 1, 0); this.paint(); return; }
       if (a === 'later') { this.close(); toast('Du finner kartleggingen under Oppfølging'); render(); return; }
       if (a === 'save') this.save();
     },
     save() {
       const answers = {};
+      const raw = {}; const own = {};
       for (const [k, v] of Object.entries(this.ans)) if (Number.isInteger(v) && v >= 0 && v < 6) answers[k] = v;
-      state.profile = { v: 1, answers, at: today() };
+      for (const [k, v] of Object.entries(this.raw)) { const q = this.q(k); if (q && q.num && Number.isFinite(v) && answers[k] != null) raw[k] = v; }
+      for (const [k, v] of Object.entries(this.own)) { const t = String(v || '').trim().slice(0, 300); if (t && this.q(k)) { own[k] = t; delete answers[k]; delete raw[k]; } }
+      state.profile = { v: 2, answers, raw, own, at: today() };
       if (this.sex && !state.athlete.sex) state.athlete.sex = this.sex;
       if (state.athlete.sex === 'kvinne') state.athlete.cycleShare = this.share;
       touch();
@@ -3388,7 +3482,8 @@
     return `${head}
       <p class="muted small" style="margin-top:0">Svart ${esc(shortDate(state.profile.at, { day: 'numeric', month: 'long', year: 'numeric' }))}. Fargen viser hvor du står nå, og rådet sier hva du kan gjøre.</p>
       ${sum.domains.map((d) => `<section class="card kart-dom lv-${d.level || 'na'}"><div class="row"><h3 style="margin:0">${esc(d.label)}</h3>${levelPill(d.level)}</div>
-        <p class="small" style="margin:8px 0 0">${esc(d.tip || 'Ikke svart ennå.')}</p></section>`).join('')}
+        <p class="small" style="margin:8px 0 0">${esc(d.tip || 'Ikke svart ennå.')}</p>
+        ${PC.profileDetails(state.profile.answers, state.profile.raw, state.profile.own, { sex: state.athlete.sex }).filter((x) => x.domain === d.id && x.own).map((x) => `<p class="small kart-det"><span class="muted">${esc(x.q)}</span> «${esc(x.a)}»</p>`).join('')}</section>`).join('')}
       <button class="btn block" data-action="kart-start" style="margin-top:8px">Endre svarene</button>
       ${state.athlete.sex === 'kvinne' ? `<div class="list" style="margin-top:14px"><label class="setting"><span>Del syklusen med coachen min</span><input type="checkbox" class="switch" data-cycle-share ${state.athlete.cycleShare ? 'checked' : ''}></label></div>` : ''}
       <p class="muted small" style="margin-top:14px">Coachen din ser vurderingen når dere er koblet. Dette er ikke en diagnose. Er du bekymret for noe, snakk med lege eller helsesykepleier.</p>`;
@@ -3402,7 +3497,8 @@
       <p class="muted small" style="margin:0 0 8px">Svart ${esc(shortDate(p.at, { day: 'numeric', month: 'long' }))}.</p>
       ${p.flags && p.flags.length ? `<div class="kart-flags">${p.flags.map((f) => `<p class="small"><b>Ta opp:</b> ${esc(f.text)}</p>`).join('')}</div>` : ''}
       ${p.domains.map((d) => `<div class="kart-crow"><div class="row"><b class="small">${esc(d.label)}</b>${levelPill(d.level)}</div>
-        ${d.level && d.level !== 'ok' ? `<p class="small muted" style="margin:4px 0 0">${esc(d.coach)}</p>` : ''}</div>`).join('')}
+        ${d.level && d.level !== 'ok' ? `<p class="small muted" style="margin:4px 0 0">${esc(d.coach)}</p>` : ''}
+        ${(p.details || []).filter((x) => x.domain === d.id && (x.own || /\d/.test(x.a))).map((x) => `<p class="small kart-det"><span class="muted">${esc(x.q)}</span> ${x.own ? '«' + esc(x.a) + '»' : esc(x.a)}</p>`).join('')}</div>`).join('')}
       ${p.attention ? `<button class="btn block ghost" ${ref('profile', 'Kartlegging')} style="margin-top:10px">Snakk om kartleggingen</button>` : ''}</section>`;
   }
 
@@ -3741,6 +3837,37 @@
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'chat-in') { Chat.grow(); Chat.paintCtx(); } });
   // Skriver hun inn syklusens lengde selv, er den kjent: fjern «Vet ikke».
   document.addEventListener('input', (e) => { const t = e.target; if (t && t.name === 'cycleLen' && t.form && t.form.elements.unsure) t.form.elements.unsure.checked = false; });
+  // «Annet, skriv selv»: vis tekstfeltet når det velges.
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t.matches || !t.matches('select[data-own-sel]')) return;
+    const inp = t.parentElement.querySelector('.own-in');
+    if (inp) { inp.hidden = t.value !== OWN; if (t.value === OWN) setTimeout(() => inp.focus(), 30); }
+    if (t.value === OWN) e.stopImmediatePropagation();
+  }, true);
+  // Et eget svar må være skrevet før skjemaet sendes. Teksten blir verdien til valglista.
+  document.addEventListener('submit', (e) => {
+    const f = e.target; if (!f || !f.querySelectorAll) return;
+    for (const sel of f.querySelectorAll('select[data-own-sel]')) {
+      if (sel.value !== OWN) continue;
+      const inp = sel.parentElement.querySelector('.own-in');
+      const v = ((inp && inp.value) || '').trim().slice(0, 80);
+      if (!v) { e.preventDefault(); e.stopImmediatePropagation(); toast('Skriv ditt eget svar, eller velg fra lista', true); if (inp) { inp.hidden = false; inp.focus(); } return; }
+      let o = sel.querySelector('option[data-own-tmp]');
+      if (!o) { o = document.createElement('option'); o.dataset.ownTmp = '1'; sel.appendChild(o); }
+      o.value = v; o.textContent = v; sel.value = v;
+    }
+  }, true);
+  // Skadestatus rett i lista: lagres når feltet forlates eller Enter trykkes.
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t.classList || !t.classList.contains('own-in')) return;
+    const sel = t.parentElement.querySelector('select[data-change="injstatus"]');
+    const v = t.value.trim().slice(0, 80);
+    if (!sel || !v) return;
+    const inj = state.injuries.find((x) => x.id === sel.dataset.id);
+    if (inj) { inj.status = v; touch(); toast('Lagret'); render(); }
+  });
   document.addEventListener('submit', (e) => { if (e.target && e.target.matches && e.target.matches('[data-chat-form]')) { e.preventDefault(); Chat.send(); } });
   document.addEventListener('keydown', (e) => {
     if (e.target && e.target.id === 'chat-in' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !isNative()) { e.preventDefault(); Chat.send(); }
@@ -4039,7 +4166,7 @@
       <div class="field"><span>Hvor lang er syklusen din? (fra én mens starter til neste)</span>${stepper('cycleLen', cl, 15, 99)}
         <label class="checkrow"><input type="checkbox" name="unsure" value="1" ${a.cycleLen ? '' : 'checked'}> Vet ikke, bruk 28 dager til appen har lært</label></div>
       <div class="field"><span>Bruker du hormonell prevensjon?</span>
-        <select name="hormonal">${optionHtml({ nei: 'Nei', piller: 'Ja: p-piller, plaster eller ring', spiral: 'Ja: hormonspiral, p-stav eller sprøyte', '': 'Vil ikke oppgi' }, a.cycleHormonal || 'nei')}</select>
+        ${ownSelect('hormonal', { nei: 'Nei', piller: 'Ja: p-piller, plaster eller ring', spiral: 'Ja: hormonspiral, p-stav eller sprøyte', '': 'Vil ikke oppgi' }, a.cycleHormonal == null ? 'nei' : a.cycleHormonal)}
         <small>Med hormonell prevensjon er eggløsning og faser mindre forutsigbare. Appen viser da blødning, symptomer og prognose for neste blødning.</small></div>
       <button class="btn block" type="submit">${cycleOn() ? 'Lagre' : 'Start syklusoppfølging'}</button>
       <label class="checkrow"><input type="checkbox" name="share" value="1" ${a.cycleShare ? 'checked' : ''}> Del syklusen med coachen min</label>
@@ -4047,11 +4174,22 @@
       <button type="button" class="btn ghost block" style="margin-top:12px" data-open-sheet="meno-setup">Har du ikke mens lenger? Velg overgangsalder</button></form>`;
   }
 
+  // Egne symptomer: vises som valgte knapper (trykk igjen for å fjerne), pluss «Annet, skriv selv».
+  let symOwn = null;
+  function symOwnHtml(kind, d, sym, known) {
+    const k = new Set(known.map((x) => x[0]));
+    const act = kind === 'meno' ? 'meno-sym' : 'cyc-sym';
+    const mine = (sym || []).filter((x) => !k.has(x)).map((x) => `<button type="button" class="chip" data-action="${act}" data-date="${d}" data-id="${esc(x)}" aria-pressed="true">${esc(x)}</button>`).join('');
+    const open = symOwn && symOwn.kind === kind && symOwn.date === d;
+    return mine + (open
+      ? `<span class="sym-own"><input type="text" class="own-in" data-sym-own="${kind}" data-date="${d}" maxlength="40" placeholder="Skriv symptomet" aria-label="Eget symptom"><button type="button" class="btn small" data-action="sym-own-add" data-kind="${kind}" data-date="${d}">Legg til</button></span>`
+      : `<button type="button" class="chip ghost-chip" data-action="sym-own" data-kind="${kind}" data-date="${d}">＋ Annet, skriv selv</button>`);
+  }
   function cycleLogFor(d) { return (state.cycleLog || {})[d] || { flow: 0, sym: [] }; }
   function cycleLogHtml(d) {
     const L = cycleLogFor(d);
     return `<div class="seg seg4 cyc-flow" role="group" aria-label="Blødning">${FLOW.map((l, i) => `<button type="button" data-action="cyc-flow" data-date="${d}" data-id="${i}" aria-pressed="${(L.flow || 0) === i}">${esc(l)}</button>`).join('')}</div>
-      <div class="chips cyc-sym">${PC.CYCLE_SYMPTOMS.map(([k, l]) => `<button type="button" class="chip" data-action="cyc-sym" data-date="${d}" data-id="${k}" aria-pressed="${(L.sym || []).includes(k)}">${esc(l)}</button>`).join('')}</div>`;
+      <div class="chips cyc-sym">${PC.CYCLE_SYMPTOMS.map(([k, l]) => `<button type="button" class="chip" data-action="cyc-sym" data-date="${d}" data-id="${k}" aria-pressed="${(L.sym || []).includes(k)}">${esc(l)}</button>`).join('')}${symOwnHtml('cyc', d, L.sym, PC.CYCLE_SYMPTOMS)}</div>`;
   }
 
   function cycleDayHtml(d) {
@@ -4109,7 +4247,7 @@
     }
     const name = Object.fromEntries(PC.CYCLE_SYMPTOMS);
     const rows = Object.entries(byPhase).map(([ph, cnt]) => {
-      const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => name[k]).join(', ');
+      const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => name[k] || k).join(', ');
       return `<div class="kv"><span>${esc(tr(PC.CYCLE_PHASES[ph].label))}</span><b>${esc(top)}</b></div>`;
     }).join('');
     const avg = c.lengths.length ? Math.round(c.lengths.reduce((a, b) => a + b, 0) / c.lengths.length) : null;
@@ -4130,17 +4268,17 @@
     return `<form data-form="meno-setup" novalidate>
       <p class="muted small" style="margin-top:0">For deg som ikke har mens lenger. Du får råd om trening, kropp, mat, søvn og hormoner, tilpasset alderen din.</p>
       <div class="field"><span>Når hadde du mens sist?</span>
-        <select name="stage">${optionHtml({ nylig: tr('For under ett år siden'), etter: tr('For mer enn ett år siden'), ukjent: tr('Vet ikke') }, a.menoStage || 'etter')}</select></div>
+        ${ownSelect('stage', { nylig: tr('For under ett år siden'), etter: tr('For mer enn ett år siden'), ukjent: tr('Vet ikke') }, a.menoStageOwn || a.menoStage || 'etter')}</div>
       ${a.birthYear ? '' : `<div class="field"><span>Fødselsår</span><input type="number" name="birthYear" inputmode="numeric" min="1920" max="${new Date().getFullYear() - 25}" placeholder="1970"><small>Brukes til råd som passer alderen din.</small></div>`}
       <div class="field"><span>Bruker du hormonbehandling (østrogen)?</span>
-        <select name="hrt">${optionHtml({ nei: tr('Nei'), ja: tr('Ja: tabletter, plaster, gel eller spray'), '': tr('Vil ikke oppgi') }, a.menoHrt == null ? 'nei' : a.menoHrt)}</select></div>
+        ${ownSelect('hrt', { nei: tr('Nei'), ja: tr('Ja: tabletter, plaster, gel eller spray'), '': tr('Vil ikke oppgi') }, a.menoHrt == null ? 'nei' : a.menoHrt)}</div>
       <button class="btn block" type="submit">${menoOn() ? 'Lagre' : 'Start'}</button>
       <label class="checkrow"><input type="checkbox" name="share" value="1" ${a.cycleShare ? 'checked' : ''}> Del med coachen min</label>
       <p class="muted small" style="margin-bottom:0">Deler du, ser coachen at du er i eller etter overgangsalderen, og hva det betyr for treningen. Symptomer deles aldri.</p></form>`;
   }
   function menoLogHtml(d) {
     const L = (state.menoLog || {})[d] || { sym: [] };
-    return `<div class="chips cyc-sym">${PC.MENO_SYMPTOMS.map(([k, l]) => `<button type="button" class="chip" data-action="meno-sym" data-date="${d}" data-id="${k}" aria-pressed="${(L.sym || []).includes(k)}">${esc(tr(l))}</button>`).join('')}</div>`;
+    return `<div class="chips cyc-sym">${PC.MENO_SYMPTOMS.map(([k, l]) => `<button type="button" class="chip" data-action="meno-sym" data-date="${d}" data-id="${k}" aria-pressed="${(L.sym || []).includes(k)}">${esc(tr(l))}</button>`).join('')}${symOwnHtml('meno', d, L.sym, PC.MENO_SYMPTOMS)}</div>`;
   }
   function menoMiniHtml() {
     const st = PC.MENO_STAGES[state.athlete.menoStage] || PC.MENO_STAGES.ukjent;
@@ -4676,7 +4814,7 @@
       title = 'Nytt mål';
       body = `<form data-form="goal" novalidate>
         <div class="field"><span>Hva vil du oppnå?</span><input type="text" name="text" required maxlength="120"></div>
-        <div class="field"><span>Type</span><select name="kind">${optionHtml({ prestasjon: 'Prestasjon', prosess: 'Prosess (det du gjør)', utvikling: 'Utvikling' }, 'prosess')}</select></div>
+        <div class="field"><span>Type</span>${ownSelect('kind', { prestasjon: 'Prestasjon', prosess: 'Prosess (det du gjør)', utvikling: 'Utvikling' }, 'prosess')}</div>
         <div class="field"><span>Frist (valgfritt)</span><input type="date" name="due"></div>
         <button class="btn block" type="submit">Legg til</button></form>`;
     } else if (kind === 'injury') {
@@ -4684,7 +4822,7 @@
       body = `<form data-form="injury" novalidate>
         <div class="field"><span>Område</span><input type="text" name="area" required maxlength="60" placeholder="f.eks. kne, skulder"></div>
         <div class="field"><span>Alvorlighet 0–10</span><input type="number" min="0" max="10" name="severity" value="3"></div>
-        <div class="field"><span>Status</span><select name="status">${optionHtml({ aktiv: 'Aktiv', 'under behandling': 'Under behandling', gjenopptatt: 'Gjenopptatt' }, 'aktiv')}</select></div>
+        <div class="field"><span>Status</span>${ownSelect('status', { aktiv: 'Aktiv', 'under behandling': 'Under behandling', gjenopptatt: 'Gjenopptatt' }, 'aktiv')}</div>
         <div class="field"><span>Notat</span><input type="text" name="note" maxlength="200"></div>
         <button class="btn block" type="submit">Registrer</button></form>`;
     } else if (kind === 'test') {
@@ -4832,7 +4970,7 @@
       const item = { kind, title, date, time: String(fd.get('time') || ''), details: String(fd.get('details') || '').trim() };
       item.minutes = kind === 'trening' || kind === 'restitusjon' ? numOrNull(fd.get('minutes')) : null;
       item.rpe = kind === 'trening' ? numOrNull(fd.get('rpe')) : null;
-      item.sessionType = kind === 'trening' ? String(fd.get('sessionType') || 'styrke') : null;
+      item.sessionType = kind === 'trening' ? String(fd.get('sessionType') || 'styrke').slice(0, 40) : null;
       item.exercises = kind === 'trening' ? Ex.draft.filter((e) => (e.name || e.ex)).map(cleanEx) : [];
       item.exercises.filter((e) => !e.ex).forEach((e) => Ex.saveMine(e));
       if (id) { await Plan.update(id, item); Plan.loadedKey = null; return ['Lagret']; }
@@ -4910,6 +5048,7 @@
       return ['Kommentar lagret'];
     },
     session(fd) {
+      if (!sessDraft.type) { setTimeout(() => { const i = $('#sess-type-own'); if (i) i.focus(); }, 30); return ['Skriv hva slags økt det var, eller velg en type', true]; }
       const minutes = sessDraft.minutes;
       const s = { id: uid(), date: String(fd.get('date') || today()), type: sessDraft.type, minutes, rpe: sessDraft.rpe, note: String(fd.get('note') || '') };
       if (sessDraft.healthId) s.healthId = sessDraft.healthId;
@@ -4937,14 +5076,14 @@
     goal(fd) {
       const text = String(fd.get('text') || '').trim();
       if (!text) return ['Skriv hva målet er', true];
-      state.goals.push({ id: uid(), text, kind: String(fd.get('kind')), due: fd.get('due') || null, done: false });
+      state.goals.push({ id: uid(), text, kind: String(fd.get('kind') || 'prosess').slice(0, 80), due: fd.get('due') || null, done: false });
       touch();
       return ['Mål lagt til'];
     },
     injury(fd) {
       const area = String(fd.get('area') || '').trim();
       if (!area) return ['Skriv hvilket område', true];
-      state.injuries.push({ id: uid(), area, severity: numOrNull(fd.get('severity')) ?? 0, startDate: today(), status: String(fd.get('status')), note: String(fd.get('note') || '') });
+      state.injuries.push({ id: uid(), area, severity: numOrNull(fd.get('severity')) ?? 0, startDate: today(), status: String(fd.get('status') || 'aktiv').slice(0, 80), note: String(fd.get('note') || '') });
       touch();
       return ['Registrert'];
     },
@@ -4975,8 +5114,9 @@
       state.athlete.name = String(fd.get('name') || '').trim();
       state.athlete.sport = PC.SPORTS[fd.get('sport')] ? String(fd.get('sport')) : 'mosjon';
       state.athlete.sportName = PC.SPORTS[state.athlete.sport].other ? String(fd.get('sportName') || '').trim().slice(0, 40) : '';
-      state.athlete.goal = PC.GOALS[fd.get('goal')] ? String(fd.get('goal')) : null;
-      state.athlete.phase = String(fd.get('phase') || 'akkumulering');
+      const goal = String(fd.get('goal') || '').trim();
+      state.athlete.goal = PC.GOALS[goal] ? goal : goal ? goal.slice(0, 80) : null;
+      state.athlete.phase = String(fd.get('phase') || 'akkumulering').slice(0, 80);
       const by = numOrNull(fd.get('birthYear'));
       state.athlete.birthYear = by && by >= 1920 && by <= new Date().getFullYear() - 8 ? Math.round(by) : null;
       const hc = numOrNull(fd.get('heightCm'));
@@ -4992,13 +5132,15 @@
     },
     'meno-setup'(fd) {
       const a = state.athlete;
-      a.menoStage = ['nylig', 'etter'].includes(fd.get('stage')) ? String(fd.get('stage')) : 'ukjent';
+      const stage = String(fd.get('stage') || '').trim();
+      a.menoStage = ['nylig', 'etter'].includes(stage) ? stage : 'ukjent';
+      a.menoStageOwn = ['nylig', 'etter', 'ukjent', ''].includes(stage) ? '' : stage.slice(0, 80);
       const by = numOrNull(fd.get('birthYear'));
       if (fd.has('birthYear') && fd.get('birthYear') !== '') {
         if (!by || by < 1920 || by > new Date().getFullYear() - 25) return ['Skriv et gyldig fødselsår', true];
         a.birthYear = Math.round(by);
       }
-      a.menoHrt = ['ja', 'nei'].includes(fd.get('hrt')) ? String(fd.get('hrt')) : '';
+      a.menoHrt = String(fd.get('hrt') || '').trim().slice(0, 80);
       a.cycleShare = !!fd.get('share');
       a.sex = 'kvinne';
       a.cycle = true;
@@ -5017,7 +5159,7 @@
       const cl = Math.max(15, Math.min(99, Math.round(Number(fd.get('cycleLen')) || 28)));
       a.periodLen = fd.get('unsure') === '1' ? pl : Math.min(pl, cl - 1);
       if (fd.get('unsure') === '1') delete a.cycleLen; else a.cycleLen = cl;
-      a.cycleHormonal = ['nei', 'piller', 'spiral'].includes(fd.get('hormonal')) ? String(fd.get('hormonal')) : '';
+      a.cycleHormonal = String(fd.get('hormonal') || '').trim().slice(0, 80);
       a.cycleShare = !!fd.get('share');
       a.sex = 'kvinne';
       a.cycle = true;
@@ -5317,7 +5459,8 @@
     const pick = t.closest('[data-pick]');
     if (pick) {
       const kind = pick.dataset.pick;
-      if (kind === 'type' && sessDraft) sessDraft.type = pick.dataset.value;
+      if (kind === 'type' && sessDraft) { sessDraft.type = pick.dataset.value; sessDraft.typeOwn = false; }
+      if (kind === 'type-own' && sessDraft) { sessDraft.typeOwn = true; if (SESSION_TYPES[sessDraft.type]) sessDraft.type = ''; setTimeout(() => { const i = $('#sess-type-own'); if (i) i.focus(); }, 60); }
       if (kind === 'test') progTest = pick.dataset.value;
       render();
       return;
@@ -5673,6 +5816,33 @@
       touch();
       closeSheet();
       render();
+      return;
+    }
+    if (action === 'sym-own') {
+      symOwn = { kind: btn.dataset.kind, date: btn.dataset.date };
+      const sheetDay = btn.closest('.sheet') && btn.dataset.kind === 'cyc' ? btn.dataset.date : null;
+      const y = window.scrollY; render(); window.scrollTo(0, y);
+      if (sheetDay) openSheet('cycle-day', sheetDay);
+      setTimeout(() => { const i = $(`[data-sym-own="${btn.dataset.kind}"]`); if (i) i.focus(); }, 60);
+      return;
+    }
+    if (action === 'sym-own-add') {
+      const inp = btn.parentElement.querySelector('[data-sym-own]');
+      const v = ((inp && inp.value) || '').trim().slice(0, 40);
+      if (!v) { toast('Skriv symptomet først', true); if (inp) inp.focus(); return; }
+      const d = btn.dataset.date || today();
+      symOwn = null;
+      if (d > today()) return;
+      const meno = btn.dataset.kind === 'meno';
+      const logKey = meno ? 'menoLog' : 'cycleLog';
+      state[logKey] = Object.assign({}, state[logKey]);
+      const L = Object.assign(meno ? { sym: [] } : { flow: 0, sym: [] }, state[logKey][d]);
+      if (!L.sym.includes(v)) L.sym = L.sym.concat(v);
+      state[logKey][d] = L;
+      touch(); toast('Lagret');
+      const sheetDay = btn.closest('.sheet') && !meno ? d : null;
+      const y = window.scrollY; render(); window.scrollTo(0, y);
+      if (sheetDay) openSheet('cycle-day', sheetDay);
       return;
     }
     if (action === 'meno-sym') {
@@ -6186,6 +6356,7 @@
 
   document.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.id === 'sess-type-own' && sessDraft) { sessDraft.type = t.value.trim().slice(0, 40); return; }
     if (t.id === 'ex3d-t' && View3D.v) { View3D.v.playing = false; View3D.v.setT(Number(t.value) / 1000); playBtn(); return; }
     if (t.dataset && t.dataset.exQ != null) { Ex.q = t.value; paintExResults(); return; }
     if (t.dataset && t.dataset.sportQ != null) {
@@ -6321,6 +6492,8 @@
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target && e.target.id === 'ai-q-all') { e.preventDefault(); AI.run('all', e.target.value); }
+    if (e.key === 'Enter' && e.target && e.target.dataset && e.target.dataset.symOwn) { e.preventDefault(); const b = e.target.parentElement.querySelector('[data-action="sym-own-add"]'); if (b) b.click(); }
+    if (e.key === 'Enter' && e.target && e.target.classList && e.target.classList.contains('own-in') && !e.target.form) { e.preventDefault(); e.target.blur(); }
     if (e.key === 'Escape' && goBack(false)) e.preventDefault();
   });
   // Android: tilbakeknappen skal gå ett steg tilbake i appen, ikke lukke den.
