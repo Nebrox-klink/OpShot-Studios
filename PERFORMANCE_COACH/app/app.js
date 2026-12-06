@@ -74,6 +74,7 @@
     bell: '<path d="M12 3.5a5.8 5.8 0 0 0-5.8 5.8v3.4L4.5 15.6h15l-1.7-2.9V9.3A5.8 5.8 0 0 0 12 3.5zM10 18.5a2 2 0 0 0 4 0"/>',
     dot: '<circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/>',
     spark: '<path d="M12 3.5c.6 4.4 2.1 5.9 6.5 6.5-4.4.6-5.9 2.1-6.5 6.5-.6-4.4-2.1-5.9-6.5-6.5 4.4-.6 5.9-2.1 6.5-6.5z" fill="currentColor" stroke="none"/><path d="M18.5 15.5c.2 1.6.8 2.2 2.4 2.4-1.6.2-2.2.8-2.4 2.4-.2-1.6-.8-2.2-2.4-2.4 1.6-.2 2.2-.8 2.4-2.4z" fill="currentColor" stroke="none"/>',
+    search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/>',
     watch: '<rect x="6.5" y="6.5" width="11" height="11" rx="3"/><path d="M9 6.5l.6-3h4.8l.6 3M9 17.5l.6 3h4.8l.6-3M12 9.5V12l1.6 1"/>',
     play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
     pause: '<rect x="6.5" y="5.5" width="3.6" height="13" rx="1" fill="currentColor" stroke="none"/><rect x="13.9" y="5.5" width="3.6" height="13" rx="1" fill="currentColor" stroke="none"/>',
@@ -919,10 +920,15 @@
   function energyCardHtml() {
     Plan.ensure();
     const W = energyWeek();
+    const quick = `<div class="en-quick">
+        <button type="button" class="en-qb" data-action="food-scan">${SCAN_ICON}<span>Skann</span></button>
+        <button type="button" class="en-qb" data-action="food-add">${glyph('search')}<span>Søk mat</span></button>
+        <button type="button" class="en-qb" data-action="food-open">${glyph('food')}<span>Dagbok</span></button></div>`;
     if (!W) {
-      return `<button type="button" class="card tap energy-card en-empty" data-go="mer" data-sub="plan">
+      return `<section class="card energy-card">${quick}
+        <button type="button" class="en-empty" data-go="mer" data-sub="plan">
         <span class="en-head"><span class="en-ic">${glyph('food')}</span><b>Energi og makro</b></span>
-        <span class="muted small">Legg inn vekten i innsjekken, og høyde, fødselsår og aktivitet under Profil. Da regner appen ut hva du trenger hver dag, tilpasset treningen.</span></button>`;
+        <span class="muted small">Legg inn vekten i innsjekken, og høyde, fødselsår og aktivitet under Profil. Da regner appen ut hva du trenger hver dag, tilpasset treningen.</span></button></section>`;
     }
     const t = today();
     const D = W.days.find((x) => x.date === t);
@@ -946,13 +952,12 @@
     }).join('');
     const tipIc = tip.tone === 'warn' ? 'alert' : tip.tone === 'ok' ? 'ok' : 'bulb';
     const miss = W.need.missing && W.need.missing.length ? `<p class="muted small en-miss">Legg inn ${esc(PC.joinList ? PC.joinList(W.need.missing) : W.need.missing.join(', '))} under <button type="button" class="back small" data-go="mer" data-sub="plan">Profil</button> for et riktigere tall.</p>` : '';
-    return `<h2>Energi og makro</h2>
-      <section class="card energy-card">
-        <div class="en-top"><span class="en-chip${D.sessions ? ' train' : ''}">${glyph(D.sessions ? 'run' : 'sleep', 'inl')} ${esc(dayLabel)}</span>
-          <button type="button" class="back small" data-action="food-open">Logg mat ›</button></div>
+    return `<section class="card energy-card">
+        <div class="en-top"><b class="en-title">Energi i dag</b><span class="en-chip${D.sessions ? ' train' : ''}">${glyph(D.sessions ? 'run' : 'sleep', 'inl')} ${esc(dayLabel)}</span></div>
         <div class="en-kcal"><span class="big">${fmt(eaten.kcal, 0)}</span><span class="muted"> av ${fmt(D.kcal, 0)} kcal</span></div>
         <div class="mbar-track lg"><i style="width:${pct}%;background:var(--accent)"></i></div>
         <div class="mbars">${macroBar('Protein', eaten.prot, D.prot, 'var(--blue)')}${macroBar('Karbo', eaten.carb, D.carb, 'var(--green)')}${macroBar('Fett', eaten.fat, D.fat, 'var(--yellow, #ffcc00)')}</div>
+        ${quick}
         <div class="en-tip t-${tip.tone}">${glyph(tipIc)}<p>${esc(tip.text)}</p></div>
         <div class="en-week" role="img" aria-label="Energibehov denne uken">${bars}</div>
         <p class="muted small en-foot">Snitt ${fmt(W.avg, 0)} kcal per dag denne uken. Treningsdager får mer energi og karbohydrater, hviledager mindre. Protein er likt hver dag.${W.custom ? ' Bygger på målet du har satt under Kosthold.' : ''}</p>
@@ -1302,9 +1307,9 @@
       ${formHero(S, anim)}
       ${profileFocusHtml()}
       ${topicTiles(S, true)}
+      ${energyCardHtml()}
       ${connectCard()}
       ${assessHtml()}
-      ${energyCardHtml()}
       ${todayPlanHtml()}
       <h2>Dagens råd</h2>
       ${adviceHtml(S.recs)}

@@ -1258,7 +1258,7 @@ button .glyph:only-child { margin: auto; }
 
 /* Energi og makro på Hjem. */
 .energy-card { display: flex; flex-direction: column; gap: 10px; }
-.energy-card.en-empty { text-align: left; width: 100%; gap: 6px; color: var(--ink); }
+.en-empty { appearance: none; border: 0; background: none; padding: 0; font: inherit; text-align: left; width: 100%; display: flex; flex-direction: column; gap: 6px; color: var(--ink); cursor: pointer; }
 .en-head { display: flex; align-items: center; gap: 10px; }
 .en-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
@@ -1288,3 +1288,10 @@ button .glyph:only-child { margin: auto; }
 .en-l { font-size: 12px; color: var(--muted); font-weight: 600; }
 .en-foot, .en-miss { margin: 0; }
 .en-warn { margin: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--yellow) 16%, var(--surface)); }
+.energy-card { margin-top: 14px; }
+.en-title { font: 700 18px/1.2 var(--round); letter-spacing: -0.01em; }
+.en-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.en-qb { appearance: none; border: 0; font: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 11px 8px; border-radius: 14px; background: var(--surface-2); color: var(--ink); font-size: 14px; font-weight: 600; }
+.en-qb svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
+.en-qb:active { transform: scale(.97); }
