@@ -1476,21 +1476,23 @@
     if (!list.length) return null;
     const o = opts || {};
     const lens = [];
-    for (let i = 1; i < list.length; i++) { const d = daysBetween(list[i - 1].start, list[i].start); if (d >= 21 && d <= 45) lens.push(d); }
-    const setLen = Number(o.cycleLen) >= 21 && Number(o.cycleLen) <= 45 ? Math.round(o.cycleLen) : 28;
-    const setPl = Number(o.periodLen) >= 2 && Number(o.periodLen) <= 8 ? Math.round(o.periodLen) : 5;
+    for (let i = 1; i < list.length; i++) { const d = daysBetween(list[i - 1].start, list[i].start); if (d >= 15 && d <= 99) lens.push(d); }
+    const setLen = Number(o.cycleLen) >= 15 && Number(o.cycleLen) <= 99 ? Math.round(o.cycleLen) : 28;
+    const setPl = Number(o.periodLen) >= 1 && Number(o.periodLen) <= 99 ? Math.round(o.periodLen) : 5;
     const length = lens.length ? Math.round(median(lens.slice(-6))) : setLen;
-    const pl = list.filter((x) => x.end && x.end >= x.start).map((x) => daysBetween(x.start, x.end) + 1).filter((d) => d >= 2 && d <= 8);
-    const periodLen = pl.length ? Math.round(median(pl.slice(-6))) : setPl;
+    const pl = list.filter((x) => x.end && x.end >= x.start).map((x) => daysBetween(x.start, x.end) + 1).filter((d) => d >= 1 && d <= 99);
+    const periodLen = Math.min(length - 1, pl.length ? Math.round(median(pl.slice(-6))) : setPl);
     const last = list[list.length - 1];
     const day = daysBetween(last.start, today) + 1;
-    const ov = length - 14;
+    const ov = Math.max(periodLen + 3, length - 14);
     const phase = day <= periodLen ? 'mens' : day < ov - 1 ? 'follikular' : day <= ov + 1 ? 'eggloesning' : day <= length + 3 ? 'luteal' : 'sen';
     const next = addDays(last.start, length);
     return {
       day, length, periodLen, phase, label: CYCLE_PHASES[phase].label, note: CYCLE_PHASES[phase].note,
       lastStart: last.start, nextStart: next, daysToNext: daysBetween(today, next), ovulationDay: ov, known: lens.length,
       lengths: lens.slice(-6),
+      // Lengre enn vanlig (syklus over 35 dager eller mens over 7 dager): verdt å ta opp med lege.
+      unusual: length > 35 || periodLen > 7,
     };
   }
 

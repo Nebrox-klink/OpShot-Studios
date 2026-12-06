@@ -3739,6 +3739,8 @@
     return new Date(ms).toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
   };
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'chat-in') { Chat.grow(); Chat.paintCtx(); } });
+  // Skriver hun inn syklusens lengde selv, er den kjent: fjern «Vet ikke».
+  document.addEventListener('input', (e) => { const t = e.target; if (t && t.name === 'cycleLen' && t.form && t.form.elements.unsure) t.form.elements.unsure.checked = false; });
   document.addEventListener('submit', (e) => { if (e.target && e.target.matches && e.target.matches('[data-chat-form]')) { e.preventDefault(); Chat.send(); } });
   document.addEventListener('keydown', (e) => {
     if (e.target && e.target.id === 'chat-in' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && !isNative()) { e.preventDefault(); Chat.send(); }
@@ -4027,14 +4029,14 @@
     const last = (state.periods || []).slice().sort((x, y) => y.start.localeCompare(x.start))[0];
     const pl = a.periodLen || 5, cl = a.cycleLen || 28;
     const stepper = (k, v, lo, hi) => `<div class="stepper sm"><button type="button" data-cyc-step="${k}" data-d="-1" data-lo="${lo}" data-hi="${hi}" aria-label="Færre">−</button>
-      <output id="cyc-${k}">${v} ${esc(tr('dager'))}</output><button type="button" data-cyc-step="${k}" data-d="1" data-lo="${lo}" data-hi="${hi}" aria-label="Flere">+</button>
-      <input type="hidden" name="${k}" value="${v}"></div>`;
+      <label class="cyc-val"><input type="number" inputmode="numeric" name="${k}" min="${lo}" max="${hi}" value="${v}" aria-label="${esc(tr('dager'))}"><span>${esc(tr('dager'))}</span></label>
+      <button type="button" data-cyc-step="${k}" data-d="1" data-lo="${lo}" data-hi="${hi}" aria-label="Flere">+</button></div>`;
     return `<form data-form="cycle-setup" novalidate>
       <p class="muted small" style="margin-top:0">Tre raske spørsmål, så regner appen ut syklusdag, fase og når neste mens kommer. Alt kan endres senere.</p>
       <div class="field"><span>Første dag av siste mens</span>
         <input type="date" name="start" required max="${today()}" min="${PC.addDays(today(), -90)}" value="${esc(last ? last.start : '')}"></div>
-      <div class="field"><span>Hvor mange dager varer mensen vanligvis?</span>${stepper('periodLen', pl, 2, 8)}</div>
-      <div class="field"><span>Hvor lang er syklusen din? (fra én mens starter til neste)</span>${stepper('cycleLen', cl, 21, 45)}
+      <div class="field"><span>Hvor mange dager varer mensen vanligvis?</span>${stepper('periodLen', pl, 1, 99)}</div>
+      <div class="field"><span>Hvor lang er syklusen din? (fra én mens starter til neste)</span>${stepper('cycleLen', cl, 15, 99)}
         <label class="checkrow"><input type="checkbox" name="unsure" value="1" ${a.cycleLen ? '' : 'checked'}> Vet ikke, bruk 28 dager til appen har lært</label></div>
       <div class="field"><span>Bruker du hormonell prevensjon?</span>
         <select name="hormonal">${optionHtml({ nei: 'Nei', piller: 'Ja: p-piller, plaster eller ring', spiral: 'Ja: hormonspiral, p-stav eller sprøyte', '': 'Vil ikke oppgi' }, a.cycleHormonal || 'nei')}</select>
@@ -4115,6 +4117,7 @@
       <div class="kv"><span>Syklus</span><b>${avg ? `${avg} ${tr('dager')} (${c.lengths.length} ${tr(c.lengths.length === 1 ? 'syklus' : 'sykluser')})` : `${c.length} ${tr('dager')} · ${tr('fra oppsettet')}`}</b></div>
       ${c.lengths.length >= 2 ? `<div class="kv"><span>Variasjon</span><b>${Math.min(...c.lengths)}–${Math.max(...c.lengths)} ${tr('dager')}</b></div>` : ''}
       <div class="kv"><span>Mens</span><b>${c.periodLen} ${tr('dager')}</b></div>
+      ${c.unusual ? `<p class="muted small" style="margin:8px 0 0">${esc(tr('Syklus over 35 dager eller mens over 7 dager er lengre enn vanlig. Ta det gjerne opp med lege, særlig hvis det er nytt for deg.'))}</p>` : ''}
       ${rows ? `<h4 class="sec" style="margin-top:12px">Det du ofte merker</h4>${rows}` : '<p class="muted small" style="margin:8px 0 0">Logg symptomer noen dager, så ser du hva som går igjen i hver fase.</p>'}</section>`;
   }
 
@@ -5010,9 +5013,9 @@
       if (d > today()) return ['Datoen kan ikke være frem i tid', true];
       if (PC.daysBetween(d, today()) > 90) return ['Velg en dato innen de siste tre månedene', true];
       const a = state.athlete;
-      const pl = Math.max(2, Math.min(8, Math.round(Number(fd.get('periodLen')) || 5)));
-      const cl = Math.max(21, Math.min(45, Math.round(Number(fd.get('cycleLen')) || 28)));
-      a.periodLen = pl;
+      const pl = Math.max(1, Math.min(99, Math.round(Number(fd.get('periodLen')) || 5)));
+      const cl = Math.max(15, Math.min(99, Math.round(Number(fd.get('cycleLen')) || 28)));
+      a.periodLen = fd.get('unsure') === '1' ? pl : Math.min(pl, cl - 1);
       if (fd.get('unsure') === '1') delete a.cycleLen; else a.cycleLen = cl;
       a.cycleHormonal = ['nei', 'piller', 'spiral'].includes(fd.get('hormonal')) ? String(fd.get('hormonal')) : '';
       a.cycleShare = !!fd.get('share');

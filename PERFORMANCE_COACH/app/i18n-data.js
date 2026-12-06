@@ -2431,6 +2431,7 @@ window.PC_I18N_DATA = {
     ["Innsjekk, mål, tester, syklus og coach finner du under Oppfølging.","Check-in, goals, tests, cycle and coach are under Follow-up.","El check-in, objetivos, pruebas, ciclo y entrenador están en Seguimiento.","Prijava, ciljevi, testovi, ciklus i trener nalaze se pod Praćenje.","Check-in, Ziele, Tests, Zyklus und Coach findest du unter Betreuung."],
     ["Energi i dag","Energy today","Energía hoy","Energija danas","Energie heute"],
     ["Søk mat","Search food","Buscar comida","Traži hranu","Essen suchen"],
-    ["Dagbok","Diary","Diario","Dnevnik","Tagebuch"]
+    ["Dagbok","Diary","Diario","Dnevnik","Tagebuch"],
+    ["Syklus over 35 dager eller mens over 7 dager er lengre enn vanlig. Ta det gjerne opp med lege, særlig hvis det er nytt for deg.","A cycle over 35 days or a period over 7 days is longer than usual. Consider raising it with a doctor, especially if it is new for you.","Un ciclo de más de 35 días o una regla de más de 7 días es más largo de lo habitual. Coméntalo con un médico, sobre todo si es nuevo para ti.","Ciklus dulji od 35 dana ili menstruacija dulja od 7 dana dulji su od uobičajenog. Razgovaraj s liječnikom, posebno ako je to novo za tebe.","Ein Zyklus über 35 Tage oder eine Periode über 7 Tage ist länger als üblich. Sprich am besten mit einer Ärztin oder einem Arzt, besonders wenn es neu für dich ist."]
   ]
 };

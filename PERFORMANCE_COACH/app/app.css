@@ -1295,3 +1295,8 @@ button .glyph:only-child { margin: auto; }
   padding: 11px 8px; border-radius: 14px; background: var(--surface-2); color: var(--ink); font-size: 14px; font-weight: 600; }
 .en-qb svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
 .en-qb:active { transform: scale(.97); }
+.cyc-val { display: inline-flex; align-items: baseline; gap: 6px; }
+.cyc-val input { width: 64px; text-align: center; font: 700 22px/1 var(--round); font-variant-numeric: tabular-nums; padding: 6px 4px;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); -moz-appearance: textfield; }
+.cyc-val input::-webkit-outer-spin-button, .cyc-val input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.cyc-val span { color: var(--muted); font-size: 15px; }
