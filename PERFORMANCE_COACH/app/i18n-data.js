@@ -2540,6 +2540,18 @@ window.PC_I18N_DATA = {
     ["Lav {}–{}","Low {}–{}","Baja {}–{}","Niska {}–{}","Niedrig {}–{}"],
     ["Middels {}–{}","Medium {}–{}","Media {}–{}","Srednja {}–{}","Mittel {}–{}"],
     ["God {}–{}","Good {}–{}","Buena {}–{}","Dobra {}–{}","Gut {}–{}"],
-    ["Topp {}–{}","Top {}–{}","Máxima {}–{}","Vrhunska {}–{}","Top {}–{}"]
+    ["Topp {}–{}","Top {}–{}","Máxima {}–{}","Vrhunska {}–{}","Top {}–{}"],
+    ["Dagsform {}","Daily form {}","Forma diaria {}","Dnevna forma {}","Tagesform {}"],
+    ["Grunnform {}","Base form {}","Forma base {}","Osnovna forma {}","Grundform {}"],
+    ["Slik blir formen {}","How your form of {} is made","Así se forma tu {}","Ovako nastaje forma {}","So entsteht deine Form {}"],
+    ["Kort sikt · siste dager","Short term · last few days","Corto plazo · últimos días","Kratki rok · zadnjih dana","Kurzfristig · letzte Tage"],
+    ["Kort sikt · krever innsjekk","Short term · needs check-in","Corto plazo · requiere registro","Kratki rok · treba prijava","Kurzfristig · braucht Check-in"],
+    ["Lang sikt · 4–12 uker","Long term · 4–12 weeks","Largo plazo · 4–12 semanas","Dugi rok · 4–12 tjedana","Langfristig · 4–12 Wochen"],
+    ["Dagsformen er bedre enn grunnformen. En god dag, men bygg videre gradvis.","Your daily form is above your base form. A good day, but keep building gradually.","Tu forma diaria supera tu forma base. Un buen día, pero sigue construyendo poco a poco.","Dnevna forma je bolja od osnovne. Dobar dan, ali nastavi postupno graditi.","Deine Tagesform liegt über der Grundform. Ein guter Tag, aber bau weiter schrittweise auf."],
+    ["Grunnformen bærer deg. Dagen er tyngre, men fundamentet er godt.","Your base form carries you. Today is heavier, but the foundation is solid.","Tu forma base te sostiene. Hoy cuesta más, pero la base es sólida.","Osnovna forma te nosi. Dan je teži, ali temelj je dobar.","Deine Grundform trägt dich. Der Tag ist schwerer, aber das Fundament ist gut."],
+    ["Dagsform og grunnform er på linje.","Daily form and base form are in line.","La forma diaria y la base están alineadas.","Dnevna i osnovna forma su usklađene.","Tagesform und Grundform liegen gleichauf."],
+    ["Gjør dagens innsjekk for å få med dagsformen.","Do today's check-in to include your daily form.","Haz el registro de hoy para incluir tu forma diaria.","Napravi današnju prijavu da uključiš dnevnu formu.","Mach den heutigen Check-in, um die Tagesform einzubeziehen."],
+    ["Grunnformen bygges opp etter noen uker med trening og innsjekk.","Your base form builds up after a few weeks of training and check-ins.","La forma base se construye tras unas semanas de entreno y registros.","Osnovna forma se gradi nakon nekoliko tjedana treninga i prijava.","Die Grundform baut sich nach einigen Wochen Training und Check-ins auf."],
+    ["Se hva som ligger bak ›","See what's behind it ›","Ver qué hay detrás ›","Pogledaj što stoji iza ›","Sieh, was dahintersteckt ›"]
   ]
 };

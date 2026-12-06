@@ -1520,31 +1520,40 @@ button .glyph:only-child { margin: auto; }
 .fs-mk::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; animation: fs-pulse 2.8s ease-out infinite; }
 @keyframes fs-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 40%, transparent); } 70%, 100% { box-shadow: 0 0 0 10px transparent; } }
 .fs-pins { position: relative; height: 24px; margin-top: 10px; }
-.fs-pins.stack { height: 44px; }
+.fs-pins.stack { height: 40px; }
 .fs-pin { position: absolute; top: 0; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
   font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); }
-.fs-pin.low { top: 22px; }
+.fs-pin.low { top: 19px; }
 .fs-pin i { width: 7px; height: 7px; border-radius: 50%; }
 .fs-pin::before { content: ''; position: absolute; left: 50%; top: -8px; margin-left: -.5px; width: 1px; height: 6px; background: var(--muted); opacity: .6; }
-.fs-pin.low::before { top: -30px; height: 28px; }
-.p-k i, .kl-k .kl-t i { background: var(--ink); }
-.p-l i, .kl-l .kl-t i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.fs-pin.low::before { top: -27px; height: 25px; }
+.p-k i { background: var(--accent); }
+.p-l i { background: color-mix(in srgb, var(--accent) 40%, transparent); }
 .anim .fs-mk, .anim .fs-pin { animation: fs-slide 1.4s cubic-bezier(.25,.8,.25,1) both; }
 .anim .fs-pin { animation-delay: .15s; }
 .anim .fs-fill { animation: fs-grow 1.4s cubic-bezier(.25,.8,.25,1) both; }
 @keyframes fs-slide { from { left: 0; opacity: 0; } 15% { opacity: 1; } }
 @keyframes fs-grow { from { width: 0; } }
-.fh-kl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-.kl { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; min-width: 0; }
-.kl-t { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-.kl-t i { width: 7px; height: 7px; border-radius: 50%; }
-.kl-v { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; }
-.kl-v b { font: 800 24px/1.1 var(--round); font-variant-numeric: tabular-nums; }
-.kl-v span { font-size: 13px; color: var(--muted); }
-.kl-v em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--muted); margin-left: auto; }
-.kl-s { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.fmix { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.fm-top { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.fm-bar { display: flex; gap: 2px; height: 6px; margin: 10px 0 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
+.fm-bar b { display: block; height: 100%; }
+.fb-k { background: var(--accent); }
+.fb-l { background: color-mix(in srgb, var(--accent) 40%, transparent); }
+.anim .fm-bar b { animation: fs-grow 1.3s cubic-bezier(.25,.8,.25,1) both .25s; }
+.fm-row { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 10px; padding: 6px 0; }
+.fm-row > i { width: 10px; height: 10px; border-radius: 3px; }
+.fm-row.fm-k > i { background: var(--accent); }
+.fm-row.fm-l > i { background: color-mix(in srgb, var(--accent) 40%, transparent); }
+.fm-n { display: flex; flex-direction: column; min-width: 0; }
+.fm-n b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fm-n b span { font-weight: 500; color: var(--muted); font-size: 13px; }
+.fm-n small { font-size: 12px; color: var(--muted); }
+.fm-w { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.fm-c { font: 700 16px var(--round); text-align: right; font-variant-numeric: tabular-nums; }
+.fm-note { margin: 4px 0 0; font-size: 13px; color: var(--ink); opacity: .85; }
 .formhero .fh-sum { margin-top: 12px; text-align: center; }
-.formhero.locked .fscale, .formhero.locked .fh-kl { filter: blur(2px) saturate(.6); opacity: .55; }
+.formhero.locked .fscale, .formhero.locked .fmix { filter: blur(2px) saturate(.6); opacity: .55; }
 .fsheet .fscale { margin: 0 0 6px; }
 .g-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 6px 0 12px; }
 @media (prefers-reduced-motion: reduce) { .fs-mk::after, .anim .fs-mk, .anim .fs-pin, .anim .fs-fill { animation: none !important; } }

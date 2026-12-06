@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '52'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '53'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1166,7 +1166,7 @@
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="fh-top"><span class="fh-chip"><i></i>Pro</span><span class="fh-src">${c ? 'Innsjekk gjort i dag' : 'Ikke sjekket inn i dag'}</span></div>
         ${formScale({ total: 68, short: 74, long: 58 })}
-        <div class="fh-kl">${klStat('k', 'Kort sikt', 'dagsform', 74, 'I dag og de siste dagene')}${klStat('l', 'Lang sikt', 'grunnform', 58, 'Siste 4–12 uker')}</div>
+        ${formMix({ total: 68, short: 74, long: 58 }, 'Kort sikt · siste dager', 'Lang sikt · 4–12 uker')}
         <div class="fh-sum">Formscore, trafikklys og råd med Pro ›</div>
       </button>
       ${topicTiles(S, false)}
@@ -1223,8 +1223,8 @@
     const next = z && z.k !== 'topp' ? ZONES[ZONES.indexOf(z) + 1] : null;
     const hint = v == null ? (opts && opts.hint) || 'Gjør innsjekk for å se formen'
       : next ? `${next.from - v} poeng til ${next.label.toLowerCase()}` : 'Du er i toppsonen';
-    const pins = [['k', 'K', k], ['l', 'L', l]].filter((x) => x[2] != null).sort((x, y) => x[2] - y[2]);
-    const stack = pins.length === 2 && pins[1][2] - pins[0][2] < 14;
+    const pins = [['k', 'Dagsform', k], ['l', 'Grunnform', l]].filter((x) => x[2] != null).sort((x, y) => x[2] - y[2]);
+    const stack = pins.length === 2 && pins[1][2] - pins[0][2] < 30;
     return `<div class="fscale${v == null ? ' empty' : ''}">
       <div class="fs-head"><b ${v != null ? `data-count="${v}"` : ''}>${v == null ? '–' : v}</b>
         <div><span class="fs-z">${z ? esc(z.long) : 'Samlet form'}</span><span class="fs-hint">${esc(hint)}</span></div></div>
@@ -1236,12 +1236,31 @@
       <div class="fs-pins${stack ? ' stack' : ''}">${pins.map((x, i) => `<span class="fs-pin p-${x[0]}${stack && i === 1 ? ' low' : ''}" style="left:${x[2]}%"><i></i>${x[1]} ${x[2]}</span>`).join('')}</div>
     </div>`;
   }
-  // Kort og lang sikt under skalaen: tall, sonenavn og hva det bygger på.
-  function klStat(cls, title, name, v, sub) {
-    const z = zoneOf(v);
-    return `<div class="kl kl-${cls}"><div class="kl-t"><i></i>${esc(title)}</div>
-      <div class="kl-v"><b ${v != null ? `data-count="${v}"` : ''}>${v == null ? '–' : v}</b><span>${esc(name)}</span>${z ? `<em>${esc(z.label)}</em>` : ''}</div>
-      <div class="kl-s">${esc(sub)}</div></div>`;
+  // Slik blir samlet form til: dagsform teller 60 %, grunnform 40 %. Stablet stripe med bidraget fra hver,
+  // og én setning om hvordan de to står i forhold til hverandre.
+  function formMix(F, subShort, subLong) {
+    const k = F.short, l = F.long;
+    const both = k != null && l != null;
+    const wk = both ? 0.6 : k != null ? 1 : 0, wl = both ? 0.4 : l != null ? 1 : 0;
+    const ck = k != null ? Math.round(k * wk) : 0;
+    const cl = l != null ? (F.total != null ? Math.max(0, F.total - ck) : Math.round(l * wl)) : 0;
+    let note = '';
+    if (both) {
+      const d = k - l;
+      note = d >= 10 ? 'Dagsformen er bedre enn grunnformen. En god dag, men bygg videre gradvis.'
+        : d <= -10 ? 'Grunnformen bærer deg. Dagen er tyngre, men fundamentet er godt.'
+        : 'Dagsform og grunnform er på linje.';
+    } else if (k == null) note = 'Gjør dagens innsjekk for å få med dagsformen.';
+    else note = 'Grunnformen bygges opp etter noen uker med trening og innsjekk.';
+    const row = (cls, name, v, w, c, sub) => `<div class="fm-row fm-${cls}"><i></i>
+        <div class="fm-n"><b>${esc(name)} ${v == null ? '–' : v}${v == null ? '' : `<span> × ${Math.round(w * 100)} %</span>`}</b><small>${esc(sub)}</small></div>
+        <div class="fm-c">${v == null ? '–' : '+' + c}</div></div>`;
+    return `<div class="fmix">
+      <div class="fm-top"><span>Slik blir formen ${F.total == null ? '' : F.total}</span></div>
+      <div class="fm-bar"><b class="fb-k" style="width:${ck}%"></b><b class="fb-l" style="width:${cl}%"></b></div>
+      ${row('k', 'Dagsform', k, wk, ck, subShort)}
+      ${row('l', 'Grunnform', l, wl, cl, subLong)}
+      <p class="fm-note">${esc(note)}</p></div>`;
   }
 
   function formHero(S, anim) {
@@ -1251,11 +1270,8 @@
       <div class="fh-top"><span class="fh-chip"><i></i>${esc(TRAFFIC_TEXT[S.traffic])}</span>
         <span class="fh-src">${S.checkin ? 'Basert på dagens innsjekk' : 'Du har ikke gjort innsjekk i dag'}${S.readiness && S.readiness.adj ? ' · HRV-justert' : ''}</span></div>
       ${formScale(F)}
-      <div class="fh-kl">
-        ${klStat('k', 'Kort sikt', 'dagsform', F.short, S.checkin ? 'I dag og de siste dagene' : 'Krever dagens innsjekk')}
-        ${klStat('l', 'Lang sikt', 'grunnform', F.long, F.long == null ? 'Bygges opp over noen uker' : 'Siste 4–12 uker')}
-      </div>
-      <div class="fh-sum">Samlet form = 60 % kort + 40 % lang sikt&nbsp;›</div>
+      ${formMix(F, S.checkin ? 'Kort sikt · siste dager' : 'Kort sikt · krever innsjekk', 'Lang sikt · 4–12 uker')}
+      <div class="fh-sum">Se hva som ligger bak&nbsp;›</div>
     </button>
     ${S.checkin ? '' : '<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-4px 0 16px">Start innsjekk</button>'}`;
   }
