@@ -2247,3 +2247,45 @@ div.exhd-main { cursor: default; }
 .exba-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .exba-c { border: 0; border-radius: 99px; padding: 7px 12px; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; background: color-mix(in srgb, var(--bc) 14%, var(--surface-2)); color: var(--ink); }
 .exba-c:active, .exba-std:active { transform: scale(.96); }
+
+/* Øvelser i skjemaet: tette rader, søk med X, egen bank-flate, dra og slipp */
+.exsec-b { display: flex; gap: 6px; }
+.exlist.dense { gap: 4px; }
+.exlist.dense .exmain { padding: 7px 10px; grid-template-columns: 26px 1fr 22px; gap: 10px; }
+.exlist.dense .ext b { font-size: 15px; } .exlist.dense .ext small { font-size: 12.5px; }
+.exchev { color: var(--muted); font-size: 15px; text-align: center; }
+.exq-w { position: relative; }
+.exq-w .exq { padding-right: 44px; }
+.exq-w .exq::-webkit-search-cancel-button { display: none; }
+.exq-x { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 50%; border: 0; background: color-mix(in srgb, var(--ink) 18%, transparent); color: var(--bg); font-size: 12px; font-weight: 800; cursor: pointer; display: grid; place-items: center; }
+.exq-x[hidden] { display: none; }
+.sheet.exp { padding-top: 0; max-height: 94vh; height: 94vh; display: flex; flex-direction: column; overflow: hidden; }
+.exp-top { padding-top: 8px; }
+.exp-top .sheet-head { margin-bottom: 8px; }
+.exp #ex-pick { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.exp .expick { margin: 0; flex: 1; min-height: 0; min-width: 0; width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.exp .exres { flex: 1; min-height: 0; max-height: none; overflow: auto; overscroll-behavior: contain; padding-bottom: 8px; }
+.exp-done { font-weight: 750; }
+.exhit.added { background: color-mix(in srgb, var(--green) 18%, var(--surface-2)); }
+.exs { display: grid; gap: 4px; touch-action: pan-y; }
+.exs-r { display: grid; grid-template-columns: 30px 1fr 40px; align-items: center; gap: 8px; padding: 6px 4px 6px 8px; border-radius: 12px; background: var(--surface-2); transition: transform .18s ease; }
+.exs-r.hd { background: color-mix(in srgb, var(--bc) 14%, var(--surface-2)); }
+.exs-r.hd b { color: var(--bc); text-transform: uppercase; font-size: 12.5px; letter-spacing: .05em; }
+.exs.dragging .exs-r { transition: transform .15s ease; }
+.exs-r.drag { transition: none !important; position: relative; z-index: 3; box-shadow: 0 10px 28px rgba(0,0,0,.35); transform-origin: center; }
+.exs-t { display: grid; min-width: 0; } .exs-t b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .exs-t small { color: var(--muted); font-size: 12.5px; }
+.exs-del { width: 24px; height: 24px; border-radius: 50%; border: 0; background: #e5484d; color: #fff; font-size: 18px; font-weight: 800; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.exs-h { width: 40px; height: 36px; display: grid; place-items: center; color: var(--muted); font-size: 22px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.exs-tip { margin: 6px 2px 0; }
+/* Planskjemaet: kortere, og Lagre står alltid synlig nederst */
+.pf-3 { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 8px; }
+.plan-form[data-kind="restitusjon"] .pf-3 { grid-template-columns: 1fr; }
+.pf-3 .field { margin-bottom: 10px; }
+.pf-more { margin: 4px 0 10px; }
+.pf-more summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); font-weight: 650; font-size: 15px; }
+.pf-more summary::-webkit-details-marker { display: none; }
+.pf-more summary::before { content: '+'; color: var(--accent); font-weight: 800; }
+.pf-more[open] summary::before { content: '−'; }
+.pf-more summary small { color: var(--muted); font-weight: 500; margin-left: auto; }
+.pf-more .field { margin: 8px 0 0; }
+.pf-save { position: sticky; bottom: calc(-24px - var(--safe-b)); margin: 6px -16px calc(-24px - var(--safe-b)); padding: 10px 16px calc(14px + var(--safe-b)); background: linear-gradient(to top, var(--bg) 75%, transparent); z-index: 2; }

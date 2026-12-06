@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '84'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '85'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1124,15 +1124,16 @@
         <div class="field"><span>Dato</span><input type="date" name="date" value="${esc(x ? x.date : date)}"></div>
         <div class="field"><span>Klokkeslett</span><input type="time" name="time" value="${esc(x ? x.time : '')}"></div>
       </div>
-      <div class="field only-trening"><span>Økttype</span>${ownSelect('sessionType', SESSION_TYPES, x && x.sessionType ? x.sessionType : 'styrke')}</div>
-      <div class="grid2 not-maltid not-notat" style="margin:0">
-        <div class="field"><span>Varighet (min)</span><input type="number" inputmode="numeric" min="0" max="600" name="minutes" value="${esc(x && x.minutes != null ? x.minutes : '')}"></div>
-        <div class="field only-trening"><span>Mål-RPE (0–10)</span><input type="number" inputmode="numeric" min="0" max="10" name="rpe" value="${esc(x && x.rpe != null ? x.rpe : '')}"></div>
+      <div class="pf-3 not-maltid not-notat">
+        <div class="field only-trening"><span>Økttype</span>${ownSelect('sessionType', SESSION_TYPES, x && x.sessionType ? x.sessionType : 'styrke')}</div>
+        <div class="field"><span>Minutter</span><input type="number" inputmode="numeric" min="0" max="600" name="minutes" value="${esc(x && x.minutes != null ? x.minutes : '')}"></div>
+        <div class="field only-trening"><span>RPE</span><input type="number" inputmode="numeric" min="0" max="10" name="rpe" value="${esc(x && x.rpe != null ? x.rpe : '')}"></div>
       </div>
       ${exSection()}
-      <div class="field"><span>Detaljer</span><textarea name="details" rows="4" maxlength="2000" placeholder="${esc(PLAN_DETAILS_HINT[kind])}">${esc(x ? x.details : '')}</textarea></div>
-      ${x ? '' : `<div class="field"><span>Gjenta</span><select name="repeat">${optionHtml({ 0: 'Bare denne dagen', 1: 'Hver uke, 2 uker', 3: 'Hver uke, 4 uker', 7: 'Hver uke, 8 uker', 11: 'Hver uke, 12 uker' }, 0)}</select></div>`}
-      <button class="btn block" type="submit">${x ? 'Lagre' : 'Legg til i planen'}</button>
+      <details class="pf-more"${x && x.details ? ' open' : ''}><summary>${esc(tr('Detaljer og notater'))}<small>${esc(x && x.details ? '' : tr('valgfritt'))}</small></summary>
+        <div class="field"><textarea name="details" rows="3" maxlength="2000" placeholder="${esc(PLAN_DETAILS_HINT[kind])}">${esc(x ? x.details : '')}</textarea></div></details>
+      ${x ? '' : `<div class="field pf-rep"><span>Gjenta</span><select name="repeat">${optionHtml({ 0: 'Bare denne dagen', 1: 'Hver uke, 2 uker', 3: 'Hver uke, 4 uker', 7: 'Hver uke, 8 uker', 11: 'Hver uke, 12 uker' }, 0)}</select></div>`}
+      <div class="pf-save"><button class="btn block" type="submit">${x ? 'Lagre' : 'Legg til i planen'}</button></div>
     </form>`;
   }
 
@@ -6105,7 +6106,7 @@
   const Ex = {
     draft: [],          // øvelsene i skjemaet som er åpent
     open: -1,           // raden som redigeres
-    q: '', cat: '', into: -1,
+    q: '', cat: '', into: -1, sort: false, added: 0,
     lib() { return window.PCExercises || null; },
     load() { return loadScript('exercises.js'); },
     async load3d() { await this.load(); await loadScript('vendor/three/three.pc.min.js'); await loadScript('ex3d.js'); },
@@ -6199,7 +6200,15 @@
       <div class="exba-chips">${Object.entries(EX_BLOCKS).map(([k, b]) => `<button type="button" class="exba-c" data-ex-blk="${k}" style="--bc:${b.c}">+ ${esc(b.label)}</button>`).join('')}</div></div>`;
   }
   // Lite piktogram av mønsteret når 3D ikke er lastet: kategori-farge og forbokstav.
+  // Rediger: flat liste der hver rad kan dras i håndtaket (≡) eller fjernes.
+  function exSortRows(list) {
+    return `<div class="exs">${list.map((x, i) => x.sec
+      ? `<div class="exs-r hd" data-i="${i}" style="--bc:${exBlk(x).c}"><button type="button" class="exs-del" data-ex-del="${i}" aria-label="${esc(tr('Fjern'))}">−</button><span class="exs-t"><b>${esc(x.title || exBlk(x).label)}</b></span><span class="exs-h" data-ex-drag aria-label="${esc(tr('Dra for å flytte'))}">≡</span></div>`
+      : `<div class="exs-r" data-i="${i}"><button type="button" class="exs-del" data-ex-del="${i}" aria-label="${esc(tr('Fjern'))}">−</button><span class="exs-t"><b>${esc(Ex.name(x))}</b><small>${esc(exDose(x))}</small></span><span class="exs-h" data-ex-drag aria-label="${esc(tr('Dra for å flytte'))}">≡</span></div>`).join('')}</div>
+      <p class="muted small exs-tip">${esc(tr('Dra i ≡ for å flytte. Øvelsene hører til delen over seg.'))}</p>`;
+  }
   function exRows(list, editable) {
+    if (editable && Ex.sort && list.length) return exSortRows(list);
     if (!list.length) return editable ? '<p class="muted small" style="margin:4px 2px 10px">Ingen øvelser ennå. Legg til fra banken eller lag din egen, og del gjerne opp økten.</p>' : '';
     const out = [];
     let blk = null, letter = 0, n = 0, inBlk = false;
@@ -6220,14 +6229,14 @@
       <button type="button" class="exmain" ${editable ? `data-ex-edit="${i}"` : `data-ex-view="${i}"`}>
         <span class="exn">${label}</span>
         <span class="ext"><b>${esc(Ex.name(x))}</b><small>${esc(exDose(x))}</small></span>
-        <span class="explay" data-ex-view="${i}" aria-label="Vis øvelsen">${glyph('play')}</span></button>
+        ${editable ? `<span class="exchev">${Ex.open === i ? '⌃' : '⌄'}</span>` : `<span class="explay" data-ex-view="${i}" aria-label="Vis øvelsen">${glyph('play')}</span>`}</button>
       ${editable && Ex.open === i ? exEditor(x, i) : ''}</div>`);
     });
     if (inBlk) out.push('</div></div>');
     // «+ Øvelse» nederst i hver del
     let html = out.join('');
     if (editable) html = html.replace(/<!--add:(\d+)-->([\s\S]*?)(<\/div><\/div>)/g, (m, h, body, end) => `${body}<button type="button" class="exblk-add${Ex.into === Number(h) && Ex.picking ? ' on' : ''}" data-ex-into="${h}">+ ${esc(tr('Øvelse i denne delen'))}</button>${end}`);
-    return `<div class="exlist">${html}</div>`;
+    return `<div class="exlist${editable ? ' dense' : ''}">${html}</div>`;
   }
   function exEditor(x, i) {
     const L = Ex.lib();
@@ -6259,25 +6268,44 @@
     const into = Ex.into >= 0 && Ex.draft[Ex.into] && Ex.draft[Ex.into].sec ? Ex.draft[Ex.into] : null;
     return `<div class="expick">
       ${into ? `<p class="expick-into" style="--bc:${exBlk(into).c}">${esc(tr('Legger til i'))} <b>${esc(into.title || exBlk(into).label)}</b></p>` : ''}
-      <input type="search" class="exq" data-ex-q placeholder="Søk i ${L.list.length} øvelser, intervaller og teknikker" value="${esc(Ex.q)}">
+      <div class="exq-w"><input type="search" class="exq" data-ex-q placeholder="Søk i ${L.list.length} øvelser, intervaller og teknikker" value="${esc(Ex.q)}" autocomplete="off">
+        <button type="button" class="exq-x" data-ex-qclear aria-label="Tøm søket" ${Ex.q ? '' : 'hidden'}>✕</button></div>
       ${aiButton('exercise')}<div id="ai-exercise">${aiResultHtml('exercise')}</div>
       <div class="chips excats"><button type="button" class="chip${Ex.cat ? '' : ' on'}" data-ex-cat="">Alle</button>${L.cats.map((c) => `<button type="button" class="chip${Ex.cat === c[0] ? ' on' : ''}" data-ex-cat="${c[0]}">${esc(c[1 + Math.max(0, L.langs.indexOf(LANG))])}</button>`).join('')}</div>
       <div class="exres">${!Ex.cat && mine.length ? mine.slice(0, 8).map((m, i) => `<button type="button" class="exhit" data-ex-mine="${i}"><b>${esc(m.name)}</b><small>Egen øvelse</small><span>+</span></button>`).join('') : ''}
         ${res.map((e) => `<button type="button" class="exhit" data-ex-add="${esc(e.id)}"><b>${esc(L.name(e, LANG))}</b><small>${esc(exDose(Ex.fromLib(e.id)))}</small><span>+</span></button>`).join('') || '<p class="muted small">Ingen treff. Lag en egen øvelse.</p>'}</div>
       <button type="button" class="btn small ghost block" data-ex-custom>+ Lag egen øvelse eller oppgave</button></div>`;
   }
+  // Øvelsesbanken åpnes som eget lag over skjemaet, med søket låst øverst.
+  function exPickLayer() {
+    let root = $('#exp-root');
+    if (!Ex.picking) { if (root) root.innerHTML = ''; return; }
+    if (!root) { root = document.createElement('div'); root.id = 'exp-root'; document.body.appendChild(root); }
+    const into = Ex.into >= 0 && Ex.draft[Ex.into] && Ex.draft[Ex.into].sec ? Ex.draft[Ex.into] : null;
+    const done = `${tr('Ferdig')}${Ex.added ? ` (${Ex.added})` : ''}`;
+    if (!root.innerHTML) {
+      root.innerHTML = `<div class="sheet-backdrop ex-layer exp-layer" data-exp-backdrop><div class="sheet exp" role="dialog" aria-modal="true" aria-label="${esc(tr('Legg til øvelser'))}">
+        <div class="exp-top"><div class="grab"></div><div class="sheet-head"><h3>${esc(tr('Legg til øvelser'))}</h3><button type="button" class="back small exp-done" data-ex-pick>${esc(done)}</button></div></div>
+        <div id="ex-pick">${exPicker()}</div></div></div>`;
+      setTimeout(() => { const q = $('#exp-root [data-ex-q]'); if (q && !('ontouchstart' in window)) q.focus(); }, 60);
+    } else {
+      const pk = $('#ex-pick'); if (pk) pk.innerHTML = exPicker();
+    }
+    const d = $('#exp-root .exp-done'); if (d) d.textContent = done;
+    const sh = $('#exp-root .sheet'); if (sh && into) sh.style.setProperty('--bc', exBlk(into).c);
+  }
   function exSection() {
     return `<div class="exsec only-trening">
-      <div class="row"><b>Øvelser</b><button type="button" class="back small" data-ex-pick>${Ex.picking ? 'Ferdig' : '+ Legg til'}</button></div>
+      <div class="row"><b>Øvelser</b><span class="exsec-b">${exSortBtn()}<button type="button" class="back small" data-ex-pick>+ ${esc(tr('Legg til'))}</button></span></div>
       <div id="ex-list">${exRows(Ex.draft, true)}</div>
-      <div id="ex-pick">${Ex.picking ? exPicker() : ''}</div>
-      <div id="ex-blk">${exBlockAdd()}</div></div>`;
+      <div id="ex-blk">${Ex.sort ? '' : exBlockAdd()}</div></div>`;
   }
+  const exSortBtn = () => Ex.draft.length > 1 ? `<button type="button" class="back small" data-ex-sort>${esc(tr(Ex.sort ? 'Ferdig' : 'Rediger'))}</button>` : '';
   function paintEx() {
     const l = $('#ex-list'); if (l) l.innerHTML = exRows(Ex.draft, true);
-    const bl = $('#ex-blk'); if (bl) bl.innerHTML = exBlockAdd();
-    const pk = $('#ex-pick'); if (pk) pk.innerHTML = Ex.picking ? exPicker() : '';
-    const b = $('[data-ex-pick]'); if (b) b.textContent = Ex.picking ? 'Ferdig' : '+ Legg til';
+    const bl = $('#ex-blk'); if (bl) bl.innerHTML = Ex.sort ? '' : exBlockAdd();
+    const sb = $('.exsec-b'); if (sb) sb.innerHTML = `${exSortBtn()}<button type="button" class="back small" data-ex-pick>+ ${esc(tr('Legg til'))}</button>`;
+    exPickLayer();
   }
   function paintExResults() {
     const pk = $('#ex-pick .exres'); if (!pk) return paintEx();
@@ -6407,7 +6435,8 @@
       if (list[i]) openExercise(list[i]);
       return true;
     }
-    const b = t.closest('[data-ex-pick],[data-ex-edit],[data-ex-add],[data-ex-mine],[data-ex-custom],[data-ex-cat],[data-ex-del],[data-ex-move],[data-ex-mode],[data-ex-into],[data-ex-blk],[data-ex-std]');
+    if (t.matches('[data-exp-backdrop]') && e.target === t) { Ex.picking = false; paintEx(); return true; }
+    const b = t.closest('[data-ex-pick],[data-ex-edit],[data-ex-add],[data-ex-mine],[data-ex-custom],[data-ex-cat],[data-ex-del],[data-ex-move],[data-ex-mode],[data-ex-into],[data-ex-blk],[data-ex-std],[data-ex-sort],[data-ex-qclear]');
     if (!b) return false;
     e.preventDefault();
     const d = b.dataset;
@@ -6419,26 +6448,28 @@
       Ex.draft.splice(at, 0, x);
       return at;
     };
-    if (d.exInto != null) { const h = Number(d.exInto); const same = Ex.picking && Ex.into === h; Ex.into = same ? -1 : h; Ex.picking = !same; Ex.open = -1; paintEx(); if (Ex.picking) setTimeout(() => { const pk = $('#ex-pick'); if (pk) pk.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); return true; }
+    if (d.exQclear != null) { Ex.q = ''; const q = $('[data-ex-q]'); if (q) { q.value = ''; q.focus(); } b.hidden = true; paintExResults(); return true; }
+    if (d.exSort != null) { Ex.sort = !Ex.sort; Ex.open = -1; paintEx(); return true; }
+    if (d.exInto != null) { const h = Number(d.exInto); const same = Ex.picking && Ex.into === h; Ex.into = same ? -1 : h; Ex.picking = !same; Ex.added = 0; Ex.open = -1; paintEx(); if (Ex.picking) setTimeout(() => { const pk = $('#ex-pick'); if (pk) pk.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); return true; }
     if (d.exBlk != null) {
       // Nye deler legges før avslutningen (avslutning og oppvarming på sine faste plasser).
       const endAt = Ex.draft.findIndex((e) => e.sec === 'avslutning');
       const at = d.exBlk === 'oppvarming' ? 0 : d.exBlk !== 'avslutning' && endAt >= 0 ? endAt : Ex.draft.length;
-      Ex.draft.splice(at, 0, exNewBlock(d.exBlk)); Ex.into = at; Ex.open = -1; Ex.picking = true; paintEx();
+      Ex.draft.splice(at, 0, exNewBlock(d.exBlk)); Ex.into = at; Ex.open = -1; Ex.picking = true; Ex.added = 0; paintEx();
       setTimeout(() => { const pk = $('#ex-pick'); if (pk) pk.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
       return true;
     }
     if (d.exStd != null) {
       Ex.draft = [exNewBlock('oppvarming'), exNewBlock('hoveddel')].concat(Ex.draft, [exNewBlock('avslutning')]);
-      Ex.into = 0; Ex.open = -1; Ex.picking = true; paintEx();
+      Ex.into = 0; Ex.open = -1; Ex.picking = true; Ex.added = 0; paintEx();
       return true;
     }
-    if (d.exPick != null) { Ex.picking = !Ex.picking; if (Ex.picking) Ex.into = -1; paintEx(); if (Ex.picking) { const q = $('[data-ex-q]'); if (q) q.focus(); } return true; }
-    if (d.exEdit != null) { const i = Number(d.exEdit); Ex.open = Ex.open === i ? -1 : i; paintEx(); return true; }
-    if (d.exAdd != null && L) { const at = put(Ex.fromLib(d.exAdd)); toast('La til ' + Ex.name(Ex.draft[at])); paintEx(); return true; }
+    if (d.exPick != null) { Ex.picking = !Ex.picking; Ex.sort = false; if (Ex.picking) { Ex.into = -1; Ex.added = 0; } paintEx(); return true; }
+    if (d.exEdit != null) { const i = Number(d.exEdit); Ex.open = Ex.open === i ? -1 : i; paintEx(); if (Ex.open >= 0) setTimeout(() => { const o = $('#ex-list .open'); if (o) o.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 30); return true; }
+    if (d.exAdd != null && L) { const at = put(Ex.fromLib(d.exAdd)); Ex.added = (Ex.added || 0) + 1; toast('La til ' + Ex.name(Ex.draft[at])); b.classList.add('added'); paintEx(); return true; }
     if (d.exMine != null) {
       const m = Ex.mine().filter((y) => !Ex.q || y.name.toLowerCase().includes(Ex.q.toLowerCase()))[Number(d.exMine)];
-      if (m) { put(Object.assign(cleanEx({}), { name: m.name, p: m.p, cue: m.cue, sets: 3, reps: '10' })); paintEx(); }
+      if (m) { put(Object.assign(cleanEx({}), { name: m.name, p: m.p, cue: m.cue, sets: 3, reps: '10' })); Ex.added = (Ex.added || 0) + 1; toast('La til ' + m.name); paintEx(); }
       return true;
     }
     if (d.exCustom != null) {
@@ -6462,6 +6493,47 @@
     }
     return false;
   }
+  // Dra og slipp i Rediger-lista. Pekerhendelser, så det virker likt med finger og mus.
+  const ExDrag = { d: null };
+  document.addEventListener('pointerdown', (e) => {
+    const h = e.target.closest && e.target.closest('[data-ex-drag]');
+    if (!h) return;
+    const row = h.closest('.exs-r'); const list = row && row.parentNode; if (!list) return;
+    e.preventDefault();
+    const rows = [...list.children];
+    const box = row.closest('.sheet') || document.scrollingElement;
+    ExDrag.d = { row, rows, from: rows.indexOf(row), to: rows.indexOf(row), y0: e.clientY, s0: box.scrollTop, box,
+      rects: rows.map((r) => r.getBoundingClientRect()), id: e.pointerId };
+    try { h.setPointerCapture(e.pointerId); } catch (err) { /* */ }
+    row.classList.add('drag'); list.classList.add('dragging');
+    if (navigator.vibrate) navigator.vibrate(8);
+  });
+  document.addEventListener('pointermove', (e) => {
+    const d = ExDrag.d; if (!d || e.pointerId !== d.id) return;
+    e.preventDefault();
+    // Rull arket når fingeren er nær kanten.
+    const br = d.box.getBoundingClientRect ? d.box.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+    if (e.clientY < Math.max(0, br.top) + 60) d.box.scrollTop -= 8; else if (e.clientY > Math.min(innerHeight, br.bottom) - 60) d.box.scrollTop += 8;
+    const dy = e.clientY - d.y0 + (d.box.scrollTop - d.s0);
+    d.row.style.transform = `translateY(${dy}px)`;
+    const r0 = d.rects[d.from]; const h = r0.height + 6; const mid = r0.top + r0.height / 2 + dy;
+    let to = 0;
+    d.rects.forEach((r, i) => { if (i !== d.from && r.top + r.height / 2 < mid) to++; });
+    d.to = to;
+    d.rows.forEach((r, i) => {
+      if (i === d.from) return;
+      const shift = d.from < to && i > d.from && i <= to ? -h : d.from > to && i >= to && i < d.from ? h : 0;
+      r.style.transform = shift ? `translateY(${shift}px)` : '';
+    });
+  }, { passive: false });
+  const exDragEnd = (e) => {
+    const d = ExDrag.d; if (!d || (e && e.pointerId !== d.id)) return;
+    ExDrag.d = null;
+    if (d.to !== d.from) { const x = Ex.draft.splice(d.from, 1)[0]; Ex.draft.splice(d.to, 0, x); }
+    paintEx();
+  };
+  document.addEventListener('pointerup', exDragEnd);
+  document.addEventListener('pointercancel', exDragEnd);
   function closeExercise() { stopView3D(); const r = $('#ex-root'); if (r) r.innerHTML = ''; }
 
 
@@ -6521,7 +6593,7 @@
         <button class="btn block nf-go" type="submit">${esc(tr('Lagre måling'))}</button></form>`;
     } else if (kind === 'plan-new' || kind === 'plan-edit') {
       const x = kind === 'plan-edit' ? Plan.find(extra) : null;
-      if (!Ex.keep) { Ex.draft = x && Array.isArray(x.exercises) ? x.exercises.map((e) => Object.assign({}, e)) : []; Ex.open = -1; Ex.picking = false; Ex.q = ''; Ex.into = -1; }
+      if (!Ex.keep) { Ex.draft = x && Array.isArray(x.exercises) ? x.exercises.map((e) => Object.assign({}, e)) : []; Ex.open = -1; Ex.picking = false; Ex.q = ''; Ex.into = -1; Ex.sort = false; }
       Ex.keep = false;
       Ex.load().then(() => paintEx()).catch(() => {});
       title = x ? 'Rediger' : 'Legg til i planen';
@@ -6652,6 +6724,7 @@
 
   function closeSheet() {
     closeExercise();
+    Ex.picking = false; { const ep = $('#exp-root'); if (ep) ep.innerHTML = ''; }
     AI.reset('food', 'exercise');
     $('#sheet-root').innerHTML = '';
     // Avbrutt syklusoppsett: bryteren i profilen går tilbake til av.
@@ -7239,7 +7312,7 @@
       profLivePaint(form);
       return;
     }
-    if (t.closest('.exsec, [data-ex-view]') && exFormClick(t, e)) return;
+    if (t.closest('.exsec, #exp-root, [data-ex-view]') && exFormClick(t, e)) return;
     const go = t.closest('[data-go]');
     if (go) {
       e.preventDefault();
@@ -8334,7 +8407,7 @@
     if (t.form && t.form.dataset.form === 'athlete') profLivePaint(t.form);
     if (t.id === 'sess-type-own' && sessDraft) { sessDraft.type = t.value.trim().slice(0, 40); return; }
     if (t.id === 'ex3d-t' && View3D.v) { View3D.v.playing = false; View3D.v.setT(Number(t.value) / 1000); playBtn(); return; }
-    if (t.dataset && t.dataset.exQ != null) { Ex.q = t.value; paintExResults(); return; }
+    if (t.dataset && t.dataset.exQ != null) { Ex.q = t.value; const x = t.parentNode.querySelector('.exq-x'); if (x) x.hidden = !t.value; paintExResults(); return; }
     if (t.dataset && t.dataset.sportQ != null) {
       const form = t.closest('form'); const cur = form.elements.sport.value;
       const ids = PC.searchSports(t.value);
@@ -8441,6 +8514,7 @@
     if (Rec.open && !Rec.min) { Rec.hide(); return true; }
     const ex = $('#ex-root');
     if (ex && ex.innerHTML.trim()) { closeExercise(); return true; }
+    { const ep = $('#exp-root'); if (ep && ep.innerHTML.trim()) { Ex.picking = false; paintEx(); return true; } }
     if ($('#sheet-root').innerHTML.trim()) { closeSheet(); return true; }
     if (Social.isOpen) { if (Social.view === 'profil') { Social.view = 'feed'; Social.profile = null; render(); } else Social.close(); return true; }
     if (!full) return false;
