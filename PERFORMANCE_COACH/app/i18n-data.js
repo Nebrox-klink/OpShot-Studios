@@ -2634,6 +2634,7 @@ window.PC_I18N_DATA = {
     ["Slett alle andre brukere","Delete all other users","Eliminar a todos los demás usuarios","Obriši sve ostale korisnike","Alle anderen Nutzer löschen"],
     ["Slette alle andre brukere og alle dataene deres for godt?","Permanently delete all other users and all their data?","¿Eliminar para siempre a todos los demás usuarios y sus datos?","Trajno obrisati sve ostale korisnike i sve njihove podatke?","Alle anderen Nutzer und alle ihre Daten endgültig löschen?"],
     ["{} brukere er slettet","{} users deleted","{} usuarios eliminados","Obrisano korisnika: {}","{} Nutzer gelöscht"],
-    ["Kontoen din er slettet fordi appen er nullstilt. Lag en ny bruker for å fortsette.","Your account was deleted because the app was reset. Create a new account to continue.","Tu cuenta se eliminó porque la app se restableció. Crea una cuenta nueva para continuar.","Tvoj račun je obrisan jer je aplikacija resetirana. Napravi novi račun za nastavak.","Dein Konto wurde gelöscht, weil die App zurückgesetzt wurde. Lege ein neues Konto an, um fortzufahren."]
+    ["Kontoen din er slettet fordi appen er nullstilt. Lag en ny bruker for å fortsette.","Your account was deleted because the app was reset. Create a new account to continue.","Tu cuenta se eliminó porque la app se restableció. Crea una cuenta nueva para continuar.","Tvoj račun je obrisan jer je aplikacija resetirana. Napravi novi račun za nastavak.","Dein Konto wurde gelöscht, weil die App zurückgesetzt wurde. Lege ein neues Konto an, um fortzufahren."],
+    ["Dagsform, grunnform og detaljer","Daily form, base form and details","Forma del día, forma base y detalles","Dnevna forma, osnovna forma i detalji","Tagesform, Grundform und Details"]
   ]
 };

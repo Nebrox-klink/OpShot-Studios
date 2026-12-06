@@ -1563,8 +1563,19 @@ button .glyph:only-child { margin: auto; }
 @keyframes fm-ring { from { stroke-dashoffset: 75.4; } }
 .fm-note { margin: 4px 0 0; font-size: 13px; color: var(--ink); opacity: .85; }
 .formhero .fh-sum { margin-top: 12px; text-align: center; }
+.fh-more { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; padding: 12px 14px; border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent); font-size: 14px; font-weight: 600; color: var(--ink); }
+.fh-more i { font-style: normal; font-size: 20px; line-height: 1; color: var(--muted); transition: transform .2s; }
+.formhero:active .fh-more i { transform: translateX(3px); }
+.formhero .fh-tip { margin: 12px 0 14px; }
+.formhero .fh-tip b { font-size: 15px; }
+.formhero .fh-tip span { font-size: 13px; }
+.formhero .fs-z { font-size: 16px; }
+.formhero .fvb { height: 34px; }
+.formhero .fvb i { width: 7px; }
 .formhero.locked .fscale, .formhero.locked .fmix, .formhero.locked .fh-tip { filter: blur(2px) saturate(.6); opacity: .55; }
 .fsheet .fscale { margin: 0 0 6px; }
 .g-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 6px 0 12px; }
 @media (prefers-reduced-motion: reduce) { .anim .fvb i b, .anim .fm-ring circle.on { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { .fs-mk::after, .anim .fs-mk, .anim .fs-pin, .anim .fs-fill { animation: none !important; } }
+.fsheet .g-legend { margin-top: 16px; }

@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '60'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '61'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1167,7 +1167,6 @@
         <div class="fh-top"><span class="fh-chip"><i></i>Pro</span><span class="fh-src">${c ? 'Innsjekk gjort i dag' : 'Ikke sjekket inn i dag'}</span></div>
         <div class="fh-tip"><b>Tren som planlagt</b><span>Dagens råd tilpasset formen og målet ditt.</span></div>
         ${formScale({ total: 68, short: 74, long: 58 })}
-        ${formMix({ total: 68, short: 74, long: 58 })}
         <div class="fh-sum">Formscore, trafikklys og råd med Pro ›</div>
       </button>
       ${topicTiles(S, false)}
@@ -1242,7 +1241,7 @@
         ${ZONES.map((x) => `<i style="flex:${x.to - x.from}"></i>`).join('')}
         ${v == null ? '' : `<b class="fs-fill" style="width:${v}%"></b><em class="fs-mk" style="left:${v}%"></em>`}
       </div>
-      ${formWhy(F) ? `<p class="fs-why"><b>Hvorfor ikke hardere?</b> ${esc(formWhy(F))}</p>` : ''}
+      ${opts && opts.why && formWhy(F) ? `<p class="fs-why"><b>Hvorfor ikke hardere?</b> ${esc(formWhy(F))}</p>` : ''}
     </div>`;
   }
   // Formnivå i fem trinn (hvert trinn er 20 poeng): fem små, loddrette streker side om side (som romertall),
@@ -1338,8 +1337,7 @@
         <span class="fh-src">${S.checkin ? 'Basert på dagens innsjekk' : 'Du har ikke gjort innsjekk i dag'}${S.readiness && S.readiness.adj ? ' · HRV-justert' : ''}</span></div>
       <div class="fh-tip"><b>${esc(tip.t)}</b><span>${esc(tip.p)}</span></div>
       ${formScale(F)}
-      ${formMix(F)}
-      <div class="fh-sum">Se hva som ligger bak&nbsp;›</div>
+      <div class="fh-more"><span>Dagsform, grunnform og detaljer</span><i aria-hidden="true">›</i></div>
     </button>
     ${S.checkin ? '' : '<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-4px 0 16px">Start innsjekk</button>'}`;
   }
@@ -1465,7 +1463,8 @@
     const bar = (label, v, note) => `<div class="fpart"><div class="row"><span>${esc(label)}</span><b>${v == null ? '–' : v}</b></div>
       <div class="fbar"><i style="width:${v == null ? 0 : v}%"></i></div>${note ? `<div class="muted small">${esc(note)}</div>` : ''}</div>`;
     const P = F.parts;
-    return `<div class="fsheet">${formScale(F)}
+    return `<div class="fsheet">${formScale(F, { why: true })}
+      ${formMix(F)}
       <div class="g-legend">${ZONES.map((x) => `<span>${esc(x.label)} ${x.from}–${x.to}</span>`).join('')}</div>
       <h3>Kort sikt: dagsform ${F.short == null ? '–' : F.short}</h3>
       <p class="muted small">Dagens innsjekk (søvn, energi, ømhet, humør, stress, HRV og hvilepuls), glattet med de to forrige dagene.</p>${F.penalty ? `<p class="muted small">Trukket ${-F.penalty} poeng fordi belastningen siste 7 dager er mye høyere enn snittet.</p>` : ''}
