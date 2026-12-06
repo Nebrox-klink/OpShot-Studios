@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '77'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '78'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2507,102 +2507,103 @@
           ${checkinGrid(done, true)}
           ${done.note ? `<p class="small ci-note">«${esc(done.note)}»</p>` : ''}
           <button class="btn block ghost" data-action="wiz-start">Gå gjennom hele på nytt</button></details>` : '';
-    const c = cycleNow();
-    const cyc = menoOn() ? menoMiniHtml() : c ? `<button class="card tap cyc-mini" data-sub="syklus"><span class="cm-day">${esc(tr('Dag'))} ${c.day}</span>
-        <span style="flex:1;min-width:0"><b>${esc(tr(c.label))}</b><span class="muted small">${esc(c.daysToNext > 0 ? `${tr('Neste mens om')} ${c.daysToNext} ${tr(c.daysToNext === 1 ? 'dag' : 'dager')}` : c.daysToNext === 0 ? tr('Mensen ventes i dag') : tr('Mensen er forsinket'))}</span></span><span class="chev">›</span></button>` : '';
-    const goalsOpen = state.goals.filter((g) => !g.done).length;
-    const inj = state.injuries.filter((i) => i.status !== 'gjenopptatt').length;
-    const nReq = Social.me ? Social.me.requests.length : 0;
     return `${head}
       ${folgWidgetsHtml(done)}
-      ${folgQuickHtml()}
       ${checkin}
       ${coachSetCardHtml()}
+      <h2>${esc(tr('Følg opp'))}</h2>
+      ${folgAreasHtml()}
       ${healthCard()}
-      ${cyc}
-      ${profileCardHtml()}
-      <h2>${esc(tr('Alt du følger'))}</h2>
-      <section class="card" style="padding:6px 16px">
-        ${row('uke', glyph('week'), 'Ukeoppfølging')}
-        ${row('mal', glyph('target'), 'Mål og skader', goalsOpen || inj ? `<span class="pill">${goalsOpen} mål${inj ? ` · ${inj} skade${inj > 1 ? 'r' : ''}` : ''}</span>` : '›')}
-        ${row('progresjon', glyph('trend'), 'Tester og progresjon')}
-        ${row('vekt', glyph('scale'), 'Vekt og vektkutt')}
-        ${state.athlete.sex === 'kvinne' ? (cycleOn() ? row('syklus', glyph('moon'), menoOn() ? 'Overgangsalder' : 'Syklus') : `<button class="setting frow" data-open-sheet="cycle-setup"><span class="fic" aria-hidden="true">${glyph('moon')}</span><span class="frl">Følg syklusen</span><span class="pill">Sett opp</span></button>`) : ''}
-        ${coachRow}
-        <button type="button" class="setting frow" data-action="soc-open"><span class="fic" aria-hidden="true">${glyph('users')}</span><span class="frl">${esc(tr('Venner og feed'))}</span><span>${nReq ? `<span class="pill warn">${nReq} ${esc(tr('venter'))}</span>` : '›'}</span></button>
-      </section>`;
+      ${profileCardHtml()}`;
   }
 
-  // Widgetene øverst på Oppfølging. Det som venter på deg (ulest melding, ny plan, innsjekk som ikke er gjort,
-  // forespørsler) får en farget kant og rister litt innimellom, så man ser det med en gang.
+  const fwTile = (o, i) => `<button type="button" class="fw${o.alert ? ' alert' : ''}${o.wide ? ' wide' : ''}${o.tone ? ' ' + o.tone : ''}" ${o.attr} style="--d:${i * 0.9}s">
+      <span class="fw-h"><span class="fw-ic" aria-hidden="true">${glyph(o.ic)}</span><span class="fw-t">${esc(tr(o.t))}</span></span>${o.badge ? `<span class="fw-badge">${o.badge}</span>` : ''}
+      <b class="fw-v">${o.v}</b>${o.s ? `<span class="fw-s">${esc(o.s)}</span>` : ''}</button>`;
+  // Går ikke rutenettet opp, blir den siste ruten bred.
+  const fwGrid = (list, cls) => {
+    const small = list.filter((o) => !o.wide).length;
+    if (small % 2 && list.length) list[list.length - 1].wide = list[list.length - 1].wide || 'end';
+    return `<div class="fw-grid ${cls || ''}">${list.map((o, i) => o.area ? fwArea(o, i) : fwTile(o, i)).join('')}</div>`;
+  };
+
+  // Widgetene øverst på Oppfølging: det som skjer i dag. Det som venter på deg (ulest melding, ny plan,
+  // innsjekk som ikke er gjort) får en farget kant og rister litt innimellom.
   function folgWidgetsHtml(done) {
     if (Chat.threads == null && token) Chat.loadThreads().then(() => { if (tab === 'innsjekk' && !sub) render(); });
     if (token && !Social.me && !Social.loadingMe) Social.loadMe().then(() => { if (tab === 'innsjekk' && !sub && Social.me) render(); });
     if (token && !isFollower()) Plan.ensure();
     const w = [];
-    const tile = (o) => `<button type="button" class="fw${o.alert ? ' alert' : ''}${o.wide ? ' wide' : ''}${o.tone ? ' ' + o.tone : ''}" ${o.attr} style="--d:${w.length * 0.9}s">
-        <span class="fw-h"><span class="fw-ic" aria-hidden="true">${glyph(o.ic)}</span><span class="fw-t">${esc(tr(o.t))}</span></span>${o.badge ? `<span class="fw-badge">${o.badge}</span>` : ''}<b class="fw-v">${o.v}</b>${o.s ? `<span class="fw-s">${esc(o.s)}</span>` : ''}</button>`;
-
-    // Innsjekk
     if (!done) {
-      w.push(tile({ ic: 'note', t: 'Dagens innsjekk', v: esc(tr('Ikke gjort ennå')), s: tr('Under ett minutt. Gir dagsformen din') + (Chat.hasCoach() ? tr(' og sendes til coachen.') : '.'), alert: true, wide: true, attr: 'data-action="wiz-start"' }));
+      w.push({ ic: 'note', t: 'Dagens innsjekk', v: esc(tr('Ikke gjort ennå')), s: tr('Under ett minutt. Gir dagsformen din') + (Chat.hasCoach() ? tr(' og sendes til coachen.') : '.'), alert: true, wide: true, attr: 'data-action="wiz-start"' });
     } else {
       const score = PC.computeState(state, today()).readiness?.score;
       const lv = score == null ? '' : score >= 70 ? 'good' : score >= 50 ? 'mid' : 'low';
-      w.push(tile({ ic: 'ok', t: 'Dagsform', v: `${score ?? '–'}<small>/100</small>`, s: tr('Innsjekk gjort'), tone: lv, attr: 'data-action="ci-open"' }));
+      w.push({ ic: 'ok', t: 'Dagsform', v: `${score ?? '–'}<small>/100</small>`, s: tr('Trykk for å se svarene'), tone: lv, attr: 'data-action="ci-open"' });
     }
-
-    // Meldinger
     const coaches = (Chat.threads || []).filter((t) => t.role === 'coach');
     const unread = coaches.reduce((a, t) => a + t.unread, 0);
-    if (!coaches.length) {
-      w.push(tile({ ic: 'adduser', t: 'Coach', v: esc(tr('Legg til')), s: tr('Del en kode, så kan dere chatte'), attr: 'data-sub="folgere"' }));
-    } else {
+    if (coaches.length) {
       const t0 = coaches.find((t) => t.unread) || coaches[0];
       const last = t0.last && !t0.last.deleted ? t0.last.text : '';
       const attr = coaches.length > 1 && !(unread && coaches.filter((t) => t.unread).length === 1) ? 'data-open-sheet="chats"' : `data-action="chat-open" data-id="${esc(t0.linkId)}"`;
-      w.push(tile({ ic: 'chat', t: 'Meldinger', v: unread ? esc(`${unread} ${tr(unread === 1 ? 'ny' : 'nye')}`) : esc(tr('Skriv')), s: unread ? `${t0.person}: ${last}` : last ? `${t0.person}: ${last}` : `${tr('Til')} ${t0.person}`, alert: unread > 0, badge: unread ? (unread > 9 ? '9+' : unread) : '', attr }));
+      w.push({ ic: 'chat', t: 'Meldinger', v: unread ? esc(`${unread} ${tr(unread === 1 ? 'ny' : 'nye')}`) : esc(tr('Skriv')), s: last ? `${t0.person}: ${last}` : `${tr('Til')} ${t0.person}`, alert: unread > 0, badge: unread ? (unread > 9 ? '9+' : unread) : '', attr });
     }
-
-    // Plan
     const newPlan = Notif.items.filter((x) => !x.read && x.type === 'plan').length;
     const thisWeek = !Plan.athleteId && Plan.week === weekStartOf(today()) && Plan.loadedKey === Plan.key();
     const todays = thisWeek ? Plan.items.filter((x) => x.date === today() && x.kind !== 'notat') : [];
     const firstT = todays.find((x) => x.kind === 'trening') || todays[0];
-    w.push(tile({ ic: 'calendar', t: newPlan ? 'Ny plan' : 'Plan i dag', v: newPlan ? esc(tr('Fra coachen')) : todays.length ? esc(`${todays.length} ${tr(todays.length === 1 ? 'punkt' : 'punkter')}`) : esc(tr('Fri')), s: newPlan ? tr('Trykk for å se uka') : firstT ? firstT.title : tr('Ingenting planlagt i dag'), alert: newPlan > 0, badge: newPlan || '', attr: 'data-action="fw-plan"' }));
-
-    // Ukeoppfølging
+    w.push({ ic: 'calendar', t: newPlan ? 'Ny plan' : 'Plan i dag', v: newPlan ? esc(tr('Fra coachen')) : todays.length ? esc(`${todays.length} ${tr(todays.length === 1 ? 'punkt' : 'punkter')}`) : esc(tr('Fri')), s: newPlan ? tr('Trykk for å se uka') : firstT ? firstT.title : tr('Ingenting planlagt i dag'), alert: newPlan > 0, badge: newPlan || '', attr: 'data-action="fw-plan"' });
     const due = coachSet && coachSet.due && coachSet.due.athleteReview;
     const dow = new Date().getDay();
-    w.push(tile({ ic: 'week', t: 'Ukeoppfølging', v: esc(tr(due ? 'Coachen venter' : dow === 0 || dow === 1 ? 'Oppsummer uka' : 'Denne uka')), s: due ? tr('Tar et par minutter') : tr('Hvordan gikk uka?'), alert: !!due, attr: 'data-sub="uke"' }));
+    w.push({ ic: 'week', t: 'Ukeoppfølging', v: esc(tr(due ? 'Coachen venter' : dow === 0 || dow === 1 ? 'Oppsummer uka' : 'Denne uka')), s: due ? tr('Tar et par minutter') : tr('Hvordan gikk uka?'), alert: !!due, attr: 'data-sub="uke"' });
+    return fwGrid(w);
+  }
 
-    // Tester (bare når innsjekken er gjort, så rutenettet går opp)
-    if (done) {
-    const tests = (state.tests || []).filter((t) => PC.TESTS[t.test]).sort((a, b) => b.date.localeCompare(a.date));
-    const lt = tests[0];
-    w.push(tile({ ic: 'trend', t: 'Tester', v: lt ? esc(`${fmt(Number(lt.value), 2)} ${PC.TESTS[lt.test].unit || ''}`) : esc(tr('Ingen ennå')), s: lt ? `${tr(PC.TESTS[lt.test].label)} · ${shortDate(lt.date)}` : tr('Mål fremgangen din'), attr: 'data-sub="progresjon"' }));
+  // En større rute for hvert område: status, en liten graf der det finnes tall, og + for å legge til rett herfra.
+  const fwArea = (o, i) => `<div class="fw fa${o.alert ? ' alert' : ''}${o.wide ? ' wide' : ''}" style="--d:${i * 0.9}s">
+      <button type="button" class="fa-main" ${o.attr} aria-label="${esc(tr(o.t))}"></button>
+      <span class="fw-h"><span class="fw-ic" aria-hidden="true">${glyph(o.ic)}</span><span class="fw-t">${esc(tr(o.t))}</span></span>${o.badge ? `<span class="fw-badge">${o.badge}</span>` : ''}
+      <b class="fw-v">${o.v}</b>${o.s ? `<span class="fw-s">${esc(o.s)}</span>` : ''}${o.spark || ''}
+      ${o.add ? `<button type="button" class="fa-add" ${o.add} aria-label="${esc(tr(o.addLabel || 'Legg til'))}">+</button>` : ''}</div>`;
+
+  function folgAreasHtml() {
+    const a = [];
+    // Mål og skader
+    const goals = state.goals.filter((g) => !g.done);
+    const inj = state.injuries.filter((i) => i.status !== 'gjenopptatt');
+    a.push({ area: 1, ic: 'target', t: 'Mål og skader', v: esc(goals.length || inj.length ? `${goals.length} ${tr(goals.length === 1 ? 'mål' : 'mål')}${inj.length ? ` · ${inj.length} ${tr(inj.length === 1 ? 'skade' : 'skader')}` : ''}` : tr('Sett et mål')),
+      s: goals[0] ? goals[0].text || '' : tr('Hva trener du mot?'), attr: 'data-sub="mal"', add: 'data-open-sheet="goal"', addLabel: 'Nytt mål' });
+    // Tester
+    const tests = (state.tests || []).filter((t) => PC.TESTS[t.test] && Number(t.value) > 0).sort((x, y) => x.date.localeCompare(y.date));
+    const lt = tests[tests.length - 1];
+    a.push({ area: 1, ic: 'trend', t: 'Tester', v: lt ? esc(`${fmt(Number(lt.value), 2)} ${PC.TESTS[lt.test].unit || ''}`) : esc(tr('Ingen ennå')),
+      s: lt ? `${tr(PC.TESTS[lt.test].label)} · ${shortDate(lt.date)}` : tr('Mål fremgangen din'),
+      spark: lt ? sparkline(tests.filter((t) => t.test === lt.test).slice(-8).map((t) => Number(t.value))) : '', attr: 'data-sub="progresjon"', add: 'data-open-sheet="test"', addLabel: 'Ny test' });
+    // Vekt
+    const ws = sortDesc(state.checkins.filter((x) => x.bodyMassKg != null), 'date').slice(0, 10).reverse();
+    const kg = latestWeight();
+    const diff = ws.length > 1 ? ws[ws.length - 1].bodyMassKg - ws[0].bodyMassKg : null;
+    a.push({ area: 1, ic: 'scale', t: 'Vekt', v: kg ? esc(`${fmt(kg, 1)} kg`) : esc(tr('Ikke registrert')), s: diff != null && Math.abs(diff) >= 0.1 ? `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff), 1)} kg ${tr('siste veiinger')}` : tr('Vektkutt og trend'),
+      spark: sparkline(ws.map((x) => x.bodyMassKg)), attr: 'data-sub="vekt"', add: 'data-sub="vekt"', addLabel: 'Logg vekt' });
+    // Syklus
+    if (state.athlete.sex === 'kvinne') {
+      const c = cycleNow();
+      if (menoOn()) a.push({ area: 1, ic: 'moon', t: 'Overgangsalder', v: esc(tr((PC.MENO_STAGES[state.athlete.menoStage] || PC.MENO_STAGES.ukjent).label)), s: tr('Logg hvordan du har det'), attr: 'data-sub="syklus"' });
+      else if (c) a.push({ area: 1, ic: 'moon', t: 'Syklus', v: esc(`${tr('Dag')} ${c.day}`), s: tr(c.label), attr: 'data-sub="syklus"', add: `data-open-sheet="cycle-day" data-id="${today()}"`, addLabel: 'Logg i dag' });
+      else a.push({ area: 1, ic: 'moon', t: 'Syklus', v: esc(tr('Sett opp')), s: tr('Tilpass treningen til syklusen'), attr: 'data-open-sheet="cycle-setup"' });
     }
-
     // Venner
     const nReq = Social.me ? Social.me.requests.length : 0;
-    w.push(tile({ ic: 'users', t: 'Venner', v: esc(nReq ? `${nReq} ${tr(nReq === 1 ? 'forespørsel' : 'forespørsler')}` : Social.on() ? tr('Se feeden') : tr('Kom i gang')), s: nReq ? tr('Godta eller avslå') : tr('Følg økter og fremgang'), alert: nReq > 0, badge: nReq || '', attr: 'data-action="soc-open"' }));
-
-    return `<div class="fw-grid">${w.join('')}</div>`;
-  }
-
-  // Det man gjør oftest, ett trykk unna.
-  function folgQuickHtml() {
+    a.push({ area: 1, ic: 'users', t: 'Venner', v: esc(nReq ? `${nReq} ${tr(nReq === 1 ? 'forespørsel' : 'forespørsler')}` : Social.on() ? tr('Se feeden') : tr('Kom i gang')), s: nReq ? tr('Godta eller avslå') : tr('Følg økter og fremgang'), alert: nReq > 0, badge: nReq || '', attr: 'data-action="soc-open"' });
+    // Coach
+    const pending = links ? links.asAthlete.filter((l) => l.status === 'pending').length : 0;
     const coaches = (Chat.threads || []).filter((t) => t.role === 'coach');
-    const msg = coaches.length === 1 ? `data-action="chat-open" data-id="${esc(coaches[0].linkId)}"` : coaches.length ? 'data-open-sheet="chats"' : 'data-sub="folgere"';
-    const q = [
-      ['chat', 'Melding', msg],
-      ['trend', 'Ny test', 'data-open-sheet="test"'],
-      ['scale', 'Vekt', 'data-sub="vekt"'],
-      ['target', 'Nytt mål', 'data-open-sheet="goal"'],
-      ['pain', 'Skade', 'data-open-sheet="injury"'],
-    ];
-    return `<div class="fq" role="group" aria-label="${esc(tr('Hurtigvalg'))}">${q.map(([ic, l, a]) => `<button type="button" class="fq-b" ${a}><span class="fq-ic" aria-hidden="true">${glyph(ic)}</span><span>${esc(tr(l))}</span></button>`).join('')}</div>`;
+    a.push({ area: 1, ic: coaches.length ? 'users' : 'adduser', t: 'Coach', v: esc(pending ? `${pending} ${tr('venter')}` : coaches.length ? coaches.map((t) => t.person.split(' ')[0]).join(', ') : tr('Legg til')),
+      s: pending ? tr('Godkjenn eller avslå') : coaches.length ? tr('Tilgang og deling') : tr('Del en kode, så kan dere chatte'), alert: pending > 0, badge: pending || '', attr: 'data-sub="folgere"' });
+    return fwGrid(a, 'fa-grid');
   }
+
   function socRowHtml(row) {
     const n = Social.me ? Social.me.requests.length : 0;
     return `<h2>${esc(tr('Venner'))}</h2>

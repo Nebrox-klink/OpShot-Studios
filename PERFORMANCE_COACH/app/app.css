@@ -1994,3 +1994,20 @@ html.soc-open #tabbar { visibility: hidden; }
 
 .iv-klar { width: 112px; height: 112px; border-radius: 50%; background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); display: grid; place-items: center; font-size: 56px; animation: pl-pop .5s cubic-bezier(.2,1.4,.4,1) both; }
 @media (prefers-reduced-motion: reduce) { .intro-vis * { animation: none !important; opacity: 1 !important; } }
+
+/* Oppfølging: større ruter for hvert område, med + og liten graf */
+.fw.wide.end { padding-right: 14px; min-height: 0; }
+.fa-grid .fw { min-height: 138px; padding-bottom: 14px; }
+.fa-grid .fw.wide.end { min-height: 0; }
+.fa { cursor: default; }
+.fa-main { position: absolute; inset: 0; border: 0; background: none; border-radius: inherit; cursor: pointer; z-index: 0; -webkit-tap-highlight-color: transparent; }
+.fa:has(.fa-main:active) { transform: scale(.97); }
+.fa > :not(.fa-main) { position: relative; pointer-events: none; }
+.fa > .fa-add, .fa > .fw-badge { pointer-events: auto; position: absolute; z-index: 1; }
+.fa-add { right: 10px; bottom: 10px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 24px; font-weight: 400; line-height: 1; display: grid; place-items: center; cursor: pointer;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 40%, transparent); transition: transform .15s; }
+.fa-add:active { transform: scale(.88); }
+.fa .spark { display: block; width: calc(100% - 44px); height: 26px; margin-top: 8px; }
+.fa .spark polyline { fill: none; stroke: var(--accent); stroke-width: 2.2; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; animation: sparkDraw 1.2s ease-out both; }
+.fa .fw-s { padding-right: 40px; }
+@keyframes sparkDraw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
