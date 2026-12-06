@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '66'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '67'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -438,7 +438,7 @@
   function viewAuth() {
     const isReg = authMode === 'register';
     return `<div class="auth">
-      <img class="logo" src="icon-192.png" alt="">
+      <img class="logo" src="tenata-192.png" alt="">
       <h1>Tenata</h1>
       <p class="lead">Dagsform, belastning og ukeplan. For utøvere og coacher.</p>
       <div class="auth-lang">${langSelect()}</div>
