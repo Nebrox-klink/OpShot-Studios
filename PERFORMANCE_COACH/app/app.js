@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '47'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '48'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1788,24 +1788,32 @@
       ${fromHealth}${fromPlan}
       ${sessDraft.healthId ? '' : sessDraft.hr ? `<div class="card hr-card"><div class="row"><b><span style="color:var(--red)">${glyph('heart', 'inl')}</span> ${esc(tr('Pulsopptak'))}</b><button type="button" class="linkbtn" data-action="hrrec-drop">${esc(tr('Fjern'))}</button></div>
         <p class="muted small" style="margin:2px 0 6px">${fmtDur(sessDraft.hr.duration)} · ${esc(tr('snitt'))} ${sessDraft.hr.avg} · ${esc(tr('maks'))} ${sessDraft.hr.max} bpm</p>${hrGraph(sessDraft.hr.series, sessDraft.hr.maxHr, { id: 'draft', h: 120 })}</div>`
-        : `<button type="button" class="rec-entry" data-action="hrrec-open"><span class="rec-ic" aria-hidden="true">${glyph('heart')}</span><span><b>${esc(tr('Ta opp økt med puls'))}</b><small>${esc(tr('Live puls og pulssoner fra pulsbelte eller klokke'))}</small></span><span class="chev" aria-hidden="true">›</span></button>`}
-      <form data-form="session" novalidate>
-        <h2 style="margin-top:4px">Type</h2>
-        <div class="chips">${Object.entries(SESSION_TYPES).map(([k, v]) => `<button type="button" class="chip" data-pick="type" data-value="${k}" aria-pressed="${!sessDraft.typeOwn && sessDraft.type === k}">${esc(v)}</button>`).join('')}
-          <button type="button" class="chip" data-pick="type-own" aria-pressed="${!!sessDraft.typeOwn}">Annet, skriv selv</button></div>
-        ${sessDraft.typeOwn ? `<div class="field" style="margin-top:10px"><input type="text" id="sess-type-own" maxlength="40" placeholder="Hva slags økt? F.eks. yoga, padel" aria-label="Egen økttype" value="${esc(SESSION_TYPES[sessDraft.type] ? '' : sessDraft.type || '')}"></div>` : ''}
-        <h2>Varighet</h2>
-        <div class="stepper"><button type="button" data-step="minutes" data-d="-5" aria-label="Kortere">−</button>
-          <output>${sessDraft.minutes} min</output><button type="button" data-step="minutes" data-d="5" aria-label="Lengre">+</button></div>
-        <h2>Hvor hardt føltes det? <span class="load-pre" id="rpe-txt">${sessDraft.rpe} · ${RPE_TEXT[sessDraft.rpe]}</span></h2>
-        <input type="range" min="0" max="10" step="1" value="${sessDraft.rpe}" data-live="rpe" aria-label="RPE 0 til 10">
-        <p class="muted small">Belastning: <span class="load-pre" id="load-prev">${load}</span> (RPE × minutter)</p>
-        ${!['kamp','lag','racket','utholdenhet'].includes(s.kind) ? '' : s.combat
-          ? `<h2>Runder</h2><div class="stepper"><button type="button" data-step="rounds" data-d="-1" aria-label="Færre">−</button><output>${sessDraft.rounds}</output><button type="button" data-step="rounds" data-d="1" aria-label="Flere">+</button></div>`
-          : `<h2>Sprinter</h2><div class="stepper"><button type="button" data-step="sprints" data-d="-1" aria-label="Færre">−</button><output>${sessDraft.sprints}</output><button type="button" data-step="sprints" data-d="1" aria-label="Flere">+</button></div>`}
-        <div class="field"><span>Dato</span><input type="date" name="date" value="${esc(sessDraft.date || today())}"></div>
-        <div class="field"><span>Notat</span><textarea name="note" placeholder="Hvordan gikk det?">${esc(sessDraft.note)}</textarea></div>
-        <button class="btn block" type="submit">Lagre økt</button>
+        : `<button type="button" class="rec-entry" data-action="hrrec-open"><span class="rec-ic" aria-hidden="true">${glyph('heart')}</span><span><b>${esc(tr('Ta opp økt med puls'))}</b><small>${esc(tr('Pulsbelte eller klokke'))}</small></span><span class="chev" aria-hidden="true">›</span></button>`}
+      <form data-form="session" novalidate class="lg">
+        <section class="card lg-card">
+          <div class="lg-lbl">Type økt</div>
+          <div class="lg-types">${Object.entries(SESSION_TYPES).map(([k, v]) => `<button type="button" class="lg-type" data-pick="type" data-value="${k}" aria-pressed="${!sessDraft.typeOwn && sessDraft.type === k}">${esc(v)}</button>`).join('')}
+            <button type="button" class="lg-type ghost" data-pick="type-own" aria-pressed="${!!sessDraft.typeOwn}">+ Annet</button></div>
+          ${sessDraft.typeOwn ? `<input class="lg-own" type="text" id="sess-type-own" maxlength="40" placeholder="Hva slags økt? F.eks. yoga, padel" aria-label="Egen økttype" value="${esc(SESSION_TYPES[sessDraft.type] ? '' : sessDraft.type || '')}">` : ''}
+        </section>
+        <section class="card lg-card">
+          <div class="lg-row">
+            <div><div class="lg-lbl">Varighet</div><div class="lg-big">${sessDraft.minutes}<small>min</small></div></div>
+            <div class="lg-step"><button type="button" data-step="minutes" data-d="-5" aria-label="Kortere">−</button><button type="button" data-step="minutes" data-d="5" aria-label="Lengre">+</button></div></div>
+          <div class="lg-quick">${[30, 45, 60, 75, 90, 120].map((m) => `<button type="button" data-qmin="${m}" aria-pressed="${sessDraft.minutes === m}">${m}</button>`).join('')}</div>
+          <div class="lg-div"></div>
+          <div class="lg-row"><div class="lg-lbl">Hvor hardt føltes det?</div><span class="lg-rpe" id="rpe-txt">${sessDraft.rpe} · ${RPE_TEXT[sessDraft.rpe]}</span></div>
+          <input class="lg-range" type="range" min="0" max="10" step="1" value="${sessDraft.rpe}" data-live="rpe" aria-label="RPE 0 til 10">
+          <div class="lg-scale"><span>Lett</span><span>Hard</span><span>Maks</span></div>
+          <div class="lg-load"><span>Belastning</span><b id="load-prev">${load}</b><small>RPE × min</small></div>
+        </section>
+        <section class="card lg-card lg-list">
+          ${!['kamp','lag','racket','utholdenhet'].includes(s.kind) ? '' : (() => { const k = s.combat ? 'rounds' : 'sprints'; return `<div class="lg-li"><span>${s.combat ? 'Runder' : 'Sprinter'}</span>
+            <div class="lg-mini"><button type="button" data-step="${k}" data-d="-1" aria-label="Færre">−</button><output>${sessDraft[k]}</output><button type="button" data-step="${k}" data-d="1" aria-label="Flere">+</button></div></div>`; })()}
+          <label class="lg-li"><span>Dato</span><input type="date" name="date" value="${esc(sessDraft.date || today())}"></label>
+          <label class="lg-li lg-nt"><textarea name="note" rows="2" placeholder="Notat: hvordan gikk det?">${esc(sessDraft.note)}</textarea></label>
+        </section>
+        <button class="btn block lg-save" type="submit">Lagre økt</button>
       </form>`;
   }
 
@@ -2461,8 +2469,8 @@
   // Under tallene i dagboka: hvorfor målet er som det er, påminnelse for i dag, eller hva som mangler for å få et mål.
   function foodTargetNote(date, g, s) {
     if (!g) {
-      return `<button type="button" class="food-need" data-open-sheet="onboard-profile">${glyph('target')}<span><b>Få ditt eget dagsmål</b>
-        <small>Legg inn vekt, alder, høyde og idrett, så regner appen ut kcal, protein og karbohydrater for hver dag, tilpasset treningen.</small></span><span class="chev">›</span></button>`;
+      return `<button type="button" class="food-need" data-open-sheet="food-goal">${glyph('target')}<span><b>Få ditt eget dagsmål</b>
+        <small>Skriv inn vekten, så regner appen ut resten.</small></span><span class="chev">›</span></button>`;
     }
     const parts = [];
     if (g.sessions != null) parts.push(g.sessions ? `${glyph('run', 'inl')} ${g.planned ? 'Planlagt treningsdag' : 'Treningsdag'}: ${g.sessions} ${g.sessions === 1 ? 'økt' : 'økter'}, ${fmt(g.carbPerKg, 1)} g karbo per kg`
@@ -2484,14 +2492,13 @@
     const left = g ? g.kcal - kcal : null;
     const pct = g ? Math.min(100, Math.round(kcal / g.kcal * 100)) : 0;
     return `<div class="food-sum">
+        ${compact ? '' : `<div class="fd-top"><span class="lg-lbl">Energi</span>
+          <span class="fd-links"><button type="button" data-open-sheet="food-nutr" data-id="${esc(date)}">Næring</button><button type="button" data-open-sheet="food-goal">${state.athlete.foodGoal ? 'Endre mål' : 'Dagsmål'}</button></span></div>`}
         <div class="food-kcal"><div><span class="big">${fmt(kcal, 0)}</span> <span class="muted">${g ? `av ${fmt(g.kcal, 0)} ` : ''}kcal</span></div>
           ${g ? `<span class="pill ${left < 0 ? 'warn' : ''}">${left < 0 ? `${fmt(-left, 0)} over` : `${fmt(left, 0)} igjen`}</span>` : ''}</div>
         ${g ? `<div class="mbar-track lg"><i style="width:${pct}%;background:var(--accent)"></i></div>` : ''}
         <div class="mbars">${macroBar('Protein', s.prot || 0, g && g.prot, 'var(--blue)')}${macroBar('Karbo', s.carb || 0, g && g.carb, 'var(--green)')}${macroBar('Fett', s.fat || 0, g && g.fat, 'var(--yellow, #ffcc00)')}</div>
         ${compact ? '' : foodTargetNote(date, g, s)}
-        ${compact ? '' : `<div class="row" style="gap:8px;margin-top:12px">
-          <button class="btn small ghost" style="flex:1" data-open-sheet="food-nutr" data-id="${esc(date)}">Næringsinnhold</button>
-          <button class="btn small ghost" style="flex:1" data-open-sheet="food-goal">${state.athlete.foodGoal ? 'Endre mål' : 'Sett mål'}</button></div>`}
       </div>`;
   }
 
@@ -2538,29 +2545,31 @@
     const meals = Object.entries(PC.MEALS).map(([k, name]) => {
       const list = entries.filter((x) => x.meal === k);
       const kc = PC.foodTotals(list).sum.kcal || 0;
-      return `<div class="meal"><div class="meal-head"><h3>${esc(name)}</h3><span class="muted small">${list.length ? fmt(kc, 0) + ' kcal' : ''}</span></div>
-        ${list.length ? `<div class="list">${list.map((x) => `<button class="item tap" data-open-sheet="food-entry" data-id="${esc(x.id)}">
-            <div><div class="t">${esc(x.name)}</div><div class="s">${esc(x.brand ? x.brand + ' · ' : '')}${fmt(x.grams, 0)} g${entryAmountText(x) ? ' · ' + esc(entryAmountText(x)) : ''}</div></div>
-            <span class="pill">${fmt(PC.foodAmount(x).kcal || 0, 0)} kcal</span></button>`).join('')}</div>` : ''}
-        <button class="addrow" data-action="food-add" data-id="${k}">+ Legg til i ${esc(name.toLowerCase())}</button></div>`;
+      return `<div class="fd-meal">
+        <div class="fd-mh"><b>${esc(name)}</b><span>${list.length ? fmt(kc, 0) + ' kcal' : ''}</span>
+          <button type="button" class="fd-add" data-action="food-add" data-id="${k}" aria-label="Legg til i ${esc(name.toLowerCase())}">+</button></div>
+        ${list.map((x) => `<button type="button" class="fd-item" data-open-sheet="food-entry" data-id="${esc(x.id)}">
+            <span><b>${esc(x.name)}</b><small>${esc(x.brand ? x.brand + ' · ' : '')}${fmt(x.grams, 0)} g${entryAmountText(x) ? ' · ' + esc(entryAmountText(x)) : ''}</small></span>
+            <em>${fmt(PC.foodAmount(x).kcal || 0, 0)}</em></button>`).join('')}</div>`;
     }).join('');
+    const dishes = state.dishes || [];
     return `<div class="screen-head"><h1>Logg</h1></div>
       ${logSeg()}
       <div class="daynav"><button class="iconbtn" data-action="food-day" data-id="-1" aria-label="Forrige dag">‹</button>
         <b>${esc(label.charAt(0).toUpperCase() + label.slice(1))}</b>
         <button class="iconbtn" data-action="food-day" data-id="1" aria-label="Neste dag" ${d >= today() ? 'disabled' : ''}>›</button></div>
-      <div class="row" style="gap:10px;margin-bottom:12px">
-        <button class="btn" style="flex:1" data-action="food-add">Søk etter mat</button>
-        <button class="btn ghost scanbtn" data-action="food-scan" aria-label="Skann strekkode eller QR-kode">${SCAN_ICON}<span>Skann</span></button></div>
-      <section class="card">${foodSummaryHtml(d)}</section>
-      ${meals}
-      <div class="meal"><div class="meal-head"><h3>Mine retter</h3></div>
-        ${(state.dishes || []).length ? `<div class="list">${state.dishes.map((x) => `<button class="item tap" data-open-sheet="dish" data-id="${esc(x.id)}">
-          <div><div class="t">${esc(x.name)}</div><div class="s">${x.servings} porsjon${x.servings > 1 ? 'er' : ''} · ${(x.ingredients || []).length} ingredienser</div></div>
-          <span class="pill">${fmt((x.n.kcal || 0) * x.totalG / 100 / (x.servings || 1), 0)} kcal/porsjon</span></button>`).join('')}</div>`
-    : '<p class="muted small" style="margin:0 0 8px">Lim inn en ingrediensliste eller ta bilde av den, så slipper du å søke opp hver ingrediens neste gang.</p>'}
-        <button class="addrow" data-action="rec-new">+ Ny rett fra ingrediensliste eller bilde</button></div>
-      <p class="muted small" style="margin-top:16px">Næringsinnhold fra Matvaretabellen (Mattilsynet), Livsmedelsverket, USDA FoodData Central og Open Food Facts. Merkevarer i Open Food Facts legges inn av frivillige og kan mangle vitaminer og mineraler.</p>`;
+      <section class="card fd-sum">${foodSummaryHtml(d)}</section>
+      <div class="fd-search"><button type="button" class="fd-q" data-action="food-add">${glyph('search')}<span>Søk etter mat</span></button>
+        <button type="button" class="fd-scan" data-action="food-scan" aria-label="Skann strekkode eller QR-kode">${SCAN_ICON}</button></div>
+      <section class="card fd-meals">${meals}</section>
+      <div class="lg-lbl fd-sec">Mine retter</div>
+      <section class="card fd-meals">
+        ${dishes.map((x) => `<button type="button" class="fd-item" data-open-sheet="dish" data-id="${esc(x.id)}">
+          <span><b>${esc(x.name)}</b><small>${x.servings} porsjon${x.servings > 1 ? 'er' : ''} · ${(x.ingredients || []).length} ingredienser</small></span>
+          <em>${fmt((x.n.kcal || 0) * x.totalG / 100 / (x.servings || 1), 0)}</em></button>`).join('')}
+        <button type="button" class="fd-new" data-action="rec-new"><span class="fd-add" aria-hidden="true">+</span><span><b>Ny rett</b><small>Fra ingrediensliste eller bilde</small></span></button>
+      </section>
+      <p class="muted small fd-src">Næringsinnhold fra Matvaretabellen (Mattilsynet), Livsmedelsverket, USDA FoodData Central og Open Food Facts. Merkevarer i Open Food Facts legges inn av frivillige og kan mangle vitaminer og mineraler.</p>`;
   }
 
   function foodHitHtml(x, i, list) {
@@ -5716,6 +5725,7 @@
       if (tab === 'hjem' && isFollower()) { loadFollowed().then(render); }
       if (tab === 'hjem' && !isFollower() && Plan.week) Plan.week = weekStartOf(today());
       render();
+      window.scrollTo(0, 0);
       return;
     }
     const subBtn = t.closest('[data-sub]');
@@ -5737,6 +5747,8 @@
       render();
       return;
     }
+    const qmin = t.closest('[data-qmin]');
+    if (qmin && sessDraft) { sessDraft.minutes = Number(qmin.dataset.qmin); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     const stepBtn = t.closest('[data-step]');
     if (stepBtn && sessDraft) {
       const k = stepBtn.dataset.step;
@@ -5744,7 +5756,7 @@
       const min = k === 'minutes' ? 5 : 0;
       const max = k === 'minutes' ? 300 : 50;
       sessDraft[k] = Math.max(min, Math.min(max, sessDraft[k] + d));
-      render();
+      const y = window.scrollY; render(); window.scrollTo(0, y);
       return;
     }
     const openSum = t.closest('[data-open-summary]');
@@ -5931,7 +5943,7 @@
       return;
     }
     if (action === 'export') { exportJson(); return; }
-    if (action === 'log-mode') { logMode = id === 'mat' ? 'mat' : 'okt'; render(); return; }
+    if (action === 'log-mode') { logMode = id === 'mat' ? 'mat' : 'okt'; render(); window.scrollTo(0, 0); return; }
     if (action === 'food-open') { tab = 'okter'; logMode = 'mat'; Food.date = today(); render(); window.scrollTo(0, 0); return; }
     if (action === 'food-add') { Food.meal = id || PC.mealFor(); openSheet('food-search'); return; }
     if (action === 'rec-new') { Recipe.start(); openSheet('recipe'); return; }
