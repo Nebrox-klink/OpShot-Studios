@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '74'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '75'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1355,6 +1355,8 @@
     const cy = H - 14 - ((F.chronicWeek || 0) / max) * (H - 22);
     const ratio = F.ratio;
     const pos = ratio == null ? null : Math.max(0, Math.min(1, (ratio - 0.5) / 1.5)) * 100;
+    const ph = phaseNow();
+    const st = phaseStatus(ph, ratio);
     return `<section class="card loadcard${anim}">
       <div class="row" style="align-items:flex-start"><div><h3 style="margin:0">Belastning</h3><div class="muted small">12 uker · RPE × minutter</div></div>
         <span class="pill">${esc(S.load.zone)}</span></div>
@@ -1370,8 +1372,11 @@
       </div>
       ${pos == null ? '<p class="muted small" style="margin:8px 0 0">Forholdet mellom kort og lang sikt vises etter tre uker med økter.</p>' : `<div class="acwr">
         <div class="acwr-band"><i class="z1"></i><i class="z2"></i><i class="z3"></i><i class="z4"></i></div>
+        ${ph ? `<div class="acwr-target" style="left:${((ph.acwr[0] - 0.5) / 1.5 * 100).toFixed(1)}%;width:${((ph.acwr[1] - ph.acwr[0]) / 1.5 * 100).toFixed(1)}%"></div>` : ''}
         <div class="acwr-mark" style="--p:${pos.toFixed(1)}%"><span>${Number(ratio).toLocaleString(LOC, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
         <div class="acwr-l"><span>0,5</span><span>Forhold kort/lang sikt</span><span>2,0</span></div></div>`}
+      ${ph ? `<button type="button" class="lc-phase ${st ? st.cls : ''}" data-go="mer" data-sub="plan"><span><b>${esc(tr('Fase'))}: ${esc(tr(ph.short))}</b> · ${esc(tr('mål'))} ${fmt(ph.acwr[0])}–${fmt(ph.acwr[1])}${st ? `<small>${esc(tr(st.cls === 'ok' ? 'Innenfor målet for fasen' : st.cls === 'hi' ? 'Over målet for fasen. Vurder en lettere uke.' : 'Under målet for fasen'))}</small>` : ''}</span><span class="chev">›</span></button>`
+        : `<button type="button" class="lc-phase" data-go="mer" data-sub="plan"><span><b>${esc(tr('Velg treningsfase'))}</b><small>${esc(tr('Da får du et belastningsmål som passer perioden du er i.'))}</small></span><span class="chev">›</span></button>`}
     </section>`;
   }
 
@@ -1551,15 +1556,16 @@
       <div class="screen-head">
         <div><div class="greet">${esc(new Date().toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
           <h1>Hei, ${esc(state.athlete.name || me?.name || 'der')}</h1></div>
-        <div class="head-right">${streak > 0 ? `<span class="streak" aria-label="${streak} dager på rad">${FLAME}${streak}</span>` : ''}${Notif.bell()}</div>
+        <div class="head-right">${streak > 0 ? `<span class="streak" aria-label="${streak} dager på rad">${FLAME}${streak}</span>` : ''}${socBtnHtml()}${Notif.bell()}</div>
       </div>
+      ${socStoriesHtml()}
       ${newUser ? `<div class="ok-note"><b>Velkommen!</b> Start med innsjekk, logg en økt, og legg inn en test når du er klar.</div>` : ''}
       ${Chat.homeHtml()}
       ${coachSetCardHtml(true)}
       ${formHero(S, anim)}
       ${profileFocusHtml()}
-      ${topicTiles(S, true)}
       ${energyCardHtml()}
+      ${topicTiles(S, true)}
       ${connectCard()}
       ${assessHtml()}
       ${todayPlanHtml()}
@@ -1848,12 +1854,83 @@
       ${row('checkins', 'Faste vurderinger', [c.weekly && 'Ukentlig', c.monthly && 'månedlig'].filter(Boolean).join(' og ') || 'Av')}</section>`;
   }
 
+
+  // ---------- Treningsfaser (periodisering) ----------
+  // Fasen styrer målområdet for belastningsforholdet på Hjem. Forklart i klartekst, med typisk uke og når man bytter.
+  const phaseNow = () => PC.PHASES.find((p) => p.id === state.athlete.phase) || null;
+  const meter = (v, label) => `<span class="ph-meter" aria-label="${esc(tr(label))} ${v} av 5"><small>${esc(tr(label))}</small><span>${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= v ? 'on' : ''}"></i>`).join('')}</span></span>`;
+  function phaseRatio() {
+    try { const S = PC.computeState(state, today()); return S.form && S.form.ratio != null ? S.form.ratio : S.load.ratio; } catch (e) { return null; }
+  }
+  function phaseStatus(p, ratio) {
+    if (ratio == null || !p) return null;
+    const r = fmt(ratio, 2);
+    if (ratio > p.acwr[1]) return { cls: 'hi', text: `Du ligger på ${r}, over målet. Belastningen øker raskere enn kroppen er vant til. Vurder en lettere uke.` };
+    if (ratio < p.acwr[0]) return { cls: 'lo', text: `Du ligger på ${r}, under målet. Du trener mindre enn du er vant til, som passer i en rolig periode, men gir lite fremgang over tid.` };
+    return { cls: 'ok', text: `Du ligger på ${r}, innenfor målet for fasen.` };
+  }
+  function phaseDetailHtml(p, current) {
+    return `<div class="ph-body">
+        <p>${esc(tr(p.what))}</p>
+        <div class="ph-meters">${meter(p.int, 'Intensitet')}${meter(p.vol, 'Mengde')}</div>
+        <div class="kv"><span>${esc(tr('Når og hvor lenge'))}</span><b>${esc(tr(p.when))}</b></div>
+        <div class="kv"><span>${esc(tr('Typisk uke'))}</span><b>${esc(tr(p.week))}</b></div>
+        <div class="kv"><span>${esc(tr('Belastningsmål'))}</span><b>${fmt(p.acwr[0])}–${fmt(p.acwr[1])}</b></div>
+        <div class="kv"><span>${esc(tr('Neste steg'))}</span><b>${esc(tr(p.next))}</b></div>
+        ${current ? '' : `<button type="button" class="btn block ghost" data-action="phase-set" data-id="${esc(p.id)}" style="margin-top:10px">${esc(tr('Bytt til'))} ${esc(tr(p.short).toLowerCase())}</button>`}
+      </div>`;
+  }
+  function phaseSectionHtml() {
+    const cur = phaseNow();
+    const ratio = phaseRatio();
+    const st = phaseStatus(cur, ratio);
+    const steps = PC.PHASES.map((p, i) => `<button type="button" class="ph-step${cur && cur.id === p.id ? ' on' : ''}" data-action="phase-show" data-id="${esc(p.id)}"><i>${i + 1}</i><span>${esc(tr(p.short))}</span></button>`).join('');
+    return `<h2 id="phase-sec">${esc(tr('Treningsfase'))}</h2>
+      <p class="muted small" style="margin-top:-4px">${esc(tr('En sesong deles ofte i faser med ulikt mål: først bygge, så bli sterk, så rask, og til slutt prestere og hvile. Velg fasen du er i nå.'))}</p>
+      <div class="ph-steps" role="list">${steps}</div>
+      ${cur ? `<section class="card ph-cur">
+          <div class="row"><div><small class="muted">${esc(tr('Du er i'))}</small><h3 style="margin:0">${esc(tr(cur.label))}</h3></div><span class="pill pro">${esc(tr('Nå'))}</span></div>
+          ${phaseDetailHtml(cur, true)}
+          ${st ? `<div class="ph-status ${st.cls}">${esc(tr(st.text))}</div>` : `<p class="muted small" style="margin:8px 0 0">${esc(tr('Belastningsforholdet vises etter tre uker med økter.'))}</p>`}
+        </section>` : `<section class="card"><p class="muted small" style="margin:0">${esc(tr('Ingen fase er valgt. Trykk på en fase over for å lese om den og velge den.'))}</p></section>`}
+      <details class="card ph-what"><summary><b>${esc(tr('Hva betyr fasen i appen?'))}</b><span class="chev" aria-hidden="true">›</span></summary>
+        <ul class="small">
+          <li>${esc(tr('Belastningskortet på Hjem måler deg mot målområdet for fasen din, og sier fra hvis du ligger over eller under.'))}</li>
+          <li>${esc(tr('Belastningsforholdet sammenligner de siste 7 dagene med snittet de siste 4 ukene. 1,0 betyr like mye som vanlig.'))}</li>
+          <li>${esc(tr('Over målet øker risikoen for skader og overbelastning. Under målet er greit i rolige perioder, men gir lite fremgang over tid.'))}</li>
+          <li>${esc(tr('Områdene er veiledende. Hvordan du føler deg, teller like mye.'))}</li></ul></details>
+      <h4 class="sec">${esc(tr('Alle faser'))}</h4>
+      ${PC.PHASES.map((p) => `<details class="card ph-item${cur && cur.id === p.id ? ' on' : ''}" id="ph-${esc(p.id)}"${phaseOpen === p.id ? ' open' : ''}>
+          <summary><span><b>${esc(tr(p.label))}</b><small>${esc(tr(p.focus))}</small></span><span class="pill">${fmt(p.acwr[0])}–${fmt(p.acwr[1])}</span></summary>
+          ${phaseDetailHtml(p, cur && cur.id === p.id)}</details>`).join('')}`;
+  }
+  let phaseOpen = null;
+
   // ---------- Venner: sosial profil, følge og feed ----------
   // Som Strava og Whoop: en profil andre kan følge, og en feed med økter, tester og aktivitetsnivå.
   // Bare treningsdata deles. Innsjekk (søvn, stress, humør, smerte), kosthold, vekt, syklus, skader og notater deles aldri.
   const Social = {
     view: 'feed', me: null, feed: null, more: false, profile: null, profileId: null, q: '', users: null, suggested: true, busy: false, loadingMe: false, timer: null,
-    reset() { Object.assign(this, { view: 'feed', me: null, feed: null, more: false, profile: null, profileId: null, q: '', users: null }); },
+    isOpen: false,
+    reset() { Object.assign(this, { view: 'feed', me: null, feed: null, more: false, profile: null, profileId: null, q: '', users: null, isOpen: false, homeTried: false }); paintSocial(); },
+    // Venner åpnes som en egen skjerm over appen, som i Instagram, og lukkes tilbake dit man var.
+    async open(view, userId) {
+      closeSheet();
+      this.isOpen = true;
+      this.view = view || 'feed';
+      this.profile = null; this.showN = 10;
+      if (this.view === 'feed') this.feed = null;
+      if (this.view === 'finn') this.users = null;
+      document.documentElement.classList.add('soc-open');
+      render(); socTop();
+      if (userId) { await this.loadMe(); if (me && userId === me.id) { this.view = 'meg'; render(); } else await this.openProfile(userId); }
+    },
+    close() {
+      this.isOpen = false;
+      document.documentElement.classList.remove('soc-open');
+      paintSocial();
+      render();
+    },
     on() { return !!(this.me && this.me.profile && this.me.profile.on); },
     async loadMe() {
       if (!token || this.loadingMe) return;
@@ -1873,7 +1950,7 @@
     async openProfile(id) {
       this.showN = 10;
       this.profileId = id; this.profile = null; this.view = 'profil';
-      render(); window.scrollTo(0, 0);
+      render(); socTop();
       try { this.profile = (await api('GET', '/api/social/users/' + encodeURIComponent(id))).profile; } catch (e) { toast(e.message, true); this.view = 'feed'; }
       render();
     },
@@ -1914,6 +1991,52 @@
     },
   };
 
+  function socTop() { const r = $('#soc-root .soc-screen'); if (r) r.scrollTop = 0; }
+  function paintSocial() {
+    let root = document.getElementById('soc-root');
+    if (!Social.isOpen) { if (root) root.remove(); return; }
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'soc-root';
+      root.innerHTML = '<div class="soc-screen" role="dialog" aria-modal="true" aria-label="Venner"></div>';
+      document.body.appendChild(root);
+      // Sveip fra venstre kant for å lukke, som i Instagram.
+      let x0 = null, y0 = null;
+      root.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX < 40 ? t.clientX : null; y0 = t.clientY; }, { passive: true });
+      root.addEventListener('touchend', (e) => {
+        if (x0 == null) return;
+        const t = e.changedTouches[0];
+        if (t.clientX - x0 > 80 && Math.abs(t.clientY - y0) < 60) { if (Social.view === 'profil') { Social.view = 'feed'; Social.profile = null; render(); } else Social.close(); }
+        x0 = null;
+      }, { passive: true });
+    }
+    const scr = root.firstElementChild;
+    const y = scr.scrollTop;
+    const keep = document.activeElement && document.activeElement.id === 'soc-q';
+    scr.innerHTML = viewSosial();
+    scr.scrollTop = y;
+    if (keep) { const i = $('#soc-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+  }
+  // Knapp øverst på Hjem: åpner Venner, med tall for forespørsler.
+  function socBtnHtml() {
+    if (!token) return '';
+    const n = Social.me ? Social.me.requests.length : 0;
+    return `<button type="button" class="hbtn soc-btn" data-action="soc-open" aria-label="${esc(tr('Venner'))}${n ? `, ${n} ${esc(tr('forespørsler'))}` : ''}">${glyph('users')}<span class="bell-badge"${n ? '' : ' hidden'}>${n}</span></button>`;
+  }
+  // Rad med venner øverst på Hjem, som stories: ring rundt dem som har trent de siste to dagene.
+  function socStoriesHtml() {
+    if (!token || !Social.on() || !Social.me) return '';
+    const recent = {};
+    for (const x of Social.feed || []) if (x.owner && (!recent[x.owner.id] || x.date > recent[x.owner.id])) recent[x.owner.id] = x.date;
+    const list = Social.me.following.filter((f) => f.status === 'ok')
+      .sort((a, b) => (recent[b.id] || '').localeCompare(recent[a.id] || ''));
+    const fresh = (id) => recent[id] && PC.daysBetween(recent[id], today()) <= 1;
+    const item = (attrs, inner, label, ring) => `<button type="button" class="st-item" ${attrs}><span class="st-ring${ring ? ' on' : ''}">${inner}</span><small>${esc(label)}</small></button>`;
+    return `<div class="stories" role="list" aria-label="${esc(tr('Venner'))}">
+      ${item('data-action="soc-open"', `<span class="avatar">${esc(initialsOf((me && me.name) || '?'))}</span>`, tr('Feed'), false)}
+      ${list.slice(0, 12).map((f) => item(`data-action="soc-open" data-id="${esc(f.id)}"`, `<span class="avatar">${esc(initialsOf(f.name))}</span>`, (f.name || '').split(' ')[0], fresh(f.id))).join('')}
+      ${item('data-action="soc-open" data-kind="finn"', `<span class="avatar st-add">${glyph('adduser')}</span>`, tr('Finn venner'), false)}</div>`;
+  }
   const socWhen = (d) => {
     const n = Math.round((new Date(today() + 'T12:00:00') - new Date(d + 'T12:00:00')) / 86400000);
     return n === 0 ? tr('I dag') : n === 1 ? tr('I går') : n < 7 ? `${n} ${tr('dager siden')}` : shortDate(d, { day: 'numeric', month: 'short' });
@@ -2026,7 +2149,9 @@
 
   function viewSosial() {
     Social.ensure();
-    const head = subHead('Venner');
+    const n0 = Social.me ? Social.me.requests.length : 0;
+    const head = `<div class="soc-top"><button type="button" class="soc-x" data-action="soc-close" aria-label="${esc(tr('Lukk'))}">‹</button><h1>${esc(tr('Venner'))}</h1>
+      ${Social.on() ? `<button type="button" class="soc-x" data-action="soc-view" data-id="finn" aria-label="${esc(tr('Finn venner'))}">${glyph('adduser')}${n0 ? `<span class="bell-badge">${n0}</span>` : ''}</button>` : '<span></span>'}</div>`;
     if (!token) return `${head}<p class="muted">${esc(tr('Venner og feed krever at du er logget inn.'))}</p>`;
     if (!Social.me) return `${head}<p class="muted">Laster …</p>`;
     if (!Social.on()) return head + socIntroHtml();
@@ -2067,7 +2192,7 @@
     const list = Social.feed.filter((x) => me && x.owner && x.owner.id !== me.id).slice(0, 2);
     if (!list.length) return '';
     return `<h2>${esc(tr('Venner'))}</h2>${list.map((x) => socPostHtml(x)).join('')}
-      <button type="button" class="btn block ghost" data-go="innsjekk" data-sub="sosial" style="margin-bottom:8px">${esc(tr('Se hele feeden'))}</button>`;
+      <button type="button" class="btn block ghost" data-action="soc-open" style="margin-bottom:8px">${esc(tr('Se hele feeden'))}</button>`;
   }
 
   // ---------- Coach: Oppfølging og utøverprofil ----------
@@ -2414,7 +2539,7 @@
   function socRowHtml(row) {
     const n = Social.me ? Social.me.requests.length : 0;
     return `<h2>${esc(tr('Venner'))}</h2>
-      <section class="card" style="padding:6px 16px">${row('sosial', glyph('users'), 'Venner og feed', n ? `<span class="pill warn">${n} ${esc(tr('venter'))}</span>` : Social.on() ? '›' : `<span class="pill">${esc(tr('Nytt'))}</span>`)}</section>`;
+      <section class="card" style="padding:6px 16px"><button type="button" class="setting frow" data-action="soc-open"><span class="fic" aria-hidden="true">${glyph('users')}</span><span class="frl">${esc(tr('Venner og feed'))}</span><span>${n ? `<span class="pill warn">${n} ${esc(tr('venter'))}</span>` : Social.on() ? '›' : `<span class="pill">${esc(tr('Nytt'))}</span>`}</span></button></section>`;
   }
 
   function viewWizard() {
@@ -2579,7 +2704,7 @@
           ${[['system', 'System'], ['light', 'Lys'], ['dark', 'Mørk']].map(([k, l]) => `<button type="button" data-theme-set="${k}" aria-pressed="${themePref() === k}">${l}</button>`).join('')}</span></div>
         ${row('pro', 'Abonnement', isPaid() ? `<span class="pill pro">${esc(TIER_TEXT[tier()])}</span>` : '<span class="pill warn">Gratis · Oppgrader</span>')}
         ${isFollower() ? '' : row('plan', 'Profil og trening', profileMissing().length ? '<span class="pill warn">Mangler info</span>' : '›')}
-        ${row('sosial', 'Venner og feed')}
+        <button type="button" class="setting" data-action="soc-open"><span>${esc(tr('Venner og feed'))}</span><span>›</span></button>
         ${row('data', 'Konto og data', me && me.mustChangePassword ? '<span class="pill warn">Bytt passord</span>' : '›')}
         ${isMod() ? row('admin', 'Moderator: brukere og tilgang', '<span class="pill pro">Mod</span>') : ''}
       </section>
@@ -2793,21 +2918,23 @@
     },
     plan() {
       const a = state.athlete;
-      const rows = PC.PHASES.map((p) => `<div class="item" style="${p.id === a.phase ? 'outline:2px solid var(--accent)' : ''}">
-          <div><div class="t">${esc(p.label)}</div><div class="s">${esc(p.focus)}</div></div><span class="pill">${fmt(p.acwr[0])}–${fmt(p.acwr[1])}</span></div>`).join('');
-      return `${subHead('Profil')}
+      const sp = PC.SPORTS[a.sport];
+      const ph = phaseNow();
+      const n = needFor();
+      return `${subHead('Profil og trening')}
+        <section class="card prof-sum">
+          <div><small>${esc(tr('Idrett'))}</small><b>${esc(a.sportName || tr(sp ? sp.label : 'Mosjon'))}</b></div>
+          <button type="button" data-action="phase-jump"><small>${esc(tr('Fase'))}</small><b>${esc(ph ? tr(ph.short) : tr('Ikke valgt'))}</b></button>
+          <div><small>${esc(tr('Behov per dag'))}</small><b>${n ? fmt(n.kcal, 0) + ' kcal' : '–'}</b></div></section>
         <p class="muted small" style="margin-top:0">Alder, kjønn, kropp, idrett og aktivitet bestemmer energibehovet ditt. Tallet under endrer seg mens du fyller ut.</p>
         <form class="card prof-form" data-form="athlete" novalidate>
           <div class="prof-live-wrap">${profLiveHtml({})}</div>
           ${profileFieldsHtml(a, false)}
           <h4 class="sec">Annet</h4>
           <div class="field"><span>Navn</span><input type="text" name="name" value="${esc(a.name)}" maxlength="40"></div>
-          <div class="field"><span>Aktiv fase</span>${ownSelect('phase', Object.fromEntries(PC.PHASES.map((p) => [p.id, p.label])), a.phase || 'akkumulering')}</div>
           <button class="btn block" type="submit">Lagre profil</button>
         </form>
-        <h2>Periodisering</h2>
-        <div class="list">${rows}</div>
-        <p class="muted small" style="margin-top:10px">Tallene er veiledende ACWR-områder for hver fase.</p>`;
+        ${phaseSectionHtml()}`;
     },
     data() {
       const acct = me
@@ -6753,10 +6880,27 @@
       if (id === 'first' && !profileDone()) { Kart.open(); return; }
       tab = 'hjem'; sub = null; render(); window.scrollTo(0, 0); return;
     }
-    if (action === 'soc-view') { Social.view = id; Social.profile = null; Social.showN = 10; if (id === 'feed') Social.feed = null; if (id === 'finn') { Social.users = null; Social.loadMe().then(render); } render(); window.scrollTo(0, 0); return; }
+    if (action === 'phase-set') {
+      const p = PC.PHASES.find((x) => x.id === id);
+      if (!p) return;
+      state.athlete.phase = p.id; phaseOpen = null; touch();
+      toast(tr('Fase') + ': ' + tr(p.short));
+      render();
+      const el = $('#phase-sec'); if (el) el.scrollIntoView({ block: 'start' });
+      return;
+    }
+    if (action === 'phase-show') {
+      phaseOpen = id; render();
+      const el = $('#ph-' + id); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    }
+    if (action === 'phase-jump') { const el = $('#phase-sec'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (action === 'soc-open') { await Social.open(btn.dataset.kind || 'feed', id || null); return; }
+    if (action === 'soc-close') { Social.close(); return; }
+    if (action === 'soc-view') { Social.view = id; Social.profile = null; Social.showN = 10; if (id === 'feed') Social.feed = null; if (id === 'finn') { Social.users = null; Social.loadMe().then(render); } render(); socTop(); return; }
     if (action === 'soc-user') {
       closeSheet();
-      if (me && id === me.id) { Social.view = 'meg'; Social.profile = null; render(); window.scrollTo(0, 0); return; }
+      if (me && id === me.id) { Social.view = 'meg'; Social.profile = null; render(); socTop(); return; }
       await Social.openProfile(id); return;
     }
     if (action === 'soc-follow' || action === 'soc-unfollow') {
@@ -6778,10 +6922,10 @@
       const art = btn.closest('.sp');
       const title = art && art.querySelector('.sp-title') ? art.querySelector('.sp-title').textContent.trim() : '';
       try { await Social.kudos(btn.dataset.owner, id, title); } catch (err) { toast(err.message, true); }
-      const y = window.scrollY; render(); window.scrollTo(0, y); return;
+      const y = Social.isOpen ? null : window.scrollY; render(); if (y != null) window.scrollTo(0, y); return;
     }
-    if (action === 'soc-showmore') { Social.showN = (Social.showN || 10) + 20; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-    if (action === 'soc-more') { try { await Social.loadFeed(true); } catch (err) { toast(err.message, true); } const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+    if (action === 'soc-showmore') { Social.showN = (Social.showN || 10) + 20; render(); return; }
+    if (action === 'soc-more') { try { await Social.loadFeed(true); } catch (err) { toast(err.message, true); } render(); return; }
     if (action === 'soc-off') {
       if (!confirm(tr('Slå av den sosiale profilen? Ingen ser treningen din før du slår den på igjen.'))) return;
       try { await Social.save({ on: false }); closeSheet(); toast('Profilen er slått av'); } catch (err) { toast(err.message, true); }
@@ -7361,16 +7505,10 @@
       if (t.chat) { await Chat.open(t.chat); return; }
       if (t.athleteId && (isFollower() || isMod()) && (t.tab || 'hjem') === 'hjem') { await openAthlete(t.athleteId); return; }
       if (t.athleteId && !isFollower() && isMod()) await switchModView('coach');
+      if (t.sub === 'sosial') { await Social.open(t.social === 'requests' ? 'finn' : 'feed', t.user); return; }
       tab = t.tab || 'hjem';
       sub = t.sub || null;
       if (FOLG_SUBS.includes(sub)) tab = isFollower() ? 'hjem' : 'innsjekk';
-      if (sub === 'sosial') {
-        tab = isFollower() ? 'mer' : 'innsjekk';
-        await Social.loadMe();
-        if (t.user) { await Social.openProfile(t.user); return; }
-        Social.view = t.social === 'requests' ? 'finn' : 'feed';
-        Social.feed = null; Social.users = null;
-      }
       if (sub === 'folgere') await loadLinks();
       if (tab === 'plan') {
         if (t.athleteId && isFollower()) Plan.athleteId = t.athleteId;
@@ -7676,6 +7814,7 @@
     const ex = $('#ex-root');
     if (ex && ex.innerHTML.trim()) { closeExercise(); return true; }
     if ($('#sheet-root').innerHTML.trim()) { closeSheet(); return true; }
+    if (Social.isOpen) { if (Social.view === 'profil') { Social.view = 'feed'; Social.profile = null; render(); } else Social.close(); return true; }
     if (!full) return false;
     if (wiz) { wiz = null; render(); return true; }
     if (sub) { sub = null; render(); return true; }
@@ -7784,6 +7923,7 @@
       ? `<button class="card tap" data-go="mer" data-sub="data" style="border-color:var(--yellow);width:100%;text-align:left"><b>Velg nytt passord</b><div class="muted small">Du logget inn med et midlertidig passord. Trykk her for å bytte det.</div></button>`
       : '';
     paint(app, mustChange + fn());
+    paintSocial();
     lastPaintedTab = tab;
     countUp(app);
     Health.auto();

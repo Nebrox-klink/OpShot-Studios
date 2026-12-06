@@ -1794,3 +1794,81 @@ button .glyph:only-child { margin: auto; }
 .soc-cmp b { display: flex; align-items: center; gap: 6px; font-size: 14px; }
 .soc-cmp b .glyph { width: 16px; height: 16px; color: var(--accent); }
 .soc-cmp span { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+
+/* Venner som egen skjerm over appen (som Instagram) */
+#soc-root { position: fixed; inset: 0; z-index: 9; background: var(--bg); animation: chatIn .24s cubic-bezier(.2,.9,.2,1); }
+.soc-screen { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 28px); max-width: 640px; margin: 0 auto; }
+html.soc-open, html.soc-open body { overflow: hidden; }
+html.soc-open #tabbar { visibility: hidden; }
+.soc-top { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px;
+  margin: 0 -16px 10px; padding: calc(var(--safe-t) + 8px) 12px 8px; background: var(--material);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: .5px solid var(--line); }
+.soc-top h1 { margin: 0; font-size: 20px; text-align: center; }
+.soc-x { position: relative; appearance: none; border: 0; background: var(--surface-2); color: var(--ink); width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 26px; line-height: 1; cursor: pointer; padding: 0 0 3px; }
+.soc-x .glyph { width: 21px; height: 21px; }
+.soc-x .bell-badge { top: -3px; right: -3px; }
+.hbtn { position: relative; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--surface); color: var(--ink);
+  display: grid; place-items: center; cursor: pointer; box-shadow: 0 0 0 .5px var(--line); flex: none; }
+.hbtn .glyph { width: 22px; height: 22px; }
+
+/* Venner som stories på Hjem */
+.stories { display: flex; gap: 14px; overflow-x: auto; margin: -4px -16px 14px; padding: 2px 16px 4px; scrollbar-width: none; }
+.stories::-webkit-scrollbar { display: none; }
+.st-item { appearance: none; border: 0; background: none; color: var(--ink); font: inherit; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; width: 64px; flex: none; padding: 0; }
+.st-ring { padding: 2.5px; border-radius: 50%; background: var(--line); display: block; }
+.st-ring.on { background: conic-gradient(from 200deg, #ffb347, var(--accent), #e0457b, #ffb347); }
+.st-ring .avatar { width: 56px; height: 56px; font-size: 18px; box-shadow: 0 0 0 2.5px var(--bg); }
+.st-add { background: var(--surface-2) !important; color: var(--accent); }
+.st-add .glyph { width: 24px; height: 24px; }
+.st-item small { font-size: 12px; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+
+/* Profil og trening: oppsummering og treningsfaser */
+.prof-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 14px; }
+.prof-sum > * { display: flex; flex-direction: column; gap: 2px; min-width: 0; appearance: none; border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 0; }
+.prof-sum button { cursor: pointer; }
+.prof-sum small { color: var(--muted); font-size: 12px; }
+.prof-sum b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prof-sum button b { color: var(--accent); }
+.ph-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: 4px 0 12px; position: relative; }
+.ph-step { appearance: none; border: 0; background: none; color: var(--muted); font: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; padding: 0; position: relative; }
+.ph-step::before { content: ""; position: absolute; top: 14px; left: -50%; width: 100%; height: 2px; background: var(--line); z-index: 0; }
+.ph-step:first-child::before { display: none; }
+.ph-step i { position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 700 13px var(--round); font-style: normal;
+  background: var(--surface-2); color: var(--muted); }
+.ph-step span { font-size: 11.5px; line-height: 1.2; text-align: center; }
+.ph-step.on i { background: var(--accent); color: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+.ph-step.on span { color: var(--ink); font-weight: 700; }
+.ph-cur { border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+.ph-body p { margin: 8px 0 10px; font-size: 15px; }
+.ph-body .kv { align-items: flex-start; }
+.ph-body .kv span { flex: none; width: 38%; font-size: 14px; }
+.ph-body .kv b { font-weight: 500; font-size: 14px; }
+.ph-meters { display: flex; gap: 22px; margin-bottom: 6px; }
+.ph-meter { display: flex; flex-direction: column; gap: 4px; }
+.ph-meter small { color: var(--muted); font-size: 12px; }
+.ph-meter > span { display: flex; gap: 3px; }
+.ph-meter i { width: 18px; height: 7px; border-radius: 4px; background: var(--surface-2); }
+.ph-meter i.on { background: var(--accent); }
+.ph-status { margin-top: 10px; padding: 10px 12px; border-radius: 12px; font-size: 14px; }
+.ph-status.ok { background: color-mix(in srgb, var(--green) 14%, transparent); }
+.ph-status.hi { background: color-mix(in srgb, var(--red) 14%, transparent); }
+.ph-status.lo { background: color-mix(in srgb, #8ec5ff 22%, transparent); }
+.ph-what summary, .ph-item summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+.ph-what summary::-webkit-details-marker, .ph-item summary::-webkit-details-marker { display: none; }
+.ph-what[open] .chev { transform: rotate(90deg); }
+.ph-what ul { margin: 10px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.ph-item summary > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ph-item summary small { color: var(--muted); font-size: 13px; }
+.ph-item.on { border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+.ph-item[open] summary small { display: none; }
+.acwr-target { position: absolute; top: 18px; height: 18px; border: 2px solid var(--ink); border-radius: 7px; pointer-events: none; }
+.lc-phase { appearance: none; width: 100%; margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left;
+  border: 0; border-radius: 12px; padding: 10px 12px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.lc-phase small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.lc-phase.hi { background: color-mix(in srgb, var(--red) 12%, var(--surface-2)); }
+.lc-phase.ok { background: color-mix(in srgb, var(--green) 12%, var(--surface-2)); }
+.st-ring { padding: 3px; }
+.st-ring .avatar { box-shadow: none; border: 2.5px solid var(--bg); width: 58px; height: 58px; }
+.st-ring:not(.on) { background: color-mix(in srgb, var(--ink) 14%, transparent); }

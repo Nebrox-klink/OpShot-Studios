@@ -134,13 +134,39 @@
 
   // Periodiseringsfaser (blokkmodell, jf. Issurin 2010 og Bompa & Haff 2009).
   // acwr = veiledende område for akutt:kronisk belastningsforhold i fasen (egen tolkning, ikke standard).
+  // Treningsfaser gjennom en sesong (periodisering). acwr er målområdet for belastningsforholdet i fasen.
+  // int og vol er 1–5 for visning. what, when, week og next er forklaringer i klartekst.
   const PHASES = [
-    { id: 'grunnlag', label: 'Grunnlag (GPP)', focus: 'Generell styrke, aerob base, mobilitet og teknisk volum.', acwr: [0.9, 1.2], intensity: 'Lav–moderat', volume: 'Høy' },
-    { id: 'akkumulering', label: 'Akkumulering (styrke)', focus: 'Høyt styrkevolum, ca. 70–85 % av 1RM, 2–4 styrkeøkter per uke.', acwr: [0.9, 1.3], intensity: 'Moderat–høy', volume: 'Høy' },
-    { id: 'transmutering', label: 'Transmutering (kraft)', focus: 'Eksplosiv kraft, sprint, plyometri og retningsendring med lavere volum.', acwr: [0.9, 1.3], intensity: 'Høy hastighet', volume: 'Middels' },
-    { id: 'realisering', label: 'Realisering (konkurranse)', focus: 'Konkurransespesifikk trening og høy intensitet med lavt volum.', acwr: [0.8, 1.2], intensity: 'Høy', volume: 'Lav–middels' },
-    { id: 'taper', label: 'Taper (før konkurranse)', focus: 'Reduser volum med ca. 40–60 %, hold intensitet og frekvens (Bosquet et al., 2007).', acwr: [0.7, 1.0], intensity: 'Høy, kort', volume: 'Lav' },
-    { id: 'overgang', label: 'Overgang / aktiv hvile', focus: 'Restitusjon, varierte aktiviteter og lav belastning.', acwr: [0.5, 0.9], intensity: 'Lav', volume: 'Lav' },
+    { id: 'grunnlag', label: 'Grunnlag (GPP)', short: 'Grunnlag', focus: 'Generell styrke, aerob base, mobilitet og teknisk volum.', acwr: [0.9, 1.2], intensity: 'Lav–moderat', volume: 'Høy', int: 2, vol: 4,
+      what: 'Bygger motoren og kroppen før det blir hardt: generell styrke, utholdenhet, bevegelighet og teknikk.',
+      when: 'Starten av sesongen eller etter en lengre pause. Ofte 4–8 uker.',
+      week: '3–5 økter: 2 styrke, 2 rolige utholdenhetsøkter og 1 teknikk. Mest rolig tempo.',
+      next: 'Når du tåler treningsmengden godt og formen er stabil, går du videre til styrke.' },
+    { id: 'akkumulering', label: 'Akkumulering (styrke)', short: 'Styrke', focus: 'Høyt styrkevolum, ca. 70–85 % av 1RM, 2–4 styrkeøkter per uke.', acwr: [0.9, 1.3], intensity: 'Moderat–høy', volume: 'Høy', int: 3, vol: 4,
+      what: 'Mye styrketrening med tunge, men kontrollerte løft for å bygge muskler og styrke.',
+      when: 'Etter grunnlaget. Ofte 3–6 uker.',
+      week: '2–4 styrkeøkter på 70–85 % av maks, pluss 1–2 økter utholdenhet eller teknikk.',
+      next: 'Når styrken har økt og du skal gjøre den om til fart og kraft.' },
+    { id: 'transmutering', label: 'Transmutering (kraft)', short: 'Kraft', focus: 'Eksplosiv kraft, sprint, plyometri og retningsendring med lavere volum.', acwr: [0.9, 1.3], intensity: 'Høy hastighet', volume: 'Middels', int: 4, vol: 3,
+      what: 'Gjør styrken om til fart: hopp, sprint, eksplosive løft og retningsendringer. Mindre mengde, høyere kvalitet.',
+      when: 'Ofte 2–4 uker før konkurranseperioden.',
+      week: '2 kraftøkter, 1–2 økter sprint eller hopp og 1–2 idrettsøkter. God pause mellom hvert drag.',
+      next: 'Når konkurransene nærmer seg, går du over til konkurranse.' },
+    { id: 'realisering', label: 'Realisering (konkurranse)', short: 'Konkurranse', focus: 'Konkurransespesifikk trening og høy intensitet med lavt volum.', acwr: [0.8, 1.2], intensity: 'Høy', volume: 'Lav–middels', int: 4, vol: 2,
+      what: 'Trening som ligner konkurransen. Høy intensitet, lite mengde og nok hvile, så du er frisk når det gjelder.',
+      when: 'Konkurranse- og kampsesongen.',
+      week: '2–4 korte, harde idrettsøkter, 1 økt for å holde på styrken, og kamp eller konkurranse.',
+      next: 'Før en viktig konkurranse bytter du til nedtrapping (taper).' },
+    { id: 'taper', label: 'Taper (før konkurranse)', short: 'Taper', focus: 'Reduser volum med ca. 40–60 %, hold intensitet og frekvens (Bosquet et al., 2007).', acwr: [0.7, 1.0], intensity: 'Høy, kort', volume: 'Lav', int: 4, vol: 1,
+      what: 'Nedtrapping før en viktig konkurranse. Du kutter mengden med 40–60 %, men beholder intensiteten og hvor ofte du trener, så kroppen er uthvilt og skarp.',
+      when: 'De siste 7–14 dagene før konkurransen (Bosquet et al., 2007).',
+      week: 'Like mange økter som før, men kortere. Noen korte, raske drag, ellers rolig.',
+      next: 'Etter konkurransen: aktiv hvile, eller tilbake til konkurranse hvis sesongen fortsetter.' },
+    { id: 'overgang', label: 'Overgang / aktiv hvile', short: 'Hvile', focus: 'Restitusjon, varierte aktiviteter og lav belastning.', acwr: [0.5, 0.9], intensity: 'Lav', volume: 'Lav', int: 1, vol: 1,
+      what: 'Aktiv hvile etter sesongen eller en tøff periode. Lek, varierte aktiviteter og lav belastning, så kropp og hode henter seg inn.',
+      when: 'Etter sesongslutt eller en stor konkurranse. Ofte 1–4 uker.',
+      week: '2–4 rolige økter med andre aktiviteter, som svømming, sykling eller tur.',
+      next: 'Når du er uthvilt og motivert, starter du et nytt grunnlag.' },
   ];
 
   const MIN_ACWR_HISTORY_DAYS = 21;
