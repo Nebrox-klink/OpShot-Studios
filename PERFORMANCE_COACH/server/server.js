@@ -14,6 +14,7 @@ const crypto = require('node:crypto');
 const PC = require('../app/model.js');
 const CT = require('./coachtools.js');
 const SO = require('./social.js');
+const ACT = require('./activity.js');
 const { createFood } = require('./food.js');
 const { createConnect } = require('./connect.js');
 const { createAi, AiError } = require('./ai.js');
@@ -61,7 +62,7 @@ function gzipped(full, buf) {
 // ---------- Lagring ----------
 
 function emptyDb() {
-  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {}, connections: [], messages: [], chatRead: {}, purged: [], coachSet: {}, assessments: {}, social: {}, follows: [], kudos: {} };
+  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {}, connections: [], messages: [], chatRead: {}, purged: [], coachSet: {}, assessments: {}, social: {}, follows: [], kudos: {}, activity: {} };
 }
 
 function loadDb(file) {
@@ -582,6 +583,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
     delete db.coachSet[u.id];
     delete db.assessments[u.id];
     delete db.social[u.id];
+    if (db.activity) delete db.activity[u.id];
     db.follows = db.follows.filter((f) => f.from !== u.id && f.to !== u.id);
     for (const k of Object.keys(db.kudos)) {
       if (k.startsWith(u.id + ':')) { delete db.kudos[k]; continue; }
@@ -931,6 +933,8 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         throw new HttpError(400, 'Ugyldig datastruktur');
       }
       const updatedAt = Date.now();
+      // Aktivitet til coachene: hva er nytt siden forrige synk?
+      if (followersOf(u.id).length) ACT.record(db, u.id, ACT.diff(db.data[u.id], b), updatedAt);
       db.data[u.id] = Object.assign(b, { _updatedAt: updatedAt });
       // Rødt lys: si fra til coachene, én gang per dag.
       const day = PC.dayKey(new Date());
@@ -993,6 +997,17 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const asFollower = linksOf(u)
         .map((l) => ({ id: l.id, status: l.status, person: nameOf(db, l.athleteId), athleteId: l.athleteId, createdAt: l.createdAt, locked: !withinLimit(u, l) }));
       return send(res, 200, { asAthlete, asFollower });
+    }
+
+    // Siste aktivitet fra utøverne coachen følger (det de har logget eller endret).
+    if (m === 'GET' && p === '/api/coach/activity') {
+      const u = requireUser(req);
+      const out = {};
+      for (const l of linksOf(u)) {
+        if (l.status !== 'approved' || !withinLimit(u, l)) continue;
+        out[l.athleteId] = ((db.activity || {})[l.athleteId] || []).slice(0, 40).map(({ key, ...x }) => x);
+      }
+      return send(res, 200, { activity: out });
     }
 
     const linkMatch = /^\/api\/links\/([\w-]+)(\/approve)?$/.exec(p);
@@ -1112,8 +1127,14 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         if (athleteId === u.id && item.createdBy && item.createdBy !== u.id) {
           // Utøveren krysser av eller kommenterer et punkt coachen la inn.
           const to = { tab: 'plan', athleteId, date: item.date };
-          if (!wasDone && item.done) notify(item.createdBy, 'plan-done', `${u.name} fullførte`, `${item.title} · ${shortDate(item.date)}`, to);
-          if (item.athleteNote && item.athleteNote !== oldNote) notify(item.createdBy, 'plan-note', `${u.name} kommenterte ${item.title}`, item.athleteNote, to);
+          if (!wasDone && item.done) {
+            notify(item.createdBy, 'plan-done', `${u.name} fullførte`, `${item.title} · ${shortDate(item.date)}`, to);
+            ACT.record(db, u.id, [{ kind: 'plan-done', ic: 'ok', text: `Fullførte ${item.title}`, date: item.date, key: 'pd:' + item.id }]);
+          }
+          if (item.athleteNote && item.athleteNote !== oldNote) {
+            notify(item.createdBy, 'plan-note', `${u.name} kommenterte ${item.title}`, item.athleteNote, to);
+            ACT.record(db, u.id, [{ kind: 'plan-note', ic: 'chat', text: `Om ${item.title}: «${String(item.athleteNote).slice(0, 90)}»`, date: item.date, key: 'pn:' + item.id }]);
+          }
         } else if (athleteId !== u.id && touchesContent) {
           notify(athleteId, 'plan', `${u.name} endret planen din`, `${item.title} · ${shortDate(item.date)}`, { tab: 'plan', date: item.date });
         }

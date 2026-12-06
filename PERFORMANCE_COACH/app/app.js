@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '80'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '81'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1705,9 +1705,57 @@
   let coachStartShown = false;
   const CoachHome = { ov: false, sel: null };
   function coachActive() { return (followed || []).filter((f) => !f.locked && f.summary); }
+  // Aktivitet fra utøverne: det de logger eller endrer. Vises stille under hver utøver, uten å riste.
+  const Activity = {
+    data: null, at: 0, loading: null, prev: {},
+    load(force) {
+      if (this.loading || (!force && this.data && Date.now() - this.at < 60e3)) return this.loading;
+      this.loading = api('GET', '/api/coach/activity').then((r) => { this.data = r.activity || {}; this.at = Date.now(); })
+        .catch(() => { this.data = this.data || {}; this.at = Date.now(); }).finally(() => { this.loading = null; });
+      return this.loading;
+    },
+    key() { return 'pc.act.seen.' + (me ? me.id : ''); },
+    seenMap() { try { return JSON.parse(localStorage.getItem(this.key()) || '{}'); } catch (e) { return {}; } },
+    seenAt(id) { return Number(this.seenMap()[id]) || 0; },
+    list(id) { return (this.data && this.data[id]) || []; },
+    unseen(id) { const t = this.seenAt(id); return this.list(id).filter((x) => x.at > t).length; },
+    markSeen(id) {
+      this.prev[id] = this.seenAt(id);
+      const m = this.seenMap(); m[id] = Date.now();
+      try { localStorage.setItem(this.key(), JSON.stringify(m)); } catch (e) { /* fullt lager: ikke så farlig */ }
+    },
+  };
+  function actRowHtml(x, fresh) {
+    return `<li class="act-i${fresh ? ' new' : ''}"><span class="act-ic k-${esc(x.kind)}">${glyph(x.ic || 'dot')}</span><span class="act-t">${esc(x.text)}</span><time>${esc(agoShort(x.at))}</time></li>`;
+  }
+  // Lista under valgt utøver: det nyeste først, nye markert, resten bak «Vis alle».
+  function coachActHtml(f) {
+    const list = Activity.list(f.athleteId);
+    if (!list.length) return Activity.data ? `<p class="act-none muted small">${esc(tr('Ingen ny aktivitet ennå. Det utøveren logger eller endrer dukker opp her.'))}</p>` : '';
+    const prev = Activity.prev[f.athleteId] != null ? Activity.prev[f.athleteId] : Activity.seenAt(f.athleteId);
+    const nNew = list.filter((x) => x.at > prev).length;
+    const first = list.slice(0, Math.max(4, Math.min(nNew, 8)));
+    const rest = list.slice(first.length, 30);
+    return `<div class="act"><div class="act-h"><b>${esc(tr('Siste fra'))} ${esc(String(f.summary.name || '').split(' ')[0])}</b>${nNew ? `<span class="act-n">${nNew} ${esc(tr(nNew === 1 ? 'ny' : 'nye'))}</span>` : ''}</div>
+      <ul class="act-l">${first.map((x) => actRowHtml(x, x.at > prev)).join('')}</ul>
+      ${rest.length ? `<details class="act-more"><summary>${esc(tr('Vis alle'))} (${list.length})</summary><ul class="act-l">${rest.map((x) => actRowHtml(x, false)).join('')}</ul></details>` : ''}</div>`;
+  }
+  // Når oversikten er lukket: én linje per utøver med det siste de gjorde. Trykk for å åpne utøveren.
+  function coachFeedHtml(list) {
+    if (!Activity.data) return '';
+    const rows = list.map((f) => ({ f, last: Activity.list(f.athleteId)[0], n: Activity.unseen(f.athleteId) }))
+      .filter((r) => r.last && Date.now() - r.last.at < 7 * 864e5).sort((a, b) => (b.n > 0) - (a.n > 0) || b.last.at - a.last.at).slice(0, 6);
+    if (!rows.length) return '';
+    return `<section class="feed"><div class="act-h"><b>${esc(tr('Siste nytt'))}</b></div>
+      ${rows.map(({ f, last, n }) => `<button type="button" class="feed-r${n ? ' new' : ''}" data-action="cs-pick" data-id="${esc(f.athleteId)}" data-open="1">
+        <span class="ov-av xs t-${esc(traffOf(f.summary))}">${esc(initialsOf(f.summary.name))}</span>
+        <span class="feed-m"><b>${esc(String(f.summary.name || '').split(' ')[0])}</b><small>${esc(last.text)}</small></span>
+        <span class="feed-s">${n ? `<i class="act-dot">${n > 9 ? '9+' : n}</i>` : ''}<time>${esc(agoShort(last.at))}</time></span></button>`).join('')}</section>`;
+  }
   function viewCoachStart() {
     if (followed == null) { loadFollowed().then(render).catch(() => {}); }
     if (Chat.threads == null) Chat.loadThreads().then(() => { if (tab === 'start') render(); });
+    { const ld = Activity.load(); if (ld) ld.then(() => { if (tab === 'start') render(); }); }
     const h = new Date().getHours();
     const hi = h < 10 ? 'God morgen' : h < 17 ? 'Hei' : 'God kveld';
     const head = `<div class="screen-head"><div><div class="greet">${esc(tr(hi))}${me && me.name ? ', ' + esc(me.name.split(' ')[0]) : ''}</div><h1>${esc(tr('Hjem'))}</h1></div>${Notif.bell()}</div>`;
@@ -1721,21 +1769,22 @@
     const need = list.filter((f) => ['rød', 'gul'].includes(traffOf(f.summary))).length;
     const noPlan = list.filter((f) => f.summary.nextWeekPlanned === 0).length;
     const noCi = list.filter((f) => traffOf(f.summary) === 'ukjent').length;
+    const nAct = list.reduce((n, f) => n + Activity.unseen(f.athleteId), 0);
     const w = [
       { ic: 'chat', t: 'Send melding', v: esc(unread ? `${unread} ${tr(unread === 1 ? 'ulest' : 'uleste')}` : tr('Skriv til en utøver')), s: unread ? tr('Trykk for å lese og svare') : tr('Velg hvem du vil skrive til'), alert: unread > 0, badge: unread ? (unread > 9 ? '9+' : unread) : '', attr: unread ? 'data-action="chat-list"' : 'data-action="coach-pick" data-kind="msg"' },
       { ic: 'calendar', t: 'Plan', v: esc(tr('Lag eller endre')), s: noPlan ? `${noPlan} ${tr(noPlan === 1 ? 'mangler plan neste uke' : 'mangler plan neste uke')}` : tr('Alle har plan neste uke'), alert: noPlan > 0, badge: noPlan || '', attr: 'data-action="coach-pick" data-kind="plan"' },
       { ic: 'bell', t: 'Påminnelse', v: esc(tr('Send varsel')), s: noCi ? `${noCi} ${tr('har ikke sjekket inn i dag')}` : tr('Innsjekk, møte eller frist'), attr: 'data-open-sheet="coach-remind"' },
-      { ic: 'users', t: 'Oversikt', v: esc(`${list.length} ${tr(list.length === 1 ? 'utøver' : 'utøvere')}`), s: need ? `${need} ${tr('trenger deg nå')}` : tr('Se uka til hver utøver'), tone: CoachHome.ov ? 'sel' : '', attr: 'data-action="cs-overview"' },
+      { ic: 'users', t: 'Oversikt', v: esc(`${list.length} ${tr(list.length === 1 ? 'utøver' : 'utøvere')}`), s: need ? `${need} ${tr('trenger deg nå')}` : nAct ? `${nAct} ${tr(nAct === 1 ? 'ny hendelse' : 'nye hendelser')}` : tr('Se uka til hver utøver'), tone: CoachHome.ov ? 'sel' : '', attr: 'data-action="cs-overview"' },
     ];
-    return `${head}${fwGrid(w)}${CoachHome.ov ? coachOverviewHtml(list) : `<p class="muted small cs-hint">${esc(tr('Trykk på Oversikt for å velge en utøver og se uka.'))}</p>`}`;
+    return `${head}${fwGrid(w)}${CoachHome.ov ? coachOverviewHtml(list) : coachFeedHtml(list) || `<p class="muted small cs-hint">${esc(tr('Trykk på Oversikt for å velge en utøver og se uka.'))}</p>`}`;
   }
   function coachOverviewHtml(list) {
     const sel = CoachHome.sel && list.find((f) => f.athleteId === CoachHome.sel);
     const tiles = sortTeam(list).map((f, i) => {
       const s = f.summary, t = traffOf(s);
-      const score = s.readiness != null ? s.readiness : s.today && s.today.readiness != null ? s.today.readiness : null;
+      const n = sel && sel.athleteId === f.athleteId ? 0 : Activity.unseen(f.athleteId);
       return `<button type="button" class="ov-a t-${esc(t)}${sel && sel.athleteId === f.athleteId ? ' on' : ''}" data-action="cs-pick" data-id="${esc(f.athleteId)}" style="--i:${i}">
-        <span class="ov-av">${esc(initialsOf(s.name))}</span><b>${esc(String(s.name || '').split(' ')[0])}</b><small>${esc(t === 'rød' ? tr('Trenger hvile') : t === 'gul' ? tr('Følg med') : t === 'grønn' ? tr('Klar') : tr('Ikke sjekket inn'))}</small></button>`;
+        <span class="ov-av">${esc(initialsOf(s.name))}${n ? `<i class="act-dot" aria-label="${n} ${esc(tr('nye hendelser'))}">${n > 9 ? '9+' : n}</i>` : ''}</span><b>${esc(String(s.name || '').split(' ')[0])}</b><small>${esc(t === 'rød' ? tr('Trenger hvile') : t === 'gul' ? tr('Følg med') : t === 'grønn' ? tr('Klar') : tr('Ikke sjekket inn'))}</small></button>`;
     }).join('');
     return `<section class="ov${sel ? '' : ' wiggle'}">
       <div class="ov-h"><b>${esc(tr(sel ? 'Utøvere' : 'Velg en utøver'))}</b><button type="button" class="sec-add" data-action="cs-overview">${esc(tr('Ferdig'))}</button></div>
@@ -1763,6 +1812,7 @@
         <button type="button" class="cw-b" data-action="coach-do" data-id="${esc(f.athleteId)}" data-kind="plan">${glyph('calendar')}<span>${esc(tr('Åpne i Plan'))}</span></button>
         <button type="button" class="cw-b" data-action="coach-adjust-menu" data-id="${esc(f.athleteId)}">${glyph('target')}<span>${esc(tr('Juster'))}</span></button>
         <button type="button" class="cw-b" data-action="athlete-open" data-id="${esc(f.athleteId)}">${glyph('trend')}<span>${esc(tr('Profil'))}</span></button></div>
+      ${coachActHtml(f)}
       ${!ready ? '' : days.map((d, i) => {
         const its = Plan.items.filter((x) => x.date === d).sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
         return `<div class="cw-day${d === t ? ' today' : ''}${d < t ? ' past' : ''}"><div class="cw-dl"><b>${esc(tr(DAY_NAMES[i]).slice(0, 3))}</b><small>${esc(shortDate(d, { day: 'numeric' }))}</small></div>
@@ -7345,7 +7395,10 @@
     }
     if (action === 'coach-do') { await coachDo(id, btn.dataset.kind); return; }
     if (action === 'cs-overview') { CoachHome.ov = !CoachHome.ov; if (!CoachHome.ov) CoachHome.sel = null; render(); if (CoachHome.ov) setTimeout(() => { const o = $('.ov'); if (o) o.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); return; }
-    if (action === 'cs-pick') { CoachHome.sel = CoachHome.sel === id ? null : id; render(); if (CoachHome.sel) setTimeout(() => { const c = $('.cw'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); return; }
+    if (action === 'cs-pick') {
+      if (btn.dataset.open) { CoachHome.ov = true; CoachHome.sel = id; } else CoachHome.sel = CoachHome.sel === id ? null : id;
+      if (CoachHome.sel) { Activity.markSeen(CoachHome.sel); Activity.load(true).then(() => { if (tab === 'start') render(); }); }
+      render(); if (CoachHome.sel) setTimeout(() => { const c = $('.cw'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); return; }
     if (action === 'cs-week') { Plan.week = PC.addDays(Plan.week, Number(btn.dataset.d)); Plan.loadedKey = null; render(); return; }
     if (action === 'coach-adjust-menu') { openSheet('coach-adjust-menu', id); return; }
     if (action === 'coach-adjust') { openSheet('coach-adjust', { id, sec: btn.dataset.kind }); return; }
