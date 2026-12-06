@@ -926,7 +926,7 @@
         <button type="button" class="en-qb" data-action="food-open">${glyph('food')}<span>Dagbok</span></button></div>`;
     if (!W) {
       return `<section class="card energy-card">${quick}
-        <button type="button" class="en-empty" data-go="mer" data-sub="plan">
+        <button type="button" class="en-empty" data-open-sheet="onboard-profile">
         <span class="en-head"><span class="en-ic">${glyph('food')}</span><b>Energi og makro</b></span>
         <span class="muted small">Legg inn vekten i innsjekken, og høyde, fødselsår og aktivitet under Profil. Da regner appen ut hva du trenger hver dag, tilpasset treningen.</span></button></section>`;
     }
@@ -951,7 +951,7 @@
         <span class="en-l">${letters[i]}</span></div>`;
     }).join('');
     const tipIc = tip.tone === 'warn' ? 'alert' : tip.tone === 'ok' ? 'ok' : 'bulb';
-    const miss = W.need.missing && W.need.missing.length ? `<p class="muted small en-miss">Legg inn ${esc(PC.joinList ? PC.joinList(W.need.missing) : W.need.missing.join(', '))} under <button type="button" class="back small" data-go="mer" data-sub="plan">Profil</button> for et riktigere tall.</p>` : '';
+    const miss = W.need.missing && W.need.missing.length ? `<p class="muted small en-miss">Legg inn ${esc(PC.joinList ? PC.joinList(W.need.missing) : W.need.missing.join(', '))} under <button type="button" class="back small" data-open-sheet="onboard-profile">Profil</button> for et riktigere tall.</p>` : '';
     return `<section class="card energy-card">
         <div class="en-top"><b class="en-title">Energi i dag</b><span class="en-chip${D.sessions ? ' train' : ''}">${glyph(D.sessions ? 'run' : 'sleep', 'inl')} ${esc(dayLabel)}</span></div>
         <div class="en-kcal"><span class="big">${fmt(eaten.kcal, 0)}</span><span class="muted"> av ${fmt(D.kcal, 0)} kcal</span></div>
@@ -1757,6 +1757,23 @@
     return viewMerList();
   }
 
+  function profileMissing() {
+    const a = state.athlete; const m = [];
+    if (!a.birthYear) m.push('fødselsår'); if (!a.heightCm) m.push('høyde'); if (!latestWeight()) m.push('vekt'); if (!a.sex) m.push('kjønn');
+    return m;
+  }
+  // Profilen øverst i Mer: det som styrer energibehovet, med tallet det gir.
+  function profileCardMer() {
+    const a = state.athlete; const n = needFor(); const miss = profileMissing();
+    const age = a.birthYear ? new Date().getFullYear() - a.birthYear : null;
+    const facts = [tr(PC.SPORTS[a.sport] ? PC.SPORTS[a.sport].label : 'Mosjon'), age ? `${age} år` : null, a.heightCm ? `${a.heightCm} cm` : null, latestWeight() ? `${fmt(latestWeight(), 1)} kg` : null].filter(Boolean);
+    return `<button type="button" class="card tap prof-card" data-sub="plan">
+        <span class="pc-ic">${glyph('body')}</span>
+        <span style="flex:1;min-width:0"><b>Din profil</b><span class="muted small">${esc(facts.join(' · '))}</span>
+          ${n ? `<span class="pc-k"><b>${fmt(n.kcal, 0)} kcal</b> per dag · ${n.prot} g protein · ${n.carb} g karbo</span>` : ''}
+          ${miss.length ? `<span class="pill warn" style="margin-top:6px">Mangler ${esc(miss.join(', '))}</span>` : ''}</span>
+        <span class="chev">›</span></button>`;
+  }
   function viewMerList() {
     const row = (sb, label, extra) => `<button class="setting" data-sub="${sb}"><span>${esc(label)}</span><span>${extra || '›'}</span></button>`;
     const initials = ((me && me.name) || state.athlete.name || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
@@ -1767,6 +1784,7 @@
           <div class="muted small">${me ? `@${esc(me.username)} · ${esc(roleText(me))}` : 'Ikke innlogget'}</div></div>
         <button class="pill ${isPaid() ? 'pro' : 'warn'}" data-sub="pro">${esc(isPaid() ? TIER_TEXT[tier()] : 'Gratis')}</button>
       </section>
+      ${isFollower() ? '' : profileCardMer()}
       <h2>Innstillinger</h2>
       <section class="card" style="padding:6px 16px">
         ${isMod() ? `<div class="setting" style="cursor:default"><span>Visning</span><span class="seg" role="group" aria-label="Velg visning" style="margin:0;min-width:170px">
@@ -1776,7 +1794,7 @@
         <div class="setting" style="cursor:default"><span>Utseende</span><span class="seg seg3" role="group" aria-label="Utseende">
           ${[['system', 'System'], ['light', 'Lys'], ['dark', 'Mørk']].map(([k, l]) => `<button type="button" data-theme-set="${k}" aria-pressed="${themePref() === k}">${l}</button>`).join('')}</span></div>
         ${row('pro', 'Abonnement', isPaid() ? `<span class="pill pro">${esc(TIER_TEXT[tier()])}</span>` : '<span class="pill warn">Gratis · Oppgrader</span>')}
-        ${isFollower() ? '' : row('plan', 'Profil og trening')}
+        ${isFollower() ? '' : row('plan', 'Profil og trening', profileMissing().length ? '<span class="pill warn">Mangler info</span>' : '›')}
         ${row('data', 'Konto og data', me && me.mustChangePassword ? '<span class="pill warn">Bytt passord</span>' : '›')}
         ${isMod() ? row('admin', 'Moderator: brukere og tilgang', '<span class="pill pro">Mod</span>') : ''}
       </section>
@@ -1990,26 +2008,14 @@
       const a = state.athlete;
       const rows = PC.PHASES.map((p) => `<div class="item" style="${p.id === a.phase ? 'outline:2px solid var(--accent)' : ''}">
           <div><div class="t">${esc(p.label)}</div><div class="s">${esc(p.focus)}</div></div><span class="pill">${fmt(p.acwr[0])}–${fmt(p.acwr[1])}</span></div>`).join('');
-      return `${subHead('Profil og plan')}
-        <form class="card" data-form="athlete" novalidate>
+      return `${subHead('Profil')}
+        <p class="muted small" style="margin-top:0">Alder, kjønn, kropp, idrett og aktivitet bestemmer energibehovet ditt. Tallet under endrer seg mens du fyller ut.</p>
+        <form class="card prof-form" data-form="athlete" novalidate>
+          <div class="prof-live-wrap">${profLiveHtml({})}</div>
+          ${profileFieldsHtml(a, false)}
+          <h4 class="sec">Annet</h4>
           <div class="field"><span>Navn</span><input type="text" name="name" value="${esc(a.name)}" maxlength="40"></div>
-          <div class="field"><span>Kjønn</span>
-            <input type="hidden" name="sex" value="${esc(a.sex || '')}">
-            <div class="seg seg3" role="group" aria-label="Kjønn">${[['kvinne', 'Kvinne'], ['mann', 'Mann'], ['', 'Vil ikke oppgi']].map(([k, l]) => `<button type="button" data-sex="${k}" aria-pressed="${(a.sex || '') === k}">${l}</button>`).join('')}</div>
-            <small>Brukes til energibehov og, hvis du vil, menstruasjonssyklus.</small></div>
-          <label class="switchrow cycle-opt" ${a.sex === 'kvinne' ? '' : 'hidden'}>
-            <span><b>Følg menstruasjonssyklus</b><small>Settes opp med tre korte spørsmål. Fase, råd, kalender og prognose finner du under Oppfølging → Syklus.</small></span>
-            <input type="checkbox" class="switch" name="cycle" value="1" ${a.cycle ? 'checked' : ''}></label>
-          ${sportPicker(a)}
-          <div class="field"><span>Mål med treningen</span>${ownSelect('goal', PC.GOALS, PC.GOALS[a.goal] ? a.goal : a.goal || PC.goalOf(a))}
-            <small>Mål og idrett styrer forslaget til protein, karbohydrater og energi.</small></div>
           <div class="field"><span>Aktiv fase</span>${ownSelect('phase', Object.fromEntries(PC.PHASES.map((p) => [p.id, p.label])), a.phase || 'akkumulering')}</div>
-          <h4 class="sec">Til energibehov og matvurdering</h4>
-          <div class="grid2" style="margin:0">
-            <div class="field"><span>Fødselsår</span><input type="number" inputmode="numeric" name="birthYear" min="1920" max="${new Date().getFullYear() - 8}" value="${esc(a.birthYear || '')}"></div>
-            <div class="field"><span>Høyde (cm)</span><input type="number" inputmode="numeric" name="heightCm" min="120" max="230" value="${esc(a.heightCm || '')}"></div></div>
-          <div class="field"><span>Aktivitet i hverdagen, utenom trening</span><select name="activity">${optionHtml(Object.fromEntries(Object.entries(PC.ACTIVITY).map(([k, v]) => [k, v.label])), a.activity || 'lav')}</select></div>
-          <p class="muted small" style="margin:-4px 2px 12px">Trening og søvn hentes fra øktene og innsjekkene dine.</p>
           <button class="btn block" type="submit">Lagre profil</button>
         </form>
         <h2>Periodisering</h2>
@@ -2349,6 +2355,9 @@
 
   function latestWeight() {
     const c = sortDesc(state.checkins.filter((x) => x.bodyMassKg != null), 'date')[0];
+    const a = state.athlete;
+    // Vekt fra profilen brukes når den er nyere enn siste veiing i innsjekken.
+    if (a.weightKg && (!c || (a.weightAt || '') >= c.date)) return a.weightKg;
     return c ? c.bodyMassKg : null;
   }
 
@@ -3618,7 +3627,11 @@
         api('POST', '/api/me/intro').catch(() => {});
       }
       if (!quiet) render();
-      if (firstRun && !isFollower() && !profileDone()) Kart.open();
+      if (firstRun && !isFollower()) {
+        const a = state.athlete;
+        if (!a.birthYear || !a.heightCm || !latestWeight()) openSheet('onboard-profile', 'first');
+        else if (!profileDone()) Kart.open();
+      }
     },
   };
 
@@ -3902,6 +3915,82 @@
       ${self ? '' : `<button type="button" class="btn block ghost" data-action="admin-reset" data-id="${esc(u.id)}" data-name="${esc(u.name)}">Nullstill passord</button>`}`;
   }
 
+
+  // ---------- Profil som styrer energibehovet ----------
+  // Feltene brukes både første gang (eget ark) og under Mer → Profil.
+  function profileFieldsHtml(a, onb) {
+    const yMax = new Date().getFullYear() - 8;
+    const w = latestWeight();
+    return `<h4 class="sec">Om deg</h4>
+      <div class="field"><span>Kjønn</span>
+        <input type="hidden" name="sex" value="${esc(a.sex || '')}">
+        <div class="seg seg3" role="group" aria-label="Kjønn">${[['kvinne', 'Kvinne'], ['mann', 'Mann'], ['', 'Vil ikke oppgi']].map(([k, l]) => `<button type="button" data-sex="${k}" aria-pressed="${(a.sex || '') === k}">${l}</button>`).join('')}</div></div>
+      ${onb ? '' : `<label class="switchrow cycle-opt" ${a.sex === 'kvinne' ? '' : 'hidden'}>
+        <span><b>Følg menstruasjonssyklus</b><small>Settes opp med tre korte spørsmål. Fase, råd, kalender og prognose finner du under Oppfølging → Syklus.</small></span>
+        <input type="checkbox" class="switch" name="cycle" value="1" ${a.cycle ? 'checked' : ''}></label>`}
+      <div class="grid3">
+        <div class="field"><span>Fødselsår</span><input type="number" inputmode="numeric" name="birthYear" min="1920" max="${yMax}" placeholder="f.eks. 1998" value="${esc(a.birthYear || '')}"></div>
+        <div class="field"><span>Høyde (cm)</span><input type="number" inputmode="numeric" name="heightCm" min="120" max="230" placeholder="175" value="${esc(a.heightCm || '')}"></div>
+        <div class="field"><span>Vekt (kg)</span><input type="number" inputmode="decimal" step="0.1" name="weightKg" min="30" max="250" placeholder="70" value="${esc(w != null ? w : '')}"></div></div>
+      <h4 class="sec">Idrett og mål</h4>
+      ${sportPicker(a)}
+      <div class="field"><span>Mål med treningen</span>${ownSelect('goal', PC.GOALS, PC.GOALS[a.goal] ? a.goal : a.goal || PC.goalOf(a))}</div>
+      <h4 class="sec">Hverdagen</h4>
+      <div class="field"><span>Aktivitet i hverdagen, utenom trening</span><select name="activity">${optionHtml(Object.fromEntries(Object.entries(PC.ACTIVITY).map(([k, v]) => [k, v.label])), a.activity || 'lav')}</select>
+        <small>Trening hentes fra øktene du logger og planlegger, og legges til på dagene du trener.</small></div>`;
+  }
+  // Det skjemaet viser nå, som et utkast av profilen. Bare gyldige verdier tas med.
+  function athleteDraft(form) {
+    const E = form.elements; const o = {};
+    const num = (n, lo, hi) => { const v = numOrNull(E[n] && String(E[n].value).replace(',', '.')); return v != null && v >= lo && v <= hi ? v : null; };
+    if (E.sex) o.sex = ['mann', 'kvinne'].includes(E.sex.value) ? E.sex.value : null;
+    if (E.birthYear) o.birthYear = num('birthYear', 1920, new Date().getFullYear() - 8);
+    if (E.heightCm) o.heightCm = num('heightCm', 120, 230);
+    if (E.weightKg) { const w = num('weightKg', 30, 250); if (w != null) o.weightKg = w; }
+    if (E.sport && PC.SPORTS[E.sport.value]) o.sport = E.sport.value;
+    if (E.goal) o.goal = E.goal.value === OWN ? 'egen' : E.goal.value;
+    if (E.activity) o.activity = E.activity.value;
+    return o;
+  }
+  function needFor(extra) {
+    try { return PC.energyNeeds(Object.assign({}, state.athlete, Food.needInput(), extra || {}), today()); } catch (e) { return null; }
+  }
+  // Energibehovet slik profilen er nå, og hvor mye det endrer seg fra det lagrede.
+  function profLiveHtml(draft) {
+    const before = needFor();
+    const after = needFor(draft);
+    if (!after) return `<div class="prof-live empty">${glyph('food')}<span>Skriv inn vekten din, så regner appen ut hvor mye energi, protein og karbohydrater du trenger.</span></div>`;
+    const d = before ? after.kcal - before.kcal : 0;
+    const diff = (a, b, unit) => (b != null && a !== b ? `<i class="${a > b ? 'up' : 'down'}">${a > b ? '+' : '−'}${fmt(Math.abs(a - b), 0)}${unit}</i>` : '');
+    const miss = after.missing.filter((x) => x !== 'hverdagsaktivitet');
+    return `<div class="prof-live">
+        <div class="pl-top"><span>Ditt energibehov</span>${d ? `<span class="pl-diff ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${fmt(Math.abs(d), 0)} kcal</span>` : ''}</div>
+        <div class="pl-kcal"><b>${fmt(after.kcal, 0)}</b><span>kcal per dag i snitt</span></div>
+        <div class="pl-mac"><span><b>${after.prot} g</b>protein ${diff(after.prot, before && before.prot, ' g')}</span><span><b>${after.carb} g</b>karbo ${diff(after.carb, before && before.carb, ' g')}</span><span><b>${after.fat} g</b>fett ${diff(after.fat, before && before.fat, ' g')}</span></div>
+        <div class="pl-why">
+          <span>Hvile ${fmt(after.bmr, 0)} kcal${after.age != null ? ` · ${after.age} år` : ''}</span>
+          <span>Hverdag ×${fmt(after.pal, 2)}</span>
+          <span>Trening +${fmt(after.training, 0)} kcal/dag</span>
+          <span>${esc(tr(after.sport))} · ${esc(tr(PC.GOALS[after.goal] || ''))}</span></div>
+        ${miss.length ? `<p class="pl-miss">${glyph('alert', 'inl')} Mangler ${esc(miss.join(', '))}. Fyll ut for et mer treffsikkert tall.</p>` : ''}
+      </div>`;
+  }
+  function profLivePaint(form) {
+    const el = form && form.querySelector('.prof-live-wrap');
+    if (el) el.innerHTML = profLiveHtml(athleteDraft(form));
+  }
+  // Etter lagring: hva som ble endret, og hva det betyr.
+  function profileResultHtml(r) {
+    const A = r.after; const B = r.before;
+    const row = (label, a, b, unit) => `<div class="pr-row"><span>${esc(label)}</span><span>${b != null && b !== a ? `<s class="muted">${fmt(b, 0)}</s> → ` : ''}<b>${fmt(a, 0)} ${unit}</b>${b != null && b !== a ? ` <i class="${a > b ? 'up' : 'down'}">${a > b ? '+' : '−'}${fmt(Math.abs(a - b), 0)}</i>` : ''}</span></div>`;
+    const body = A ? `<div class="pr-table">${row('Energi', A.kcal, B && B.kcal, 'kcal')}${row('Protein', A.prot, B && B.prot, 'g')}${row('Karbohydrater', A.carb, B && B.carb, 'g')}${row('Fett', A.fat, B && B.fat, 'g')}</div>`
+      : '<p class="muted">Legg inn vekten din for å få energibehovet regnet ut.</p>';
+    return `${r.first ? '<p class="muted" style="margin-top:0">Dette er utgangspunktet ditt. På treningsdager får du mer, særlig karbohydrater, og på hviledager litt mindre.</p>' : ''}
+      ${body}
+      ${r.changes.length ? `<h4 class="sec">Dette ble endret</h4><ul class="pr-list">${r.changes.map((c) => `<li>${glyph('ok', 'inl')}<span>${esc(c)}</span></li>`).join('')}</ul>` : ''}
+      ${!r.first && A && B && A.kcal === B.kcal && !r.changes.length ? '<p class="muted small">Ingen endring i energibehovet.</p>' : ''}
+      <button type="button" class="btn block" data-action="prof-done" data-id="${r.first ? 'first' : ''}" style="margin-top:14px">${r.first && !profileDone() ? 'Fortsett' : 'Se energi i dag'}</button>`;
+  }
 
   // Idrettsvelger: de vanligste som knapper, søk gir forslag, og «Annen» med eget navn.
   function sportChips(ids, cur) {
@@ -4810,7 +4899,19 @@
   function openSheet(kind, extra) {
     const root = $('#sheet-root');
     let title = '', body = '';
-    if (kind === 'goal') {
+    if (kind === 'onboard-profile') {
+      const first = extra === 'first';
+      title = 'Om deg';
+      body = `<p class="muted" style="margin-top:0">Alder, kjønn, kropp og idrett bestemmer hvor mye energi, protein og karbohydrater du trenger. Tallet oppdateres mens du fyller ut.</p>
+        <form class="prof-form" data-form="athlete" novalidate><input type="hidden" name="onb" value="${first ? 'first' : 'sheet'}">
+          <div class="prof-live-wrap">${profLiveHtml({})}</div>
+          ${profileFieldsHtml(state.athlete, true)}
+          <button class="btn block" type="submit">${first ? 'Lagre og fortsett' : 'Lagre'}</button>
+          ${first ? '<button type="button" class="btn block ghost" data-action="prof-done" data-id="first" style="margin-top:8px">Hopp over</button>' : ''}</form>`;
+    } else if (kind === 'profile-result') {
+      title = extra.first ? 'Ditt energibehov' : 'Profilen er oppdatert';
+      body = profileResultHtml(extra);
+    } else if (kind === 'goal') {
       title = 'Nytt mål';
       body = `<form data-form="goal" novalidate>
         <div class="field"><span>Hva vil du oppnå?</span><input type="text" name="text" required maxlength="120"></div>
@@ -5111,24 +5212,48 @@
       return ['Ukeoppfølging lagret'];
     },
     athlete(fd) {
-      state.athlete.name = String(fd.get('name') || '').trim();
-      state.athlete.sport = PC.SPORTS[fd.get('sport')] ? String(fd.get('sport')) : 'mosjon';
-      state.athlete.sportName = PC.SPORTS[state.athlete.sport].other ? String(fd.get('sportName') || '').trim().slice(0, 40) : '';
+      const a = state.athlete;
+      const prev = { sport: a.sport, sex: a.sex, birthYear: a.birthYear, heightCm: a.heightCm, goal: a.goal, activity: a.activity, weight: latestWeight() };
+      const before = needFor();
+      if (fd.has('name')) a.name = String(fd.get('name') || '').trim();
+      a.sport = PC.SPORTS[fd.get('sport')] ? String(fd.get('sport')) : a.sport || 'mosjon';
+      a.sportName = PC.SPORTS[a.sport].other ? String(fd.get('sportName') || '').trim().slice(0, 40) : '';
       const goal = String(fd.get('goal') || '').trim();
-      state.athlete.goal = PC.GOALS[goal] ? goal : goal ? goal.slice(0, 80) : null;
-      state.athlete.phase = String(fd.get('phase') || 'akkumulering').slice(0, 80);
+      a.goal = PC.GOALS[goal] ? goal : goal ? goal.slice(0, 80) : null;
+      if (fd.has('phase')) a.phase = String(fd.get('phase') || 'akkumulering').slice(0, 80);
       const by = numOrNull(fd.get('birthYear'));
-      state.athlete.birthYear = by && by >= 1920 && by <= new Date().getFullYear() - 8 ? Math.round(by) : null;
+      a.birthYear = by && by >= 1920 && by <= new Date().getFullYear() - 8 ? Math.round(by) : null;
       const hc = numOrNull(fd.get('heightCm'));
-      state.athlete.heightCm = hc && hc >= 120 && hc <= 230 ? Math.round(hc) : null;
-      state.athlete.sex = ['mann', 'kvinne'].includes(fd.get('sex')) ? fd.get('sex') : null;
-      const wantCycle = state.athlete.sex === 'kvinne' && fd.get('cycle') === '1';
-      // Syklusen settes opp før den slås på: uten en mensstart kan ingenting regnes ut.
-      if (wantCycle && !(state.periods || []).length) afterSubmit = () => openSheet('cycle-setup');
-      state.athlete.cycle = wantCycle && !!(state.periods || []).length;
-      state.athlete.activity = PC.ACTIVITY[fd.get('activity')] ? String(fd.get('activity')) : 'lav';
+      a.heightCm = hc && hc >= 120 && hc <= 230 ? Math.round(hc) : null;
+      const wk = numOrNull(String(fd.get('weightKg') || '').replace(',', '.'));
+      if (wk && wk >= 30 && wk <= 250 && wk !== prev.weight) { a.weightKg = Math.round(wk * 10) / 10; a.weightAt = today(); }
+      a.sex = ['mann', 'kvinne'].includes(fd.get('sex')) ? fd.get('sex') : null;
+      if (fd.has('cycle') || fd.has('name')) {
+        const wantCycle = a.sex === 'kvinne' && fd.get('cycle') === '1';
+        // Syklusen settes opp før den slås på: uten en mensstart kan ingenting regnes ut.
+        if (wantCycle && !(state.periods || []).length) afterSubmit = () => openSheet('cycle-setup');
+        a.cycle = wantCycle && !!(state.periods || []).length;
+      } else if (a.sex !== 'kvinne') a.cycle = false;
+      a.activity = PC.ACTIVITY[fd.get('activity')] ? String(fd.get('activity')) : 'lav';
       touch();
-      return ['Profil lagret'];
+      const after = needFor();
+      // Hva endringen betyr, i klartekst.
+      const changes = [];
+      const sportLabel = (id) => tr(PC.SPORTS[id] ? PC.SPORTS[id].label : id);
+      if (prev.sport !== a.sport) {
+        const tests = sportOf().tests.filter((t) => PC.TESTS[t]).slice(0, 3).map((t) => PC.TESTS[t].label);
+        changes.push(`Idrett: ${sportLabel(a.sport)}. Matrådene, karbohydratene på treningsdager og testene under Progresjon (${tests.join(', ')}) følger nå denne idretten.`);
+      }
+      if (prev.sex !== a.sex) changes.push(a.sex ? `Kjønn: ${a.sex === 'kvinne' ? 'kvinne' : 'mann'}. Hvileforbrenningen er regnet om.${a.sex === 'kvinne' ? ' Du kan følge syklusen under Oppfølging.' : ''}` : 'Kjønn er ikke oppgitt. Appen bruker et snitt.');
+      if (prev.birthYear !== a.birthYear && after && after.age != null) changes.push(`Alder: ${after.age} år. ${after.age < 18 ? 'Under 18 får du aldri kaloriunderskudd i målet.' : after.age >= 50 ? 'Fra 50 år anbefales mer protein for å holde på musklene.' : 'Hvileforbrenningen er regnet om.'}`);
+      if (prev.heightCm !== a.heightCm && a.heightCm) changes.push(`Høyde: ${a.heightCm} cm. Hvileforbrenningen regnes nå mer nøyaktig.`);
+      if (after && prev.weight !== after.weightKg) changes.push(`Vekt: ${fmt(after.weightKg, 1)} kg. Protein og karbohydrater regnes per kilo.`);
+      if (prev.goal !== a.goal) changes.push(`Mål: ${tr(PC.GOALS[a.goal] || a.goal || PC.GOALS[PC.goalOf(a)])}.${a.goal === 'vektned' ? ' Målet har et lite underskudd hvis det er trygt for deg.' : a.goal === 'styrke' ? ' Mer protein og et lite overskudd for å bygge muskler.' : ''}`);
+      if (prev.activity !== a.activity) changes.push(`Hverdagen: ${tr(PC.ACTIVITY[a.activity].label)}.`);
+      const first = fd.get('onb') === 'first';
+      const res = { before: first ? null : before, after, changes: first ? [] : changes, first };
+      if (!afterSubmit) afterSubmit = () => openSheet('profile-result', res); // syklusoppsett går foran når det trengs
+      return [first ? 'Profilen er lagret' : 'Profil lagret'];
     },
     'meno-setup'(fd) {
       const a = state.athlete;
@@ -5393,6 +5518,7 @@
       form.elements.sex.value = sx.dataset.sex;
       form.querySelectorAll('[data-sex]').forEach((b) => b.setAttribute('aria-pressed', String(b === sx)));
       const c = form.querySelector('.cycle-opt'); if (c) c.hidden = sx.dataset.sex !== 'kvinne';
+      profLivePaint(form);
       return;
     }
     const cs = t.closest('[data-cyc-step]');
@@ -5415,6 +5541,7 @@
       const k = $('#sport-kind'); if (k) k.textContent = tr(PC.KINDS[x.kind]);
       const o = form.querySelector('.sport-other'); if (o) o.hidden = !x.other;
       if (!state.athlete.goal) form.elements.goal.value = PC.goalOf({ sport: id });
+      profLivePaint(form);
       return;
     }
     if (t.closest('.exsec, [data-ex-view]') && exFormClick(t, e)) return;
@@ -5628,6 +5755,11 @@
     if (action === 'pro-pick') { proPick = id; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     if (action === 'intro-open') { Intro.open(); return; }
     if (action === 'kart-start') { Kart.open(); return; }
+    if (action === 'prof-done') {
+      closeSheet();
+      if (id === 'first' && !profileDone()) { Kart.open(); return; }
+      tab = 'hjem'; sub = null; render(); window.scrollTo(0, 0); return;
+    }
     if (action === 'chat-list') { await Chat.loadThreads(); openSheet('chats'); return; }
     if (action === 'athlete-open') { openAthlete(id); return; }
     if (action === 'chat-athlete') { Chat.openWith(id); return; }
@@ -6356,6 +6488,7 @@
 
   document.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.form && t.form.dataset.form === 'athlete') profLivePaint(t.form);
     if (t.id === 'sess-type-own' && sessDraft) { sessDraft.type = t.value.trim().slice(0, 40); return; }
     if (t.id === 'ex3d-t' && View3D.v) { View3D.v.playing = false; View3D.v.setT(Number(t.value) / 1000); playBtn(); return; }
     if (t.dataset && t.dataset.exQ != null) { Ex.q = t.value; paintExResults(); return; }

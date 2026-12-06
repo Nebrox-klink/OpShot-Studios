@@ -2456,6 +2456,26 @@ window.PC_I18N_DATA = {
     ["Skriv hva slags økt det var, eller velg en type","Write what kind of session it was, or pick a type","Escribe qué tipo de sesión fue o elige un tipo","Napiši kakav je bio trening ili odaberi vrstu","Schreib, was für eine Einheit es war, oder wähle eine Art"],
     ["Skriv symptomet","Write the symptom","Escribe el síntoma","Napiši simptom","Schreib das Symptom"],
     ["Eget symptom","Own symptom","Síntoma propio","Vlastiti simptom","Eigenes Symptom"],
-    ["Skriv symptomet først","Write the symptom first","Escribe primero el síntoma","Prvo napiši simptom","Schreib zuerst das Symptom"]
+    ["Skriv symptomet først","Write the symptom first","Escribe primero el síntoma","Prvo napiši simptom","Schreib zuerst das Symptom"],
+    ["Om deg","About you","Sobre ti","O tebi","Über dich"],
+    ["Ditt energibehov","Your energy needs","Tus necesidades de energía","Tvoje energetske potrebe","Dein Energiebedarf"],
+    ["kcal per dag i snitt","kcal per day on average","kcal al día de media","kcal dnevno u prosjeku","kcal pro Tag im Schnitt"],
+    ["Profilen er oppdatert","Profile updated","Perfil actualizado","Profil je ažuriran","Profil aktualisiert"],
+    ["Profilen er lagret","Profile saved","Perfil guardado","Profil je spremljen","Profil gespeichert"],
+    ["Dette ble endret","What changed","Qué ha cambiado","Što se promijenilo","Was sich geändert hat"],
+    ["Se energi i dag","See today's energy","Ver la energía de hoy","Pogledaj današnju energiju","Energie heute ansehen"],
+    ["Lagre og fortsett","Save and continue","Guardar y continuar","Spremi i nastavi","Speichern und weiter"],
+    ["Din profil","Your profile","Tu perfil","Tvoj profil","Dein Profil"],
+    ["Mangler info","Info missing","Falta información","Nedostaju podaci","Angaben fehlen"],
+    ["Hverdagen","Everyday life","Día a día","Svakodnevica","Alltag"],
+    ["Annet","Other","Otro","Ostalo","Sonstiges"],
+    ["Vekt (kg)","Weight (kg)","Peso (kg)","Težina (kg)","Gewicht (kg)"],
+    ["Ingen endring i energibehovet.","No change in energy needs.","Sin cambios en las necesidades de energía.","Nema promjene u energetskim potrebama.","Keine Änderung des Energiebedarfs."],
+    ["Alder, kjønn, kropp og idrett bestemmer hvor mye energi, protein og karbohydrater du trenger. Tallet oppdateres mens du fyller ut.","Age, sex, body and sport decide how much energy, protein and carbohydrates you need. The number updates as you fill in.","La edad, el sexo, el cuerpo y el deporte determinan cuánta energía, proteína y carbohidratos necesitas. El número se actualiza mientras rellenas.","Dob, spol, tijelo i sport određuju koliko energije, proteina i ugljikohidrata trebaš. Broj se ažurira dok ispunjavaš.","Alter, Geschlecht, Körper und Sport bestimmen, wie viel Energie, Protein und Kohlenhydrate du brauchst. Die Zahl aktualisiert sich beim Ausfüllen."],
+    ["Alder, kjønn, kropp, idrett og aktivitet bestemmer energibehovet ditt. Tallet under endrer seg mens du fyller ut.","Age, sex, body, sport and activity decide your energy needs. The number below changes as you fill in.","La edad, el sexo, el cuerpo, el deporte y la actividad determinan tus necesidades de energía. El número de abajo cambia mientras rellenas.","Dob, spol, tijelo, sport i aktivnost određuju tvoje energetske potrebe. Broj ispod se mijenja dok ispunjavaš.","Alter, Geschlecht, Körper, Sport und Aktivität bestimmen deinen Energiebedarf. Die Zahl unten ändert sich beim Ausfüllen."],
+    ["Skriv inn vekten din, så regner appen ut hvor mye energi, protein og karbohydrater du trenger.","Enter your weight and the app works out how much energy, protein and carbohydrates you need.","Introduce tu peso y la app calculará cuánta energía, proteína y carbohidratos necesitas.","Upiši svoju težinu i aplikacija će izračunati koliko energije, proteina i ugljikohidrata trebaš.","Gib dein Gewicht ein, dann berechnet die App, wie viel Energie, Protein und Kohlenhydrate du brauchst."],
+    ["Dette er utgangspunktet ditt. På treningsdager får du mer, særlig karbohydrater, og på hviledager litt mindre.","This is your starting point. On training days you get more, especially carbohydrates, and a little less on rest days.","Este es tu punto de partida. Los días de entrenamiento recibes más, sobre todo carbohidratos, y un poco menos los días de descanso.","Ovo je tvoja polazna točka. Na dane treninga dobivaš više, posebno ugljikohidrata, a na dane odmora malo manje.","Das ist dein Ausgangspunkt. An Trainingstagen bekommst du mehr, vor allem Kohlenhydrate, an Ruhetagen etwas weniger."],
+    ["Trening hentes fra øktene du logger og planlegger, og legges til på dagene du trener.","Training comes from the sessions you log and plan, and is added on the days you train.","El entrenamiento se toma de las sesiones que registras y planificas, y se suma los días que entrenas.","Trening se uzima iz treninga koje bilježiš i planiraš i dodaje se na dane kad treniraš.","Training kommt aus den Einheiten, die du einträgst und planst, und wird an Trainingstagen hinzugerechnet."],
+    ["Fyll ut for et mer treffsikkert tall.","Fill in for a more accurate number.","Rellénalo para obtener un número más preciso.","Ispuni za točniji broj.","Ausfüllen für eine genauere Zahl."]
   ]
 };
