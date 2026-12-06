@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '46'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '47'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2919,18 +2919,53 @@
       <p class="muted small" style="margin:8px 0 0">Brukes også til å vurdere matvarene: energi og mettet fett ses mot behovet ditt.</p></div>`;
   }
 
+  // Dagsmål: ferdig utregnede forslag per mål. Ingen tomme felter; tallene justeres dag for dag etter treningen.
+  function fgCardsHtml(w) {
+    const cur = state.athlete.foodGoal ? null : PC.goalOf(state.athlete);
+    const extra = w ? { weightKg: w } : {};
+    const cards = Object.keys(PC.GOALS).map((k) => {
+      const n = needFor(Object.assign({ goal: k }, extra));
+      if (!n) return '';
+      const cut = k === 'vektned' || k === 'vektklasse';
+      const held = cut && !n.cutOk;
+      return `<button type="button" class="fg-card${k === cur ? ' on' : ''}" data-action="fg-pick" data-goal="${k}">
+        <div class="fg-top"><b>${esc(tr(PC.GOALS[k]))}</b>${k === cur ? `<span class="fg-tag">${esc(tr('Valgt'))}</span>` : ''}</div>
+        <p>${esc(tr(PC.GOAL_INFO[k]))}</p>
+        <div class="fg-num"><b>${fmt(n.kcal, 0)}</b><span>${esc(tr('kcal per dag i snitt'))}</span></div>
+        <div class="fg-mac"><span><b>${n.prot} g</b> ${esc(tr('protein'))}</span><span><b>${n.carb} g</b> ${esc(tr('karbo'))}</span><span><b>${n.fat} g</b> ${esc(tr('fett'))}</span></div>
+        ${held ? `<p class="fg-held">${glyph('alert', 'inl')} ${esc(tr(n.lowEA ? 'Uten underskudd: kartleggingen tyder på at du trenger mer energi nå.' : n.age != null && n.age < 18 ? 'Uten underskudd: under 18 år trenger kroppen energi til å vokse.' : 'Du er allerede innenfor vektklassen, så målet holder vekten.'))}</p>` : ''}
+      </button>`;
+    }).join('');
+    return cards;
+  }
   function foodGoalSheet() {
-    const g = Food.goal() || {};
+    const w = latestWeight();
     const sug = Food.need();
-    return `<form data-form="food-goal" novalidate>
-      ${sug ? needExplainHtml(sug) : '<p class="muted small" style="margin-top:-6px">Legg inn vekt i innsjekken for å få et forslag. Behovet varierer mye med alder, aktivitet og treningsmengde.</p>'}
-      <div class="field"><span>Kalorier per dag</span><input type="number" inputmode="numeric" name="kcal" min="800" max="8000" value="${esc(g.kcal || '')}"></div>
-      <div class="grid2" style="margin:0">
-        <div class="field"><span>Protein (g)</span><input type="number" inputmode="numeric" name="prot" min="0" max="500" value="${esc(g.prot || '')}"></div>
-        <div class="field"><span>Karbo (g)</span><input type="number" inputmode="numeric" name="carb" min="0" max="1500" value="${esc(g.carb || '')}"></div>
-        <div class="field"><span>Fett (g)</span><input type="number" inputmode="numeric" name="fat" min="0" max="500" value="${esc(g.fat || '')}"></div></div>
-      <button class="btn block" type="submit">Lagre mål</button>
-      ${state.athlete.foodGoal ? '<button type="button" class="btn block ghost" style="margin-top:10px" data-action="food-goal-reset">Bruk forslaget i stedet</button>' : ''}</form>`;
+    const g = Food.goal() || {};
+    const own = !!state.athlete.foodGoal;
+    return `<div class="fg">
+      ${w ? '' : `<div class="fg-weight"><p class="small" style="margin:0 0 8px">${esc(tr('Skriv inn vekten din, så regner appen ut alt for deg.'))}</p>
+        <div class="field" style="margin:0"><span>${esc(tr('Vekt (kg)'))}</span><input id="fg-w" type="text" inputmode="decimal" autocomplete="off" placeholder="70"></div></div>`}
+      <p class="muted small" style="margin:${w ? '-6px' : '12px'} 0 10px">${esc(tr('Velg det målet som passer deg. Tallene er regnet ut fra profilen, kartleggingen og treningen din, og blir høyere på treningsdager.'))}</p>
+      ${own ? `<div class="fg-own">${esc(tr('Du bruker egne tall nå'))}: <b>${fmt(g.kcal, 0)} kcal</b>. <button type="button" class="back small" data-action="food-goal-reset">${esc(tr('Bruk forslaget'))}</button></div>` : ''}
+      <div id="fg-sug" class="fg-list">${w ? fgCardsHtml() : `<p class="muted small fg-wait">${esc(tr('Forslagene kommer her når du har skrevet inn vekten.'))}</p>`}</div>
+      ${sug ? `<details class="ndetails fg-more"><summary><span>${esc(tr('Slik er tallene regnet ut'))}</span><span class="chev" aria-hidden="true">›</span></summary>${needExplainHtml(sug)}</details>` : ''}
+      ${sug ? `<details class="ndetails fg-more"><summary><span>${esc(tr('Juster tallene selv'))}</span><span class="chev" aria-hidden="true">›</span></summary>
+        <form data-form="food-goal" novalidate style="margin-top:10px">
+          <p class="muted small" style="margin:0 0 8px">${esc(tr('Fylt ut med forslaget ditt. Endre bare det du vil, for eksempel etter avtale med ernæringsfysiolog.'))}</p>
+          <div class="field"><span>${esc(tr('Kalorier per dag'))}</span><input type="text" inputmode="numeric" autocomplete="off" name="kcal" value="${esc(g.kcal || '')}"></div>
+          <div class="grid2" style="margin:0">
+            <div class="field"><span>${esc(tr('Protein (g)'))}</span><input type="text" inputmode="numeric" autocomplete="off" name="prot" value="${esc(g.prot ?? '')}"></div>
+            <div class="field"><span>${esc(tr('Karbo (g)'))}</span><input type="text" inputmode="numeric" autocomplete="off" name="carb" value="${esc(g.carb ?? '')}"></div>
+            <div class="field"><span>${esc(tr('Fett (g)'))}</span><input type="text" inputmode="numeric" autocomplete="off" name="fat" value="${esc(g.fat ?? '')}"></div></div>
+          <button class="btn block" type="submit">${esc(tr('Lagre egne tall'))}</button></form></details>` : ''}
+    </div>`;
+  }
+  function fgWeight() {
+    const el = $('#fg-w');
+    if (!el) return null;
+    const v = numOrNull(String(el.value).replace(',', '.'));
+    return v != null && v >= 30 && v <= 250 ? v : null;
   }
 
   function foodEntrySheet(x) {
@@ -3951,6 +3986,11 @@
     if (PC.dayKey(new Date(ms)) === PC.addDays(today(), -1)) return tr('i går');
     return new Date(ms).toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
   };
+  document.addEventListener('input', (e) => {
+    if (!e.target || e.target.id !== 'fg-w') return;
+    const box = $('#fg-sug'); const w = fgWeight();
+    if (box) box.innerHTML = w ? fgCardsHtml(w) : `<p class="muted small fg-wait">${esc(tr('Forslagene kommer her når du har skrevet inn vekten.'))}</p>`;
+  });
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'chat-in') { Chat.grow(); Chat.paintCtx(); } });
   document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('ptools')) planToolsOpen = e.target.open; }, true);
   // Skriver hun inn syklusens lengde selv, er den kjent: fjern «Vet ikke».
@@ -5353,7 +5393,7 @@
       if (prev.birthYear !== a.birthYear && after && after.age != null) changes.push(`Alder: ${after.age} år. ${after.age < 18 ? 'Under 18 får du aldri kaloriunderskudd i målet.' : after.age >= 50 ? 'Fra 50 år anbefales mer protein for å holde på musklene.' : 'Hvileforbrenningen er regnet om.'}`);
       if (prev.heightCm !== a.heightCm && a.heightCm) changes.push(`Høyde: ${a.heightCm} cm. Hvileforbrenningen regnes nå mer nøyaktig.`);
       if (after && prev.weight !== after.weightKg) changes.push(`Vekt: ${fmt(after.weightKg, 1)} kg. Protein og karbohydrater regnes per kilo.`);
-      if (prev.goal !== a.goal) changes.push(`Mål: ${tr(PC.GOALS[a.goal] || a.goal || PC.GOALS[PC.goalOf(a)])}.${a.goal === 'vektned' ? ' Målet har et lite underskudd hvis det er trygt for deg.' : a.goal === 'styrke' ? ' Mer protein og et lite overskudd for å bygge muskler.' : ''}`);
+      if (prev.goal !== a.goal) changes.push(`Mål: ${tr(PC.GOALS[a.goal] || a.goal || PC.GOALS[PC.goalOf(a)])}.${a.goal === 'vektned' || a.goal === 'vektklasse' ? ' Målet har et lite, rolig underskudd og høyt protein, hvis det er trygt for deg.' : a.goal === 'styrke' ? ' Mer protein og et lite overskudd for å bygge muskler.' : ''}`);
       if (prev.activity !== a.activity) changes.push(`Hverdagen: ${tr(PC.ACTIVITY[a.activity].label)}.`);
       const first = fd.get('onb') === 'first';
       const res = { before: first ? null : before, after, changes: first ? [] : changes, first };
@@ -5965,6 +6005,18 @@
       if (x) { Food.add({ id: x.ref, name: x.name, brand: x.brand, source: x.source, n: x.n, proc: x.proc, portions: Food.itemFor(x).portions }, x.grams, x.meal, today(), x.portion, x.amt); toast('Lagt til i dag'); }
       closeSheet();
       render();
+      return;
+    }
+    if (action === 'fg-pick') {
+      const w = fgWeight();
+      if (w != null) { state.athlete.weightKg = w; state.athlete.weightAt = today(); }
+      state.athlete.goal = btn.dataset.goal;
+      delete state.athlete.foodGoal;
+      touch();
+      const n = Food.need();
+      closeSheet();
+      render();
+      toast(`${tr(PC.GOALS[btn.dataset.goal])}${n ? ': ' + fmt(n.kcal, 0) + ' kcal' : ''}`);
       return;
     }
     if (action === 'food-goal-reset') { delete state.athlete.foodGoal; touch(); closeSheet(); toast('Bruker forslaget'); render(); return; }

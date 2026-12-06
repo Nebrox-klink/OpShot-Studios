@@ -91,9 +91,20 @@
     prestasjon: 'Prestere i idretten',
     styrke: 'Bli sterkere og bygge muskler',
     utholdenhet: 'Bedre utholdenhet',
-    vektned: 'Gå ned i vekt',
     helse: 'Helse og trivsel',
+    vektned: 'Bedre kroppssammensetning',
+    vektklasse: 'Vektkutt til konkurranse',
   };
+  // Kort forklaring per mål: prestasjon og helse, ikke kroppsideal. Nøkkelen vektned beholdes for eldre data.
+  const GOAL_INFO = {
+    prestasjon: 'Nok energi til å trene hardt og restituere. Karbohydratene følger treningen.',
+    styrke: 'Litt overskudd og mer protein for å bygge muskler og styrke.',
+    utholdenhet: 'Ekstra karbohydrater til lange og harde økter.',
+    helse: 'Balansert kosthold som holder deg i form og gir overskudd i hverdagen.',
+    vektned: 'Mer muskler og mindre fett over tid: lite underskudd, høyt protein og nok energi til å trene godt.',
+    vektklasse: 'Nå vektklassen gradvis uten å miste kraft. Ingen raske kutt eller dehydrering.',
+  };
+  const CUT_GOALS = ['vektned', 'vektklasse'];
   function goalOf(p) {
     if (p && GOALS[p.goal]) return p.goal;
     const k = sportOf(p && p.sport).kind;
@@ -995,21 +1006,40 @@
       carbPerKg = Math.max(3, Math.min(6, carbPerKg - 1));
     } else if (goal === 'vektned') {
       carbPerKg = Math.max(3, Math.min(5, carbPerKg));
+    } else if (goal === 'vektklasse') {
+      carbPerKg = Math.max(3, Math.min(6, carbPerKg));
     }
-    let protPerKg = goal === 'styrke' || goal === 'vektned' ? 2.0 : goal === 'helse' ? 1.4 : 1.6;
+    let protPerKg = goal === 'vektklasse' ? 2.2 : goal === 'styrke' || goal === 'vektned' ? 2.0 : goal === 'helse' ? 1.4 : 1.6;
     if (age != null && age >= 50) protPerKg = Math.max(protPerKg, 1.8);
     if (sport.combat && p.targetWeightKg && w > Number(p.targetWeightKg)) protPerKg = 2.0;
     if (goal === 'styrke') notes.push('For å bygge muskler: ca. 2 g protein per kg, fordelt på 4–5 måltider med 20–40 g, og et lite kalorioverskudd.');
-    // Mål om vekt: lite overskudd for muskelvekst, moderat underskudd for vektnedgang (ikke for unge i vekst).
+    // Mål om vekt: lite overskudd for muskelvekst, lite og gradvis underskudd for kroppssammensetning eller vektklasse
+    // (aldri for unge i vekst eller ved tegn på for lite energi).
     if (goal === 'styrke' && !(p.targetWeightKg && w > Number(p.targetWeightKg))) kcal = Math.round(kcal * 1.1 / 50) * 50;
     const lowEA = lowEnergySigns(p.profileAnswers);
     if (lowEA) notes.push('Svarene i kartleggingen kan tyde på at kroppen får for lite energi. Målet viser derfor ikke underskudd. Spis nok, særlig på treningsdager, og snakk gjerne med lege eller ernæringsfysiolog.');
-    if (goal === 'vektned') {
+    let cutOk = false;
+    if (CUT_GOALS.includes(goal)) {
+      const target = Number(p.targetWeightKg) || null;
       if (lowEA) { /* vedlikehold, se over */ }
-      else if (age != null && age < 18) notes.push('Under 18 år: ikke slank uten avtale med lege eller ernæringsfysiolog. Målet viser vedlikehold.');
+      else if (age != null && age < 18) notes.push('Under 18 år er kroppen i vekst. Målet viser derfor det du trenger for å trene og vokse, uten underskudd. Snakk med lege eller ernæringsfysiolog før du endrer noe.');
+      else if (goal === 'vektklasse' && target && w <= target) notes.push('Du er allerede innenfor vektklassen. Målet holder vekten og gir nok energi til å prestere.');
       else {
-        kcal = Math.round(Math.max(bmr * 1.2, kcal * 0.85) / 50) * 50;
-        notes.push('Målet har et underskudd på ca. 15 %. Høyt protein og styrketrening hjelper deg å beholde musklene.');
+        cutOk = true;
+        const f = goal === 'vektklasse' ? 0.88 : 0.9;
+        kcal = Math.round(Math.max(bmr * 1.3, kcal * f) / 50) * 50;
+        if (goal === 'vektned') notes.push('Målet har et lite underskudd (ca. 10 %) som gir en rolig endring. Høyt protein og styrketrening tar vare på musklene, og karbohydrater rundt øktene holder treningskvaliteten oppe.');
+        else {
+          notes.push('Vektkutt til konkurranse: gradvis underskudd (ca. 12 %), høyt protein og nok karbohydrater rundt harde økter, så du holder prestasjonen. Unngå raske kutt og dehydrering. Planlegg gjerne med trener eller ernæringsfysiolog.');
+          if (target && w > target) {
+            const over = Math.round((w - target) * 10) / 10;
+            const weeks = p.weighInDate ? Math.max(0, daysBetween(now, p.weighInDate)) / 7 : null;
+            const perWeek = weeks ? over / weeks : null;
+            notes.push(perWeek != null && perWeek > w * 0.01
+              ? `Du er ${String(over).replace('.', ',')} kg over vektklassen. Det er mer enn ca. 1 % av kroppsvekten per uke fram til innveiing. Vurder en annen vektklasse eller snakk med trener.`
+              : `Du er ${String(over).replace('.', ',')} kg over vektklassen. Ta det gradvis: høyst ca. 0,5–1 % av kroppsvekten per uke.`);
+          }
+        }
       }
     }
     const prot = Math.round(w * protPerKg);
@@ -1032,7 +1062,7 @@
     return {
       kcal, prot, carb, fat,
       bmr: Math.round(bmr), base: Math.round(base), training: Math.round(trainDay), trainingMin: Math.round(minDay),
-      carbPerKg, protPerKg, goal, kind, glycogen, lowEA, weightKg: w, ratio: (base + trainDay) > 0 ? kcal / (base + trainDay) : 1, sport: sport.label, pal: act.pal, age, sleep: sleep == null ? null : Math.round(sleep * 10) / 10, notes, missing,
+      carbPerKg, protPerKg, goal, kind, glycogen, lowEA, cutOk, weightKg: w, ratio: (base + trainDay) > 0 ? kcal / (base + trainDay) : 1, sport: sport.label, pal: act.pal, age, sleep: sleep == null ? null : Math.round(sleep * 10) / 10, notes, missing,
     };
   }
 
@@ -1063,7 +1093,7 @@
       let cpk = !ss.length ? (need.glycogen ? 3.5 : 3) : hrs < 1 ? (ss.length > 1 ? 6 : 5) : hrs < 1.5 ? 6 : hrs < 2.5 ? 7 : hrs < 3.5 ? 8 : 10;
       if (ss.length && need.glycogen && hrs >= 1) cpk = Math.min(12, cpk + 0.5);
       else if (ss.length && need.kind === 'styrke') cpk = Math.min(6, cpk);
-      if (need.goal === 'vektned' && !need.lowEA) cpk = Math.min(cpk, ss.length ? 5 : 3);
+      if (need.cutOk) cpk = Math.min(cpk, ss.length ? (need.goal === 'vektklasse' ? 6 : 5) : 3);
       const prot = need.prot;
       let carb = Math.round(w * cpk);
       let fat = Math.round((kcal - prot * 4 - carb * 4) / 9);
@@ -1924,7 +1954,7 @@
       const pct = Math.round(ratio * 100);
       const d = { intake: Math.round(avg.kcal), need: w.kcal, pct, days: nDays };
       if (ratio < 0.8) add('energi', 'bad', 'For lite energi', [`Du spiser i snitt ${d.intake} kcal, ${100 - pct} % under behovet (${w.kcal} kcal). Over tid gir det lav energitilgjengelighet: dårligere restitusjon, svekket immunforsvar og svakere skjelett.`, female ? 'Syklusen kan også bli uregelmessig.' : '', 'Legg til et ekstra måltid eller større porsjoner, særlig rundt trening.'].filter(Boolean), d);
-      else if (ratio < 0.9) add('energi', 'warn', 'Litt lavt', `Du spiser i snitt ${d.intake} kcal, ca. ${100 - pct} % under behovet (${w.kcal} kcal). Greit ved planlagt vektnedgang, ellers bør du spise litt mer på treningsdager.`, d);
+      else if (ratio < 0.9) add('energi', 'warn', 'Litt lavt', `Du spiser i snitt ${d.intake} kcal, ca. ${100 - pct} % under behovet (${w.kcal} kcal). Greit i en kort, planlagt periode med mål om kroppssammensetning eller vektklasse, ellers bør du spise litt mer på treningsdager.`, d);
       else if (ratio <= 1.1) add('energi', 'good', 'I balanse', `Inntaket (${d.intake} kcal) passer behovet ditt (${w.kcal} kcal). Fortsett slik, og spis litt mer de dagene du trener mest.`, d);
       else add('energi', 'warn', 'Over behovet', `Du spiser i snitt ${d.intake} kcal, ${pct - 100} % over behovet (${w.kcal} kcal). Bra hvis målet er å bygge muskler, ellers kan du redusere energitette mellommåltider.`, d);
     }
@@ -2060,7 +2090,7 @@
   }
 
   return {
-    TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, sportOf, goalOf, searchSports, TESTS, PHASES,
+    TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, TESTS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
     sessionLoad, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,

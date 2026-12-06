@@ -1400,3 +1400,24 @@ button .glyph:only-child { margin: auto; }
 .pdf-sum b { display: block; font: 700 20px/1.1 var(--round); }
 .pdf-sum span { font-size: 12px; color: var(--muted); }
 .pday-full .plist .pitem { padding: 14px; }
+/* Dagsmål: ferdig utregnede forslag per mål */
+.fg-weight { border-radius: 14px; padding: 12px 14px; margin-top: -6px; background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); }
+.fg-list { display: grid; gap: 10px; margin-bottom: 14px; }
+.fg-wait { padding: 18px; text-align: center; border: 1px dashed var(--line); border-radius: 14px; margin: 0; }
+.fg-card { display: block; width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  background: var(--surface-2); border: 1.5px solid transparent; border-radius: 16px; padding: 12px 14px; transition: border-color .15s, transform .1s; }
+.fg-card:active { transform: scale(.985); }
+.fg-card.on { border-color: var(--accent); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--surface-2)), var(--surface-2)); }
+.fg-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.fg-top b { font-size: 16px; }
+.fg-tag { font-size: 12px; font-weight: 700; color: var(--accent-ink); background: var(--accent); padding: 2px 9px; border-radius: 99px; }
+.fg-card > p { margin: 4px 0 8px; font-size: 13px; color: var(--muted); line-height: 1.35; }
+.fg-num { display: flex; align-items: baseline; gap: 6px; }
+.fg-num b { font: 800 26px/1 var(--round); font-variant-numeric: tabular-nums; }
+.fg-num span { font-size: 13px; color: var(--muted); }
+.fg-mac { display: flex; gap: 14px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.fg-mac b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.fg-card .fg-held { margin: 8px 0 0; font-size: 12px; color: var(--yellow, #e0b000); }
+.fg-own { font-size: 13px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); margin-bottom: 10px; }
+.fg-more { margin-bottom: 10px; }
+.fg-more .card { margin: 10px 0 0 !important; }
