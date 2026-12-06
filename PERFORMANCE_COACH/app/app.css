@@ -1508,7 +1508,8 @@ button .glyph:only-child { margin: auto; }
 .fs-z { font-size: 17px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
 .fs-hint { font-size: 13px; color: var(--muted); }
 .fscale.empty .fvb { opacity: .5; }
-.fs-zl { display: flex; margin: 20px 0 8px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; color: var(--muted); }
+.fs-cap { margin: 18px 0 0; font-size: 12px; color: var(--muted); }
+.fs-zl { display: flex; margin: 8px 0 8px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; color: var(--muted); }
 .fs-zl span { text-align: center; opacity: .6; transition: opacity .3s, color .3s; }
 .fs-zl span.on { opacity: 1; color: var(--ink); }
 .fs-bar { position: relative; display: flex; gap: 3px; height: 6px; }
@@ -1545,19 +1546,23 @@ button .glyph:only-child { margin: auto; }
 .fvb i.cur { box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 35%, transparent); }
 .anim .fvb i b { animation: fvb-charge .45s cubic-bezier(.3,.7,.3,1) both; animation-delay: var(--d); }
 @keyframes fvb-charge { from { height: 0; } }
-.fmix { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
-.fm-row { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 10px; padding: 6px 0; }
-.fm-row > i { width: 10px; height: 10px; border-radius: 3px; }
-.fm-row.fm-k > i { background: var(--accent); }
-.fm-row.fm-l > i { background: var(--c-long, #3b82f6); }
-.fm-n { display: flex; flex-direction: column; min-width: 0; }
-.fm-n b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fmix { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--line); }
+.fm-row { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.fm-n { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.fm-n b { font-size: 15px; font-weight: 600; }
 .fm-n small { font-size: 12px; color: var(--muted); }
-.fm-c { font: 700 16px var(--round); text-align: right; font-variant-numeric: tabular-nums; }
+.fm-c { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.fm-ring { width: 30px; height: 30px; transform: rotate(-90deg); }
+.fm-ring circle { fill: none; stroke-width: 4; stroke: color-mix(in srgb, var(--ink) 10%, transparent); }
+.fm-ring circle.on { stroke-linecap: round; stroke-dashoffset: var(--off); }
+.fm-k .fm-ring circle.on { stroke: var(--accent); }
+.fm-l .fm-ring circle.on { stroke: var(--c-long, #3b82f6); }
+.anim .fm-ring circle.on { animation: fm-ring 1.2s cubic-bezier(.25,.8,.25,1) both .2s; }
+@keyframes fm-ring { from { stroke-dashoffset: 75.4; } }
 .fm-note { margin: 4px 0 0; font-size: 13px; color: var(--ink); opacity: .85; }
 .formhero .fh-sum { margin-top: 12px; text-align: center; }
 .formhero.locked .fscale, .formhero.locked .fmix, .formhero.locked .fh-tip { filter: blur(2px) saturate(.6); opacity: .55; }
 .fsheet .fscale { margin: 0 0 6px; }
 .g-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 6px 0 12px; }
-@media (prefers-reduced-motion: reduce) { .anim .fvb i b { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .anim .fvb i b, .anim .fm-ring circle.on { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { .fs-mk::after, .anim .fs-mk, .anim .fs-pin, .anim .fs-fill { animation: none !important; } }

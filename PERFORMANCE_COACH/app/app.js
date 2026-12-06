@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '56'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '57'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1209,32 +1209,30 @@
   // Formmåler: halvsirkel 0–100 delt i soner (lav, middels, god, topp). Fargen fylles inn opp til verdien og en markør
   // viser hvor du ligger. Fem nivåer à 20 poeng, hvert med en kort forklaring av hva kroppen er klar for.
   const ZONES = [
-    { k: 'lav', from: 0, to: 20, label: 'Lav', long: 'Lav form', say: 'Kroppen trenger en lett dag' },
-    { k: 'littlav', from: 20, to: 40, label: 'Litt lav', long: 'Litt lav form', say: 'Kroppen trenger en roligere dag' },
-    { k: 'god', from: 40, to: 60, label: 'God', long: 'God form', say: 'Kroppen er klar for vanlig trening' },
-    { k: 'vgod', from: 60, to: 80, label: 'Veldig god', long: 'Veldig god form', say: 'Kroppen er klar for intensiv trening' },
-    { k: 'topp', from: 80, to: 100, label: 'Topp', long: 'Toppform', say: 'Kroppen er klar for å yte maks' },
+    { k: 'lav', from: 0, to: 20, label: 'Lav', act: 'Lett', long: 'Lav form', say: 'Kroppen trenger en lett dag' },
+    { k: 'littlav', from: 20, to: 40, label: 'Litt lav', act: 'Rolig', long: 'Litt lav form', say: 'Kroppen trenger en roligere dag' },
+    { k: 'god', from: 40, to: 60, label: 'God', act: 'Moderat', long: 'God form', say: 'Kroppen er klar for vanlig trening' },
+    { k: 'vgod', from: 60, to: 80, label: 'Veldig god', act: 'Hard', long: 'Veldig god form', say: 'Kroppen er klar for intensiv trening' },
+    { k: 'topp', from: 80, to: 100, label: 'Topp', act: 'Maks', long: 'Toppform', say: 'Kroppen er klar for å yte maks' },
   ];
   const zoneOf = (v) => (v == null ? null : ZONES[levelOf(v)]);
   // Formskala: én stripe 0–100 med sonene. Samlet form er hovedmarkøren; kort (K) og lang sikt (L) er små markører
   // på samme skala, så man ser hvor de ligger i forhold til hverandre og til sonene.
   function formScale(F, opts) {
     const cl = (x) => (x == null ? null : Math.max(0, Math.min(100, x)));
-    const v = cl(F.total), k = cl(F.short), l = cl(F.long);
+    const v = cl(F.total);
     const z = zoneOf(v);
     const hint = v == null ? (opts && opts.hint) || 'Gjør innsjekk for å se formen'
       : z.say;
-    const pins = [['k', 'Dagsform', k], ['l', 'Grunnform', l]].filter((x) => x[2] != null).sort((x, y) => x[2] - y[2]);
-    const stack = pins.length === 2 && pins[1][2] - pins[0][2] < 30;
     return `<div class="fscale${v == null ? ' empty' : ''}">
       <div class="fs-head">${formBars(v)}
         <div><span class="fs-z">${z ? esc(z.long) : 'Samlet form'}</span><span class="fs-hint">${esc(hint)}</span></div></div>
-      <div class="fs-zl">${ZONES.map((x) => `<span style="flex:${x.to - x.from}"${z === x ? ' class="on"' : ''}>${esc(x.label)}</span>`).join('')}</div>
+      <div class="fs-cap">Treningsintensitet i dag</div>
+      <div class="fs-zl">${ZONES.map((x) => `<span style="flex:${x.to - x.from}"${z === x ? ' class="on"' : ''}>${esc(x.act)}</span>`).join('')}</div>
       <div class="fs-bar">
         ${ZONES.map((x) => `<i style="flex:${x.to - x.from}"></i>`).join('')}
         ${v == null ? '' : `<b class="fs-fill" style="width:${v}%"></b><em class="fs-mk" style="left:${v}%"></em>`}
       </div>
-      <div class="fs-pins${stack ? ' stack' : ''}">${pins.map((x, i) => `<span class="fs-pin p-${x[0]}${stack && i === 1 ? ' low' : ''}" style="left:${x[2]}%"><i></i>${x[1]} ${x[2]}</span>`).join('')}</div>
     </div>`;
   }
   // Formnivå i fem trinn (hvert trinn er 20 poeng): fem små, loddrette streker side om side (som romertall),
@@ -1307,8 +1305,15 @@
         : 'Dagen din og treningen over tid henger godt sammen.';
     } else if (k == null) note = 'Gjør dagens innsjekk, så ser du hvordan du er i dag.';
     else note = 'Grunnformen kommer etter noen uker med trening og innsjekk.';
-    const row = (cls, name, v, text) => `<div class="fm-row fm-${cls}"><i></i>
-        <div class="fm-n"><b>${esc(name)}</b><small>${esc(text)}</small></div><div class="fm-c">${v == null ? '–' : v}</div></div>`;
+    // Liten ring som fylles 0–100 i stedet for tallet, med nivået i ord ved siden av.
+    const ring = (v) => {
+      const C = 2 * Math.PI * 12; const p = v == null ? 0 : Math.max(0, Math.min(100, v)) / 100;
+      return `<svg class="fm-ring" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"></circle>
+        <circle class="on" cx="16" cy="16" r="12" style="stroke-dasharray:${C.toFixed(1)};--off:${(C * (1 - p)).toFixed(1)}"></circle></svg>`;
+    };
+    const row = (cls, name, v, text) => `<div class="fm-row fm-${cls}">
+        <div class="fm-n"><b>${esc(name)}</b><small>${esc(text)}</small></div>
+        <div class="fm-c" aria-label="${v == null ? 'Ukjent' : esc(LEVELS[levelOf(v)])}"><span>${v == null ? '–' : esc(LEVELS[levelOf(v)])}</span>${ring(v)}</div></div>`;
     return `<div class="fmix">
       ${row('k', 'Dagsform', k, 'Hvordan du er i dag')}
       ${row('l', 'Grunnform', l, 'Det du har bygget de siste ukene')}
