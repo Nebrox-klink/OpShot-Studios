@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '69'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '70'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -3043,10 +3043,23 @@
       <p class="muted small fd-src">Næringsinnhold fra Matvaretabellen (Mattilsynet), Livsmedelsverket, USDA FoodData Central og Open Food Facts. Merkevarer i Open Food Facts legges inn av frivillige og kan mangle vitaminer og mineraler.</p>`;
   }
 
+  // Retter (estimater og egne retter) vises per porsjon, matvarer og ingredienser per 100 g.
+  function servingOf(x) {
+    if (!x || (x.source !== 'est' && x.source !== 'dish')) return null;
+    const p = (x.portions || []).find((y) => y.g > 0);
+    if (!p) return null;
+    const name = tr(p.name);
+    return { name, short: name.replace(/\s*\(.*\)\s*/g, '').trim() || 'porsjon', g: p.g, kcal: ((x.n && x.n.kcal) || 0) * p.g / 100 };
+  }
+  function kcalText(x) {
+    const s = servingOf(x);
+    return s ? `${fmt(s.kcal, 0)} kcal per ${s.short} (${fmt(s.g, 0)} g) · ${fmt(x.n.kcal, 0)} kcal per 100 g` : `${fmt(x.n.kcal, 0)} kcal per 100 g`;
+  }
   function foodHitHtml(x, i, list) {
+    const s = servingOf(x);
     return `<button class="item tap food-hit" data-food-hit="${i}" data-list="${list}">
-      <div><div class="t">${esc(x.name)}</div><div class="s">${esc(x.brand ? x.brand + ' · ' : '')}${esc(SOURCE_TEXT[x.source] || '')}${x.lastGrams ? ` · sist ${fmt(x.lastGrams, 0)} g` : ''}</div></div>
-      <span class="kc"><b>${fmt(x.n.kcal, 0)}</b><small>kcal/100 g</small></span></button>`;
+      <div><div class="t">${esc(x.name)}</div><div class="s">${esc(x.brand ? x.brand + ' · ' : '')}${esc(SOURCE_TEXT[x.source] || '')}${s ? ` · ${esc(s.name)} ${fmt(s.g, 0)} g` : ''}${x.lastGrams ? ` · sist ${fmt(x.lastGrams, 0)} g` : ''}</div></div>
+      <span class="kc"><b>${fmt(s ? s.kcal : x.n.kcal, 0)}</b><small>${s ? 'kcal/' + esc(s.short) : 'kcal/100 g'}</small></span></button>`;
   }
 
   function foodResultsHtml() {
@@ -3241,10 +3254,11 @@
     const g = grams || item.lastGrams || (portions[0] && portions[0].g) || 100;
     const paid = isPaid();
     return `<form data-form="food-add" novalidate>
-      <p class="muted small" style="margin-top:-6px">${esc(item.brand ? item.brand + ' · ' : '')}${esc(SOURCE_TEXT[item.source] || '')} · ${fmt(item.n.kcal, 0)} kcal per 100 g</p>
+      <p class="muted small" style="margin-top:-6px">${esc(item.brand ? item.brand + ' · ' : '')}${esc(SOURCE_TEXT[item.source] || '')} · ${kcalText(item)}</p>
       ${amountFieldHtml(item, g, grams ? null : item.lastAmt || (!item.lastGrams && portions[0] ? { k: PC.unitsFor(item).find((u) => u.g === portions[0].g && u.k !== 'g')?.k, q: 1 } : null))}
       ${item.source === 'est' ? '<p class="muted small food-est">Dette er et anslag for en vanlig variant av retten. Størrelse, saus og oppskrift varierer, så de faktiske tallene kan avvike en del.</p>' : ''}
       <div id="food-prev">${foodPreviewHtml(item, g)}</div>
+      ${servingOf(item) ? '<p class="muted small" style="margin:0 2px 8px">Energi i vurderingen gjelder mengden du velger. Øvrige tall i vurderingen er per 100 g.</p>' : ''}
       ${foodInsightsHtml(item.n, g, item.proc)}
       ${paid ? `<div class="field"><span>Måltid</span><select name="meal">${optionHtml(PC.MEALS, meal)}</select></div>
       <button class="btn block" type="submit">Legg til i dagboken</button>`
@@ -3468,7 +3482,7 @@
   function foodEntrySheet(x) {
     return `<form data-form="food-edit" novalidate>
       <input type="hidden" name="id" value="${esc(x.id)}">
-      <p class="muted small" style="margin-top:-6px">${esc(x.brand ? x.brand + ' · ' : '')}${esc(SOURCE_TEXT[x.source] || '')} · ${fmt(x.n.kcal, 0)} kcal per 100 g</p>
+      <p class="muted small" style="margin-top:-6px">${esc(x.brand ? x.brand + ' · ' : '')}${esc(SOURCE_TEXT[x.source] || '')} · ${kcalText(Food.itemFor(x))}</p>
       ${amountFieldHtml(Food.itemFor(x), x.grams, x.amt)}
       <div id="food-prev">${foodPreviewHtml(x, x.grams)}</div>
       <div class="field"><span>Måltid</span><select name="meal">${optionHtml(PC.MEALS, x.meal)}</select></div>
