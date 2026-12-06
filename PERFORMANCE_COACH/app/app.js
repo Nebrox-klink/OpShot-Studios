@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '85'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '86'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2852,13 +2852,15 @@
   function viewOkter() {
     if (logMode === 'mat') return viewMat();
     const s = sportOf();
-    if (!sessDraft) sessDraft = { type: 'styrke', minutes: 60, rpe: 5, sprints: 0, rounds: 0, note: '' };
+    if (!sessDraft) { sessDraft = { type: 'styrke', minutes: 60, rpe: 5, sprints: 0, rounds: 0, note: '' }; sessFresh = true; }
+    const sd = sessFresh && !sessDraft.planId && !sessDraft.healthId ? Drafts.get('session') : null;
     const load = Math.round(sessDraft.rpe * sessDraft.minutes);
     const fromPlan = sessDraft.planId ? `<p class="hk-note">${kindIcon('trening', 'sm')}Fra planen: ${esc(sessDraft.label || 'økt')}. Juster det som ble annerledes.</p>` : '';
     const fromHealth = sessDraft.healthId ? `<p class="hk-note">${HEART}${esc(sessDraft.label || 'Økt')} fra ${esc(/^(strava|whoop):/.test(sessDraft.healthId) ? sessDraft.source : Health.name())}. Velg hvor hard den føltes.</p>` : '';
     return `<div class="screen-head"><h1>Logg</h1></div>
       ${sessDraft.healthId || sessDraft.planId ? '' : logSeg()}
       ${sessDraft.healthId || sessDraft.planId ? '' : workoutsCard()}
+      ${sd ? Drafts.bar('session', sd) : ''}
       ${fromHealth}${fromPlan}
       ${sessDraft.healthId ? '' : sessDraft.hr ? `<div class="card hr-card"><div class="row"><b><span style="color:var(--red)">${glyph('heart', 'inl')}</span> ${esc(tr('Pulsopptak'))}</b><button type="button" class="linkbtn" data-action="hrrec-drop">${esc(tr('Fjern'))}</button></div>
         <p class="muted small" style="margin:2px 0 6px">${fmtDur(sessDraft.hr.duration)} · ${esc(tr('snitt'))} ${sessDraft.hr.avg} · ${esc(tr('maks'))} ${sessDraft.hr.max} bpm</p>${hrGraph(sessDraft.hr.series, sessDraft.hr.maxHr, { id: 'draft', h: 120 })}</div>`
@@ -6103,6 +6105,62 @@
     });
     return scriptCache[src];
   }
+  // Utkast: det man har fylt ut i planskjemaet eller loggen lagres på enheten mens man skriver,
+  // så det ikke forsvinner om man lukker arket eller appen. Neste gang spør vi: fortsett eller forkast.
+  const Drafts = {
+    t: null, base: null, key: null, resuming: false,
+    k(name) { return 'pc.draft.' + (me ? me.id : 'local') + '.' + name; },
+    get(name) { try { return JSON.parse(localStorage.getItem(this.k(name)) || 'null'); } catch (e) { return null; } },
+    put(name, v) { try { localStorage.setItem(this.k(name), JSON.stringify(Object.assign(v, { at: Date.now() }))); } catch (e) { /* fullt */ } },
+    drop(name) { clearTimeout(this.t); this.t = null; if (name) localStorage.removeItem(this.k(name)); },
+    fields(form) {
+      const o = {};
+      if (!form) return o;
+      for (const el of form.elements) {
+        if (!el.name || el.name === 'id' || el.type === 'hidden' || el.type === 'submit' || el.type === 'button') continue;
+        if ((el.type === 'radio' || el.type === 'checkbox') && !el.checked) continue;
+        o[el.name] = el.value;
+      }
+      return o;
+    },
+    fill(form, f) {
+      if (!form || !f) return;
+      for (const [n, v] of Object.entries(f)) {
+        const el = form.elements[n]; if (!el) continue;
+        if (el instanceof RadioNodeList || (el.length && !el.tagName)) { for (const r of el) if (r.value === v) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } }
+        else if (el.type === 'checkbox' || el.type === 'radio') { el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); }
+        else el.value = v;
+      }
+      const d = form.querySelector('.pf-more'); if (d && f.details) d.open = true;
+    },
+    // Planskjemaet
+    planSnap() { const f = $('form[data-form="plan"]'); return f ? JSON.stringify({ fields: this.fields(f), ex: Ex.draft }) : null; },
+    planLater() {
+      if (!this.key || !$('form[data-form="plan"]')) return;
+      clearTimeout(this.t);
+      this.t = setTimeout(() => {
+        const snap = this.planSnap(); if (!snap || snap === this.base) return;
+        const v = JSON.parse(snap); v.title = v.fields.title || '';
+        this.put(this.key, v);
+      }, 350);
+    },
+    // Loggen
+    sessLater() {
+      clearTimeout(this.t);
+      this.t = setTimeout(() => {
+        const f = $('form[data-form="session"]'); if (!f || !sessDraft) return;
+        sessFresh = false;
+        this.put('session', { sess: sessDraft, fields: this.fields(f), title: SESSION_TYPES[sessDraft.type] || sessDraft.type || '' });
+      }, 350);
+    },
+    bar(name, d) {
+      return `<div class="draft-bar" data-draft-name="${esc(name)}"><span class="draft-ic">${glyph('note')}</span>
+        <span class="draft-t"><b>${esc(tr('Du har et utkast'))}</b><small>${esc(d.title || tr('Uten tittel'))} · ${esc(agoShort(d.at))}</small></span>
+        <button type="button" class="draft-go" data-draft="resume">${esc(tr('Fortsett'))}</button>
+        <button type="button" class="draft-x" data-draft="discard">${esc(tr('Forkast'))}</button></div>`;
+    },
+  };
+  let sessFresh = false;
   const Ex = {
     draft: [],          // øvelsene i skjemaet som er åpent
     open: -1,           // raden som redigeres
@@ -6306,6 +6364,7 @@
     const bl = $('#ex-blk'); if (bl) bl.innerHTML = Ex.sort ? '' : exBlockAdd();
     const sb = $('.exsec-b'); if (sb) sb.innerHTML = `${exSortBtn()}<button type="button" class="back small" data-ex-pick>+ ${esc(tr('Legg til'))}</button>`;
     exPickLayer();
+    Drafts.planLater();
   }
   function paintExResults() {
     const pk = $('#ex-pick .exres'); if (!pk) return paintEx();
@@ -6493,6 +6552,32 @@
     }
     return false;
   }
+  // Utkast: lagres mens man skriver, og «Fortsett»/«Forkast» i baren øverst.
+  const draftWatch = (e) => {
+    const t = e.target; if (!t || !t.closest) return;
+    if (t.closest('form[data-form="plan"]')) Drafts.planLater();
+    else if (t.closest('form[data-form="session"]') && !t.closest('[data-draft]')) Drafts.sessLater();
+  };
+  document.addEventListener('input', draftWatch);
+  document.addEventListener('change', draftWatch);
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-draft]');
+    if (!b) { draftWatch(e); return; }
+    e.preventDefault(); e.stopPropagation();
+    const bar = b.closest('.draft-bar'); const name = bar.dataset.draftName;
+    const d = Drafts.get(name);
+    if (b.dataset.draft === 'discard' || !d) { Drafts.drop(name); bar.remove(); toast(tr('Utkastet er forkastet')); return; }
+    if (name === 'session') {
+      sessDraft = Object.assign({ type: 'styrke', minutes: 60, rpe: 5, sprints: 0, rounds: 0, note: '' }, d.sess); sessFresh = false;
+      render();
+      Drafts.fill($('form[data-form="session"]'), d.fields);
+      return;
+    }
+    Ex.draft = Array.isArray(d.ex) ? d.ex : []; Ex.keep = true; Ex.open = -1; Ex.picking = false; Ex.into = -1; Ex.sort = false;
+    const [kind, extra] = Drafts.open || ['plan-new'];
+    Drafts.resuming = true; openSheet(kind, extra); Drafts.resuming = false;
+    Drafts.fill($('form[data-form="plan"]'), d.fields);
+  }, true);
   // Dra og slipp i Rediger-lista. Pekerhendelser, så det virker likt med finger og mus.
   const ExDrag = { d: null };
   document.addEventListener('pointerdown', (e) => {
@@ -6597,7 +6682,11 @@
       Ex.keep = false;
       Ex.load().then(() => paintEx()).catch(() => {});
       title = x ? 'Rediger' : 'Legg til i planen';
-      body = planFormHtml(x, extra && kind === 'plan-new' ? extra : today());
+      const dk = kind === 'plan-new' ? 'plan-new' : 'plan-edit:' + extra;
+      const dd = Drafts.resuming ? null : Drafts.get(dk);
+      Drafts.key = dk; Drafts.open = [kind, extra];
+      body = (dd ? Drafts.bar(dk, dd) : '') + planFormHtml(x, extra && kind === 'plan-new' ? extra : today());
+      setTimeout(() => { Drafts.base = Drafts.planSnap(); }, 0);
     } else if (kind === 'plan-item') {
       const x = Plan.find(extra);
       if (!x) return;
@@ -6723,6 +6812,8 @@
   }
 
   function closeSheet() {
+    if (Drafts.key && $('form[data-form="plan"]')) { const snap = Drafts.planSnap(); if (snap && snap !== Drafts.base) { const v = JSON.parse(snap); v.title = v.fields.title || ''; Drafts.put(Drafts.key, v); } }
+    clearTimeout(Drafts.t); Drafts.key = null;
     closeExercise();
     Ex.picking = false; { const ep = $('#exp-root'); if (ep) ep.innerHTML = ''; }
     AI.reset('food', 'exercise');
@@ -8575,6 +8666,8 @@
       if (name === 'accept-code') { await loadLinks(); toast(msg); render(); return; }
       if (name === 'password') { toast(msg); render(); return; }
       if (name === 'delete-account' || name === 'admin-purge') { toast(msg); render(); return; }
+      if (name === 'plan' && Drafts.key) { Drafts.drop(Drafts.key); Drafts.base = Drafts.planSnap(); }
+      if (name === 'session') { Drafts.drop('session'); sessFresh = true; }
       toast(msg);
       closeSheet();
       if (name === 'session') { tab = sessFromPlan ? 'plan' : 'hjem'; sessFromPlan = false; }
