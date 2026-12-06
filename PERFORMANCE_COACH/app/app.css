@@ -1696,3 +1696,17 @@ button .glyph:only-child { margin: auto; }
 .rate input:checked + span { background: var(--accent); color: #fff; }
 .assess .row { align-items: baseline; }
 @media (max-width: 360px) { .sc-btn small { display: none; } }
+
+/* Varsler og bannere: kompakte, med kontrastkant (mørk i lyst tema, lys i mørkt) så de skiller seg fra kortene */
+.toast, .nbanner {
+  border: 1.5px solid color-mix(in srgb, var(--ink) 70%, transparent);
+  box-shadow: 0 6px 22px rgba(0,0,0,.28);
+}
+.toast { padding: 8px 14px; border-radius: 16px; font-size: 14px; max-width: min(88%, 360px); }
+.nbanner { width: auto; max-width: min(90%, 380px); min-width: min(70%, 260px); padding: 7px 14px 7px 7px; border-radius: 18px;
+  gap: 10px; align-items: center; z-index: 75; }
+.nbanner .ni { width: 28px; height: 28px; border-radius: 9px; }
+.nbanner .ni .glyph { width: 16px; height: 16px; }
+.nb-text { gap: 0; font-size: 14px; line-height: 1.25; }
+.nb-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-text span { font-size: 13px; -webkit-line-clamp: 1; }
