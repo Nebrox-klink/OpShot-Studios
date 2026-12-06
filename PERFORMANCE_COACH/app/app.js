@@ -82,7 +82,7 @@
   const glyph = (k, cls) => `<svg class="glyph${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GLYPH[k] || GLYPH.dot}</svg>`;
   const TAB_LABEL = { hjem: 'Hjem', plan: 'Plan', innsjekk: 'Oppfølging', okter: 'Logg', mer: 'Mer' };
   // Sider som hører til Oppfølging (ikke Mer). Gamle lenker med data-go="mer" sendes hit.
-  const FOLG_SUBS = ['folgere', 'mal', 'uke', 'koble', 'helse', 'vekt', 'progresjon', 'syklus', 'kartlegging'];
+  const FOLG_SUBS = ['folgere', 'mal', 'uke', 'vekt', 'progresjon', 'syklus', 'kartlegging'];
 
   // ---------- Tilstand ----------
 
@@ -1198,7 +1198,7 @@
       sleep == null ? 'Logg i innsjekken' : 'siste natt',
       `<svg viewBox="0 0 130 70">${stars}<path class="moon" d="M100 18a22 22 0 1 0 22 30 18 18 0 1 1-22-30z"></path>
         <path class="zz" d="M20 58h8l-8 8h8"></path></svg>`));
-    tiles.push(tile('tl-heart', Health.supported() ? 'data-go="innsjekk" data-sub="helse"' : 'data-tab="innsjekk"', 'Puls og HRV',
+    tiles.push(tile('tl-heart', Health.supported() ? 'data-go="mer" data-sub="helse"' : 'data-tab="innsjekk"', 'Puls og HRV',
       hrv != null ? esc(hrv) : rhr != null ? esc(rhr) : '–', hrv != null ? 'ms' : rhr != null ? 'bpm' : '',
       hrv != null ? (rhr != null ? 'HRV · hvilepuls ' + rhr : 'HRV') : rhr != null ? 'hvilepuls' : 'Fra klokken eller innsjekk',
       `<svg viewBox="0 0 130 70"><polyline class="ecg" pathLength="1" points="0,40 30,40 38,40 44,20 50,58 56,10 62,46 68,40 90,40 96,32 102,40 130,40"></polyline></svg>`));
@@ -1547,7 +1547,7 @@
   function healthCard() {
     if (!Health.supported()) return '';
     if (!Health.enabled()) {
-      return `<button class="card tap health-cta" data-go="innsjekk" data-sub="helse">${HEART}
+      return `<button class="card tap health-cta" data-go="mer" data-sub="helse">${HEART}
         <div><b>Koble til ${esc(Health.name())}</b><div class="muted small">Fyll ut søvn, HRV og hvilepuls automatisk${Health.ios() ? ' fra Apple Watch' : ''}.</div></div><span class="chev">›</span></button>`;
     }
     const d = Health.today();
@@ -1632,11 +1632,8 @@
         ${row('vekt', glyph('scale'), 'Vekt og vektkutt')}
         ${state.athlete.sex === 'kvinne' ? (cycleOn() ? row('syklus', glyph('moon'), menoOn() ? 'Overgangsalder' : 'Syklus') : `<button class="setting frow" data-open-sheet="cycle-setup"><span class="fic" aria-hidden="true">${glyph('moon')}</span><span class="frl">Følg syklusen</span><span class="pill">Sett opp</span></button>`) : ''}
       </section>
-      <h2>Tilkoblinger</h2>
-      <section class="card" style="padding:6px 16px">
-        ${row('koble', glyph('watch'), 'Klokker og apper', connectedNames().length ? `<span class="pill">${connectedNames().length} tilkoblet</span>` : '›')}
-        ${coachRow}
-      </section>`;
+      <h2>Coach</h2>
+      <section class="card" style="padding:6px 16px">${coachRow}</section>`;
   }
 
   function viewWizard() {
@@ -1776,13 +1773,17 @@
         ${row('data', 'Konto og data', me && me.mustChangePassword ? '<span class="pill warn">Bytt passord</span>' : '›')}
         ${isMod() ? row('admin', 'Moderator: brukere og tilgang', '<span class="pill pro">Mod</span>') : ''}
       </section>
+      ${isFollower() ? '' : `<h2>Tilkoblinger</h2>
+      <section class="card" style="padding:6px 16px">
+        ${row('koble', 'Klokker og apper', connectedNames().length ? `<span class="pill">${connectedNames().length} tilkoblet</span>` : '›')}
+      </section>`}
       <h2>Om appen</h2>
       <section class="card" style="padding:6px 16px">
         <button type="button" class="setting" data-action="intro-open"><span>Se introduksjonen</span><span>›</span></button>
         ${row('om', 'Om modellen og kilder')}
         <a class="setting" href="personvern.html" target="_blank" rel="noopener"><span>Personvern og vilkår</span><span>›</span></a>
       </section>
-      <p class="muted small" style="text-align:center;margin-top:16px">${isFollower() ? 'Utøvere, chat og tilgang finner du under Oppfølging.' : 'Innsjekk, mål, tester, syklus, klokker og coach finner du under Oppfølging.'}</p>`;
+      <p class="muted small" style="text-align:center;margin-top:16px">${isFollower() ? 'Utøvere, chat og tilgang finner du under Oppfølging.' : 'Innsjekk, mål, tester, syklus og coach finner du under Oppfølging.'}</p>`;
   }
 
   function subHead(title) {
@@ -3986,7 +3987,7 @@
     const keys = chosenMetrics();
     const names = connectedNames();
     const has = keys.some((k) => M[k]);
-    return `<button type="button" class="card tap connect-card" data-go="innsjekk" data-sub="koble">
+    return `<button type="button" class="card tap connect-card" data-go="mer" data-sub="koble">
       <div class="cc-head"><h3>Koble til</h3>
         <span class="cc-srcs">${names.length ? names.map((n) => `<span>${srcDot(n)}${esc(n)}</span>`).join('') : `<span class="muted">${esc(tr('Apple Watch, Garmin, Polar, Samsung og alle andre klokker'))}</span>`}</span>
         <span class="chev" aria-hidden="true">›</span></div>
