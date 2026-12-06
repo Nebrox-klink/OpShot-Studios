@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '71'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '72'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -6956,7 +6956,7 @@
   // Serveren lager varsler (forespørsler, godkjenninger, plan, rødt lys, abonnement). Appen henter dem hvert
   // 30. sekund når den er åpen, viser et banner øverst for nye, og en liste bak bjelleikonet på Hjem.
   const NOTIF_SEEN_KEY = 'pc.notifSeen';
-  const NOTIF_ICON = { request: 'adduser', approved: 'ok', plan: 'calendar', 'plan-done': 'ok', 'plan-note': 'chat', red: 'alert', billing: 'star', chat: 'chat', checkin: 'note' };
+  const NOTIF_ICON = { request: 'adduser', approved: 'ok', plan: 'calendar', 'plan-done': 'ok', 'plan-note': 'chat', red: 'alert', billing: 'star', chat: 'chat', checkin: 'note', 'coach-set': 'target', assessment: 'trend' };
   const Notif = {
     items: [],
     unread: 0,
@@ -7047,7 +7047,7 @@
         document.body.appendChild(el);
       }
       el.dataset.notif = x.id;
-      el.innerHTML = `<span class="ni" aria-hidden="true">${glyph(NOTIF_ICON[x.type] || 'bell')}</span>
+      el.innerHTML = `<span class="nb-app" aria-hidden="true"><img src="tenata-192.png" alt=""><i>${glyph(NOTIF_ICON[x.type] || 'bell')}</i></span>
         <span class="nb-text"><b>${esc(x.title)}</b>${x.body ? `<span>${esc(x.body)}</span>` : ''}${more > 0 ? `<span class="muted">+${more} til</span>` : ''}</span>`;
       el.setAttribute('aria-live', 'polite');
       el.hidden = false;
