@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '81'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '82'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -498,7 +498,55 @@
     notat: 'Kommentar eller beskjed…',
   };
   const DAY_NAMES = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'];
-  const kindIcon = (k, cls) => `<span class="pk ${cls || ''}" style="background:${PLAN_KINDS[k] ? PLAN_KINDS[k].color : 'var(--grey)'}"><svg viewBox="0 0 24 24" aria-hidden="true">${(PLAN_KINDS[k] || PLAN_KINDS.notat).icon}</svg></span>`;
+  // Treningsikoner: manual for styrke, og en figur i bevegelse for resten (løp, hopp, boksing …).
+  const ST = 'fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"';
+  const TRAIN_ICONS = {
+    vekt: `<g transform="rotate(-35 12 12)"><path d="M8 12h8" ${ST} stroke-width="2.4"/><rect x="4.6" y="6.6" width="3.6" height="10.8" rx="1.3" fill="currentColor"/><rect x="15.8" y="6.6" width="3.6" height="10.8" rx="1.3" fill="currentColor"/><rect x="2" y="9.2" width="2.8" height="5.6" rx="1" fill="currentColor"/><rect x="19.2" y="9.2" width="2.8" height="5.6" rx="1" fill="currentColor"/></g>`,
+    lop: `<circle cx="15.2" cy="4.4" r="2.1" fill="currentColor"/><path d="M13.6 8.2 11 13.8M7.6 10.2l3.4-1.9 3 .9 2.4 2.6M11 13.8l3.2 2.6-1 4.4M11 13.8l-2.8 2.4-3.6-.3" ${ST}/>`,
+    hopp: `<circle cx="12" cy="4.6" r="2.1" fill="currentColor"/><path d="M12 8.2v5.4M6.8 4.6 12 9.4l5.2-4.8M12 13.6l-4 4.6M12 13.6l4 4.6M8.5 21.8h7" ${ST}/>`,
+    boks: `<circle cx="7.6" cy="4.4" r="2.1" fill="currentColor"/><path d="M8.4 8.2 9.6 14M8.8 9.2h6M9 9.8l1.4 3 1.8-.6M9.6 14l-3.4 6.4M9.6 14l4.2 6.4" ${ST}/><circle cx="17.4" cy="9.2" r="2.5" fill="currentColor"/><circle cx="13.4" cy="12.2" r="2" fill="currentColor"/>`,
+    sykkel: `<circle cx="6" cy="16" r="3.6" ${ST}/><circle cx="18" cy="16" r="3.6" ${ST}/><path d="M6 16l3.6-6.4h5.6L18 16M9.6 9.6 12 16h-6M15.2 9.6l-1-2.6h-2" ${ST}/><circle cx="15.6" cy="4.2" r="1.8" fill="currentColor"/>`,
+    svom: `<circle cx="17.5" cy="8.2" r="2.1" fill="currentColor"/><path d="M3.5 12.5 8 8.6l4.2 2.6 3.2-.4M2.5 17.5c1.9 0 1.9-1.4 3.8-1.4s1.9 1.4 3.8 1.4 1.9-1.4 3.8-1.4 1.9 1.4 3.8 1.4 1.9-1.4 3.8-1.4" ${ST}/>`,
+    ball: `<circle cx="12" cy="12" r="8.6" ${ST}/><path d="m12 8.2 3.4 2.5-1.3 4h-4.2l-1.3-4zM12 8.2V3.4M15.4 10.7l4.4-1.4M14.1 14.7l2.7 3.9M9.9 14.7l-2.7 3.9M8.6 10.7l-4.4-1.4" ${ST} stroke-width="1.7"/>`,
+    racket: `<ellipse cx="14.5" cy="9" rx="5.2" ry="6" transform="rotate(40 14.5 9)" ${ST}/><path d="M10.6 13.4 4 20M12 6.4l5.4 5.4M10.6 9.4l3.8 3.8" ${ST} stroke-width="1.5"/><circle cx="5.4" cy="5.6" r="1.8" fill="currentColor"/>`,
+    toy: `<circle cx="6.6" cy="5.4" r="2.1" fill="currentColor"/><path d="M7.4 9.2l3.4 5.4M7.6 9.6l7-2.2 4.4-1.6M10.8 14.6l-4.6 5.6M10.8 14.6h6.6l1.6 5.4" ${ST}/>`,
+  };
+  const RX = [
+    ['boks', /boks|sparr|mitts|pads|sekk|kick|mma|bryt|judo|karate|taekwon|jiu|muay|kampsport/],
+    ['sykkel', /sykk|spinning|ftp|watt|landevei|terreng/],
+    ['svom', /svøm|swim|crawl|bryst ?svøm/],
+    ['racket', /tennis|padel|badminton|squash|bordtennis|racket/],
+    ['hopp', /hopp|plyo|spenst|cmj|spretth/],
+    ['toy', /tøy|mobilit|yoga|stretch|foam/],
+    ['lop', /løp|jogg|sprint|intervall|4x4|terskel|langtur|\d+ ?km|cooper|yo-?yo/],
+    ['vekt', /styrke|knebøy|markløft|benk|press|vekt|1rm|gym|manual|kettlebell/],
+    ['ball', /fotball|håndball|basket|volley|innebandy|hockey|bandy|ballspill|spill ?form|rugby/],
+  ];
+  function planSportKind() {
+    if (Plan.athleteId && me && Plan.athleteId !== me.id) {
+      const f = (followed || []).find((x) => x.athleteId === Plan.athleteId);
+      return (f && f.summary && f.summary.sportKind) || null;
+    }
+    return sportOf().kind;
+  }
+  function trainIconKey(x, sk) {
+    const t = String((x && x.title) || '').toLowerCase();
+    for (const [k, re] of RX) if (re.test(t)) return k;
+    const own = sk === 'kamp' ? 'boks' : sk === 'lag' ? 'ball' : sk === 'racket' ? 'racket' : sk === 'styrke' ? 'vekt' : null;
+    if (/kamp|match|konkurranse|turnering|cup|stevne|trening med laget|lagtrening/.test(t)) return own || 'lop';
+    if (x && Array.isArray(x.exercises) && x.exercises.some((e) => e && e.p === 'run')) return 'lop';
+    switch (x && x.sessionType) {
+      case 'kraft': return 'hopp';
+      case 'kondisjon': return sk === 'kamp' ? 'boks' : 'lop';
+      case 'teknikk': case 'sparring': case 'kamp': return own || 'lop';
+      case 'restitusjon': return 'toy';
+      default: return 'vekt';
+    }
+  }
+  const kindIcon = (k, cls, x) => {
+    const icon = k === 'trening' && x ? TRAIN_ICONS[trainIconKey(x, planSportKind())] : (PLAN_KINDS[k] || PLAN_KINDS.notat).icon;
+    return `<span class="pk ${cls || ''}" style="background:${PLAN_KINDS[k] ? PLAN_KINDS[k].color : 'var(--grey)'}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span>`;
+  };
 
   function isoWeek(key) {
     const d = new Date(key + 'T12:00:00');
@@ -659,7 +707,7 @@
       ${canTick ? `<button class="pcheck" data-action="plan-toggle" data-id="${esc(x.id)}" aria-pressed="${x.done}" aria-label="${x.done ? 'Marker som ikke gjort' : 'Marker som gjort'}" style="--kc:${k.color}"></button>`
         : `<span class="pcheck ro" aria-hidden="true" style="--kc:${k.color}" ${x.done ? 'data-on' : ''}></span>`}
       <button class="pbody" data-open-sheet="plan-item" data-id="${esc(x.id)}">
-        ${kindIcon(x.kind)}
+        ${kindIcon(x.kind, '', x)}
         <span class="ptext"><span class="t">${esc(x.title)}</span>
           ${planMeta(x) ? `<span class="s">${esc(planMeta(x))}</span>` : ''}
           ${x.details ? `<span class="d">${esc(x.details)}</span>` : ''}
@@ -1094,7 +1142,7 @@
     const canEdit = Plan.canWrite && Plan.mine(x);
     const dayIdx = (new Date(x.date + 'T12:00:00').getDay() + 6) % 7;
     return `<div class="pdetail">
-        <div class="row" style="justify-content:flex-start;gap:12px">${kindIcon(x.kind, 'lg')}
+        <div class="row" style="justify-content:flex-start;gap:12px">${kindIcon(x.kind, 'lg', x)}
           <div><div class="muted small">${esc(k.label)} · ${esc(DAY_NAMES[dayIdx])} ${esc(shortDate(x.date))}${x.time ? ' kl. ' + esc(x.time) : ''}</div>
           <div style="font-size:20px;font-weight:700">${esc(x.title)}</div></div></div>
         ${planMeta(x) ? `<p class="muted small" style="margin:10px 0 0">${esc(planMeta(x))}</p>` : ''}
@@ -2490,7 +2538,7 @@
     const plan = pl ? `<h2>Ukeplan</h2><section class="card">
         ${pl.total ? `<div class="row"><b>${pl.done}/${pl.total} gjort</b><span class="muted small">uke ${isoWeek(pl.from)}</span></div>
           <div class="pbar" style="margin:8px 0 10px"><i style="width:${Math.round((pl.done / pl.total) * 100)}%"></i></div>
-          ${pl.next.length ? `<div class="list">${pl.next.map((x) => `<div class="item"><div>${kindIcon(x.kind)}</div><div style="flex:1;min-width:0"><div class="t">${esc(x.title)}</div><div class="s">${esc(shortDate(x.date))}${x.time ? ' · ' + esc(x.time) : ''}</div></div></div>`).join('')}</div>` : '<p class="muted small">Alt i uken er gjort.</p>'}`
+          ${pl.next.length ? `<div class="list">${pl.next.map((x) => `<div class="item"><div>${kindIcon(x.kind, '', x)}</div><div style="flex:1;min-width:0"><div class="t">${esc(x.title)}</div><div class="s">${esc(shortDate(x.date))}${x.time ? ' · ' + esc(x.time) : ''}</div></div></div>`).join('')}</div>` : '<p class="muted small">Alt i uken er gjort.</p>'}`
           : '<p class="muted small" style="margin-top:0">Ingenting planlagt denne uken.</p>'}
         <button class="btn block ghost" style="margin-top:10px" data-action="plan-athlete" data-id="${id}">${pl.total ? 'Åpne ukeplanen' : 'Lag ukeplan'}</button></section>` : '';
     const sess = `<h2>Siste økter</h2>${s.recentSessions && s.recentSessions.length ? `<div class="list">${s.recentSessions.map((x) => {

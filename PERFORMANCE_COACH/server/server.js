@@ -202,6 +202,7 @@ function summaryOf(db, athleteId) {
   const lastCheckin = (state.checkins || []).slice().sort((a, b) => b.date.localeCompare(a.date))[0];
   const out = {
     name: athlete.name,
+    sportKind: PC.sportOf(state.athlete && state.athlete.sport).kind,
     traffic: S.traffic,
     readiness: S.readiness ? S.readiness.score : null,
     acwr: S.load.ratio,
