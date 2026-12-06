@@ -12,6 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const PC = require('../app/model.js');
+const CT = require('./coachtools.js');
 const { createFood } = require('./food.js');
 const { createConnect } = require('./connect.js');
 const { createAi, AiError } = require('./ai.js');
@@ -59,7 +60,7 @@ function gzipped(full, buf) {
 // ---------- Lagring ----------
 
 function emptyDb() {
-  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {}, connections: [], messages: [], chatRead: {}, purged: [] };
+  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {}, connections: [], messages: [], chatRead: {}, purged: [], coachSet: {}, assessments: {} };
 }
 
 function loadDb(file) {
@@ -197,7 +198,7 @@ function summaryOf(db, athleteId) {
     return { name: athlete.name, empty: true, error: true };
   }
   const lastCheckin = (state.checkins || []).slice().sort((a, b) => b.date.localeCompare(a.date))[0];
-  return {
+  const out = {
     name: athlete.name,
     traffic: S.traffic,
     readiness: S.readiness ? S.readiness.score : null,
@@ -236,6 +237,19 @@ function summaryOf(db, athleteId) {
     cycle: sharedCycleOf(state, today),
     empty: false,
   };
+  // Til coachens verktøy: snitt fra innsjekkene, kosthold mot målet, justeringene coachen har satt,
+  // vurderinger, hva som venter, og forslag til hva som bør justeres.
+  const settings = (db.coachSet && db.coachSet[athleteId]) || {};
+  const assessments = ((db.assessments && db.assessments[athleteId]) || []).slice().sort((a, b) => b.at - a.at);
+  out.avg = CT.checkinAverages(state, today, 7);
+  out.nutrition = CT.nutritionOf(state, today, settings.foodGoal);
+  out.settings = settings;
+  out.assessments = assessments.slice(0, 12);
+  out.due = CT.dueOf(settings, assessments, state, today);
+  const nextFrom = PC.addDays(CT.weekStart(today), 7);
+  out.nextWeekPlanned = (db.plans[athleteId] || []).filter((x) => x.date >= nextFrom && x.date <= PC.addDays(nextFrom, 6)).length;
+  out.insights = CT.insightsOf(out);
+  return out;
 }
 
 // Kartleggingen fra første innlogging, vurdert per område. Coachen ser vurderingen og enkeltsvarene som bør tas opp.
@@ -564,6 +578,9 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
     delete db.data[u.id];
     delete db.plans[u.id];
     delete db.templates[u.id];
+    delete db.coachSet[u.id];
+    delete db.assessments[u.id];
+    for (const list of Object.values(db.assessments)) for (const x of list) if (x.by === u.id) { x.by = null; x.byName = 'Slettet bruker'; }
     // Punkter en coach har lagt i andres planer beholdes, men uten navnet.
     for (const list of Object.values(db.plans)) {
       for (const x of list) if (x.createdBy === u.id) { x.createdBy = null; x.createdByName = 'Slettet bruker'; }
@@ -1179,6 +1196,70 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         return send(res, 200, { message: view(msg) });
       }
       throw new HttpError(405, 'Metode ikke støttet');
+    }
+
+    // ---------- Coachens verktøy ----------
+    // Justeringer (kostholdsmål, belastning, fokus, faste vurderinger) og coachens uke- og månedsvurderinger.
+    const coachMatch = /^\/api\/athletes\/([\w-]+)\/(settings|assessments)(?:\/([\w-]+))?$/.exec(p);
+    if (coachMatch) {
+      const u = requireUser(req);
+      const athleteId = coachMatch[1];
+      const link = db.links.find((l) => l.athleteId === athleteId && l.followerId === u.id && l.status === 'approved');
+      if (!link) throw new HttpError(403, 'Utøveren har ikke godkjent tilgang til deg');
+      if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Coaching for å se denne utøveren.');
+      if (m !== 'GET' && !canFollow(u)) throw new HttpError(403, 'Bare coacher kan gjøre dette');
+      if (coachMatch[2] === 'settings') {
+        if (m === 'GET') return send(res, 200, { settings: db.coachSet[athleteId] || {} });
+        if (m !== 'PUT') throw new HttpError(405, 'Metode ikke støttet');
+        const b = await readBody(req);
+        const prev = db.coachSet[athleteId] || {};
+        const next = CT.cleanSettings(b || {}, prev);
+        next.by = u.id; next.byName = u.name; next.updatedAt = Date.now();
+        db.coachSet[athleteId] = next;
+        const what = [];
+        if ('foodGoal' in b) what.push(next.foodGoal ? `kostholdsmål ${next.foodGoal.kcal} kcal` : 'kostholdsmålet er fjernet');
+        if ('load' in b) what.push(next.load ? 'belastning denne perioden' : 'belastningsgrensen er fjernet');
+        if ('focus' in b && next.focus) what.push(`fokus: ${next.focus}`);
+        if ('checkins' in b) what.push(next.checkins && next.checkins.weekly ? 'ukentlig oppfølging' : 'oppfølging');
+        if (what.length) notify(athleteId, 'coach-set', `${u.name} har justert planen din`, what.join(' · '), { tab: 'innsjekk' });
+        save();
+        return send(res, 200, { settings: next });
+      }
+      const list = db.assessments[athleteId] || (db.assessments[athleteId] = []);
+      const aid = coachMatch[3];
+      if (m === 'GET' && !aid) return send(res, 200, { assessments: list.slice().sort((a, b) => b.at - a.at) });
+      if (m === 'POST' && !aid) {
+        const b = CT.cleanAssessment(await readBody(req) || {});
+        if (!b.period) throw new HttpError(400, 'Velg uke eller måned');
+        if (!b.text && !Object.keys(b.ratings).length) throw new HttpError(400, 'Skriv en vurdering eller gi en karakter');
+        const old = list.find((x) => x.kind === b.kind && x.period === b.period && x.by === u.id);
+        const item = Object.assign(old || { id: crypto.randomBytes(9).toString('base64url') }, b, { by: u.id, byName: u.name, at: Date.now() });
+        if (!old) list.push(item);
+        if (list.length > 200) list.splice(0, list.length - 200);
+        notify(athleteId, 'assessment', b.kind === 'mnd' ? `Månedsvurdering fra ${u.name}` : `Ukevurdering fra ${u.name}`,
+          b.text ? b.text.slice(0, 200) : 'Se vurderingen under Oppfølging.', { tab: 'innsjekk' });
+        save();
+        return send(res, old ? 200 : 201, { assessment: item });
+      }
+      const item = aid && list.find((x) => x.id === aid);
+      if (!item) throw new HttpError(404, 'Fant ikke vurderingen');
+      if (m === 'DELETE') {
+        if (item.by !== u.id) throw new HttpError(403, 'Du kan bare slette egne vurderinger');
+        db.assessments[athleteId] = list.filter((x) => x !== item);
+        save();
+        return send(res, 200, { ok: true });
+      }
+      throw new HttpError(405, 'Metode ikke støttet');
+    }
+
+    // Utøveren: det coachen har satt, og coachens vurderinger.
+    if (m === 'GET' && p === '/api/coach-settings') {
+      const u = requireUser(req);
+      const has = db.links.some((l) => l.athleteId === u.id && l.status === 'approved');
+      const settings = has ? db.coachSet[u.id] || {} : {};
+      const assessments = has ? (db.assessments[u.id] || []).slice().sort((a, b) => b.at - a.at).slice(0, 12) : [];
+      const today = PC.dayKey(new Date());
+      return send(res, 200, { settings, assessments, due: CT.dueOf(settings, assessments, db.data[u.id] || {}, today) });
     }
 
     const sumMatch = /^\/api\/athletes\/([\w-]+)\/summary$/.exec(p);

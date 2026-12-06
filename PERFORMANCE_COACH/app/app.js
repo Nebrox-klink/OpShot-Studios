@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '68'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '69'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -974,8 +974,8 @@
     }
     const W = PC.weekEnergy(Object.assign({}, state.athlete, Food.needInput()), days);
     if (!W) return null;
-    // Eget mål under Kosthold: brukes som snitt, og fordeles likevel etter treningen.
-    const g = state.athlete.foodGoal;
+    // Eget mål under Kosthold (eller satt av coachen): brukes som snitt, og fordeles likevel etter treningen.
+    const g = foodGoalNow();
     if (g && g.kcal && W.avg) {
       const avgCarb = W.days.reduce((a, x) => a + x.carb, 0) / 7;
       for (const x of W.days) {
@@ -995,7 +995,7 @@
     const W = energyWeek();
     const D = W && W.days.find((x) => x.date === date);
     if (D) return D;
-    if (state.athlete.foodGoal && state.athlete.foodGoal.kcal) return Food.goal();
+    if (foodGoalNow() && foodGoalNow().kcal) return Food.goal();
     const sessions = state.sessions.filter((x) => x.date === date).map((x) => ({ minutes: x.minutes, rpe: x.rpe, type: x.type }));
     const one = PC.weekEnergy(Object.assign({}, state.athlete, Food.needInput()), [{ date, sessions }]);
     return one ? one.days[0] : null;
@@ -1554,6 +1554,7 @@
       </div>
       ${newUser ? `<div class="ok-note"><b>Velkommen!</b> Start med innsjekk, logg en økt, og legg inn en test når du er klar.</div>` : ''}
       ${Chat.homeHtml()}
+      ${coachSetCardHtml(true)}
       ${formHero(S, anim)}
       ${profileFocusHtml()}
       ${topicTiles(S, true)}
@@ -1573,6 +1574,276 @@
   function syncBar() {
     return token ? `<p class="muted small" style="margin-top:18px;text-align:center">Synk: <span id="sync-text">${esc(syncText)}</span></p>`
       : `<p class="muted small" style="margin-top:18px;text-align:center">Lokal modus. <button class="back small" data-go="mer" data-sub="data">Logg inn for å synke</button></p>`;
+  }
+
+  // ---------- Fra coachen (utøversiden) ----------
+  // Det coachen har satt: kostholdsmål (brukes i stedet for utøverens eget), belastning, fokus,
+  // faste ukeoppfølginger og coachens vurderinger. Hentes fra serveren når utøveren har en godkjent coach.
+  let coachSet = null;
+  async function loadCoachSet() {
+    if (!token || isFollower() || !links || !links.asAthlete.some((l) => l.status === 'approved')) { coachSet = null; return; }
+    try { coachSet = await api('GET', '/api/coach-settings'); } catch (e) { /* beholder det vi har */ }
+  }
+  function coachFoodGoal() {
+    const g = coachSet && coachSet.settings && coachSet.settings.foodGoal;
+    return g && g.kcal ? g : null;
+  }
+  // Kostholdsmålet som gjelder: coachens først, så utøverens eget.
+  function foodGoalNow() { return coachFoodGoal() || state.athlete.foodGoal; }
+  function loadLimitParts(l) {
+    if (!l) return [];
+    const out = [];
+    if (l.change) out.push(`${l.change > 0 ? '+' : '−'}${Math.abs(l.change)} % belastning`);
+    if (l.maxRpe) out.push(`maks RPE ${l.maxRpe}`);
+    if (l.maxSessions != null) out.push(`maks ${l.maxSessions} ${l.maxSessions === 1 ? 'økt' : 'økter'} i uken`);
+    if (l.restDays) out.push(`${l.restDays} ${l.restDays === 1 ? 'hviledag' : 'hviledager'}`);
+    return out;
+  }
+  const ASSESS_KEYS = [['progresjon', 'Progresjon'], ['belastning', 'Belastning'], ['restitusjon', 'Restitusjon'], ['kosthold', 'Kosthold'], ['motivasjon', 'Motivasjon']];
+  const monthName = (p) => { const d = new Date(p + '-15T12:00:00'); return d.toLocaleDateString(LOC, { month: 'long', year: 'numeric' }); };
+  const assessTitle = (a) => (a.kind === 'mnd' ? `Månedsvurdering ${monthName(a.period)}` : `Ukevurdering uke ${isoWeek(a.period)}`);
+  function assessmentHtml(a, canDelete, athleteId) {
+    const r = Object.entries(a.ratings || {});
+    return `<section class="card assess">
+      <div class="row"><b>${esc(assessTitle(a))}</b><span class="muted small">${esc(a.byName || '')}</span></div>
+      ${r.length ? `<div class="chips" style="margin:8px 0">${r.map(([k, v]) => `<span class="pill">${esc((ASSESS_KEYS.find((x) => x[0] === k) || [k, k])[1])} ${esc(v)}/10</span>`).join('')}</div>` : ''}
+      ${a.text ? `<p class="small" style="white-space:pre-wrap">${esc(a.text)}</p>` : ''}
+      ${a.nextFocus ? `<p class="small"><b>Fokus videre:</b> ${esc(a.nextFocus)}</p>` : ''}
+      ${canDelete ? `<div class="row" style="justify-content:flex-end;gap:8px"><button class="btn small ghost" data-action="coach-assess" data-id="${esc(athleteId)}" data-kind="${esc(a.kind)}" data-period="${esc(a.period)}">Endre</button>
+        <button class="btn small danger" data-action="coach-assess-del" data-id="${esc(athleteId)}" data-kind="${esc(a.id)}">Slett</button></div>` : ''}</section>`;
+  }
+
+  // Kortet på Oppfølging (utøver). compact = kort versjon på Hjem, bare når det er noe å gjøre eller vite.
+  function coachSetCardHtml(compact) {
+    if (!coachSet) return '';
+    const s = coachSet.settings || {};
+    const due = coachSet.due || {};
+    const last = (coachSet.assessments || [])[0];
+    const load = loadLimitParts(s.load);
+    const fg = s.foodGoal;
+    if (compact) {
+      if (!due.athleteReview && !s.focus && !load.length) return '';
+      return `<button class="card tap coachset-mini" data-go="innsjekk" data-sub="${due.athleteReview ? 'uke' : ''}">${glyph('users', 'inl')}
+        <span style="flex:1;min-width:0"><b>${esc(due.athleteReview ? 'Coachen ber om ukeoppfølging' : 'Fra coachen')}</b>
+          <span class="muted small">${esc(due.athleteReview ? 'Tar et par minutter. Trykk for å starte.' : [s.focus, load.join(' · ')].filter(Boolean).join(' · '))}</span></span><span class="chev">›</span></button>`;
+    }
+    const rows = [];
+    if (due.athleteReview) rows.push(`<button class="setting frow cs-due" data-sub="uke"><span class="fic">${glyph('week')}</span><span class="frl"><b>Ukeoppfølging</b><small>Coachen ber om en oppsummering av uken</small></span><span class="pill warn">Ta nå</span></button>`);
+    if (s.focus) rows.push(`<div class="cs-row"><span class="fic">${glyph('target')}</span><span><small>Fokus</small><b>${esc(s.focus)}</b></span></div>`);
+    if (load.length) rows.push(`<div class="cs-row"><span class="fic">${glyph('trend')}</span><span><small>Belastning</small><b>${esc(load.join(' · '))}</b>${s.load.note ? `<em>${esc(s.load.note)}</em>` : ''}</span></div>`);
+    if (fg) rows.push(`<button class="cs-row tap" data-open-sheet="food-goal"><span class="fic">${glyph('food')}</span><span><small>Kostholdsmål</small><b>${fmt(fg.kcal, 0)} kcal${fg.prot ? ` · ${fg.prot} g protein` : ''}</b>${fg.note ? `<em>${esc(fg.note)}</em>` : ''}</span><span class="chev">›</span></button>`);
+    if (last) rows.push(`<button class="cs-row tap" data-open-sheet="coach-assess-list"><span class="fic">${glyph('bulb')}</span><span><small>${esc(assessTitle(last))}</small><b>${esc((last.text || 'Se vurderingen').slice(0, 90))}${(last.text || '').length > 90 ? '…' : ''}</b></span><span class="chev">›</span></button>`);
+    if (!rows.length) return '';
+    return `<h2>Fra coachen${s.byName ? ` <span class="muted">${esc(s.byName)}</span>` : ''}</h2><section class="card coachset">${rows.join('')}</section>`;
+  }
+
+  // ---------- Coachens verktøy ----------
+  let athTab = 'oversikt';
+  const Coach = {
+    find(id) { return (followed || []).find((x) => x.athleteId === id); },
+    async refresh(id) {
+      try {
+        const r = await api('GET', `/api/athletes/${id}/summary`);
+        const f = Coach.find(id);
+        if (f) f.summary = r.summary;
+      } catch (e) { /* viser det vi har */ }
+    },
+    async saveSettings(id, patch) {
+      const r = await api('PUT', `/api/athletes/${id}/settings`, patch);
+      const f = Coach.find(id);
+      if (f && f.summary) f.summary.settings = r.settings;
+      await Coach.refresh(id);
+    },
+  };
+  const dowNow = () => (new Date(today() + 'T12:00:00').getDay() + 6) % 7;
+
+  // Oppgaver for coachen denne uken, samlet fra alle utøvere.
+  function coachTodo() {
+    const out = [];
+    for (const f of followed || []) {
+      const s = f.summary;
+      if (f.locked || !s || s.empty) continue;
+      const id = f.athleteId;
+      const due = s.due || {};
+      const top = (s.insights || []).find((x) => x.level === 'høy');
+      if (top) out.push({ p: 0, name: s.name, text: top.title, btn: 'Se', attr: `data-action="athlete-open" data-id="${esc(id)}"` });
+      if (due.coachWeek) out.push({ p: 1, name: s.name, text: 'Ukevurdering', btn: 'Vurder', attr: `data-action="coach-assess" data-id="${esc(id)}" data-kind="uke"` });
+      if (due.coachMonth) out.push({ p: 1, name: s.name, text: 'Månedsvurdering', btn: 'Vurder', attr: `data-action="coach-assess" data-id="${esc(id)}" data-kind="mnd"` });
+      if (s.nextWeekPlanned === 0 && dowNow() >= 2) out.push({ p: 2, name: s.name, text: 'Ingen plan for neste uke', btn: 'Planlegg', attr: `data-action="coach-do" data-id="${esc(id)}" data-kind="plan-next"` });
+    }
+    return out.sort((a, b) => a.p - b.p).slice(0, 8);
+  }
+
+  function coachShortcutsHtml() {
+    const b = (kind, ic, label, sub) => `<button type="button" class="sc-btn" data-action="coach-pick" data-kind="${kind}"><span class="sc-ic">${glyph(ic)}</span><b>${esc(label)}</b><small>${esc(sub)}</small></button>`;
+    return `<div class="coach-sc">
+      ${b('plan-next', 'calendar', 'Planlegg', 'neste uke')}
+      ${b('uke', 'week', 'Vurder uke', 'progresjon')}
+      ${b('mnd', 'trend', 'Vurder mnd', 'utvikling')}
+      ${b('juster', 'target', 'Juster', 'mat og last')}</div>`;
+  }
+
+  function coachTodoHtml() {
+    const list = coachTodo();
+    if (!list.length) return '';
+    return `<h2 class="grp">Å gjøre <span class="muted">${list.length}</span></h2><section class="card todo">
+      ${list.map((x) => `<div class="todo-row"><span style="flex:1;min-width:0"><b>${esc(x.name)}</b><span class="muted small">${esc(x.text)}</span></span>
+        <button class="btn small" ${x.attr}>${esc(x.btn)}</button></div>`).join('')}</section>`;
+  }
+
+  // Velg utøver for en snarvei. Med én utøver går man rett videre.
+  function coachPickSheet(kind) {
+    const list = (followed || []).filter((f) => !f.locked && f.summary && !f.summary.empty);
+    if (!list.length) return '<div class="empty">Ingen utøvere med data ennå.</div>';
+    return `<div class="list">${list.map((f) => {
+      const s = f.summary, due = s.due || {};
+      const hint = kind === 'uke' ? (due.coachWeek ? 'Forfaller nå' : '') : kind === 'mnd' ? (due.coachMonth ? 'Forfaller nå' : '') : kind === 'plan-next' ? (s.nextWeekPlanned === 0 ? 'Ingen plan neste uke' : `${s.nextWeekPlanned} punkter neste uke`) : (s.insights && s.insights[0] ? s.insights[0].title : '');
+      return `<button class="item tap" data-action="coach-do" data-id="${esc(f.athleteId)}" data-kind="${esc(kind)}"><span class="avatar t-${esc(traffOf(s))}">${esc(initialsOf(s.name))}</span>
+        <div style="flex:1;min-width:0"><div class="t">${esc(s.name)}</div>${hint ? `<div class="s">${esc(hint)}</div>` : ''}</div><span class="chev">›</span></button>`;
+    }).join('')}</div>`;
+  }
+
+  // Hva coachen kan justere, med det som er satt nå.
+  function coachAdjustMenu(id) {
+    const f = Coach.find(id);
+    const s = (f && f.summary) || {};
+    const st = s.settings || {};
+    const n = s.nutrition || {};
+    const row = (sec, ic, label, val) => `<button class="setting frow" data-action="coach-adjust" data-id="${esc(id)}" data-kind="${sec}"><span class="fic">${glyph(ic)}</span><span class="frl"><b>${esc(label)}</b><small>${esc(val)}</small></span><span class="chev">›</span></button>`;
+    const c = st.checkins || {};
+    return `<section class="card" style="padding:6px 16px">
+      ${row('food', 'food', 'Kostholdsmål', st.foodGoal ? `${st.foodGoal.kcal} kcal${st.foodGoal.prot ? ` · ${st.foodGoal.prot} g protein` : ''}` : n.goal ? `Bruker ${n.goalSource === 'utøver' ? 'utøverens eget' : 'utregnet'} mål: ${n.goal.kcal} kcal` : 'Ikke satt')}
+      ${row('load', 'trend', 'Belastning', loadLimitParts(st.load).join(' · ') || 'Ingen grense')}
+      ${row('focus', 'target', 'Fokus for perioden', st.focus || 'Ikke satt')}
+      ${row('checkins', 'week', 'Faste vurderinger', [c.weekly && 'ukentlig', c.monthly && 'månedlig'].filter(Boolean).join(' og ') || 'Av')}</section>
+      <p class="muted small">Utøveren får varsel og ser endringene under Oppfølging. Kostholdsmålet brukes i matdagboken i stedet for utøverens eget.</p>`;
+  }
+
+  function coachAdjustSheet(id, sec) {
+    const f = Coach.find(id);
+    const s = (f && f.summary) || {};
+    const st = s.settings || {};
+    const n = s.nutrition || {};
+    const hid = `<input type="hidden" name="id" value="${esc(id)}"><input type="hidden" name="sec" value="${esc(sec)}">`;
+    const clear = (label) => `<button type="button" class="btn block ghost" style="margin-top:8px" data-action="coach-set-clear" data-id="${esc(id)}" data-kind="${esc(sec)}">${esc(label)}</button>`;
+    if (sec === 'food') {
+      const g = st.foodGoal || n.goal || {};
+      const avg = n.avg;
+      return `<form data-form="coach-set" novalidate>${hid}
+        <div class="cs-ref">${avg ? `<div><small>Spiser i snitt (${n.loggedDays} d)</small><b>${fmt(avg.kcal, 0)} kcal · ${fmt(avg.prot, 0)} g protein</b></div>` : '<div><small>Spiser</small><b>Ingen dager logget siste uke</b></div>'}
+          ${n.goal ? `<div><small>${n.goalSource === 'coach' ? 'Ditt mål nå' : n.goalSource === 'utøver' ? 'Utøverens eget mål' : 'Utregnet behov'}</small><b>${fmt(n.goal.kcal, 0)} kcal${n.goal.prot ? ` · ${n.goal.prot} g protein` : ''}</b></div>` : ''}
+          ${n.weightKg ? `<div><small>Vekt</small><b>${fmt(n.weightKg, 1)} kg${n.goal && n.goal.prot ? ` · ${fmt(n.goal.prot / n.weightKg, 1)} g protein/kg` : ''}</b></div>` : ''}</div>
+        <div class="field"><span>Kalorier per dag (snitt)</span><input type="text" inputmode="numeric" name="kcal" value="${esc(g.kcal || '')}" required></div>
+        <div class="chips" style="margin:-4px 0 12px">${[-300, -150, 150, 300, 500].map((d) => `<button type="button" class="chip" data-action="coach-kcal" data-kind="${d}">${d > 0 ? '+' : '−'}${Math.abs(d)}</button>`).join('')}</div>
+        <div class="grid2" style="margin:0">
+          <div class="field"><span>Protein (g)</span><input type="text" inputmode="numeric" name="prot" value="${esc(g.prot ?? '')}"></div>
+          <div class="field"><span>Karbo (g)</span><input type="text" inputmode="numeric" name="carb" value="${esc(g.carb ?? '')}"></div>
+          <div class="field"><span>Fett (g)</span><input type="text" inputmode="numeric" name="fat" value="${esc(g.fat ?? '')}"></div></div>
+        <div class="field"><span>Beskjed til utøveren (valgfritt)</span><input type="text" name="note" maxlength="200" value="${esc((st.foodGoal && st.foodGoal.note) || '')}" placeholder="f.eks. Mer karbo før og etter økter"></div>
+        <p class="muted small">Tallene er et snitt. Appen fordeler dem fortsatt etter treningen: mer på treningsdager, mindre på hviledager.</p>
+        <button class="btn block" type="submit">Lagre kostholdsmål</button>
+        ${st.foodGoal ? clear('Fjern målet (utøveren bruker sitt eget)') : ''}</form>`;
+    }
+    if (sec === 'load') {
+      const l = st.load || {};
+      const opt = (vals, cur, label) => vals.map((v) => `<option value="${v}"${String(cur ?? '') === String(v) ? ' selected' : ''}>${label(v)}</option>`).join('');
+      return `<form data-form="coach-set" novalidate>${hid}
+        <div class="cs-ref"><div><small>Belastningsforhold</small><b>${fmt(s.acwr, 2)} · ${esc(acwrText(s.acwr))}</b></div>
+          <div><small>Siste 7 dager</small><b>${s.weekSessions ?? 0} økter · belastning ${fmt(s.weekLoad, 0)}</b></div></div>
+        <div class="field"><span>Endring i belastning</span><select name="change">${opt([-50, -40, -30, -20, -10, '', 10, 20, 30], l.change, (v) => (v === '' ? 'Ingen endring' : `${v > 0 ? '+' : '−'}${Math.abs(v)} %`))}</select></div>
+        <div class="grid2" style="margin:0">
+          <div class="field"><span>Maks intensitet (RPE)</span><select name="maxRpe">${opt(['', 4, 5, 6, 7, 8, 9], l.maxRpe, (v) => (v === '' ? 'Ingen grense' : `RPE ${v}`))}</select></div>
+          <div class="field"><span>Maks økter i uken</span><select name="maxSessions">${opt(['', 2, 3, 4, 5, 6, 7, 8, 10, 12], l.maxSessions, (v) => (v === '' ? 'Ingen grense' : v))}</select></div>
+          <div class="field"><span>Hviledager i uken</span><select name="restDays">${opt(['', 1, 2, 3, 4], l.restDays, (v) => (v === '' ? 'Ikke satt' : v))}</select></div></div>
+        <div class="field"><span>Beskjed til utøveren (valgfritt)</span><input type="text" name="note" maxlength="200" value="${esc(l.note || '')}" placeholder="f.eks. Rolig uke etter sykdom"></div>
+        <button class="btn block" type="submit">Lagre belastning</button>
+        <button type="button" class="btn block ghost" style="margin-top:8px" data-action="coach-do" data-id="${esc(id)}" data-kind="plan">Endre øktene i planen</button>
+        ${st.load ? clear('Fjern grensene') : ''}</form>`;
+    }
+    if (sec === 'focus') {
+      return `<form data-form="coach-set" novalidate>${hid}
+        <div class="field"><span>Fokus for perioden</span><input type="text" name="focus" maxlength="200" value="${esc(st.focus || '')}" placeholder="f.eks. Søvn før kl. 23 og spis etter økt"></div>
+        <div class="chips" style="margin:-4px 0 12px">${['Søvn og restitusjon', 'Spis nok rundt øktene', 'Teknikk før fart', 'Rolig oppbygging etter skade', 'Konkurranseforberedelse'].map((t) => `<button type="button" class="chip" data-action="coach-focus-pick" data-kind="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+        <button class="btn block" type="submit">Lagre fokus</button>
+        ${st.focus ? clear('Fjern fokus') : ''}</form>`;
+    }
+    const c = st.checkins || {};
+    return `<form data-form="coach-set" novalidate>${hid}
+      <label class="switchrow"><input type="checkbox" name="weekly" ${c.weekly ? 'checked' : ''}><span><b>Ukentlig</b><small>Utøveren blir bedt om ukeoppfølging fra fredag, og du får påminnelse om å vurdere uken.</small></span></label>
+      <label class="switchrow"><input type="checkbox" name="monthly" ${c.monthly ? 'checked' : ''}><span><b>Månedlig</b><small>Du får påminnelse om månedsvurdering mot slutten av måneden.</small></span></label>
+      <button class="btn block" type="submit">Lagre</button></form>`;
+  }
+
+  // Coachens uke- eller månedsvurdering, med tallene fra perioden øverst.
+  function coachAssessSheet(id, kind, period) {
+    const f = Coach.find(id);
+    const s = (f && f.summary) || {};
+    const per = period || (kind === 'mnd' ? today().slice(0, 7) : weekStartOf(today()));
+    const old = (s.assessments || []).find((a) => a.kind === kind && a.period === per && a.by === me.id) || {};
+    const a = s.avg || {}, n = s.nutrition || {}, pl = s.plan;
+    const r = s.review;
+    const ctx = [
+      a.days ? `Innsjekk ${a.days}/7 d · søvn ${a.sleepHours ?? '–'} t · overskudd ${a.fatigue ?? '–'}/5 · stress ${a.stress ?? '–'}/5` : 'Ingen innsjekk siste uke',
+      `${s.weekSessions ?? 0} økter · belastningsforhold ${fmt(s.acwr, 2)}${pl && pl.total ? ` · plan ${pl.done}/${pl.total}` : ''}`,
+      n.avg ? `Kosthold ${n.avg.kcal}${n.goal ? `/${n.goal.kcal}` : ''} kcal · ${n.avg.prot} g protein (${n.loggedDays} d)` : 'Kosthold ikke logget',
+    ];
+    const rate = (k, label) => `<div class="rate-row"><span>${esc(label)}</span><div class="rate">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => `<label><input type="radio" name="r_${k}" value="${v}" ${(old.ratings || {})[k] === v ? 'checked' : ''}><span>${v}</span></label>`).join('')}</div></div>`;
+    return `<form data-form="coach-assess" novalidate>
+      <input type="hidden" name="id" value="${esc(id)}"><input type="hidden" name="kind" value="${esc(kind)}">
+      <div class="field"><span>${kind === 'mnd' ? 'Måned' : 'Uke (velg en dag i uken)'}</span><input type="${kind === 'mnd' ? 'month' : 'date'}" name="period" value="${esc(per)}"></div>
+      <div class="cs-ref">${ctx.map((x) => `<div><b>${esc(x)}</b></div>`).join('')}
+        ${r && kind === 'uke' && r.weekStart === per ? `<div><small>Utøverens ukeoppfølging</small><b>${esc([r.highlights, r.problems].filter(Boolean).join(' · ').slice(0, 160) || 'Levert')}</b></div>` : ''}</div>
+      <p class="muted small" style="margin:4px 0 6px">Karakter 1–10 (valgfritt)</p>
+      ${ASSESS_KEYS.map(([k, l]) => rate(k, l)).join('')}
+      <div class="field"><span>Vurdering</span><textarea name="text" rows="4" maxlength="1500" placeholder="Hva gikk bra, hva bør justeres?">${esc(old.text || '')}</textarea></div>
+      <div class="field"><span>Fokus videre</span><input type="text" name="nextFocus" maxlength="300" value="${esc(old.nextFocus || '')}"></div>
+      <label class="switchrow"><input type="checkbox" name="setFocus"><span><b>Bruk som fokus for perioden</b><small>Vises for utøveren under Fra coachen.</small></span></label>
+      <button class="btn block" type="submit">${old.id ? 'Lagre endringer' : 'Send vurdering'}</button></form>`;
+  }
+
+  // Forslag fra dataene, med knapper som åpner riktig verktøy.
+  function insightsHtml(s, id) {
+    const list = s.insights || [];
+    if (!list.length) return `<section class="card cins-ok"><b>${glyph('ok', 'inl')} Ingenting å justere nå</b><p class="muted small" style="margin:4px 0 0">Søvn, overskudd, belastning og kosthold ser greit ut ut fra det som er logget.</p></section>`;
+    const btn = (a, x) => a === 'food' ? `<button class="btn small" data-action="coach-adjust" data-id="${esc(id)}" data-kind="food">Juster kosthold</button>`
+      : a === 'load' ? `<button class="btn small" data-action="coach-adjust" data-id="${esc(id)}" data-kind="load">Juster belastning</button>`
+      : a === 'plan' ? `<button class="btn small ghost" data-action="coach-do" data-id="${esc(id)}" data-kind="plan">Åpne plan</button>`
+      : `<button class="btn small ghost" data-action="chat-ref" data-id="${esc(id)}" data-kind="insight" data-label="${esc(x.title)}">Send melding</button>`;
+    return `<h2>Forslag til justering</h2>${list.slice(0, 4).map((x) => `<section class="card cins cins-${esc(x.level === 'høy' ? 'hi' : x.level === 'middels' ? 'mid' : 'lo')}">
+      <b>${esc(x.title)}</b><p class="small" style="margin:4px 0 10px">${esc(x.text)}</p>
+      <div class="ins-acts">${x.actions.map((a) => btn(a, x)).join('')}</div></section>`).join('')}`;
+  }
+
+  function nutritionCardHtml(s, id) {
+    const n = s.nutrition || {};
+    const g = n.goal || {};
+    const bar = (label, v, goal, unit) => {
+      const pct = goal ? Math.min(130, Math.round((v / goal) * 100)) : null;
+      const cls = pct == null ? '' : pct < 80 ? 'low' : pct > 115 ? 'hi' : 'ok';
+      return `<div class="cnbar"><div class="row"><span>${esc(label)}</span><b>${v == null ? '–' : fmt(v, 0)}${goal ? ` / ${fmt(goal, 0)}` : ''} ${unit}</b></div>
+        ${pct != null && v != null ? `<div class="pbar ${cls}"><i style="width:${Math.min(100, pct)}%"></i></div>` : ''}</div>`;
+    };
+    const src = { coach: 'Målet ditt', 'utøver': 'Utøverens eget mål', beregnet: 'Utregnet behov' }[n.goalSource] || 'Ingen mål (mangler vekt)';
+    return `<section class="card">
+      <div class="row"><b>Snitt per dag</b><span class="muted small">${n.loggedDays || 0} av 7 dager logget</span></div>
+      ${n.avg ? `<div style="margin-top:10px">${bar('Energi', n.avg.kcal, g.kcal, 'kcal')}${bar('Protein', n.avg.prot, g.prot, 'g')}${bar('Karbo', n.avg.carb, g.carb, 'g')}${bar('Fett', n.avg.fat, g.fat, 'g')}</div>`
+        : '<p class="muted small">Ingen mat logget de siste 7 dagene. Be utøveren føre kosthold noen dager, så ser du snittet her.</p>'}
+      ${n.today ? `<p class="muted small" style="margin:8px 0 0">I dag så langt: ${fmt(n.today.kcal, 0)} kcal · ${fmt(n.today.prot, 0)} g protein</p>` : ''}
+      <p class="muted small" style="margin:8px 0 0">${esc(src)}${g.kcal ? `: ${fmt(g.kcal, 0)} kcal` : ''}${n.weightKg ? ` · vekt ${fmt(n.weightKg, 1)} kg` : ''}</p>
+      <div class="ins-acts" style="margin-top:12px"><button class="btn small" data-action="coach-adjust" data-id="${esc(id)}" data-kind="food">${s.settings && s.settings.foodGoal ? 'Endre kostholdsmål' : 'Sett kostholdsmål'}</button>
+        <button class="btn small ghost" data-action="chat-ref" data-id="${esc(id)}" data-kind="food" data-label="Kosthold siste uke">Kommenter</button></div></section>`;
+  }
+
+  function settingsSummaryHtml(s, id) {
+    const st = s.settings || {};
+    const load = loadLimitParts(st.load);
+    const c = st.checkins || {};
+    const row = (sec, label, val) => `<button class="cs-row tap" data-action="coach-adjust" data-id="${esc(id)}" data-kind="${sec}"><span><small>${esc(label)}</small><b>${esc(val)}</b></span><span class="chev">›</span></button>`;
+    return `<h2>Dine justeringer</h2><section class="card coachset">
+      ${row('focus', 'Fokus', st.focus || 'Ikke satt')}
+      ${row('food', 'Kostholdsmål', st.foodGoal ? `${st.foodGoal.kcal} kcal${st.foodGoal.prot ? ` · ${st.foodGoal.prot} g protein` : ''}` : 'Utøveren bruker sitt eget')}
+      ${row('load', 'Belastning', load.join(' · ') || 'Ingen grense')}
+      ${row('checkins', 'Faste vurderinger', [c.weekly && 'Ukentlig', c.monthly && 'månedlig'].filter(Boolean).join(' og ') || 'Av')}</section>`;
   }
 
   // ---------- Coach: Oppfølging og utøverprofil ----------
@@ -1657,6 +1928,8 @@
         <div><b>${groups.todo.length}</b><span>uten innsjekk</span></div>
         <button type="button" data-action="chat-list" class="${unread ? 'warn' : ''}"><b>${unread}</b><span>uleste</span></button>
       </div>
+      ${coachShortcutsHtml()}
+      ${coachTodoHtml()}
       ${sec('Trenger deg nå', groups.need, 'need')}
       ${sec('Ikke sjekket inn i dag', groups.todo)}
       ${sec('Klar for trening', groups.ready, 'ready')}
@@ -1695,9 +1968,12 @@
     const head = `<div class="screen-head"><button class="back" data-sub="">‹ Oppfølging</button></div>
       <div class="ath-head"><span class="avatar lg t-${esc(t)}">${esc(initialsOf(s.name))}</span>
         <div style="flex:1;min-width:0"><h1 style="margin:0">${esc(s.name)}</h1><div class="muted small">Sist innsjekk ${esc(relDay(s.lastCheckin))}</div></div></div>
-      <div class="ath-actions">
-        <button class="btn" data-action="chat-athlete" data-id="${id}">${glyph('chat', 'inl')} Melding${th && th.unread ? ` <span class="cr-badge">${th.unread}</span>` : ''}</button>
-        <button class="btn ghost" data-action="plan-athlete" data-id="${id}">${glyph('calendar', 'inl')} Ukeplan</button></div>`;
+      <div class="ath-quick">
+        <button data-action="chat-athlete" data-id="${id}">${glyph('chat')}<span>Melding</span>${th && th.unread ? `<span class="cr-badge">${th.unread}</span>` : ''}</button>
+        <button data-action="coach-do" data-id="${id}" data-kind="plan">${glyph('calendar')}<span>Plan</span></button>
+        <button data-action="coach-assess" data-id="${id}" data-kind="uke">${glyph('week')}<span>Vurder</span>${s.due && (s.due.coachWeek || s.due.coachMonth) ? '<i class="qdot"></i>' : ''}</button>
+        <button data-action="coach-adjust-menu" data-id="${id}">${glyph('target')}<span>Juster</span></button></div>
+      ${s.empty ? '' : `<div class="seg ath-tabs" role="tablist">${[['oversikt', 'Oversikt'], ['kost', 'Kosthold'], ['trening', 'Trening'], ['vurdering', 'Vurdering']].map(([k, l]) => `<button type="button" role="tab" aria-pressed="${athTab === k}" data-action="ath-tab" data-id="${k}">${l}</button>`).join('')}</div>`}`;
     if (s.empty) return `${head}<div class="empty">${esc(s.name)} har ikke synket data ennå. Data vises når utøveren har Pro (eller får det gjennom deg) og har sjekket inn eller logget en økt.</div>`;
     const ref = (kind, label) => `data-action="chat-ref" data-id="${id}" data-kind="${esc(kind)}" data-label="${esc(label)}"`;
     const c = s.checkin && s.checkin.date === s.lastCheckin ? s.checkin : null;
@@ -1747,7 +2023,24 @@
         ${r.nextFocus ? `<p class="small"><b>Fokus neste uke:</b> ${esc(r.nextFocus)}</p>` : ''}
         <button class="btn block ghost" ${ref('review', `Ukeoppfølging uke ${isoWeek(r.weekStart)}`)}>Gi tilbakemelding på uken</button></section>` : '';
     const recs = s.recs && s.recs.length > 1 ? `<h2>Råd fra modellen</h2><ul class="tips">${s.recs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
-    return `${head}${status}${ci}${stats}${coachCycleHtml(s)}${plan}${sess}${inj}${goals}${coachProfileHtml(s, ref)}${review}${recs}
+    const st = s.settings || {};
+    const loadLim = loadLimitParts(st.load);
+    const loadCard = `<section class="card coachset"><button class="cs-row tap" data-action="coach-adjust" data-id="${id}" data-kind="load"><span><small>Belastningsgrense</small><b>${esc(loadLim.join(' · ') || 'Ingen grense satt')}</b>${st.load && st.load.note ? `<em>${esc(st.load.note)}</em>` : ''}</span><span class="chev">›</span></button></section>`;
+    const cin = st.checkins || {};
+    const due = s.due || {};
+    const mine = (s.assessments || []);
+    const vurd = `<section class="card coachset">
+        <button class="cs-row tap" data-action="coach-adjust" data-id="${id}" data-kind="checkins"><span><small>Faste vurderinger</small><b>${esc([cin.weekly && 'Ukentlig', cin.monthly && 'månedlig'].filter(Boolean).join(' og ') || 'Av: trykk for å slå på')}</b></span><span class="chev">›</span></button></section>
+      <div class="ins-acts" style="margin:4px 0 14px">
+        <button class="btn" data-action="coach-assess" data-id="${id}" data-kind="uke">${due.coachWeek ? '● ' : ''}Ny ukevurdering</button>
+        <button class="btn ghost" data-action="coach-assess" data-id="${id}" data-kind="mnd">${due.coachMonth ? '● ' : ''}Ny månedsvurdering</button></div>
+      ${review || `<h2>Ukeoppfølging</h2><p class="muted small">${cin.weekly ? 'Utøveren blir bedt om ukeoppfølging fra fredag.' : 'Utøveren har ikke levert ukeoppfølging. Slå på ukentlig vurdering, så blir utøveren bedt om det.'}</p>`}
+      <h2>Dine vurderinger</h2>${mine.length ? mine.map((a) => assessmentHtml(a, a.by === me.id, f.athleteId)).join('') : '<p class="muted small">Ingen vurderinger ennå.</p>'}`;
+    const body = athTab === 'kost' ? `<h2>Kosthold siste 7 dager</h2>${nutritionCardHtml(s, id)}`
+      : athTab === 'trening' ? `${stats}${loadCard}${plan}${sess}${inj}`
+      : athTab === 'vurdering' ? `${vurd}${coachProfileHtml(s, ref)}`
+      : `${status}${insightsHtml(s, id)}${ci}${settingsSummaryHtml(s, id)}${coachCycleHtml(s)}${inj}${goals}${recs}`;
+    return `${head}${body}
       <p class="muted small" style="margin-top:16px">Private notater på økter deles ikke med coacher. Syklus vises bare når utøveren har valgt å dele den.</p>`;
   }
 
@@ -1756,6 +2049,7 @@
     closeSheet();
     if (isMod() && !isFollower()) await switchModView('coach');
     if (followed == null) await loadFollowed();
+    if (coachAthlete !== id) athTab = 'oversikt';
     tab = 'hjem'; sub = 'utover'; coachAthlete = id; AI.reset();
     render(); window.scrollTo(0, 0);
     // Hent ferskt sammendrag for akkurat denne utøveren.
@@ -1875,6 +2169,7 @@
     const inj = state.injuries.filter((i) => i.status !== 'gjenopptatt').length;
     return `${head}
       ${Chat.cardHtml()}
+      ${coachSetCardHtml()}
       ${healthCard()}
       ${checkin}
       ${cyc}
@@ -2454,7 +2749,7 @@
       return { weightKg: latestWeight(), sessions: state.sessions, checkins: state.checkins, profileAnswers: state.profile && state.profile.answers };
     },
     goal() {
-      const g = state.athlete.foodGoal;
+      const g = foodGoalNow();
       if (g && g.kcal) return g;
       return Food.need();
     },
@@ -2669,7 +2964,7 @@
     const pct = g ? Math.min(100, Math.round(kcal / g.kcal * 100)) : 0;
     return `<div class="food-sum">
         ${compact ? '' : `<div class="fd-top"><span class="lg-lbl">Energi</span>
-          <span class="fd-links"><button type="button" data-open-sheet="food-nutr" data-id="${esc(date)}">Næring</button><button type="button" data-open-sheet="food-goal">${state.athlete.foodGoal ? 'Endre mål' : 'Dagsmål'}</button></span></div>`}
+          <span class="fd-links"><button type="button" data-open-sheet="food-nutr" data-id="${esc(date)}">Næring</button><button type="button" data-open-sheet="food-goal">${foodGoalNow() ? 'Endre mål' : 'Dagsmål'}</button></span></div>`}
         <div class="food-kcal"><div><span class="big">${fmt(kcal, 0)}</span> <span class="muted">${g ? `av ${fmt(g.kcal, 0)} ` : ''}kcal</span></div>
           ${g ? `<span class="pill ${left < 0 ? 'warn' : ''}">${left < 0 ? `${fmt(-left, 0)} over` : `${fmt(left, 0)} igjen`}</span>` : ''}</div>
         ${g ? `<div class="mbar-track lg"><i style="width:${pct}%;background:var(--accent)"></i></div>` : ''}
@@ -3131,6 +3426,16 @@
     return cards;
   }
   function foodGoalSheet() {
+    const cg = coachFoodGoal();
+    if (cg) {
+      const by = (coachSet.settings && coachSet.settings.byName) || 'coachen';
+      return `<div class="fg"><div class="fg-own"><b>${esc(tr('Satt av'))} ${esc(by)}</b></div>
+        <div class="fg-card on" style="cursor:default"><div class="fg-num"><b>${fmt(cg.kcal, 0)}</b><span>${esc(tr('kcal per dag i snitt'))}</span></div>
+          <div class="fg-mac">${cg.prot ? `<span><b>${cg.prot} g</b> ${esc(tr('protein'))}</span>` : ''}${cg.carb ? `<span><b>${cg.carb} g</b> ${esc(tr('karbo'))}</span>` : ''}${cg.fat ? `<span><b>${cg.fat} g</b> ${esc(tr('fett'))}</span>` : ''}</div>
+          ${cg.note ? `<p>${esc(cg.note)}</p>` : ''}</div>
+        <p class="muted small">${esc(tr('Tallene er et snitt. Du får mer på treningsdager og mindre på hviledager. Snakk med coachen om du vil endre målet.'))}</p>
+        <button type="button" class="btn block ghost" data-action="chat-coach">${esc(tr('Send melding til coachen'))}</button></div>`;
+    }
     const w = latestWeight();
     const sug = Food.need();
     const g = Food.goal() || {};
@@ -5363,6 +5668,23 @@
       title = 'Varsler';
       body = Notif.listHtml();
       Notif.markAllRead();
+    } else if (kind === 'coach-pick') {
+      title = { 'plan-next': 'Planlegg neste uke for', uke: 'Ukevurdering for', mnd: 'Månedsvurdering for', juster: 'Juster for' }[extra] || 'Velg utøver';
+      body = coachPickSheet(extra);
+    } else if (kind === 'coach-adjust-menu') {
+      const f = Coach.find(extra);
+      title = `Juster for ${f && f.summary ? f.summary.name : 'utøver'}`;
+      body = coachAdjustMenu(extra);
+    } else if (kind === 'coach-adjust') {
+      title = { food: 'Kostholdsmål', load: 'Belastning', focus: 'Fokus for perioden', checkins: 'Faste vurderinger' }[extra.sec] || 'Juster';
+      body = coachAdjustSheet(extra.id, extra.sec);
+    } else if (kind === 'coach-assess') {
+      const f = Coach.find(extra.id);
+      title = `${extra.kind === 'mnd' ? 'Månedsvurdering' : 'Ukevurdering'}${f && f.summary ? ': ' + f.summary.name : ''}`;
+      body = coachAssessSheet(extra.id, extra.kind, extra.period);
+    } else if (kind === 'coach-assess-list') {
+      title = 'Vurderinger fra coachen';
+      body = (coachSet && coachSet.assessments || []).map((a) => assessmentHtml(a, false)).join('') || '<div class="empty">Ingen vurderinger ennå.</div>';
     } else if (kind === 'chats') {
       title = 'Meldinger';
       body = chatListSheet();
@@ -5640,6 +5962,37 @@
       tab = 'innsjekk'; sub = 'syklus';
       return ['Syklusen er satt opp'];
     },
+    async 'coach-set'(fd) {
+      const id = String(fd.get('id') || '');
+      const sec = fd.get('sec');
+      const n = (k) => { const v = String(fd.get(k) || '').trim().replace(',', '.'); return v === '' ? null : Number(v); };
+      const txt = (k) => String(fd.get(k) || '').trim();
+      let patch;
+      if (sec === 'food') {
+        const kcal = n('kcal');
+        if (!(kcal >= 800)) return ['Skriv inn kalorier per dag', true];
+        patch = { foodGoal: { kcal, prot: n('prot'), carb: n('carb'), fat: n('fat'), note: txt('note') } };
+      } else if (sec === 'load') {
+        patch = { load: { change: n('change'), maxRpe: n('maxRpe'), maxSessions: n('maxSessions'), restDays: n('restDays'), note: txt('note') } };
+      } else if (sec === 'focus') {
+        patch = { focus: txt('focus') };
+      } else {
+        patch = { checkins: { weekly: fd.get('weekly') === 'on', monthly: fd.get('monthly') === 'on' } };
+      }
+      await Coach.saveSettings(id, patch);
+      return ['Lagret. Utøveren får beskjed.'];
+    },
+    async 'coach-assess'(fd) {
+      const id = String(fd.get('id') || '');
+      const ratings = {};
+      for (const [k] of ASSESS_KEYS) { const v = fd.get('r_' + k); if (v) ratings[k] = Number(v); }
+      const body = { kind: fd.get('kind'), period: String(fd.get('period') || ''), ratings, text: String(fd.get('text') || '').trim(), nextFocus: String(fd.get('nextFocus') || '').trim() };
+      if (!body.text && !Object.keys(ratings).length) return ['Skriv en vurdering eller gi en karakter', true];
+      await api('POST', `/api/athletes/${id}/assessments`, body);
+      if (fd.get('setFocus') === 'on' && body.nextFocus) await api('PUT', `/api/athletes/${id}/settings`, { focus: body.nextFocus });
+      await Coach.refresh(id);
+      return ['Vurderingen er sendt til utøveren'];
+    },
     async 'accept-code'(fd) {
       const code = String(fd.get('code') || '').toUpperCase().replace(/\s/g, '');
       if (code.length < 6) return ['Skriv inn koden du har fått', true];
@@ -5708,6 +6061,7 @@
     try {
       links = await api('GET', '/api/links');
     } catch (e) { links = links || { asAthlete: [], asFollower: [] }; }
+    await loadCoachSet();
   }
 
   // Moderator bytter mellom utøver- og coachvisning. Egne data og oppfølging hentes på nytt.
@@ -6108,6 +6462,21 @@
     render();
   }
 
+  // Snarveiene for coachen: planlegg uke, vurdering eller justering for én utøver.
+  async function coachDo(id, kind) {
+    closeSheet();
+    if (kind === 'plan' || kind === 'plan-next') {
+      Plan.athleteId = id;
+      Plan.loadedKey = null;
+      if (kind === 'plan-next') { Plan.week = PC.addDays(weekStartOf(today()), 7); planDaySel = Plan.week; }
+      tab = 'plan';
+      render(); window.scrollTo(0, 0);
+      return;
+    }
+    if (kind === 'uke' || kind === 'mnd') { openSheet('coach-assess', { id, kind }); return; }
+    if (kind === 'juster') openSheet('coach-adjust-menu', id);
+  }
+
   async function handleAction(btn, e) {
     const action = btn.dataset.action;
     const id = btn.dataset.id;
@@ -6121,6 +6490,34 @@
       tab = 'hjem'; sub = null; render(); window.scrollTo(0, 0); return;
     }
     if (action === 'chat-list') { await Chat.loadThreads(); openSheet('chats'); return; }
+    if (action === 'ath-tab') { athTab = id; const y = window.scrollY; render(); window.scrollTo(0, Math.min(y, 260)); return; }
+    if (action === 'coach-pick') {
+      const list = (followed || []).filter((f) => !f.locked && f.summary && !f.summary.empty);
+      if (list.length === 1) { await coachDo(list[0].athleteId, btn.dataset.kind); return; }
+      openSheet('coach-pick', btn.dataset.kind); return;
+    }
+    if (action === 'coach-do') { await coachDo(id, btn.dataset.kind); return; }
+    if (action === 'coach-adjust-menu') { openSheet('coach-adjust-menu', id); return; }
+    if (action === 'coach-adjust') { openSheet('coach-adjust', { id, sec: btn.dataset.kind }); return; }
+    if (action === 'coach-assess') { openSheet('coach-assess', { id, kind: btn.dataset.kind, period: btn.dataset.period }); return; }
+    if (action === 'coach-kcal') {
+      const inp = btn.closest('form').elements.kcal;
+      inp.value = Math.max(800, (Number(inp.value) || 0) + Number(btn.dataset.kind));
+      return;
+    }
+    if (action === 'coach-focus-pick') { btn.closest('form').elements.focus.value = btn.dataset.kind; return; }
+    if (action === 'coach-set-clear') {
+      const key = { food: 'foodGoal', load: 'load', focus: 'focus' }[btn.dataset.kind];
+      btn.disabled = true;
+      try { await Coach.saveSettings(id, { [key]: null }); toast('Fjernet'); closeSheet(); render(); } catch (err) { toast(err.message, true); btn.disabled = false; }
+      return;
+    }
+    if (action === 'coach-assess-del') {
+      if (!confirm('Slette vurderingen?')) return;
+      try { await api('DELETE', `/api/athletes/${id}/assessments/${btn.dataset.kind}`); await Coach.refresh(id); toast('Slettet'); render(); } catch (err) { toast(err.message, true); }
+      return;
+    }
+    if (action === 'chat-coach') { closeSheet(); tab = 'innsjekk'; sub = null; render(); return; }
     if (action === 'athlete-open') { openAthlete(id); return; }
     if (action === 'chat-athlete') { Chat.openWith(id); return; }
     if (action === 'chat-ref') { Chat.openWith(id, { ref: { kind: btn.dataset.kind, label: btn.dataset.label } }); return; }
@@ -6586,6 +6983,7 @@
       const types = new Set(list.map((x) => x.type));
       if (types.has('billing')) { try { await refreshMe(); } catch (e) { /* offline */ } }
       if (types.has('request') || types.has('approved')) await loadLinks();
+      else if (types.has('coach-set') || types.has('assessment')) await loadCoachSet();
       if (isFollower() && (types.has('approved') || types.has('red'))) await loadFollowed();
       if (types.has('plan') || types.has('plan-done') || types.has('plan-note')) Plan.loadedKey = null;
       if (types.has('chat')) await Chat.loadThreads();
