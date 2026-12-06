@@ -1228,3 +1228,30 @@ h2.grp.need { color: var(--red); }
 .plan-card .price-tag .amt { font-size: 26px; }
 .buy-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.15; }
 .buy-btn .buy-price { font-size: 13px; font-weight: 500; opacity: .85; }
+
+/* Egne symboler (glyph) i stedet for emoji. */
+.glyph { width: 20px; height: 20px; display: block; flex: none; }
+.glyph.inl { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.16em; }
+.glyph.hr { color: var(--red); }
+.frow .fic { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent); }
+.frow .fic .glyph { width: 18px; height: 18px; }
+.adv-i { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.adv-i .glyph { width: 19px; height: 19px; }
+.empty-hero .eh-ic { width: 56px; height: 56px; margin: 0 auto 8px; border-radius: 18px; display: grid; place-items: center;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.empty-hero .eh-ic .glyph { width: 28px; height: 28px; }
+.cg-tile > .cg-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface)); margin-bottom: 6px; }
+.cg-tile > .cg-ic .glyph { width: 19px; height: 19px; }
+.meno-ic { color: var(--accent); }
+.meno-ic .glyph { width: 26px; height: 26px; }
+.cm-day .glyph { width: 24px; height: 24px; }
+.rec-ic .glyph { width: 20px; height: 20px; }
+.notif .ni, .nbanner .ni { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.notif .ni .glyph, .nbanner .ni .glyph { width: 19px; height: 19px; }
+.ai-mark { display: inline-flex; vertical-align: -0.15em; }
+.ai-mark .glyph { width: 1.05em; height: 1.05em; }
+button .glyph:only-child { margin: auto; }
+.iconbtn .glyph { width: 15px; height: 15px; margin: auto; }
+.explay .glyph { width: 14px; height: 14px; margin: auto; }

@@ -44,6 +44,42 @@
   const FLAME = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8.3 1c.4 2.2 3.9 4 3.9 8a4.2 4.2 0 0 1-8.4 0c0-1.6.8-2.8 1.7-3.6.1 1.2.6 2 1.4 2.4C6.6 5.6 7.4 3 8.3 1z"/></svg>';
   const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6z"/><path d="M9.5 19a2.5 2.5 0 0 0 5 0"/></svg>';
   const HEART = '<svg class="hk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.6-9.3-9.6C1.6 7 4 4 7.2 4c2 0 3.6 1.1 4.8 2.9C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7 21.3 10.7c-1.5 5-9.3 9.6-9.3 9.6z"/></svg>';
+  // Egne symboler i stedet for emoji: tynne konturer i samme stil som fanelinjen. Farge fra currentColor.
+  const GLYPH = {
+    chat: '<path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4.5 19.5l1.3-4.2A7.5 7.5 0 1 1 20 11.5z"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.6h17M8 3v4M16 3v4"/>',
+    week: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.6h17M8 3v4M16 3v4M8.5 15l2.3 2.2 4.7-4.7"/>',
+    target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+    trend: '<path d="M3.5 17.5l5.5-5.5 4 4 7.5-7.5"/><path d="M15 8.5h5.5V14"/>',
+    scale: '<path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/>',
+    moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
+    users: '<circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.7-3.4 3.1-5.2 6-5.2s5.3 1.8 6 5.2"/><path d="M15.5 5.4a3.3 3.3 0 0 1 0 6.3M17.5 14.6c1.8.7 3 2.3 3.4 4.9"/>',
+    adduser: '<circle cx="10" cy="8.5" r="3.6"/><path d="M3.5 20c.8-3.7 3.4-5.6 6.5-5.6 1.7 0 3.2.5 4.4 1.6"/><path d="M18.5 13.5v6M15.5 16.5h6"/>',
+    ok: '<circle cx="12" cy="12" r="8.5"/><path d="M8 12.3l2.7 2.7 5.3-5.6"/>',
+    battery: '<rect x="3" y="7.5" width="16" height="9" rx="2.3"/><path d="M21 10.5v3"/><path d="M6.5 10.5v3M9.5 10.5v3M12.5 10.5v3"/>',
+    repeat: '<path d="M4.5 11V9.5A3.5 3.5 0 0 1 8 6h11.5M16.5 3l3 3-3 3"/><path d="M19.5 13v1.5A3.5 3.5 0 0 1 16 18H4.5M7.5 21l-3-3 3-3"/>',
+    pain: '<rect x="3.2" y="8.2" width="17.6" height="7.6" rx="3.8" transform="rotate(-45 12 12)"/><path d="M10.6 10.6h.01M13.4 13.4h.01M13.4 10.6h.01M10.6 13.4h.01"/>',
+    bulb: '<path d="M9 17.5h6M10 20.5h4"/><path d="M8.2 14.2A6 6 0 1 1 15.8 14.2c-.6.5-.8 1.1-.8 1.8v1.5H9V16c0-.7-.2-1.3-.8-1.8z"/>',
+    alert: '<path d="M12 4l9 15.5H3z"/><path d="M12 10v4.2M12 17h.01"/>',
+    strength: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+    body: '<circle cx="12" cy="4.8" r="2"/><path d="M5 9l7 1.5L19 9M12 10.5V15M12 15l-3 5.5M12 15l3 5.5"/>',
+    food: '<path d="M12 7c-1.6-1.4-4.6-1.6-6.2.6-1.8 2.5-.9 7 1.2 9.9 1.3 1.8 2.8 2.6 5 1.6 2.2 1 3.7.2 5-1.6 2.1-2.9 3-7.4 1.2-9.9-1.6-2.2-4.6-2-6.2-.6z"/><path d="M12 7c0-2 .9-3.4 2.5-4"/>',
+    sleep: '<path d="M18 15.5A7 7 0 0 1 9.5 6a7 7 0 1 0 8.5 9.5z"/><path d="M15 3.5h4l-4 4.5h4"/>',
+    mood: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2M9 9.5h.01M15 9.5h.01"/>',
+    hormone: '<circle cx="7" cy="7" r="2.6"/><circle cx="17" cy="9" r="2.6"/><circle cx="10" cy="17.5" r="2.6"/><path d="M9.5 8l5 .5M16 11.4l-4.6 4.2M7.6 9.6l1.6 5.4"/>',
+    run: '<circle cx="15" cy="4.5" r="1.9"/><path d="M8 8.5l4-1.5 3 3 3 1.5M12 7l-2 5 4 3-1 5.5M10 12l-3.5 1-2 3.5"/>',
+    temp: '<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v7.5"/>',
+    star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.9z"/>',
+    note: '<path d="M14.5 4.5l5 5L9 20H4v-5z"/><path d="M12.5 6.5l5 5"/>',
+    bell: '<path d="M12 3.5a5.8 5.8 0 0 0-5.8 5.8v3.4L4.5 15.6h15l-1.7-2.9V9.3A5.8 5.8 0 0 0 12 3.5zM10 18.5a2 2 0 0 0 4 0"/>',
+    dot: '<circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/>',
+    spark: '<path d="M12 3.5c.6 4.4 2.1 5.9 6.5 6.5-4.4.6-5.9 2.1-6.5 6.5-.6-4.4-2.1-5.9-6.5-6.5 4.4-.6 5.9-2.1 6.5-6.5z" fill="currentColor" stroke="none"/><path d="M18.5 15.5c.2 1.6.8 2.2 2.4 2.4-1.6.2-2.2.8-2.4 2.4-.2-1.6-.8-2.2-2.4-2.4 1.6-.2 2.2-.8 2.4-2.4z" fill="currentColor" stroke="none"/>',
+    watch: '<rect x="6.5" y="6.5" width="11" height="11" rx="3"/><path d="M9 6.5l.6-3h4.8l.6 3M9 17.5l.6 3h4.8l.6-3M12 9.5V12l1.6 1"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
+    pause: '<rect x="6.5" y="5.5" width="3.6" height="13" rx="1" fill="currentColor" stroke="none"/><rect x="13.9" y="5.5" width="3.6" height="13" rx="1" fill="currentColor" stroke="none"/>',
+    heart: '<path d="M12 20s-7.5-4.5-8.8-9.4C2.4 7.2 4.6 4.5 7.6 4.5c1.9 0 3.4 1 4.4 2.6 1-1.6 2.5-2.6 4.4-2.6 3 0 5.2 2.7 4.4 6.1C19.5 15.5 12 20 12 20z" fill="currentColor" stroke="none"/>',
+  };
+  const glyph = (k, cls) => `<svg class="glyph${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GLYPH[k] || GLYPH.dot}</svg>`;
   const TAB_LABEL = { hjem: 'Hjem', plan: 'Plan', innsjekk: 'Oppfølging', okter: 'Logg', mer: 'Mer' };
   // Sider som hører til Oppfølging (ikke Mer). Gamle lenker med data-go="mer" sendes hit.
   const FOLG_SUBS = ['folgere', 'mal', 'uke', 'koble', 'helse', 'vekt', 'progresjon', 'syklus', 'kartlegging'];
@@ -624,7 +660,7 @@
         <span class="ptext"><span class="t">${esc(x.title)}</span>
           ${planMeta(x) ? `<span class="s">${esc(planMeta(x))}</span>` : ''}
           ${x.details ? `<span class="d">${esc(x.details)}</span>` : ''}
-          ${x.athleteNote ? `<span class="n">💬 ${esc(x.athleteNote)}</span>` : ''}</span>
+          ${x.athleteNote ? `<span class="n">${glyph('chat', 'inl')} ${esc(x.athleteNote)}</span>` : ''}</span>
       </button></div>`;
   }
 
@@ -1128,7 +1164,7 @@
   }
 
   function adviceHtml(recs) {
-    const icon = (x) => /smerte|pain/i.test(x) ? '🩹' : /ACWR|belastning/i.test(x) ? '📈' : /dagsform/i.test(x) ? '🔋' : /vekt/i.test(x) ? '⚖️' : /Monotoni/i.test(x) ? '🔁' : '✅';
+    const icon = (x) => glyph(/smerte|pain/i.test(x) ? 'pain' : /ACWR|belastning/i.test(x) ? 'trend' : /dagsform/i.test(x) ? 'battery' : /vekt/i.test(x) ? 'scale' : /Monotoni/i.test(x) ? 'repeat' : 'ok');
     return `<div class="advice">${recs.map((x, i) => `<div class="adv" style="--i:${i}"><span class="adv-i" aria-hidden="true">${icon(x)}</span><p>${esc(x)}</p></div>`).join('')}</div>`;
   }
 
@@ -1140,7 +1176,7 @@
       const tag = s.hr ? 'button' : 'div';
       return `<${tag} class="sess ty-${esc(s.type)}${s.hr ? ' tap' : ''}"${s.hr ? ` type="button" data-open-sheet="hr" data-id="${esc(s.id)}"` : ''}><div class="sess-b" style="--h:${Math.round(20 + 80 * l / max)}%"></div>
         <div class="sess-t">${esc(SESSION_TYPES[s.type] || s.type)}</div>
-        <div class="sess-s">${esc(shortDate(s.date))} · ${esc(s.minutes)} min · RPE ${esc(s.rpe)}${s.hr ? ` · ♥ ${esc(s.hr.avg)}` : ''}</div>
+        <div class="sess-s">${esc(shortDate(s.date))} · ${esc(s.minutes)} min · RPE ${esc(s.rpe)}${s.hr ? ` · ${glyph('heart', 'inl hr')} ${esc(s.hr.avg)}` : ''}</div>
         <div class="sess-l">${fmt(l, 0)}</div></${tag}>`;
     }).join('')}</div>`;
   }
@@ -1236,7 +1272,7 @@
     }
     const t = traffOf(s);
     const meta = s.empty ? ['Har ikke synket data ennå']
-      : [`Innsjekk ${relDay(s.lastCheckin)}`, `${s.weekSessions ?? 0} ${(s.weekSessions ?? 0) === 1 ? 'økt' : 'økter'} siste 7 d`].concat(s.activeInjuries && s.activeInjuries.length ? [`⚠︎ ${s.activeInjuries.map((i) => i.area).join(', ')}`] : []);
+      : [`Innsjekk ${relDay(s.lastCheckin)}`, `${s.weekSessions ?? 0} ${(s.weekSessions ?? 0) === 1 ? 'økt' : 'økter'} siste 7 d`].concat(s.activeInjuries && s.activeInjuries.length ? [`${glyph('alert', 'inl')} ${s.activeInjuries.map((i) => i.area).join(', ')}`] : []);
     return `<button class="card tap ath" data-action="athlete-open" data-id="${esc(f.athleteId)}">
       <span class="avatar t-${esc(t)}">${esc(initialsOf(s.name))}</span>
       <span class="ath-main"><span class="ath-top"><b>${esc(s.name)}</b>${unread}</span>
@@ -1260,7 +1296,7 @@
     if (followed == null) return `${head}<p class="muted">Laster…</p>`;
     if (!followed.length) {
       return `${head}${upsell}
-        <div class="empty-hero"><span class="eh-ic" aria-hidden="true">👋</span><b>Ingen utøvere ennå</b>
+        <div class="empty-hero"><span class="eh-ic" aria-hidden="true">${glyph('adduser')}</span><b>Ingen utøvere ennå</b>
           <ol class="steps-list"><li>Be utøveren åpne <b>Oppfølging → Coach og tilgang</b> og lage en kode.</li><li>Skriv inn koden under.</li><li>Når utøveren godkjenner, ser du dagsform, innsjekk og plan, og dere kan chatte.</li></ol></div>
         ${addCard}
         <p class="muted small" style="text-align:center"><button class="back small" data-sub="folgere">Forespørsler og tilgang ›</button></p>`;
@@ -1321,8 +1357,8 @@
       <div class="ath-head"><span class="avatar lg t-${esc(t)}">${esc(initialsOf(s.name))}</span>
         <div style="flex:1;min-width:0"><h1 style="margin:0">${esc(s.name)}</h1><div class="muted small">Sist innsjekk ${esc(relDay(s.lastCheckin))}</div></div></div>
       <div class="ath-actions">
-        <button class="btn" data-action="chat-athlete" data-id="${id}">💬 Melding${th && th.unread ? ` <span class="cr-badge">${th.unread}</span>` : ''}</button>
-        <button class="btn ghost" data-action="plan-athlete" data-id="${id}">📅 Ukeplan</button></div>`;
+        <button class="btn" data-action="chat-athlete" data-id="${id}">${glyph('chat', 'inl')} Melding${th && th.unread ? ` <span class="cr-badge">${th.unread}</span>` : ''}</button>
+        <button class="btn ghost" data-action="plan-athlete" data-id="${id}">${glyph('calendar', 'inl')} Ukeplan</button></div>`;
     if (s.empty) return `${head}<div class="empty">${esc(s.name)} har ikke synket data ennå. Data vises når utøveren har Pro (eller får det gjennom deg) og har sjekket inn eller logget en økt.</div>`;
     const ref = (kind, label) => `data-action="chat-ref" data-id="${id}" data-kind="${esc(kind)}" data-label="${esc(label)}"`;
     const c = s.checkin && s.checkin.date === s.lastCheckin ? s.checkin : null;
@@ -1331,7 +1367,7 @@
           <div><span class="badge ${esc(s.traffic && t !== 'ukjent' ? s.traffic : 'ukjent')}">${esc(t === 'ukjent' ? 'Ingen innsjekk i dag' : TRAFFIC_TEXT[s.traffic])}</span>
             <h3 style="margin:8px 0 4px">${esc(STATUS[t][0])}</h3><p class="muted small" style="margin:0">${esc(STATUS[t][1])}</p></div></div>
         ${t === 'ukjent' ? `<button class="btn block ghost" style="margin-top:12px" data-action="chat-remind" data-id="${id}">Minn om innsjekken</button>`
-          : s.recs && s.recs.length ? `<p class="small asc-rec">💡 ${esc(s.recs[0])}</p>` : ''}</section>`;
+          : s.recs && s.recs.length ? `<p class="small asc-rec">${glyph('bulb', 'inl')} ${esc(s.recs[0])}</p>` : ''}</section>`;
     const ci = c ? `<h2>Innsjekk ${esc(relDay(c.date))}</h2>
         <section class="card">${checkinGrid(c)}
           ${c.note ? `<div class="ci-quote"><span>«${esc(c.note)}»</span><button class="linkbtn" ${ref('checkin', `Innsjekk ${shortDate(c.date)}: «${c.note.slice(0, 80)}»`)}>Svar</button></div>`
@@ -1356,12 +1392,12 @@
     const sess = `<h2>Siste økter</h2>${s.recentSessions && s.recentSessions.length ? `<div class="list">${s.recentSessions.map((x) => {
         const label = `${SESSION_TYPES[x.type] || x.type} · ${shortDate(x.date)} · ${x.minutes} min · RPE ${x.rpe}`;
         return `<div class="item"><div style="flex:1;min-width:0"><div class="t">${esc(SESSION_TYPES[x.type] || x.type)}</div>
-          <div class="s">${esc(shortDate(x.date))} · ${esc(x.minutes)} min · RPE ${esc(x.rpe)}${x.hrAvg ? ` · ♥ ${esc(x.hrAvg)}` : ''}</div></div>
+          <div class="s">${esc(shortDate(x.date))} · ${esc(x.minutes)} min · RPE ${esc(x.rpe)}${x.hrAvg ? ` · ${glyph('heart', 'inl hr')} ${esc(x.hrAvg)}` : ''}</div></div>
           <button class="btn small ghost" ${ref('session', label)}>Kommenter</button></div>`;
       }).join('')}</div>` : '<p class="muted">Ingen økter registrert.</p>'}`;
     const inj = s.activeInjuries && s.activeInjuries.length ? `<h2>Skader</h2><div class="list">${s.activeInjuries.map((i) => `<div class="item"><div style="flex:1"><div class="t">${esc(i.area)}</div><div class="s">${esc(i.status)} · smerte ${esc(i.severity)}/10</div></div>
         <button class="btn small ghost" ${ref('injury', `Skade: ${i.area}`)}>Spør</button></div>`).join('')}</div>` : '';
-    const goals = s.goals && s.goals.length ? `<h2>Mål</h2><div class="list">${s.goals.map((g) => `<div class="item"><div class="t">🎯 ${esc(g)}</div></div>`).join('')}</div>` : '';
+    const goals = s.goals && s.goals.length ? `<h2>Mål</h2><div class="list">${s.goals.map((g) => `<div class="item"><div class="t">${glyph('target', 'inl')} ${esc(g)}</div></div>`).join('')}</div>` : '';
     const r = s.review;
     const RL = { progresjon: 'Progresjon', soevn: 'Søvn', helse: 'Helse', motivasjon: 'Motivasjon' };
     const review = r ? `<h2>Ukeoppfølging</h2><section class="card">
@@ -1468,7 +1504,7 @@
     const head = `<div class="screen-head"><div><div class="greet">${esc(new Date().toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' }))}</div><h1>Oppfølging</h1></div>${Notif.bell()}</div>`;
     const row = (sb, ic, label, extra) => `<button class="setting frow" data-sub="${sb}"><span class="fic" aria-hidden="true">${ic}</span><span class="frl">${esc(label)}</span><span>${extra || '›'}</span></button>`;
     const pending = links ? links.asAthlete.filter((l) => l.status === 'pending').length : 0;
-    const coachRow = row('folgere', '👥', 'Coach og tilgang', pending ? `<span class="pill warn">${pending} venter</span>` : '›');
+    const coachRow = row('folgere', glyph('users'), 'Coach og tilgang', pending ? `<span class="pill warn">${pending} venter</span>` : '›');
     if (!unlocked()) {
       return `${head}
         <button type="button" class="card tap lockhero" data-go="mer" data-sub="pro">
@@ -1506,15 +1542,15 @@
       ${profileCardHtml()}
       <h2>Følg opp</h2>
       <section class="card" style="padding:6px 16px">
-        ${row('uke', '🗓️', 'Ukeoppfølging')}
-        ${row('mal', '🎯', 'Mål og skader', goalsOpen || inj ? `<span class="pill">${goalsOpen} mål${inj ? ` · ${inj} skade${inj > 1 ? 'r' : ''}` : ''}</span>` : '›')}
-        ${row('progresjon', '📈', 'Tester og progresjon')}
-        ${row('vekt', '⚖️', 'Vekt og vektkutt')}
-        ${state.athlete.sex === 'kvinne' ? (cycleOn() ? row('syklus', '🌙', menoOn() ? 'Overgangsalder' : 'Syklus') : `<button class="setting frow" data-open-sheet="cycle-setup"><span class="fic" aria-hidden="true">🌙</span><span class="frl">Følg syklusen</span><span class="pill">Sett opp</span></button>`) : ''}
+        ${row('uke', glyph('week'), 'Ukeoppfølging')}
+        ${row('mal', glyph('target'), 'Mål og skader', goalsOpen || inj ? `<span class="pill">${goalsOpen} mål${inj ? ` · ${inj} skade${inj > 1 ? 'r' : ''}` : ''}</span>` : '›')}
+        ${row('progresjon', glyph('trend'), 'Tester og progresjon')}
+        ${row('vekt', glyph('scale'), 'Vekt og vektkutt')}
+        ${state.athlete.sex === 'kvinne' ? (cycleOn() ? row('syklus', glyph('moon'), menoOn() ? 'Overgangsalder' : 'Syklus') : `<button class="setting frow" data-open-sheet="cycle-setup"><span class="fic" aria-hidden="true">${glyph('moon')}</span><span class="frl">Følg syklusen</span><span class="pill">Sett opp</span></button>`) : ''}
       </section>
       <h2>Tilkoblinger</h2>
       <section class="card" style="padding:6px 16px">
-        ${row('koble', '⌚', 'Klokker og apper', connectedNames().length ? `<span class="pill">${connectedNames().length} tilkoblet</span>` : '›')}
+        ${row('koble', glyph('watch'), 'Klokker og apper', connectedNames().length ? `<span class="pill">${connectedNames().length} tilkoblet</span>` : '›')}
         ${coachRow}
       </section>`;
   }
@@ -1580,9 +1616,9 @@
       ${sessDraft.healthId || sessDraft.planId ? '' : logSeg()}
       ${sessDraft.healthId || sessDraft.planId ? '' : workoutsCard()}
       ${fromHealth}${fromPlan}
-      ${sessDraft.healthId ? '' : sessDraft.hr ? `<div class="card hr-card"><div class="row"><b><span style="color:var(--red)">♥</span> ${esc(tr('Pulsopptak'))}</b><button type="button" class="linkbtn" data-action="hrrec-drop">${esc(tr('Fjern'))}</button></div>
+      ${sessDraft.healthId ? '' : sessDraft.hr ? `<div class="card hr-card"><div class="row"><b><span style="color:var(--red)">${glyph('heart', 'inl')}</span> ${esc(tr('Pulsopptak'))}</b><button type="button" class="linkbtn" data-action="hrrec-drop">${esc(tr('Fjern'))}</button></div>
         <p class="muted small" style="margin:2px 0 6px">${fmtDur(sessDraft.hr.duration)} · ${esc(tr('snitt'))} ${sessDraft.hr.avg} · ${esc(tr('maks'))} ${sessDraft.hr.max} bpm</p>${hrGraph(sessDraft.hr.series, sessDraft.hr.maxHr, { id: 'draft', h: 120 })}</div>`
-        : `<button type="button" class="rec-entry" data-action="hrrec-open"><span class="rec-ic" aria-hidden="true">♥</span><span><b>${esc(tr('Ta opp økt med puls'))}</b><small>${esc(tr('Live puls og pulssoner fra pulsbelte eller klokke'))}</small></span><span class="chev" aria-hidden="true">›</span></button>`}
+        : `<button type="button" class="rec-entry" data-action="hrrec-open"><span class="rec-ic" aria-hidden="true">${glyph('heart')}</span><span><b>${esc(tr('Ta opp økt med puls'))}</b><small>${esc(tr('Live puls og pulssoner fra pulsbelte eller klokke'))}</small></span><span class="chev" aria-hidden="true">›</span></button>`}
       <form data-form="session" novalidate>
         <h2 style="margin-top:4px">Type</h2>
         <div class="chips">${Object.entries(SESSION_TYPES).map(([k, v]) => `<button type="button" class="chip" data-pick="type" data-value="${k}" aria-pressed="${sessDraft.type === k}">${esc(v)}</button>`).join('')}</div>
@@ -3052,7 +3088,7 @@
     if (Rec.conn === 'connecting') return `<div class="rec-conn"><span class="muted">${esc(tr('Kobler til…'))}</span></div>`;
     if (Rec.conn === 'lost') return `<div class="rec-conn lost">${esc(tr('Mistet kontakt med pulsmåleren. Prøver igjen…'))} <button type="button" class="linkbtn" data-action="hrrec-connect">${esc(tr('Velg på nytt'))}</button></div>`;
     if (!Rec.canBle()) return `<div class="dev-note"><p>${esc(tr(isNative() ? 'Bluetooth er ikke med i denne versjonen av appen. Oppdater appen.' : /iPhone|iPad/.test(navigator.userAgent) ? 'Safari på iPhone støtter ikke Bluetooth. Bruk Tenata-appen for å ta opp puls.' : 'Denne nettleseren støtter ikke Bluetooth. Bruk Tenata-appen eller Chrome.'))}</p></div>`;
-    return `<button type="button" class="btn block ghost rec-pair" data-action="hrrec-connect"><span aria-hidden="true">♥</span> ${esc(tr('Koble til pulsmåler'))}</button>`;
+    return `<button type="button" class="btn block ghost rec-pair" data-action="hrrec-connect">${glyph('heart', 'inl')} ${esc(tr('Koble til pulsmåler'))}</button>`;
   }
   function recHtml() {
     if (!Rec.open) return '';
@@ -3398,8 +3434,8 @@
   };
 
   const QUICK = {
-    coach: ['Bra jobba! 💪', 'Hvordan kjennes kroppen?', 'Ta det rolig i dag', 'Husk søvn og mat 🙂'],
-    utover: ['Takk! 🙏', 'Kjennes bra 👍', 'Litt sliten i dag', 'Kan vi justere planen?'],
+    coach: ['Bra jobba!', 'Hvordan kjennes kroppen?', 'Ta det rolig i dag', 'Husk søvn og mat'],
+    utover: ['Takk!', 'Kjennes bra', 'Litt sliten i dag', 'Kan vi justere planen?'],
   };
   const Chat = {
     threads: null, link: null, person: '', msgs: [], otherRead: 0, timer: null, busy: false,
@@ -3771,20 +3807,20 @@
     const ai = c && c.date === today() ? c.res : null;
     const rows = A.markers.map((m) => `<details class="as-row">
         <summary><span class="sdot st-${m.status}"></span><b>${esc(tr(m.label))}</b><span class="as-v st-${m.status}">${esc(tr(m.verdict))}</span></summary>
-        <p>${esc(m.tip)}</p>${ai && ai.markers[m.k] && m.status !== 'unknown' ? `<p class="ai-tip"><span class="ai-mark">✦</span> ${esc(ai.markers[m.k])}</p>` : ''}</details>`).join('');
+        <p>${esc(m.tip)}</p>${ai && ai.markers[m.k] && m.status !== 'unknown' ? `<p class="ai-tip"><span class="ai-mark">${glyph('spark')}</span> ${esc(ai.markers[m.k])}</p>` : ''}</details>`).join('');
     let foot = '';
-    if (lvl === 'none') foot = `<button class="ai-lock" data-go="mer" data-sub="pro"><span class="ai-mark">✦</span> ${esc(tr('Personlige AI-råd er med i Pro og Coaching'))}</button>`;
+    if (lvl === 'none') foot = `<button class="ai-lock" data-go="mer" data-sub="pro"><span class="ai-mark">${glyph('spark')}</span> ${esc(tr('Personlige AI-råd er med i Pro og Coaching'))}</button>`;
     else if (!AI.ready()) foot = `<p class="muted small">${esc(tr('AI-coachen er ikke satt opp på serveren ennå. Rådene over er appens egne.'))}</p>`;
     else {
       const status = AI.loading ? tr('AI-coachen ser på tallene…') : AI.err ? AI.err : ai ? `${tr('AI-råd oppdatert')} ${new Date(c.at).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}` : tr('Personlige råd fra AI-coachen');
       foot = `<div class="as-foot"><span class="muted small">${esc(status)}</span>
-        <button class="back small" data-action="ai-refresh" ${AI.loading ? 'disabled' : ''}>${ai ? esc(tr('Oppdater')) : '✦ ' + esc(tr('Få AI-råd'))}</button></div>`;
+        <button class="back small" data-action="ai-refresh" ${AI.loading ? 'disabled' : ''}>${ai ? esc(tr('Oppdater')) : glyph('spark', 'inl') + ' ' + esc(tr('Få AI-råd'))}</button></div>`;
     }
     const askBox = lvl === 'full' && AI.ready() ? `<div class="ai-ask"><input type="search" id="ai-q-all" placeholder="${esc(tr('Spør AI-coachen om trening, mat eller restitusjon'))}" enterkeyhint="send" maxlength="300" value="${esc((AI.ask.all && AI.ask.all.q) || '')}">
-        <button class="btn small" data-action="ai-ask" data-scope="all" aria-label="${esc(tr('Spør'))}">✦</button></div><div id="ai-all">${aiResultHtml('all')}</div>` : '';
+        <button class="btn small" data-action="ai-ask" data-scope="all" aria-label="${esc(tr('Spør'))}">${glyph('spark')}</button></div><div id="ai-all">${aiResultHtml('all')}</div>` : '';
     return `<section class="card assess" id="assess">
       <div class="as-head"><h3>${esc(tr('Helhetsvurdering'))}</h3><span class="muted small">${esc(tr('siste 7 dager'))}</span></div>
-      ${ai && ai.overall ? `<p class="ai-overall"><span class="ai-mark">✦</span> ${esc(ai.overall)}</p>` : ''}
+      ${ai && ai.overall ? `<p class="ai-overall"><span class="ai-mark">${glyph('spark')}</span> ${esc(ai.overall)}</p>` : ''}
       <div class="as-list">${rows}</div>${foot}${askBox}</section>`;
   }
   function paintAssess() {
@@ -3799,12 +3835,12 @@
   function aiResultHtml(scope) {
     const st = AI.ask[scope];
     if (!st) return '';
-    if (st.loading) return `<p class="muted small ai-wait"><span class="ai-mark">✦</span> ${esc(tr('AI-coachen tenker…'))}</p>`;
+    if (st.loading) return `<p class="muted small ai-wait"><span class="ai-mark">${glyph('spark')}</span> ${esc(tr('AI-coachen tenker…'))}</p>`;
     if (st.err) return `<p class="small danger-t">${esc(st.err)}</p>`;
     const r = st.res || {};
     const L = Ex.lib();
     const ex = (r.exercises || []).filter((x) => L && L.byId[x.id]);
-    return `<div class="ai-res">${r.answer ? `<p><span class="ai-mark">✦</span> ${esc(r.answer)}</p>` : ''}
+    return `<div class="ai-res">${r.answer ? `<p><span class="ai-mark">${glyph('spark')}</span> ${esc(r.answer)}</p>` : ''}
       ${ex.map((x) => scope === 'exercise'
         ? `<button type="button" class="exhit" data-ex-add="${esc(x.id)}"><b>${esc(L.name(L.byId[x.id], LANG))}</b><small>${esc(x.why)}</small><span>+</span></button>`
         : `<div class="ai-item"><b>${esc(L.name(L.byId[x.id], LANG))}</b><small>${esc(x.why)}</small></div>`).join('')}
@@ -3817,7 +3853,7 @@
   function aiButton(scope) {
     const lvl = AI.level();
     if (lvl === 'none' || isFollower()) return '';
-    return `<button type="button" class="ai-btn${lvl === 'full' ? '' : ' locked'}" data-action="ai-ask" data-scope="${scope}"><span class="ai-mark">✦</span> ${esc(tr(scope === 'food' ? 'Spør AI hva du bør spise' : 'Spør AI om øvelser'))}${lvl === 'full' ? '' : ' · Coaching'}</button>`;
+    return `<button type="button" class="ai-btn${lvl === 'full' ? '' : ' locked'}" data-action="ai-ask" data-scope="${scope}"><span class="ai-mark">${glyph('spark')}</span> ${esc(tr(scope === 'food' ? 'Spør AI hva du bør spise' : 'Spør AI om øvelser'))}${lvl === 'full' ? '' : ' · Coaching'}</button>`;
   }
   function connectSrc() {
     return { health: Health.enabled() ? Health.data : null, healthName: Health.name(), whoop: Connect.get('whoop'), strava: Connect.get('strava'), cycle: cycleNow(), cycleSource: 'Syklus', checkins: state.checkins };
@@ -4013,7 +4049,7 @@
   function menoMiniHtml() {
     const st = PC.MENO_STAGES[state.athlete.menoStage] || PC.MENO_STAGES.ukjent;
     const top = PC.menoSummary(state.menoLog, today(), 14).top[0];
-    return `<button class="card tap cyc-mini" data-sub="syklus"><span class="cm-day" aria-hidden="true">🌙</span>
+    return `<button class="card tap cyc-mini" data-sub="syklus"><span class="cm-day" aria-hidden="true">${glyph('moon')}</span>
       <span style="flex:1;min-width:0"><b>${esc(tr(st.label))}</b><span class="muted small">${top ? `${esc(tr('Mest plaget av'))} ${esc(tr(top.label).toLowerCase())}` : esc(tr('Logg hvordan du har det i dag'))}</span></span><span class="chev">›</span></button>`;
   }
   function viewOvergang() {
@@ -4022,16 +4058,16 @@
     const G = PC.MENO_GUIDE;
     const sum = PC.menoSummary(state.menoLog, today(), 30);
     const tips = PC.menoTips({ age: menoAge(), stage: a.menoStage, hrt: a.menoHrt });
-    const tile = (ic, t, x) => `<div class="cg-tile"><span aria-hidden="true">${ic}</span><b>${esc(tr(t))}</b><p>${esc(tr(x))}</p></div>`;
+    const tile = (ic, t, x) => `<div class="cg-tile"><span class="cg-ic" aria-hidden="true">${glyph(ic)}</span><b>${esc(tr(t))}</b><p>${esc(tr(x))}</p></div>`;
     const tip = (t) => `<div class="meno-tip${t.warn ? ' warn' : ''}"><b>${esc(tr(t.title))}</b><p>${esc(tr(t.text))}</p></div>`;
     const age = menoAge();
     return `${subHead('Overgangsalder')}
-      <section class="card cycle-card meno-card"><div class="meno-top"><span class="meno-ic" aria-hidden="true">🌙</span><div>
+      <section class="card cycle-card meno-card"><div class="meno-top"><span class="meno-ic" aria-hidden="true">${glyph('moon')}</span><div>
         <div class="cc-l">${esc(tr(st.label))}</div>
         <div class="muted small">${age ? `${age} ${esc(tr('år'))}` : ''}${age && a.menoHrt === 'ja' ? ' · ' : ''}${a.menoHrt === 'ja' ? esc(tr('Hormonbehandling')) : ''}</div></div></div>
         <p class="small" style="margin:10px 0 0">${esc(tr(st.note))}</p></section>
       <h2>${esc(tr('Råd for deg'))}</h2>
-      <div class="cg-grid">${tile('🏋️', 'Trening', G.train)}${tile('🦴', 'Kropp', G.body)}${tile('🥗', 'Mat', G.food)}${tile('😴', 'Søvn', G.sleep)}${tile('🙂', 'Humør', G.mood)}${tile('🧬', 'Hormoner', G.hormones)}</div>
+      <div class="cg-grid">${tile('strength', 'Trening', G.train)}${tile('body', 'Kropp', G.body)}${tile('food', 'Mat', G.food)}${tile('sleep', 'Søvn', G.sleep)}${tile('mood', 'Humør', G.mood)}${tile('hormone', 'Hormoner', G.hormones)}</div>
       <h2>${esc(tr('Alder og hormoner'))}</h2>
       <section class="card meno-tips">${tips.map(tip).join('')}</section>
       <h2>${esc(tr('I dag'))}</h2>
@@ -4064,7 +4100,7 @@
     const g = PC.CYCLE_GUIDE[c.phase];
     const list = (state.periods || []).slice().sort((a, b) => b.start.localeCompare(a.start));
     const open = list[0] && !list[0].end && PC.daysBetween(list[0].start, today()) < 10 ? list[0] : null;
-    const tile = (ic, t, x) => `<div class="cg-tile"><span aria-hidden="true">${ic}</span><b>${esc(tr(t))}</b><p>${esc(tr(x))}</p></div>`;
+    const tile = (ic, t, x) => `<div class="cg-tile"><span class="cg-ic" aria-hidden="true">${glyph(ic)}</span><b>${esc(tr(t))}</b><p>${esc(tr(x))}</p></div>`;
     return `${subHead('Syklus')}
       <section class="card cycle-card">
         <div class="cycle-top">${cycleRing(c)}<div><div class="cc-l">${esc(tr(hormonal() && c.phase !== 'mens' && c.phase !== 'sen' ? 'Mellom blødninger' : c.label))}</div>
@@ -4076,7 +4112,7 @@
             : `<button type="button" class="btn" style="flex:1" data-action="cyc-start" data-date="${today()}">Mensen startet i dag</button>`}</div>
       </section>
       <h2>${esc(tr('I denne fasen'))}</h2>
-      <div class="cg-grid">${tile('🏃', 'Trening', g.train)}${tile('🌡️', 'Kropp', g.body)}${tile('🥗', 'Mat', g.food)}${tile('🙂', 'Humør', g.mood)}</div>
+      <div class="cg-grid">${tile('run', 'Trening', g.train)}${tile('temp', 'Kropp', g.body)}${tile('food', 'Mat', g.food)}${tile('mood', 'Humør', g.mood)}</div>
       <h2>${esc(tr('I dag'))}</h2>
       <section class="card">${cycleLogHtml(today())}</section>
       <h2>${esc(tr('Kalender'))}</h2>
@@ -4328,7 +4364,7 @@
       <button type="button" class="exmain" ${editable ? `data-ex-edit="${i}"` : `data-ex-view="${i}"`}>
         <span class="exn">${i + 1}</span>
         <span class="ext"><b>${esc(Ex.name(x))}</b><small>${esc(exDose(x))}</small></span>
-        <span class="explay" data-ex-view="${i}" aria-label="Vis øvelsen">▶</span></button>
+        <span class="explay" data-ex-view="${i}" aria-label="Vis øvelsen">${glyph('play')}</span></button>
       ${editable && Ex.open === i ? exEditor(x, i) : ''}</div>`).join('')}</div>`;
   }
   function exEditor(x, i) {
@@ -4401,7 +4437,7 @@
         <div class="ex3d-cams" role="group" aria-label="Kameravinkel">
           <button type="button" data-cam="0">Forfra</button><button type="button" data-cam="70">Side</button><button type="button" data-cam="180">Bak</button><button type="button" data-cam="top">Over</button></div></div>
       <div class="ex3d-ctl">
-        <button type="button" class="iconbtn" id="ex3d-play" aria-label="Pause">❚❚</button>
+        <button type="button" class="iconbtn" id="ex3d-play" aria-label="Pause">${glyph('pause')}</button>
         <input type="range" id="ex3d-t" min="0" max="1000" value="0" aria-label="Tidslinje">
         <select id="ex3d-speed" aria-label="Fart"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option></select></div>
       <div class="ex3d-marks" id="ex3d-marks"></div>
@@ -4487,7 +4523,7 @@
     if (mk && v) { v.playing = false; v.setT(Number(mk.dataset.exT)); const s2 = $('#ex3d-t'); if (s2) s2.value = Math.round(v.t * 1000); playBtn(); return; }
     if (t.closest('#ex3d-play') && v) { v.playing = !v.playing; v.last = 0; playBtn(); }
   }
-  function playBtn() { const b = $('#ex3d-play'); const v = View3D.v; if (b && v) { b.textContent = v.playing ? '❚❚' : '▶'; b.setAttribute('aria-label', v.playing ? 'Pause' : 'Spill av'); } }
+  function playBtn() { const b = $('#ex3d-play'); const v = View3D.v; if (b && v) { b.innerHTML = glyph(v.playing ? 'pause' : 'play'); b.setAttribute('aria-label', v.playing ? 'Pause' : 'Spill av'); } }
   // Klikk i øvelsesdelen av øktskjemaet og øvelseslisten i øktvisningen. Gir true når klikket er håndtert.
   function exFormClick(t, e) {
     const L = Ex.lib();
@@ -5357,7 +5393,7 @@
     if (action === 'athlete-open') { openAthlete(id); return; }
     if (action === 'chat-athlete') { Chat.openWith(id); return; }
     if (action === 'chat-ref') { Chat.openWith(id, { ref: { kind: btn.dataset.kind, label: btn.dataset.label } }); return; }
-    if (action === 'chat-remind') { Chat.openWith(id, { text: 'Hei! Husker du innsjekken i dag? 🙂' }); return; }
+    if (action === 'chat-remind') { Chat.openWith(id, { text: 'Hei! Husker du innsjekken i dag?' }); return; }
     if (action === 'wiz-start' || action === 'wiz-edit') {
       tab = 'innsjekk'; sub = null;
       if (!unlocked()) { wiz = null; render(); return; }
@@ -5736,7 +5772,7 @@
   // Serveren lager varsler (forespørsler, godkjenninger, plan, rødt lys, abonnement). Appen henter dem hvert
   // 30. sekund når den er åpen, viser et banner øverst for nye, og en liste bak bjelleikonet på Hjem.
   const NOTIF_SEEN_KEY = 'pc.notifSeen';
-  const NOTIF_ICON = { request: '👋', approved: '✅', plan: '📅', 'plan-done': '✅', 'plan-note': '💬', red: '🔴', billing: '⭐', chat: '💬', checkin: '📝' };
+  const NOTIF_ICON = { request: 'adduser', approved: 'ok', plan: 'calendar', 'plan-done': 'ok', 'plan-note': 'chat', red: 'alert', billing: 'star', chat: 'chat', checkin: 'note' };
   const Notif = {
     items: [],
     unread: 0,
@@ -5807,7 +5843,7 @@
         return new Date(ms).toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
       };
       return `<div class="list notif-list">${this.items.map((x) => `<button class="item notif ${x.read ? '' : 'unread'}" data-notif="${esc(x.id)}">
-          <span class="ni" aria-hidden="true">${NOTIF_ICON[x.type] || '🔔'}</span>
+          <span class="ni" aria-hidden="true">${glyph(NOTIF_ICON[x.type] || 'bell')}</span>
           <div style="flex:1;min-width:0"><div class="t">${esc(x.title)}</div>${x.body ? `<div class="s">${esc(x.body)}</div>` : ''}</div>
           <span class="muted small" style="white-space:nowrap">${esc(ago(x.createdAt))}</span></button>`).join('')}</div>`;
     },
@@ -5826,7 +5862,7 @@
         document.body.appendChild(el);
       }
       el.dataset.notif = x.id;
-      el.innerHTML = `<span class="ni" aria-hidden="true">${NOTIF_ICON[x.type] || '🔔'}</span>
+      el.innerHTML = `<span class="ni" aria-hidden="true">${glyph(NOTIF_ICON[x.type] || 'bell')}</span>
         <span class="nb-text"><b>${esc(x.title)}</b>${x.body ? `<span>${esc(x.body)}</span>` : ''}${more > 0 ? `<span class="muted">+${more} til</span>` : ''}</span>`;
       el.setAttribute('aria-live', 'polite');
       el.hidden = false;
