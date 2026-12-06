@@ -1002,8 +1002,11 @@
     if (goal === 'styrke') notes.push('For å bygge muskler: ca. 2 g protein per kg, fordelt på 4–5 måltider med 20–40 g, og et lite kalorioverskudd.');
     // Mål om vekt: lite overskudd for muskelvekst, moderat underskudd for vektnedgang (ikke for unge i vekst).
     if (goal === 'styrke' && !(p.targetWeightKg && w > Number(p.targetWeightKg))) kcal = Math.round(kcal * 1.1 / 50) * 50;
+    const lowEA = lowEnergySigns(p.profileAnswers);
+    if (lowEA) notes.push('Svarene i kartleggingen kan tyde på at kroppen får for lite energi. Målet viser derfor ikke underskudd. Spis nok, særlig på treningsdager, og snakk gjerne med lege eller ernæringsfysiolog.');
     if (goal === 'vektned') {
-      if (age != null && age < 18) notes.push('Under 18 år: ikke slank uten avtale med lege eller ernæringsfysiolog. Målet viser vedlikehold.');
+      if (lowEA) { /* vedlikehold, se over */ }
+      else if (age != null && age < 18) notes.push('Under 18 år: ikke slank uten avtale med lege eller ernæringsfysiolog. Målet viser vedlikehold.');
       else {
         kcal = Math.round(Math.max(bmr * 1.2, kcal * 0.85) / 50) * 50;
         notes.push('Målet har et underskudd på ca. 15 %. Høyt protein og styrketrening hjelper deg å beholde musklene.');
@@ -1029,8 +1032,70 @@
     return {
       kcal, prot, carb, fat,
       bmr: Math.round(bmr), base: Math.round(base), training: Math.round(trainDay), trainingMin: Math.round(minDay),
-      carbPerKg, protPerKg, goal, kind, sport: sport.label, pal: act.pal, age, sleep: sleep == null ? null : Math.round(sleep * 10) / 10, notes, missing,
+      carbPerKg, protPerKg, goal, kind, glycogen, lowEA, weightKg: w, ratio: (base + trainDay) > 0 ? kcal / (base + trainDay) : 1, sport: sport.label, pal: act.pal, age, sleep: sleep == null ? null : Math.round(sleep * 10) / 10, notes, missing,
     };
+  }
+
+
+  // Tegn på lav energitilgjengelighet fra kartleggingen («Bli kjent med deg»). Svar 0 = best, 2 = verst.
+  function lowEnergySigns(a) {
+    a = a || {};
+    const n = (k) => Number(a[k]) || 0;
+    return n('energi.spisemindre') >= 2 || n('hormon.mens') >= 2 || n('hormon.vekttap') >= 2
+      || (n('energi.formen') >= 1 && n('energi.sliten') >= 2) || (n('energi.spisemindre') >= 1 && n('energi.formen') >= 1);
+  }
+
+  // Energibehov dag for dag i en uke. Hver dag får hvilestoffskifte × hverdagsaktivitet pluss energien i dagens økter
+  // (loggede, ellers planlagte). Karbohydrater følger dagens trening (IOC/ACSM 2016, Burke 2011): hviledag 3–3,5 g/kg,
+  // under en time 5 g/kg, 1–1,5 t 6 g/kg, 1,5–2,5 t 7 g/kg, deretter 8–10 g/kg. Protein er likt hver dag. Mål (styrke, vektned) gir samme
+  // prosentvise justering som energyNeeds. days: [{ date, sessions: [{ minutes, rpe, type }] }].
+  function weekEnergy(p, days) {
+    const need = energyNeeds(p, days && days.length ? days[days.length - 1].date : undefined);
+    if (!need) return null;
+    const w = need.weightKg;
+    const ratio = Math.min(1.2, Math.max(0.8, need.ratio || 1));
+    const out = (days || []).map((d) => {
+      const ss = (d.sessions || []).filter((x) => Number(x.minutes) > 0);
+      let train = 0, min = 0;
+      for (const x of ss) { const m = Number(x.minutes); min += m; train += (metFor(Number(x.rpe) || 5, x.type) - 1) * w * m / 60; }
+      let kcal = Math.round((need.base + train) * ratio / 50) * 50;
+      const hrs = min / 60;
+      let cpk = !ss.length ? (need.glycogen ? 3.5 : 3) : hrs < 1 ? (ss.length > 1 ? 6 : 5) : hrs < 1.5 ? 6 : hrs < 2.5 ? 7 : hrs < 3.5 ? 8 : 10;
+      if (ss.length && need.glycogen && hrs >= 1) cpk = Math.min(12, cpk + 0.5);
+      else if (ss.length && need.kind === 'styrke') cpk = Math.min(6, cpk);
+      if (need.goal === 'vektned' && !need.lowEA) cpk = Math.min(cpk, ss.length ? 5 : 3);
+      const prot = need.prot;
+      let carb = Math.round(w * cpk);
+      let fat = Math.round((kcal - prot * 4 - carb * 4) / 9);
+      if (fat < kcal * 0.2 / 9) { fat = Math.round(kcal * 0.2 / 9); kcal = Math.round((prot * 4 + carb * 4 + fat * 9) / 50) * 50; }
+      if (fat > kcal * 0.35 / 9) { fat = Math.round(kcal * 0.35 / 9); carb = Math.round((kcal - prot * 4 - fat * 9) / 4); }
+      return { date: d.date, sessions: ss.length, minutes: Math.round(min), training: Math.round(train), kcal, prot, carb, fat, carbPerKg: cpk, planned: !!d.planned };
+    });
+    const avg = out.length ? Math.round(out.reduce((a, x) => a + x.kcal, 0) / out.length / 10) * 10 : 0;
+    return { days: out, avg, need };
+  }
+
+  // Påminnelse om det som mangler i dag. eaten: { kcal, prot, carb, fat }, target: én dag fra weekEnergy.
+  // hour: klokkeslett 0–23. Forventet andel av dagen øker fra 07 til 21. Returnerer null når alt ser greit ut.
+  function intakeReminder(eaten, target, hour, opts) {
+    if (!target) return null;
+    const o = opts || {};
+    const e = eaten || {};
+    if (!o.logged) return { tone: 'info', key: 'log', text: 'Logg det du spiser i dag, så ser du hva som mangler.' };
+    const share = Math.max(0.25, Math.min(1, (hour - 7) / 14));
+    const gap = (k) => Math.round(target[k] * share - (Number(e[k]) || 0));
+    const missP = gap('prot'), missC = gap('carb');
+    const lowP = missP > Math.max(15, target.prot * 0.2), lowC = missC > Math.max(30, target.carb * 0.2);
+    const restP = Math.max(0, Math.round(target.prot - (Number(e.prot) || 0)));
+    const restC = Math.max(0, Math.round(target.carb - (Number(e.carb) || 0)));
+    if (lowC && lowP) return { tone: 'warn', key: 'both', carb: restC, prot: restP,
+      text: target.sessions ? `Du ligger etter på karbohydrater og protein. Spis ca. ${restC} g karbohydrater og ${restP} g protein til i dag, gjerne et måltid rundt økta.` : `Du ligger etter på karbohydrater og protein. Spis ca. ${restC} g karbohydrater og ${restP} g protein til i dag.` };
+    if (lowC) return { tone: 'warn', key: 'carb', carb: restC,
+      text: target.sessions ? `Treningsdag: spis ca. ${restC} g karbohydrater til i dag, for eksempel havregryn, ris, pasta, brød eller frukt før og etter økta.` : `Spis ca. ${restC} g karbohydrater til i dag, for eksempel brød, ris, poteter eller frukt.` };
+    if (lowP) return { tone: 'warn', key: 'prot', prot: restP, text: `Spis ca. ${restP} g protein til i dag, for eksempel egg, kylling, fisk, skyr, cottage cheese eller bønner.` };
+    const over = (Number(e.kcal) || 0) - target.kcal;
+    if (over > target.kcal * 0.15) return { tone: 'info', key: 'over', text: 'Du har spist mer enn dagsbehovet i dag. Det jevner seg ut over uken.' };
+    return { tone: 'ok', key: 'ok', text: target.sessions ? 'Du ligger fint an med energi og makro til treningen i dag.' : 'Du ligger fint an med energi og makro i dag.' };
   }
 
   // ---------- Retter fra ingredienslister ----------
@@ -1949,6 +2014,9 @@
     const summary = {
       date: today, sex: athlete.sex || null, age, weightKg: weight, sport: needs ? needs.sport : null, goal: needs ? needs.goal : null,
       needs: w ? { kcal: w.kcal, prot: w.prot, carb: w.carb, fat: w.fat } : null,
+      // Behov dag for dag denne uken, ut fra loggede og planlagte økter (weekEnergy).
+      energyWeek: input.week ? { avg: input.week.avg, lowEnergySigns: !!(input.week.need && input.week.need.lowEA), activityPal: input.week.need ? input.week.need.pal : null,
+        days: input.week.days.map((d) => ({ date: d.date, sessions: d.sessions, minutes: d.minutes, planned: d.planned, kcal: d.kcal, carb: d.carb, prot: d.prot, fat: d.fat })) } : null,
       foodDays: nDays,
       intake: enoughFood ? Object.fromEntries(['kcal', 'prot', 'carb', 'fat', 'fiber', 'sugar', 'sat', 'salt'].filter((k) => avg[k] != null).map((k) => [k, Math.round(avg[k])])) : null,
       microPct: enoughFood ? Object.fromEntries(NUTRIENTS.filter((n) => n.ref && n.group !== 'makro' && (cover[n.k] || 0) >= 0.5).map((n) => [n.k, Math.round((avg[n.k] || 0) / (n.k === 'fe' && female ? 15 : n.ref) * 100)])) : null,
@@ -1968,7 +2036,7 @@
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
     MARKERS, assessAthlete,
     CYCLE_PHASES, CYCLE_GUIDE, CYCLE_SYMPTOMS, MENO_STAGES, MENO_GUIDE, MENO_SYMPTOMS, MENO_SYMPTOM_TIPS, menoTips, menoSummary, cycleInfo, cycleDays, PROFILE, profileQuestions, profileSummary, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
-    NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, processingInsight, ACTIVITY, energyNeeds, ingredientGrams, dishNutrition,
+    NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, processingInsight, ACTIVITY, energyNeeds, weekEnergy, intakeReminder, lowEnergySigns, ingredientGrams, dishNutrition,
     HR_ZONES, maxHrOf, hrZone, parseHrMeasurement, hexToBytes, hrSummary, hrDownsample,
     AMOUNT_UNITS, unitKey, unitsFor, unitGrams, parseAmount, gramsAs, amountText, qtyText,
   };

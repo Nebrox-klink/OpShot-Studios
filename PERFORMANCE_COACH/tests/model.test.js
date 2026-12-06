@@ -226,4 +226,34 @@ test('idrett og mål styrer protein og karbo', () => {
   assert.ok(PC.searchSports('maraton').length > 0);
 });
 
+test('weekEnergy: mer energi og karbohydrater på treningsdager, protein likt', () => {
+  const p = { weightKg: 70, heightCm: 178, birthYear: 1996, sex: 'mann', activity: 'lav', sport: 'loping', sessions: [], checkins: [] };
+  const days = ['2026-12-07', '2026-12-08', '2026-12-09'].map((date, i) => ({ date, sessions: i === 0 ? [] : i === 1 ? [{ minutes: 50, rpe: 6 }] : [{ minutes: 60, rpe: 7 }, { minutes: 45, rpe: 5 }] }));
+  const w = PC.weekEnergy(p, days);
+  const [rest, one, two] = w.days;
+  assert.ok(one.kcal > rest.kcal && two.kcal > one.kcal);
+  assert.ok(one.carb > rest.carb && two.carb > one.carb);
+  assert.equal(rest.prot, two.prot);
+  assert.equal(two.sessions, 2);
+  assert.equal(PC.weekEnergy({}, days), null);
+});
+
+test('weekEnergy: ingen underskudd ved tegn på lav energitilgjengelighet', () => {
+  const base = { weightKg: 60, heightCm: 168, birthYear: 1998, sex: 'kvinne', activity: 'lav', sport: 'loping', goal: 'vektned', sessions: [], checkins: [] };
+  const days = [{ date: '2026-12-07', sessions: [] }];
+  const cut = PC.weekEnergy(base, days);
+  const safe = PC.weekEnergy(Object.assign({}, base, { profileAnswers: { 'energi.spisemindre': 2 } }), days);
+  assert.equal(safe.need.lowEA, true);
+  assert.ok(safe.days[0].kcal > cut.days[0].kcal);
+});
+
+test('intakeReminder: varsler om karbohydrater på treningsdag', () => {
+  const target = { kcal: 3000, prot: 110, carb: 420, fat: 80, sessions: 1 };
+  assert.equal(PC.intakeReminder({}, target, 10, { logged: false }).key, 'log');
+  const r = PC.intakeReminder({ kcal: 900, prot: 70, carb: 90, fat: 30 }, target, 16, { logged: true });
+  assert.equal(r.key, 'carb');
+  assert.equal(r.carb, 330);
+  assert.equal(PC.intakeReminder({ kcal: 2900, prot: 105, carb: 400, fat: 78 }, target, 20, { logged: true }).key, 'ok');
+});
+
 console.log(`\n${passed} tester bestått`);

@@ -879,6 +879,88 @@
       <button class="btn block" type="submit">Legg inn</button></form>`;
   }
 
+
+  // Energi i dag på Hjem: dagsmål tilpasset dagens trening, hva som mangler, og uken dag for dag.
+  // Loggede økter teller; dager uten loggede økter fra i dag og fremover bruker planlagte økter.
+  function energyWeek() {
+    const t = today();
+    const mon = weekStartOf(t);
+    const planReady = !Plan.athleteId && Plan.week === mon && Plan.loadedKey === Plan.key();
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      const d = PC.addDays(mon, i);
+      const logged = state.sessions.filter((x) => x.date === d).map((x) => ({ minutes: x.minutes, rpe: x.rpe, type: x.type }));
+      let sessions = logged, planned = false;
+      if (!logged.length && d >= t && planReady) {
+        sessions = Plan.day(d).filter((x) => x.kind === 'trening' && !x.doneAt && Number(x.minutes) > 0)
+          .map((x) => ({ minutes: x.minutes, rpe: x.rpe, type: x.sessionType }));
+        planned = sessions.length > 0;
+      }
+      days.push({ date: d, sessions, planned });
+    }
+    const W = PC.weekEnergy(Object.assign({}, state.athlete, Food.needInput()), days);
+    if (!W) return null;
+    // Eget mål under Kosthold: brukes som snitt, og fordeles likevel etter treningen.
+    const g = state.athlete.foodGoal;
+    if (g && g.kcal && W.avg) {
+      const avgCarb = W.days.reduce((a, x) => a + x.carb, 0) / 7;
+      for (const x of W.days) {
+        const f = x.kcal / W.avg;
+        x.kcal = Math.round(g.kcal * f / 10) * 10;
+        x.carb = Math.round((g.carb || avgCarb) * (avgCarb ? x.carb / avgCarb : 1));
+        x.prot = g.prot || x.prot; x.fat = g.fat || x.fat;
+      }
+      W.avg = Math.round(W.days.reduce((a, x) => a + x.kcal, 0) / 7 / 10) * 10;
+      W.custom = true;
+    }
+    return W;
+  }
+
+  function energyCardHtml() {
+    Plan.ensure();
+    const W = energyWeek();
+    if (!W) {
+      return `<button type="button" class="card tap energy-card en-empty" data-go="mer" data-sub="plan">
+        <span class="en-head"><span class="en-ic">${glyph('food')}</span><b>Energi og makro</b></span>
+        <span class="muted small">Legg inn vekten i innsjekken, og høyde, fødselsår og aktivitet under Profil. Da regner appen ut hva du trenger hver dag, tilpasset treningen.</span></button>`;
+    }
+    const t = today();
+    const D = W.days.find((x) => x.date === t);
+    const list = Food.entries(t);
+    const e = PC.foodTotals(list).sum;
+    const eaten = { kcal: e.kcal || 0, prot: e.prot || 0, carb: e.carb || 0, fat: e.fat || 0 };
+    const tip = isPaid() ? PC.intakeReminder(eaten, D, new Date().getHours(), { logged: list.length > 0 })
+      : { tone: 'info', text: 'Med Pro logger du maten og får beskjed om hva du mangler gjennom dagen.' };
+    const pct = Math.min(100, Math.round(eaten.kcal / D.kcal * 100));
+    const dayLabel = D.sessions ? `${D.planned ? 'Planlagt treningsdag' : 'Treningsdag'} · ${D.sessions} ${D.sessions === 1 ? 'økt' : 'økter'}` : 'Hviledag';
+    const max = Math.max(...W.days.map((x) => x.kcal));
+    const min = Math.min(...W.days.map((x) => x.kcal));
+    const letters = ['M', 'T', 'O', 'T', 'F', 'L', 'S'];
+    const bars = W.days.map((x, i) => {
+      const h = max === min ? 70 : 38 + Math.round((x.kcal - min) / (max - min) * 62);
+      return `<div class="en-day${x.date === t ? ' on' : ''}${x.sessions ? ' train' : ''}${x.planned ? ' planned' : ''}" title="${fmt(x.kcal, 0)} kcal">
+        <span class="en-k">${fmt(Math.round(x.kcal / 100) / 10, 1)}k</span>
+        <span class="en-bar"><i style="height:${h}%"></i></span>
+        <span class="en-dots">${'<b></b>'.repeat(Math.min(3, x.sessions))}</span>
+        <span class="en-l">${letters[i]}</span></div>`;
+    }).join('');
+    const tipIc = tip.tone === 'warn' ? 'alert' : tip.tone === 'ok' ? 'ok' : 'bulb';
+    const miss = W.need.missing && W.need.missing.length ? `<p class="muted small en-miss">Legg inn ${esc(PC.joinList ? PC.joinList(W.need.missing) : W.need.missing.join(', '))} under <button type="button" class="back small" data-go="mer" data-sub="plan">Profil</button> for et riktigere tall.</p>` : '';
+    return `<h2>Energi og makro</h2>
+      <section class="card energy-card">
+        <div class="en-top"><span class="en-chip${D.sessions ? ' train' : ''}">${glyph(D.sessions ? 'run' : 'sleep', 'inl')} ${esc(dayLabel)}</span>
+          <button type="button" class="back small" data-action="food-open">Logg mat ›</button></div>
+        <div class="en-kcal"><span class="big">${fmt(eaten.kcal, 0)}</span><span class="muted"> av ${fmt(D.kcal, 0)} kcal</span></div>
+        <div class="mbar-track lg"><i style="width:${pct}%;background:var(--accent)"></i></div>
+        <div class="mbars">${macroBar('Protein', eaten.prot, D.prot, 'var(--blue)')}${macroBar('Karbo', eaten.carb, D.carb, 'var(--green)')}${macroBar('Fett', eaten.fat, D.fat, 'var(--yellow, #ffcc00)')}</div>
+        <div class="en-tip t-${tip.tone}">${glyph(tipIc)}<p>${esc(tip.text)}</p></div>
+        <div class="en-week" role="img" aria-label="Energibehov denne uken">${bars}</div>
+        <p class="muted small en-foot">Snitt ${fmt(W.avg, 0)} kcal per dag denne uken. Treningsdager får mer energi og karbohydrater, hviledager mindre. Protein er likt hver dag.${W.custom ? ' Bygger på målet du har satt under Kosthold.' : ''}</p>
+        ${W.need.lowEA ? `<p class="small en-warn">${glyph('alert', 'inl')} Svarene i kartleggingen kan tyde på at kroppen får for lite energi. Målet viser derfor ikke underskudd.</p>` : ''}
+        ${miss}
+      </section>`;
+  }
+
   // Dagens plan på Hjem-skjermen.
   function todayPlanHtml() {
     Plan.ensure();
@@ -1000,6 +1082,7 @@
             <div class="fh-sum">Formscore, trafikklys og råd med Pro ›</div></div></div>
       </button>
       ${topicTiles(S, false)}
+      ${energyCardHtml()}
       ${todayPlanHtml()}
       <h2>Økter i dag</h2>
       ${recentStrip(todays)}
@@ -1221,6 +1304,7 @@
       ${topicTiles(S, true)}
       ${connectCard()}
       ${assessHtml()}
+      ${energyCardHtml()}
       ${todayPlanHtml()}
       <h2>Dagens råd</h2>
       ${adviceHtml(S.recs)}
@@ -2073,7 +2157,10 @@
     recent() { return state.foodRecent || []; },
     // Personlig dagsbehov ut fra profil (alder, kjønn, høyde, hverdagsaktivitet, idrett), vekt, logget trening og søvn.
     need() {
-      return PC.energyNeeds(Object.assign({}, state.athlete, { weightKg: latestWeight(), sessions: state.sessions, checkins: state.checkins }));
+      return PC.energyNeeds(Object.assign({}, state.athlete, Food.needInput()));
+    },
+    needInput() {
+      return { weightKg: latestWeight(), sessions: state.sessions, checkins: state.checkins, profileAnswers: state.profile && state.profile.answers };
     },
     goal() {
       const g = state.athlete.foodGoal;
@@ -3755,7 +3842,7 @@
     reset(...scopes) { if (!scopes.length) this.err = null; (scopes.length ? scopes : Object.keys(this.ask)).forEach((k) => { delete this.ask[k]; }); this.gen++; },
     level() { return (me && me.ai) || 'none'; },
     ready() { return !!(me && me.aiReady) && !!token; },
-    assess() { return PC.assessAthlete({ state, today: today(), needs: Food.need(), cycle: cycleNow() }); },
+    assess() { return PC.assessAthlete({ state, today: today(), needs: Food.need(), cycle: cycleNow(), week: energyWeek() }); },
     cached() { try { const c = JSON.parse(localStorage.getItem(AI_INS_KEY) || 'null'); return c && me && c.user === me.id ? c : null; } catch (e) { return null; } },
     async insight(force) {
       if (this.loading || this.level() === 'none' || !this.ready()) return;
