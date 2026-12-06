@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '62'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '63'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1458,18 +1458,24 @@
   }
 
   // Forklaring av formscoren: hva kort og lang sikt består av.
+  // Utvidbar rad: kort sammendrag, og ved trykk korte fakta og tips i punkter (ikke lange tekster).
+  function fsMore(head, facts, tips) {
+    return `<details class="fs-x"><summary>${head}<i class="fs-chev" aria-hidden="true">›</i></summary><div class="fs-xb">
+      ${facts && facts.length ? `<dl>${facts.map((f) => `<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>` : ''}
+      ${tips && tips.length ? `<div class="fs-tips"><b>Slik påvirker du den</b><ul>${tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
+    </div></details>`;
+  }
   function formSheet() {
-    const S = PC.computeState(state, today()); const F = S.form; const P = F.parts;
+    const S = PC.computeState(state, today()); const F = S.form; const P = F.parts; const C = S.checkin || {};
     const lvl = (v) => (v == null ? '–' : LEVELS[levelOf(v)]);
     const ring = (v, cls) => {
-      const C = 2 * Math.PI * 12; const p = v == null ? 0 : Math.max(0, Math.min(100, v)) / 100;
+      const L = 2 * Math.PI * 12; const p = v == null ? 0 : Math.max(0, Math.min(100, v)) / 100;
       return `<svg class="fm-ring ${cls}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"></circle>
-        <circle class="on" cx="16" cy="16" r="12" style="stroke-dasharray:${C.toFixed(1)};--off:${(C * (1 - p)).toFixed(1)}"></circle></svg>`;
+        <circle class="on" cx="16" cy="16" r="12" style="stroke-dasharray:${L.toFixed(1)};--off:${(L * (1 - p)).toFixed(1)}"></circle></svg>`;
     };
     const tile = (cls, name, when, v) => `<div class="fs-tile ${cls}">${ring(v, cls)}
         <div><small>${esc(name)}</small><b>${esc(lvl(v))}</b><span>${esc(when)}</span></div></div>`;
-    const part = (name, v, note) => `<div class="fs-part"><div class="fs-pt"><b>${esc(name)}</b><span>${esc(v == null ? 'Ikke nok data ennå' : lvl(v))}</span></div>
-        <div class="fbar"><i style="width:${v == null ? 0 : v}%"></i></div><small>${esc(note)}</small></div>`;
+    const dots = (n) => `<span class="fs-dots" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i${n != null && i <= n ? ' class="on"' : ''}></i>`).join('')}</span>`;
     const why = formWhy(F);
     const k = F.short, l = F.long;
     const note = why || (k == null ? 'Gjør dagens innsjekk, så ser du hvordan du er i dag.'
@@ -1477,6 +1483,43 @@
       : k - l >= 10 ? 'Du er i god form i dag. Bygg videre gradvis, så holder det seg.'
       : k - l <= -10 ? 'Dagen er tyngre enn vanlig, men du har et godt fundament å stå på.'
       : 'Dagen din og treningen over tid henger godt sammen.');
+    // Dagsform: hver del av innsjekken med verdi, og tips ved trykk.
+    const n = (x) => (x == null || x === '' ? null : Number(x));
+    const hrs = n(C.sleepHours);
+    const sleepN = hrs == null ? null : hrs >= 8 ? 5 : hrs >= 7 ? 4 : hrs >= 6 ? 3 : hrs >= 5 ? 2 : 1;
+    const scaleTxt = (key) => { const v = n(C[key]); return !v ? '–' : SCALES[key].labels[v - 1] || '–'; };
+    const dRow = (name, val, dn, facts, tips) => fsMore(`<span class="fs-xn">${esc(name)}</span><span class="fs-xv">${esc(val)}</span>${dots(dn)}`, facts, tips);
+    const daily = [
+      dRow('Søvn', hrs == null ? '–' : `${fmt(hrs, 1)} t`, sleepN,
+        [['Din søvn', hrs == null ? 'Ikke registrert i dag' : `${fmt(hrs, 1)} timer` + (n(C.sleepQuality) ? ` · ${scaleTxt('sleepQuality').toLowerCase()}` : '')], ['Best for formen', '8 timer eller mer']],
+        ['Legg deg til samme tid hver kveld', 'Mørkt, kjølig soverom', 'Unngå skjerm og koffein sent på dagen']),
+      dRow('Energi', scaleTxt('fatigue'), n(C.fatigue), [['Hva det er', 'Hvor mye overskudd du kjenner nå']],
+        ['Spis et skikkelig måltid 2–3 timer før trening', 'Drikk jevnt gjennom dagen', 'Lav energi flere dager på rad: legg inn en rolig dag']),
+      dRow('Stølhet', scaleTxt('soreness'), n(C.soreness), [['Hva det er', 'Hvor støle musklene er etter trening']],
+        ['Rolig bevegelse og lett aktivitet', 'Nok protein gjennom dagen', 'Søvn gir mest restitusjon']),
+      dRow('Humør', scaleTxt('mood'), n(C.mood), [['Hva det er', 'Hvordan du har det mentalt i dag']],
+        ['Trening med andre gir ofte bedre humør', 'Dagslys og en kort tur hjelper']),
+      dRow('Stress', scaleTxt('stress'), n(C.stress), [['Hva det er', 'Stress utenfor trening, som jobb, skole og hverdag']],
+        ['Mye stress tåler mindre hard trening', 'Rolig pust i noen minutter før sengetid']),
+    ];
+    if (C.hrv != null && C.hrv !== '') daily.push(dRow('HRV', `${C.hrv} ms`, null, [['Hva det er', 'Variasjonen mellom hjerteslagene. Høyere enn din normal er bra']], ['Påvirkes av søvn, stress, alkohol og sykdom']));
+    if (C.restingHr != null && C.restingHr !== '') daily.push(dRow('Hvilepuls', `${C.restingHr} slag/min`, null, [['Hva det er', 'Pulsen når du våkner. 5 eller flere slag over din normal kan bety at kroppen trenger hvile']], ['Mål på samme måte hver morgen']));
+    // Grunnform: delene med nivå og strek, og ved trykk hva det er og hvordan du bygger det.
+    const gRow = (name, v, what, now, tips) => fsMore(`<span class="fs-xn">${esc(name)}</span><span class="fs-xv">${esc(v == null ? 'Ikke nok data' : lvl(v))}</span><span class="fbar"><i style="width:${v == null ? 0 : v}%"></i></span>`,
+      [['Hva det er', what], ['Din status', v == null ? 'Ikke nok data ennå' : now]], tips);
+    const base = [
+      gRow('Treningsmengde', P.capacity, 'Hvor mye du har trent de siste 4 ukene, sammenlignet med ditt beste nivå', P.capacity >= 80 ? 'Nær ditt beste nivå' : P.capacity >= 50 ? 'Litt under ditt beste nivå' : 'Godt under ditt beste nivå',
+        ['Øk treningen litt hver uke, ikke mye på en gang', 'Hver 3.–4. uke kan være litt lettere']),
+      gRow('Jevnhet', P.consistency, 'Hvor mange av de siste 6 ukene du har trent minst to ganger', `${Math.round((P.consistency || 0) / 100 * 6)} av 6 uker med minst to økter`,
+        ['To økter i uka er nok til å holde formen', 'Logg alle øktene, også de korte']),
+      gRow('Dagsform over tid', P.readiness, 'Snittet av dagsformen din de siste 4 ukene', 'Basert på innsjekkene dine',
+        ['Sjekk inn hver dag, så blir bildet riktigere', 'Lav over tid: se på søvn, mat og stress']),
+      gRow('Søvn over tid', P.sleep, 'Snittet av søvnen din de siste 4 ukene', 'Basert på innsjekkene dine',
+        ['8 timer eller mer gir best effekt', 'Jevne tider er viktigere enn å sove lenge i helgene']),
+    ];
+    const how = fsMore('<span class="fs-xn">Slik regnes det ut</span><span></span><span></span>',
+      [['Samlet form', '60 % dagsform + 40 % grunnform'], ['Skala', '0 til 100, delt i fem nivåer'], ['Nivåene', ZONES.map((x) => `${x.label} ${x.from}–${x.to}`).join(' · ')],
+        ['Dine tall', `Dagsform ${k == null ? '–' : k} · Grunnform ${l == null ? '–' : l} · Samlet ${F.total == null ? '–' : F.total}`]], null);
     return `<div class="fsheet">
       <section class="fs-card">${formScale(F)}</section>
       <h4 class="fs-h">Hva formen består av</h4>
@@ -1484,25 +1527,16 @@
         <div class="fs-tiles">${tile('fm-k', 'Dagsform', 'I dag', k)}${tile('fm-l', 'Grunnform', 'Siste ukene', l)}</div>
         <p class="fs-note">${why ? '<b>Hvorfor ikke hardere?</b> ' : ''}${esc(note)}</p>
       </section>
-      <h4 class="fs-h">Dagsform bygger på</h4>
-      <section class="fs-card">
-        <div class="fs-chips">${['Søvn', 'Energi', 'Ømhet', 'Humør', 'Stress', 'HRV', 'Hvilepuls'].map((x) => `<span>${esc(x)}</span>`).join('')}</div>
-        <small class="fs-sub">Fra dagens innsjekk, jevnet ut med de to siste dagene.${F.penalty ? ' Trukket litt ned fordi du har trent mye mer enn vanlig siste uka.' : ''}</small>
-      </section>
-      <h4 class="fs-h">Grunnform bygger på</h4>
-      <section class="fs-card">
-        ${part('Treningsmengde', P.capacity, 'Siste 4 uker mot ditt beste nivå')}
-        ${part('Jevnhet', P.consistency, 'Uker med minst to økter')}
-        ${part('Dagsform over tid', P.readiness, 'Snitt siste 4 uker')}
-        ${part('Søvn', P.sleep, '8 timer eller mer er best')}
-      </section>
-      <details class="fs-how"><summary>Slik regnes det ut</summary>
-        <p>Samlet form er 60 % dagsform og 40 % grunnform, på en skala fra 0 til 100.</p>
-        <div class="g-legend">${ZONES.map((x) => `<span>${esc(x.label)} ${x.from}–${x.to}</span>`).join('')}</div>
-        <p>Dagsform ${k == null ? '–' : k} · Grunnform ${l == null ? '–' : l} · Samlet ${F.total == null ? '–' : F.total}</p>
-      </details>
+      <h4 class="fs-h">Dagsform i dag</h4>
+      <section class="fs-card fs-list">${S.checkin ? daily.join('') : '<p class="fs-sub" style="margin:0">Gjør dagens innsjekk, så ser du hva som påvirker dagsformen.</p>'}
+        ${F.penalty ? '<p class="fs-sub">Trukket litt ned fordi du har trent mye mer enn vanlig siste uka.</p>' : ''}</section>
+      <h4 class="fs-h">Grunnform</h4>
+      <section class="fs-card fs-list">${base.join('')}</section>
+      <section class="fs-card fs-list" style="margin-top:16px">${how}</section>
+      <p class="fs-sub" style="text-align:center">Trykk på en rad for å se mer</p>
     </div>`;
   }
+
 
 
   function viewHjem() {
