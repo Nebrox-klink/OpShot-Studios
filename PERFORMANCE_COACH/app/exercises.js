@@ -390,6 +390,7 @@
     ['overkropp', 'Overkropp', 'Upper body', 'Tren superior', 'Gornji dio tijela', 'Oberkörper'],
     ['kjerne', 'Kjerne', 'Core', 'Core', 'Trup', 'Rumpf'],
     ['kraft', 'Kraft og hopp', 'Power and jumps', 'Potencia y saltos', 'Snaga i skokovi', 'Kraft und Sprünge'],
+    ['sc', 'Toppidrett S&C', 'Elite athletic S&C', 'Fuerza y acondicionamiento de élite', 'Snaga i kondicija za vrhunski sport', 'Leistungssport-Athletik'],
     ['turn', 'Kroppsvekt og turn', 'Bodyweight and gymnastics', 'Peso corporal y gimnasia', 'Vlastita težina i gimnastika', 'Eigengewicht und Turnen'],
     ['funksjonell', 'Hyrox, CrossFit og strongman', 'Hyrox, CrossFit and strongman', 'Hyrox, CrossFit y strongman', 'Hyrox, CrossFit i strongman', 'Hyrox, CrossFit und Strongman'],
     ['intervall', 'Intervaller og tester', 'Intervals and tests', 'Intervalos y tests', 'Intervali i testovi', 'Intervalle und Tests'],
@@ -400,6 +401,7 @@
     ['mobilitet', 'Mobilitet og oppvarming', 'Mobility and warm-up', 'Movilidad y calentamiento', 'Mobilnost i zagrijavanje', 'Mobilität und Aufwärmen'],
     ['yoga', 'Yoga, pilates og tøying', 'Yoga, Pilates and stretching', 'Yoga, pilates y estiramientos', 'Joga, pilates i istezanje', 'Yoga, Pilates und Dehnen'],
     ['rehab', 'Rehab og skadeforebygging', 'Rehab and injury prevention', 'Rehabilitación y prevención', 'Rehabilitacija i prevencija ozljeda', 'Reha und Verletzungsprävention'],
+    ['eldre', 'Eldre og hverdagsfunksjon', 'Seniors and everyday function', 'Mayores y función diaria', 'Starije osobe i svakodnevna funkcija', 'Senioren und Alltagsfunktion'],
   ];
 
   // ---------- Øvelser ----------
@@ -1076,6 +1078,175 @@ tredemølle|maskin|run|-|Løp på tredemølle|Treadmill run|Cinta de correr|Trč
 kabel-facepull|maskin|facePull|-|Face pull med tau|Rope face pull|Face pull con cuerda|Face pull s užetom|Face Pull mit Seil|3x15
 kabel-pallof|maskin|pallof|-|Pallof-press i kabel|Cable Pallof press|Press Pallof en polea|Pallof potisak na sajli|Pallof-Press am Kabel|3x10
 beinpress-ettbein|maskin|squat|-|Ettbeins beinpress|Single-leg leg press|Prensa a una pierna|Jednonožni potisak nogama|Einbeinige Beinpresse|3x10
+brystpress-skrå-maskin|maskin|bench|-|Skrå brystpress i maskin|Incline machine chest press|Press inclinado en máquina|Kosi potisak na spravi|Schrägbankdrücken an der Maschine|3x10
+brystpress-plater|maskin|bench|-|Brystpress med vektskiver (Hammer)|Plate-loaded chest press|Press de pecho con discos|Potisak za prsa s pločama|Plate-Loaded-Brustpresse|3x10
+kabelcrossover|maskin|fly|-|Kabelcrossover|Cable crossover|Cruce de poleas|Križanje sajli|Kabelzug-Crossover|3x12
+dips-assistert|maskin|dip|-|Assistert dips i maskin|Assisted dip machine|Fondos asistidos en máquina|Potpomognuta propadanja na spravi|Assistierte Dips an der Maschine|3x10
+smith-skulderpress|maskin|ohp|-|Skulderpress i smith|Smith machine shoulder press|Press militar en multipower|Potisak iznad glave na Smith spravi|Schulterdrücken an der Multipresse|3x8
+kabel-frontløft|maskin|lateralRaise|-|Frontløft i kabel|Cable front raise|Elevación frontal en polea|Prednje podizanje na sajli|Frontheben am Kabel|3x12
+kabel-y-hev|maskin|lateralRaise|-|Y-hev i kabel|Cable Y-raise|Elevación en Y en polea|Y podizanje na sajli|Y-Heben am Kabel|3x12
+kabel-oppreist-roing|maskin|lateralRaise|-|Oppreist roing i kabel|Cable upright row|Remo al mentón en polea|Uspravno veslanje na sajli|Aufrechtes Rudern am Kabel|3x12
+kabel-skuldertrekk|maskin|lateralRaise|-|Skuldertrekk i kabel|Cable shrug|Encogimiento en polea|Slijeganje ramenima na sajli|Shrugs am Kabel|3x15
+nedtrekk-bred|maskin|latPulldown|-|Nedtrekk bredt grep|Wide-grip lat pulldown|Jalón agarre ancho|Povlačenje širokim hvatom|Latziehen breiter Griff|3x10
+nedtrekk-underhånd|maskin|latPulldown|-|Nedtrekk underhåndsgrep|Underhand lat pulldown|Jalón supino|Povlačenje pothvatom|Latziehen im Untergriff|3x10
+nedtrekk-ettarm|maskin|latPulldown|-|Ettarms nedtrekk i kabel|Single-arm cable pulldown|Jalón a una mano en polea|Jednoručno povlačenje sajle|Einarmiges Latziehen am Kabel|3x10
+nedtrekk-plater|maskin|latPulldown|-|Nedtrekk i platemaskin|Plate-loaded pulldown|Jalón con discos|Povlačenje na spravi s pločama|Plate-Loaded-Latziehen|3x10
+roing-plater|maskin|seatedRow|-|Roing i platemaskin (Hammer)|Plate-loaded row|Remo con discos|Veslanje na spravi s pločama|Plate-Loaded-Rudern|3x10
+roing-brystsupport|maskin|seatedRow|-|Roing med brystsupport|Chest-supported machine row|Remo con apoyo en pecho|Veslanje s osloncem za prsa|Brustgestütztes Rudern|3x10
+t-bar-maskin|maskin|row|-|T-bar-roing med brystsupport|Chest-supported T-bar row|Remo en T con apoyo|T-veslanje s osloncem|T-Bar-Rudern mit Brustauflage|3x10
+kabelroing-bred|maskin|seatedRow|-|Kabelroing bredt grep|Wide-grip cable row|Remo en polea agarre ancho|Veslanje na sajli širokim hvatom|Kabelrudern breiter Griff|3x12
+høy-kabelroing|maskin|facePull|-|Høy kabelroing|High cable row|Remo alto en polea|Visoko veslanje na sajli|Hohes Kabelrudern|3x12
+pullover-maskin|maskin|latPulldown|-|Pullovermaskin|Pullover machine|Máquina de pullover|Pullover sprava|Pullover-Maschine|3x12
+biceps-maskin|maskin|curl|-|Bicepsmaskin|Machine biceps curl|Curl de bíceps en máquina|Pregib za biceps na spravi|Bizepsmaschine|3x12
+kabel-hammercurl|maskin|curl|-|Hammercurl med tau|Cable rope hammer curl|Curl martillo con cuerda|Čekić pregib sa užetom|Hammercurl am Seil|3x12
+kabel-scottcurl|maskin|curl|-|Scottcurl i kabel|Cable preacher curl|Curl predicador en polea|Scott pregib na sajli|Scottcurl am Kabel|3x12
+bayesian-curl|maskin|curl|-|Bayesian-curl i kabel|Bayesian cable curl|Curl bayesiano en polea|Bayesian pregib na sajli|Bayesian-Curl am Kabel|3x12
+triceps-maskin|maskin|pushdown|-|Tricepsmaskin|Machine triceps extension|Extensión de tríceps en máquina|Ekstenzija tricepsa na spravi|Trizepsmaschine|3x12
+ettarms-pushdown|maskin|pushdown|-|Ettarms pushdown|Single-arm cable pushdown|Extensión de tríceps a una mano|Jednoručno potiskivanje sajle|Einarmiges Trizepsdrücken|3x12
+kabel-kryss-triceps|maskin|pushdown|-|Kryssende tricepsstrekk i kabel|Cable cross-body triceps extension|Extensión cruzada de tríceps|Ukrižena ekstenzija tricepsa na sajli|Überkreuz-Trizepsstrecken am Kabel|3x12
+hipthrust-maskin|maskin|hipThrust|-|Hip thrust-maskin|Hip thrust machine|Máquina de hip thrust|Sprava za potisak kukovima|Hip-Thrust-Maschine|3x10
+glute-kickback-maskin|maskin|hipThrust|-|Glute kickback-maskin|Glute kickback machine|Máquina de patada de glúteo|Sprava za odnoženje|Gesäß-Kickback-Maschine|3x12
+pendulum-knebøy|maskin|squat|-|Pendulum-knebøy|Pendulum squat|Sentadilla péndulo|Pendulum čučanj|Pendelkniebeuge|3x10
+v-squat|maskin|squat|-|V-squat-maskin|V-squat machine|Sentadilla en máquina V|V-čučanj na spravi|V-Squat-Maschine|3x10
+beinpress-bred|maskin|squat|-|Beinpress bred fotstilling|Wide-stance leg press|Prensa con pies abiertos|Nožna presa širokim stavom|Beinpresse breiter Stand|3x12
+beinpress-tåhev|maskin|calfRaise|-|Tåhev i beinpress|Leg press calf raise|Gemelos en prensa|Podizanje na prste na nožnoj presi|Wadenheben an der Beinpresse|3x15
+stående-lårcurl|maskin|legCurl|-|Stående lårcurl|Standing leg curl|Curl femoral de pie|Stojeći pregib nogu|Stehender Beinbeuger|3x12
+beinspark-ettbein|maskin|legExtension|-|Ettbeins beinspark|Single-leg extension|Extensión de pierna unilateral|Jednonožna ekstenzija|Einbeiniger Beinstrecker|3x12
+smith-splitt|maskin|splitSquat|-|Splittknebøy i smith|Smith machine split squat|Zancada en multipower|Iskorak na Smith spravi|Split Squat an der Multipresse|3x10
+smith-hipthrust|maskin|hipThrust|-|Hip thrust i smith|Smith machine hip thrust|Hip thrust en multipower|Potisak kukovima na Smith spravi|Hip Thrust an der Multipresse|3x10
+smith-roing|maskin|row|-|Roing i smith|Smith machine row|Remo en multipower|Veslanje na Smith spravi|Rudern an der Multipresse|3x10
+smith-skråbenk|maskin|bench|-|Skråbenk i smith|Smith machine incline press|Press inclinado en multipower|Kosi potisak na Smith spravi|Schrägbankdrücken an der Multipresse|3x10
+smith-tåhev|maskin|calfRaise|-|Tåhev i smith|Smith machine calf raise|Gemelos en multipower|Podizanje na prste na Smith spravi|Wadenheben an der Multipresse|3x15
+rotasjonsmaskin|maskin|russianTwist|-|Rotasjonsmaskin|Rotary torso machine|Máquina de rotación de tronco|Sprava za rotaciju trupa|Rumpfrotationsmaschine|3x12
+beinhev-stativ|maskin|hangingLegRaise|-|Beinhev i dipsstativ|Captain's chair leg raise|Elevación de piernas en silla romana|Podizanje nogu na stalku|Beinheben am Dipständer|3x12
+kabel-abduksjon|maskin|sideLunge|-|Stående hofteabduksjon i kabel|Standing cable hip abduction|Abducción de cadera en polea|Stojeća abdukcija kuka na sajli|Stehende Hüftabduktion am Kabel|3x12
+kabel-adduksjon|maskin|sideLunge|-|Stående hofteadduksjon i kabel|Standing cable hip adduction|Aducción de cadera en polea|Stojeća addukcija kuka na sajli|Stehende Hüftadduktion am Kabel|3x12
+kabel-utadrotasjon|maskin|facePull|-|Utadrotasjon i kabel|Cable external rotation|Rotación externa en polea|Vanjska rotacija na sajli|Außenrotation am Kabel|3x15
+kabel-knebøy|maskin|goblet|-|Knebøy i kabel|Cable squat|Sentadilla en polea|Čučanj na sajli|Kniebeuge am Kabel|3x12
+kabel-rdl|maskin|rdl|-|Rumensk markløft i kabel|Cable Romanian deadlift|Peso muerto rumano en polea|Rumunjsko mrtvo dizanje na sajli|Rumänisches Kreuzheben am Kabel|3x12
+liggende-sykkel|kondisjon|bike|-|Liggende ergometersykkel|Recumbent bike|Bicicleta reclinada|Ležeći bicikl|Liegeergometer|20min
+kurvet-mølle|kondisjon|run|-|Kurvet tredemølle|Curved treadmill run|Carrera en cinta curva|Trčanje na zakrivljenoj traci|Lauf auf dem Curved-Laufband|10min
+knebøy-manualer|ben|squat|db|Knebøy med manualer|Dumbbell squat|Sentadilla con mancuernas|Čučanj s bučicama|Kniebeuge mit Kurzhanteln|3x10
+markløft-manualer|ben|hinge|db|Markløft med manualer|Dumbbell deadlift|Peso muerto con mancuernas|Mrtvo dizanje s bučicama|Kreuzheben mit Kurzhanteln|3x10
+atg-splitt|ben|splitSquat|-|ATG-splittknebøy|ATG split squat|Zancada ATG|ATG iskorak|ATG-Split-Squat|3x8
+splitt-hevet-forfot|ben|splitSquat|db|Splittknebøy med hevet forfot|Front-foot elevated split squat|Zancada con pie delantero elevado|Iskorak s povišenom prednjom nogom|Split Squat mit erhöhtem Vorderfuß|3x8
+b-stance-rdl|ben|singleLegRdl|db|B-stance RDL|B-stance RDL|Peso muerto B-stance|B-stance rumunjsko dizanje|B-Stance-RDL|3x10
+kb-utfall|ben|lunge|kb|Utfall bakover med kettlebell|Kettlebell reverse lunge|Zancada atrás con kettlebell|Iskorak unatrag s girjom|Ausfallschritt rückwärts mit Kettlebell|3x8
+reverse-hyper|ben|superman|-|Reverse hyper|Reverse hyperextension|Hiperextensión inversa|Obrnuta hiperekstenzija|Reverse Hyperextension|3x12
+sumo-knebøy-stang|ben|squatBar|bar|Sumoknebøy med stang|Barbell sumo squat|Sentadilla sumo con barra|Sumo čučanj sa šipkom|Sumo-Kniebeuge mit Langhantel|3x8
+skråbenk-flies|overkropp|fly|db|Skråbenk flies|Incline dumbbell fly|Aperturas inclinadas|Razvlačenje bučicama na kosoj klupi|Schrägbank-Fliegende|3x12
+benk-nøytral|overkropp|benchDb|db|Manualpress nøytralt grep|Neutral-grip dumbbell press|Press con mancuernas agarre neutro|Potisak bučicama neutralnim hvatom|Kurzhanteldrücken neutraler Griff|3x10
+sittende-sidehev|overkropp|lateralRaise|db|Sittende sidehev|Seated lateral raise|Elevación lateral sentado|Odručenje u sjedenju|Seitheben sitzend|3x12
+lenende-sidehev|overkropp|lateralRaise|db|Lenende sidehev|Leaning lateral raise|Elevación lateral inclinado|Odručenje u nagibu|Seitheben angelehnt|3x12
+spidercurl|overkropp|curl|db|Spidercurl|Spider curl|Curl araña|Spider pregib|Spider-Curl|3x12
+zottman|overkropp|curl|db|Zottman-curl|Zottman curl|Curl Zottman|Zottman pregib|Zottman-Curl|3x10
+ez-curl|overkropp|curl|bar|Curl med EZ-stang|EZ-bar curl|Curl con barra Z|Pregib sa EZ šipkom|SZ-Curl|3x10
+jm-press|overkropp|skullcrusher|bar|JM-press|JM press|Press JM|JM potisak|JM-Press|3x8
+tate-press|overkropp|skullcrusher|db|Tate-press|Tate press|Press Tate|Tate potisak|Tate-Press|3x10
+kb-bottoms-up|overkropp|ohp|kb|Bottoms-up press med kettlebell|Kettlebell bottoms-up press|Press bottoms-up con kettlebell|Bottoms-up potisak girjom|Bottoms-up-Press mit Kettlebell|3x6
+meadows|overkropp|dbRow|bar|Meadows-roing|Meadows row|Remo Meadows|Meadows veslanje|Meadows-Rudern|3x10
+kroc-roing|overkropp|dbRow|db|Kroc-roing|Kroc row|Remo Kroc|Kroc veslanje|Kroc-Rudern|2x15
+yates-roing|overkropp|row|bar|Yates-roing (underhåndsgrep)|Yates row|Remo Yates|Yates veslanje|Yates-Rudern|3x8
+landmine-roing|overkropp|dbRow|bar|Ettarms landmine-roing|Single-arm landmine row|Remo landmine a una mano|Jednoručno landmine veslanje|Einarmiges Landmine-Rudern|3x10
+tgu|kjerne|sidePlank|kb|Tyrkisk oppreising|Turkish get-up|Levantamiento turco|Turski ustanak|Türkisches Aufstehen|3x3
+kb-vindmølle|kjerne|woodchop|kb|Vindmølle med kettlebell|Kettlebell windmill|Molino con kettlebell|Vjetrenjača s girjom|Kettlebell-Windmühle|3x5
+hollow-rock|kjerne|legRaise|-|Hollow rock|Hollow rock|Balanceo hueco|Hollow ljuljanje|Hollow Rock|3x20
+pallof-overhead|kjerne|pallof|-|Pallof-press opp over hodet|Pallof press overhead|Press Pallof por encima de la cabeza|Pallof potisak iznad glave|Pallof-Press über Kopf|3x10
+trapbar-hopp|sc|squatJump|bar|Hopp med trapbar|Trap bar jump|Salto con barra hexagonal|Skok s trap šipkom|Trap-Bar-Sprung|4x4
+hang-power-clean|sc|clean|bar|Hang power clean|Hang power clean|Cargada colgante de potencia|Visni nabačaj snage|Hang Power Clean|5x3
+clean-blokk|sc|clean|bar|Frivending fra blokker|Block clean|Cargada desde bloques|Nabačaj s blokova|Umsetzen aus dem Block|5x2
+clean-pull|sc|clean|bar|Clean pull|Clean pull|Tirón de cargada|Povlačenje nabačaja|Umsetzzug|4x3
+rykk-pull|sc|clean|bar|Snatch pull|Snatch pull|Tirón de arrancada|Povlačenje trzaja|Reißzug|4x3
+hang-snatch|sc|clean|bar|Hang snatch|Hang snatch|Arrancada colgante|Visni trzaj|Hang-Reißen|5x2
+push-jerk|sc|pushPress|bar|Push jerk|Push jerk|Envión de empuje|Push izbačaj|Push Jerk|5x3
+mid-thigh-pull|sc|clean|bar|Mid-thigh pull|Mid-thigh pull|Tirón desde medio muslo|Povlačenje s pola bedra|Zug von der Oberschenkelmitte|4x3
+imtp|sc|hinge|bar|Isometrisk midtlårstrekk (IMTP)|Isometric mid-thigh pull (IMTP)|Tirón isométrico a medio muslo|Izometrijsko povlačenje (IMTP)|Isometrischer Mid-Thigh-Pull|3x5s
+jump-shrug|sc|clean|bar|Hopp-skuldertrekk|Jump shrug|Encogimiento con salto|Skok sa slijeganjem ramena|Sprung-Shrug|4x5
+cmj|sc|squatJump|-|Svikthopp (CMJ)|Countermovement jump|Salto con contramovimiento|Skok s pripremom (CMJ)|Countermovement-Jump|4x5
+knebøyhopp-manualer|sc|squatJump|db|Knebøyhopp med manualer|Weighted squat jump|Salto con mancuernas|Skok iz čučnja s bučicama|Sprungkniebeuge mit Kurzhanteln|4x5
+nedhopp-landing|sc|squatJump|-|Nedhopp med stabil landing|Drop landing|Caída y aterrizaje|Doskok s kutije|Drop Landing|3x5
+rsi-test|sc|jumpRope|-|10/5 reaktiv hopptest (RSI)|10/5 repeated jump test (RSI)|Test de saltos reactivos 10/5|10/5 test reaktivnih skokova|10/5-Reaktivsprungtest|2x10
+ettbein-kassehopp|sc|boxJump|-|Ettbeins kassehopp|Single-leg box jump|Salto al cajón a una pierna|Jednonožni skok na kutiju|Einbeiniger Box Jump|3x4
+sideveis-kassehopp|sc|boxJump|-|Sideveis kassehopp|Lateral box jump|Salto lateral al cajón|Bočni skok na kutiju|Seitlicher Box Jump|3x5
+skøytehopp-stopp|sc|skater|-|Skøytehopp med stopp|Skater bound and stick|Salto de patinador con pausa|Klizački skok sa zadržavanjem|Skater-Sprung mit Stand|3x6
+ettbein-lengdehopp|sc|broadJump|-|Ettbeins lengdehopp|Single-leg broad jump|Salto horizontal a una pierna|Jednonožni skok u dalj|Einbeiniger Weitsprung|3x4
+scoop-kast|sc|ballSlam|ball|Scoop-kast med medisinball|Medicine ball scoop toss|Lanzamiento scoop con balón medicinal|Scoop bacanje medicinke|Medizinball-Scoop-Wurf|4x4
+kast-fremover|sc|wallBall|ball|Kast fremover over hodet|Overhead forward throw|Lanzamiento por encima de la cabeza|Bacanje iznad glave naprijed|Überkopfwurf nach vorn|4x5
+støtkast-ettarm|sc|cross|ball|Ettarms støtkast med medisinball|Single-arm medicine ball shot put|Lanzamiento de peso con balón medicinal|Jednoručno bacanje medicinke|Einarmiger Medizinball-Stoß|3x5
+landmine-rotasjonspress|sc|woodchop|bar|Landmine rotasjonspress|Landmine rotational press|Press rotacional landmine|Landmine rotacijski potisak|Landmine-Rotationsdrücken|3x6
+kabel-rotasjonskraft|sc|woodchop|-|Rotasjonskraft i kabel|Cable rotational power|Potencia rotacional en polea|Rotacijska snaga na sajli|Rotationskraft am Kabel|4x5
+kastbevegelse-strikk|sc|tennisServe|-|Kastbevegelse med strikk|Band throwing motion|Gesto de lanzamiento con banda|Pokret bacanja s gumom|Wurfbewegung mit Band|3x12
+sledesprint|sc|sledPush|-|Resistert sledesprint|Resisted sled sprint|Sprint con trineo|Sprint sa saonicama|Schlittensprint|6x10s
+strikksprint|sc|sprint|-|Sprint med strikkmotstand|Band-resisted sprint|Sprint con banda|Sprint s otporom gume|Sprint mit Widerstandsband|6x10s
+akselerasjon-10m|sc|sprint|-|Akselerasjon 10 m|10 m acceleration|Aceleración 10 m|Ubrzanje 10 m|10-m-Beschleunigung|6x3s
+liggende-start|sc|sprint|-|Sprint fra liggende start|Prone start sprint|Sprint desde tumbado|Sprint iz ležećeg položaja|Sprint aus Bauchlage|6x5s
+fallstart|sc|sprint|-|Fallstart|Falling start|Salida en caída|Start iz pada|Fallstart|6x4s
+wicket-løp|sc|aSkip|-|Wicket-løp|Wicket runs|Carrera con vallas bajas|Trčanje preko letvica|Wicket-Läufe|4x10s
+kurvesprint|sc|sprint|-|Kurvesprint|Curved sprint|Sprint en curva|Sprint u zavoju|Kurvensprint|6x5s
+test-505|sc|sprint|-|505-retningsendring|505 change of direction|Cambio de dirección 505|505 promjena smjera|505-Richtungswechsel|6x4s
+nedbremsing|sc|sprint|-|Nedbremsing (deselerasjon)|Deceleration drill|Ejercicio de desaceleración|Vježba usporavanja|Abbremsübung|5x4s
+speil-drill|sc|skater|-|Speildrill i par|Mirror drill|Ejercicio del espejo|Vježba zrcala|Spiegelübung|6x10s
+crossover-steg|sc|skater|-|Crossover-steg|Crossover step|Paso cruzado|Prijelazni korak|Crossover-Schritt|4x6
+veggdrill|sc|highKnees|-|Veggdrill for akselerasjon|Wall acceleration drill|Aceleración en la pared|Vježba ubrzanja uz zid|Wand-Beschleunigungsdrill|4x10s
+iso-splitt|sc|splitSquat|-|Isometrisk splittknebøy|Isometric split squat|Zancada isométrica|Izometrijski iskorak|Isometrische Split-Kniebeuge|3x30s
+eksentrisk-knebøy|sc|squatBar|bar|Eksentrisk knebøy (5 s ned)|Eccentric back squat|Sentadilla excéntrica|Ekscentrični čučanj|Exzentrische Kniebeuge|4x4
+kontrast-knebøy-hopp|sc|squatJump|-|Kontrast: tung knebøy + hopp|Contrast squat + jump|Contraste sentadilla + salto|Kontrast čučanj + skok|Kontrast Kniebeuge + Sprung|4x3
+kontrast-benk-kast|sc|bench|bar|Kontrast: benkpress + brystkast|Contrast bench + chest pass|Contraste press + pase de pecho|Kontrast potisak + dodavanje|Kontrast Bankdrücken + Brustpass|4x3
+vbt-knebøy|sc|squatBar|bar|Hastighetsbasert knebøy (VBT)|Velocity-based squat|Sentadilla basada en velocidad|Čučanj prema brzini (VBT)|Geschwindigkeitsbasierte Kniebeuge|5x3
+razor-curl|sc|nordic|-|Razor curl|Razor curl|Curl razor|Razor pregib|Razor Curl|3x6
+stepup-kne|sc|stepUp|db|Step-up med kneløft|Step-up with knee drive|Subida al cajón con rodilla|Step-up s podizanjem koljena|Step-up mit Kniehub|3x8
+ettbein-boksknebøy|sc|squat|-|Ettbeins knebøy til boks|Single-leg box squat|Sentadilla a una pierna al cajón|Jednonožni čučanj na kutiju|Einbeinige Kniebeuge zur Box|3x6
+hoftefly|sc|singleLegRdl|-|Hoftefly (hip airplane)|Hip airplane|Avión de cadera|Avion kuka|Hip Airplane|3x5
+slede-sideveis|sc|sledPush|-|Sideveis sledetrekk|Lateral sled drag|Arrastre lateral de trineo|Bočno vučenje saonica|Seitlicher Schlittenzug|4x20s
+nakkestyrke|sc|plank|-|Nakkestyrke i fire retninger|4-way neck strength|Fuerza de cuello en 4 direcciones|Snaga vrata u 4 smjera|Nackenkraft in 4 Richtungen|3x15s
+kontaktbrytning|sc|shot|-|Kontaktstyrke (skulder mot pute)|Contact strength (shoulder to pad)|Fuerza de contacto con escudo|Snaga kontakta (rame u jastuk)|Kontaktkraft gegen Pratze|4x5
+grep-hang-vekt|sc|pullup|-|Vektet dødheng for grep|Weighted dead hang|Colgado con lastre|Vis s dodatnim teretom|Hängen mit Zusatzgewicht|3x20s
+tempo-utholdenhet|sc|run|-|Tempoløp 100 m (lagidrett)|Tempo runs 100 m|Carreras de tempo 100 m|Tempo trčanje 100 m|Tempoläufe 100 m|10x20/40
+gjentatt-sprint-retning|sc|sprint|-|Gjentatte sprinter med vending|Repeated shuttle sprints|Sprints repetidos con cambio|Ponovljeni sprintovi s okretom|Wiederholte Pendelsprints|6x15/30
+stol-reis|eldre|squat|-|Reise seg fra stol|Chair stand|Levantarse de la silla|Ustajanje sa stolice|Aufstehen vom Stuhl|3x8
+stoltest-30s|eldre|squat|-|30-sekunders stoltest|30-second chair stand test|Test de silla de 30 segundos|Test ustajanja od 30 sekundi|30-Sekunden-Stuhltest|1x30s
+tug|eldre|walk|-|Reis deg og gå-test (TUG)|Timed Up and Go (TUG)|Test Levántate y anda (TUG)|Test ustani i hodaj (TUG)|Timed-Up-and-Go-Test|2x20s
+gangtest-6min|eldre|walk|-|6-minutters gangtest|6-minute walk test|Test de marcha de 6 minutos|Test hodanja od 6 minuta|6-Minuten-Gehtest|6min
+sittende-marsj|eldre|highKnees|-|Sittende marsj|Seated marching|Marcha sentado|Marširanje u sjedenju|Sitzendes Marschieren|3x30s
+sittende-beinstrekk|eldre|legExtension|-|Sittende beinstrekk|Seated knee extension|Extensión de rodilla sentado|Ispružanje koljena u sjedenju|Sitzende Kniestreckung|3x10
+sittende-tåhev|eldre|calfRaise|-|Sittende tå- og hælhev|Seated toe and heel raises|Puntas y talones sentado|Podizanje prstiju i peta u sjedenju|Zehen- und Fersenheben sitzend|3x15
+ankelpumpe|eldre|calfRaise|-|Ankelpumpe|Ankle pumps|Bombeo de tobillo|Pumpanje gležnjem|Sprunggelenkpumpe|2x20
+vegg-pushup|eldre|pushup|-|Pushup mot vegg|Wall push-up|Flexión en la pared|Sklek uza zid|Wandliegestütz|3x10
+sittende-roing-strikk|eldre|seatedRow|-|Sittende roing med strikk|Seated band row|Remo sentado con banda|Veslanje s gumom u sjedenju|Rudern mit Band sitzend|3x12
+stol-skulderpress|eldre|dbPress|db|Skulderpress sittende på stol|Seated chair shoulder press|Press de hombros en silla|Potisak za ramena na stolici|Schulterdrücken auf dem Stuhl|3x10
+sittende-bicepscurl|eldre|curl|db|Bicepscurl sittende|Seated biceps curl|Curl de bíceps sentado|Pregib za biceps u sjedenju|Bizepscurl sitzend|3x12
+sittende-armhev|eldre|lateralRaise|-|Armhev sittende|Seated arm raises|Elevación de brazos sentado|Podizanje ruku u sjedenju|Armheben sitzend|2x10
+sittende-rotasjon|eldre|thoracicRotation|-|Sittende rotasjon|Seated trunk rotation|Rotación de tronco sentado|Rotacija trupa u sjedenju|Rumpfrotation sitzend|2x10
+stol-hamstringstøy|eldre|hamstringStretch|-|Hamstringstøy på stol|Seated chair hamstring stretch|Estiramiento de isquios en silla|Istezanje stražnje lože na stolici|Beinrückseite dehnen auf dem Stuhl|2x30s
+stående-hofteabduksjon|eldre|sideLunge|-|Sidebeinløft stående med støtte|Standing hip abduction with support|Abducción de cadera de pie con apoyo|Odnoženje u stoju uz oslonac|Hüftabduktion im Stand mit Halt|3x10
+stående-hofteekstensjon|eldre|birdDog|-|Bakoverløft av bein med støtte|Standing hip extension with support|Extensión de cadera de pie con apoyo|Zanoženje u stoju uz oslonac|Hüftstreckung im Stand mit Halt|3x10
+stående-knebøy-kne|eldre|legCurl|-|Stående knebøy (hæl mot sete)|Standing knee curl|Flexión de rodilla de pie|Pregib koljena u stoju|Kniebeugen im Stand (Ferse zum Gesäß)|3x10
+stående-kneløft|eldre|highKnees|-|Kneløft stående med støtte|Standing knee raise with support|Elevación de rodilla con apoyo|Podizanje koljena uz oslonac|Knieheben im Stand mit Halt|3x10
+tåhev-stol|eldre|calfRaise|-|Tåhev med stolstøtte|Calf raise with chair support|Elevación de talones con silla|Podizanje na prste uz stolicu|Wadenheben mit Stuhl|3x12
+tåløft-stående|eldre|calfRaise|-|Tåløft stående|Standing toe raise|Elevación de puntas de pie|Podizanje prstiju u stoju|Zehenheben im Stand|3x12
+tandemstand|eldre|singleLegRdl|-|Tandemstand (fot foran fot)|Tandem stance|Postura en tándem|Tandem stav|Tandemstand|3x30s
+ettbein-støtte|eldre|singleLegRdl|-|Stå på ett bein med støtte|Single-leg stance with support|Equilibrio a una pierna con apoyo|Stajanje na jednoj nozi uz oslonac|Einbeinstand mit Halt|3x20s
+tandemgang|eldre|walk|-|Tandemgang (hæl mot tå)|Tandem walk (heel to toe)|Marcha en tándem|Tandem hodanje|Tandemgang (Ferse an Zehe)|3x30s
+sidegang|eldre|sideLunge|-|Sidelengs gange|Side stepping|Pasos laterales|Hodanje u stranu|Seitwärtsgehen|3x30s
+baklengs-gange|eldre|walk|-|Baklengs gange|Backward walking|Caminar hacia atrás|Hodanje unatrag|Rückwärtsgehen|3x30s
+klokkesteg|eldre|lunge|-|Klokkesteg (steg i alle retninger)|Clock steps|Pasos de reloj|Koraci po satu|Uhr-Schritte|3x8
+lav-stepup|eldre|stepUp|-|Lav step-up med støtte|Low step-up with support|Subida a escalón bajo con apoyo|Niski step-up uz oslonac|Niedriger Step-up mit Halt|3x8
+trappegang|eldre|stepUp|-|Trappegang|Stair climbing|Subir escaleras|Penjanje stepenicama|Treppensteigen|3x60s
+reise-fra-gulv|eldre|lunge|-|Reise seg fra gulvet|Floor to stand transfer|Levantarse del suelo|Ustajanje s poda|Aufstehen vom Boden|3x3
+løft-fra-gulv|eldre|hinge|kb|Løfte riktig fra gulvet|Safe floor lift with kettlebell|Levantar del suelo con kettlebell|Sigurno podizanje s poda|Sicheres Heben vom Boden|3x8
+handlepose-bæring|eldre|walk|db|Bære handleposer|Carrying shopping bags|Llevar bolsas de compra|Nošenje vrećica|Einkaufstaschen tragen|3x30s
+ballklem|eldre|curl|ball|Klem en ball (grep)|Ball squeeze|Apretar pelota|Stiskanje loptice|Ball drücken|3x15
+hælskli|eldre|deadBug|-|Liggende hælskli|Supine heel slides|Deslizamiento de talón tumbado|Klizanje pete u ležanju|Fersengleiten in Rückenlage|2x10
+rekkevidde|eldre|lateralRaise|-|Strekk deg frem (rekkevidde)|Functional reach|Alcance funcional|Funkcionalni doseg|Funktionelles Greifen|2x8
+dobbeltoppgave-gange|eldre|walk|-|Gange med dobbeltoppgave|Dual-task walking|Caminar con doble tarea|Hodanje s dvostrukim zadatkom|Gehen mit Doppelaufgabe|3x60s
+hindergange|eldre|walk|-|Gå over hindre|Obstacle walking|Caminar sobre obstáculos|Hodanje preko prepreka|Hindernisgehen|3x60s
+gangintervaller|eldre|walk|-|Gangintervaller|Walking intervals|Intervalos caminando|Intervali hodanja|Gehintervalle|5x180/60
+otago|eldre|walk|-|Otago-programmet (fallforebygging)|Otago exercise programme|Programa Otago|Otago program|Otago-Programm|30min
+stolgym|eldre|squat|-|Stolgym|Chair exercise class|Gimnasia en silla|Vježbanje na stolici|Stuhlgymnastik|30min
+stolyoga|eldre|thoracicRotation|-|Stolyoga|Chair yoga|Yoga en silla|Joga na stolici|Stuhlyoga|20min
+vanngym|eldre|swim|-|Vanngymnastikk|Aqua aerobics|Aquagym|Vodena gimnastika|Wassergymnastik|45min
+tai-chi|eldre|sideLunge|-|Tai chi|Tai chi|Tai chi|Tai chi|Tai-Chi|30min
+seniordans|eldre|sideLunge|-|Seniordans|Seniors' dance class|Baile para mayores|Ples za starije|Seniorentanz|45min
 `;
 
   // Instruksjon per mønster: 3 punkter på hvert språk.
