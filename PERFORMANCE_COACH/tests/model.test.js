@@ -269,4 +269,26 @@ test('kartlegging: tallsvar gir samme skala, egne svar blir med til coachen', ()
   assert.equal(d[0].own, true);
 });
 
+test('vektplan: trygt tempo, gulv for energi, ingen underskudd for unge', () => {
+  const a = PC.weightPlan({ weightKg: 80, targetKg: 75, days: 120, maintenance: 2600, bmr: 1750 });
+  assert.equal(a.dir, 'ned');
+  assert.equal(a.paces.moderat.pct, 0.5);
+  assert.equal(a.pace, 'moderat');
+  assert.ok(a.kcal < 2600 && a.kcal >= a.floor);
+  assert.ok(a.paces.rask.pct <= 1);
+  assert.equal(a.curve[0], 80);
+  assert.equal(a.curve[a.curve.length - 1], 75);
+  const b = PC.weightPlan({ weightKg: 80, targetKg: 75, days: 14, maintenance: 2600, bmr: 1750 });
+  assert.equal(b.tooSoon, true);
+  assert.ok(b.earliestDays > 14);
+  const c = PC.weightPlan({ weightKg: 60, targetKg: 55, maintenance: 1900, bmr: 1350, age: 15 });
+  assert.equal(c.blocked, 'ung');
+  assert.equal(c.kcal, 1900);
+  const d = PC.weightPlan({ weightKg: 70, targetKg: 74, maintenance: 2600, bmr: 1650, pace: 'rask' });
+  assert.equal(d.dir, 'opp');
+  assert.ok(d.kcal > 2600 && d.kcal <= 3100);
+  assert.equal(PC.weightPlan({ weightKg: 70, targetKg: 70.1, maintenance: 2400 }).dir, 'hold');
+  assert.equal(PC.weightPlan({ weightKg: 70 }), null);
+});
+
 console.log(`\n${passed} tester bestått`);

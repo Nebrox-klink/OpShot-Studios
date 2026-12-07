@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '94'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '95'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -3164,7 +3164,9 @@
           <div><small>${esc(tr('Dager'))}</small><b>${w.daysLeft != null ? w.daysLeft : '–'}</b></div>
           <div><small>${esc(tr('Per dag'))}</small><b>${w.perDayPct != null && w.daysLeft > 0 ? fmt(w.perDayPct, 2) + ' %' : '–'}</b></div></div>
           <p class="vk-risk r-${esc(w.risk)}">${esc(tr('Risiko'))}: <b>${esc(tr(w.risk))}</b></p>` : '';
+      const wp = state.athlete.weightPlan;
       return `${subHead('Vekt og vektkutt')}
+        ${vpCardHtml(wp)}
         <form class="card nf" data-form="weigh" novalidate>
           <div class="vk-h"><b>${esc(tr('Veiing'))}</b>${recent.length > 1 ? sparkline(recent.map((x) => x.kg)) : ''}</div>
           ${numStep('kg', kg != null ? fmt(kg, 1).replace(',', '.') : '', 0.1, 'kg', { req: true, ph: '70' })}
@@ -4304,6 +4306,7 @@
     const g = Food.goal() || {};
     const own = !!state.athlete.foodGoal;
     return `<div class="fg">
+      ${w ? vpCardHtml(state.athlete.weightPlan) : ''}
       ${w ? '' : `<div class="fg-weight"><p class="small" style="margin:0 0 8px">${esc(tr('Skriv inn vekten din, så regner appen ut alt for deg.'))}</p>
         <div class="field" style="margin:0"><span>${esc(tr('Vekt (kg)'))}</span><input id="fg-w" type="text" inputmode="decimal" autocomplete="off" placeholder="70"></div></div>`}
       <p class="muted small" style="margin:${w ? '-6px' : '12px'} 0 10px">${esc(tr('Velg det målet som passer deg. Tallene er regnet ut fra profilen, kartleggingen og treningen din, og blir høyere på treningsdager.'))}</p>
@@ -4321,6 +4324,171 @@
           <button class="btn block" type="submit">${esc(tr('Lagre egne tall'))}</button></form></details>` : ''}
     </div>`;
   }
+  // ---------- Vektplan: vei til en målvekt innen en dato ----------
+  // Fire faner uten lang scrolling: Mål (vekt og dato), Tempo (tre trygge valg), Hvorfor (energiregnskapet) og Hva og når.
+  const VP = { tab: 'mal', target: null, date: null, pace: null };
+  const VP_PACE = { rolig: ['Rolig', 'Lett å holde ut. Nesten ingen sult.'], moderat: ['Moderat', 'Godt tempo for de fleste.'], rask: ['Rask', 'Krever mer. Høyst noen uker.'] };
+  const VP_TABS = [['mal', 'Mål'], ['tempo', 'Tempo'], ['hvorfor', 'Hvorfor'], ['hva', 'Hva og når']];
+  function vpInit() {
+    const a = state.athlete;
+    const w = latestWeight();
+    VP.tab = 'mal';
+    VP.pace = (a.weightPlan && a.weightPlan.pace) || null;
+    VP.target = a.targetWeightKg != null ? Number(a.targetWeightKg) : w ? Math.round(w - 3) : null;
+    VP.date = a.weighInDate && a.weighInDate > today() ? a.weighInDate : PC.addDays(today(), 84);
+  }
+  function vpCalc(pace) {
+    const w = latestWeight();
+    if (!w || VP.target == null) return null;
+    const n = needFor({ goal: 'prestasjon' });
+    if (!n) return null;
+    const days = VP.date ? Math.max(1, PC.daysBetween(today(), VP.date)) : null;
+    return PC.weightPlan({ weightKg: w, targetKg: VP.target, days, maintenance: n.base + n.training, bmr: n.bmr, age: n.age, lowEA: n.lowEA, pace: pace || VP.pace });
+  }
+  const kgTxt = (v) => fmt(Math.abs(v), Math.abs(v) < 10 && v % 1 ? 1 : v % 1 ? 1 : 0);
+  // Vektkurve: planlagt linje uke for uke fram til målet, dato markert.
+  function vpCurve(x) {
+    const c = x.curve, W = 300, H = 120, L = 34, R = 10, T = 14, B = 22;
+    const lo = Math.min(...c, x.targetKg) - 0.5, hi = Math.max(...c, x.targetKg) + 0.5;
+    const n = Math.max(1, c.length - 1);
+    const X = (i) => L + (W - L - R) * i / n, Y = (v) => T + (H - T - B) * (hi - v) / (hi - lo);
+    const pts = c.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+    const dw = x.days ? Math.min(n, x.days / 7) : null;
+    const reach = x.weeks != null ? Math.min(n, x.weeks) : null;
+    return `<svg class="vp-curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tr('Planlagt vekt uke for uke'))}">
+      <line x1="${L}" x2="${W - R}" y1="${Y(x.targetKg)}" y2="${Y(x.targetKg)}" class="vp-goal"/>
+      <text x="${L - 4}" y="${Y(x.targetKg) + 3}" text-anchor="end" class="vp-ax">${kgTxt(x.targetKg)}</text>
+      <text x="${L - 4}" y="${Y(c[0]) + 3}" text-anchor="end" class="vp-ax">${kgTxt(c[0])}</text>
+      ${dw != null ? `<line x1="${X(dw)}" x2="${X(dw)}" y1="${T - 6}" y2="${H - B}" class="vp-date"/><text x="${X(dw)}" y="${H - 6}" text-anchor="${X(dw) > W - 40 ? 'end' : 'middle'}" class="vp-ax">${esc(shortDate(VP.date))}</text>` : ''}
+      <polyline points="${pts}" class="vp-line"/>
+      ${c.map((v, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${i === 0 ? 4 : 2.2}" class="vp-dot${i === 0 ? ' now' : ''}"/>`).join('')}
+      ${reach != null && x.dir !== 'hold' ? `<circle cx="${X(reach).toFixed(1)}" cy="${Y(x.targetKg).toFixed(1)}" r="5" class="vp-hit"/>` : ''}
+      <text x="${L}" y="${H - 6}" class="vp-ax">${esc(tr('I dag'))}</text></svg>`;
+  }
+  function vpHead(x) {
+    const word = x.dir === 'ned' ? 'ned' : x.dir === 'opp' ? 'opp' : 'hold';
+    const line = x.dir === 'hold' ? tr('Hold vekten') : `${kgTxt(x.weightKg)} → ${kgTxt(x.targetKg)} kg`;
+    return `<div class="vp-head">
+      <div><small>${esc(tr(word === 'ned' ? 'Ned' : word === 'opp' ? 'Opp' : 'Mål'))} ${x.dir !== 'hold' ? esc(kgTxt(x.diffKg) + ' kg') : ''}</small><b>${esc(line)}</b></div>
+      <div class="vp-kcal"><b>${fmt(x.kcal, 0)}</b><small>${esc(tr('kcal per dag'))}</small></div></div>`;
+  }
+  function vpTabMal(x) {
+    const chips = [[28, '4 uker'], [56, '8 uker'], [84, '12 uker'], [112, '16 uker'], [168, '24 uker']];
+    const d = PC.daysBetween(today(), VP.date);
+    return `<div class="vp-row"><span class="vp-l">${esc(tr('Målvekt'))}</span>
+        <div class="vp-step"><button type="button" data-action="vp-kg" data-id="-0.5" aria-label="${esc(tr('Mindre'))}">−</button><b>${esc(kgTxt(VP.target))} kg</b><button type="button" data-action="vp-kg" data-id="0.5" aria-label="${esc(tr('Mer'))}">+</button></div></div>
+      <div class="vp-row"><span class="vp-l">${esc(tr('Innen'))}</span>
+        <div class="vp-step"><button type="button" data-action="vp-day" data-id="-7" aria-label="${esc(tr('En uke tidligere'))}">‹</button><b>${esc(shortDate(VP.date))}</b><button type="button" data-action="vp-day" data-id="7" aria-label="${esc(tr('En uke senere'))}">›</button></div></div>
+      <div class="vp-chips">${chips.map(([n, l]) => `<button type="button" data-action="vp-date" data-id="${n}" aria-pressed="${d === n}">${esc(tr(l))}</button>`).join('')}</div>
+      ${vpCurve(x)}
+      ${x.tooSoon ? `<p class="vp-warn">${glyph('alert', 'inl')} ${esc(tr('For kort tid til å gjøre det trygt.'))} <button type="button" class="back small" data-action="vp-date" data-id="${x.earliestDays}">${esc(tr('Bruk'))} ${esc(shortDate(PC.addDays(today(), x.earliestDays)))}</button></p>`
+        : x.dir !== 'hold' && x.weeks != null ? `<p class="vp-ok">${glyph('ok', 'inl')} ${esc(tr('Med tempoet'))} <b>${esc(tr(VP_PACE[x.pace] ? VP_PACE[x.pace][0] : ''))}</b> ${esc(tr('er du i mål rundt'))} <b>${esc(shortDate(PC.addDays(today(), Math.ceil(x.weeks * 7))).replace(/\.$/, ''))}</b>.</p>` : ''}`;
+  }
+  function vpTabTempo(x) {
+    if (x.dir === 'hold') return `<p class="vp-plain">${esc(tr('Målet er så nær vekten din at du bare trenger å holde den. Spis omtrent like mye som kroppen bruker.'))}</p>`;
+    const max = Math.max(x.paces.rask.pct, x.needPct || 0, 1);
+    const need = x.needPct;
+    return `<div class="vp-paces">${['rolig', 'moderat', 'rask'].map((k) => {
+        const p = x.paces[k];
+        const ok = x.days == null || p.days <= x.days;
+        return `<button type="button" class="vp-pace${x.pace === k ? ' on' : ''}" data-action="vp-pace" data-id="${k}" aria-pressed="${x.pace === k}">
+          <span class="vp-bars" aria-hidden="true">${[0, 1, 2].map((i) => `<i class="${i <= ['rolig', 'moderat', 'rask'].indexOf(k) ? 'f' : ''}"></i>`).join('')}</span>
+          <b>${esc(tr(VP_PACE[k][0]))}</b>
+          <span class="vp-pk">${fmt(p.kgWeek, 2)} kg</span><small>${esc(tr('per uke'))}</small>
+          <span class="vp-pc">${fmt(p.kcal, 0)} kcal</span>
+          <small class="${ok ? 'ok' : 'no'}">${esc(ok ? tr('Rekker datoen') : tr('Klar') + ' ' + shortDate(PC.addDays(today(), p.days)))}</small></button>`;
+      }).join('')}</div>
+      <p class="vp-plain">${esc(tr(VP_PACE[x.pace] ? VP_PACE[x.pace][1] : ''))}</p>
+      <div class="vp-meter" aria-hidden="true"><div class="vp-mz"><i style="width:${(x.paces.rolig.pct / max * 100).toFixed(0)}%"></i><i style="width:${((x.paces.rask.pct - x.paces.rolig.pct) / max * 100).toFixed(0)}%"></i></div>
+        ${need != null ? `<span class="vp-need${x.tooSoon ? ' over' : ''}" style="left:${Math.min(100, need / max * 100).toFixed(0)}%"></span>` : ''}</div>
+      <p class="muted small vp-legend">${need != null ? `${esc(tr('Datoen krever'))} <b>${fmt(x.needKgWeek, 2)} kg</b> ${esc(tr('per uke'))} (${fmt(x.needPct, 1)} %). ` : ''}${esc(tr(x.dir === 'ned' ? 'Trygg sone er opptil ca. 1 % av kroppsvekten per uke.' : 'Rolig vektøkning gir mer muskler og mindre fett.'))}</p>`;
+  }
+  function vpTabWhy(x) {
+    const keep = x.maintenance, k = x.kcal;
+    const max = Math.max(keep, k);
+    const gap = Math.abs(k - keep);
+    const lines = x.blocked ? [
+      ['alert', x.blocked === 'ung' ? 'Under 18 år bruker kroppen energi på å vokse. Derfor gir planen ikke underskudd. Snakk med lege eller ernæringsfysiolog først.' : 'Svarene i kartleggingen tyder på at kroppen får for lite energi nå. Planen holder derfor energien oppe. Snakk gjerne med lege eller ernæringsfysiolog.'],
+    ] : x.dir === 'ned' ? [
+      ['scale', `Kroppen bruker ca. ${fmt(keep, 0)} kcal om dagen. Spiser du ${fmt(k, 0)}, henter kroppen de siste ${fmt(gap, 0)} fra lagrene sine.`],
+      ['target', `1 kg kroppsfett er ca. 7700 kcal. ${fmt(gap, 0)} kcal × 7 dager ≈ ${fmt(gap * 7 / 7700, 2)} kg per uke.`],
+      ['strength', `Mye protein (${fmt(x.protPerKg, 1)} g per kg) og styrketrening gjør at du mister fett, ikke muskler.`],
+      ['battery', `Aldri under ca. ${fmt(x.floor, 0)} kcal. Da får hjernen, hormonene og treningen nok energi.`],
+    ] : x.dir === 'opp' ? [
+      ['scale', `Kroppen bruker ca. ${fmt(keep, 0)} kcal om dagen. ${fmt(gap, 0)} kcal ekstra gir byggesteiner til nye muskler.`],
+      ['strength', 'Styrketrening bestemmer hvor vekten havner. Uten trening blir mer av den til fett.'],
+      ['trend', 'Litt overskudd hver dag er bedre enn mye. Kroppen klarer bare å bygge noen hundre gram muskler i måneden.'],
+    ] : [['scale', `Kroppen bruker ca. ${fmt(keep, 0)} kcal om dagen. Spis omtrent så mye, så holder du vekten.`]];
+    return `<div class="vp-energy">
+        <div class="vp-eb"><span>${esc(tr('Kroppen bruker'))}</span><div class="vp-tr"><i style="width:${(keep / max * 100).toFixed(0)}%"><b>${fmt(keep, 0)}</b></i></div></div>
+        <div class="vp-eb plan ${x.dir}"><span>${esc(tr('Du spiser'))}</span><div class="vp-tr"><i style="width:${(k / max * 100).toFixed(0)}%"><b>${fmt(k, 0)}</b></i>${gap && x.dir === 'ned' ? `<em style="width:${(gap / max * 100).toFixed(0)}%">−${fmt(gap, 0)}</em>` : ''}</div></div></div>
+      <ul class="vp-why">${lines.map(([g, t]) => `<li>${glyph(g)}<span>${esc(tr(t))}</span></li>`).join('')}</ul>`;
+  }
+  function vpTabWhat(x) {
+    const tot = x.prot * 4 + x.carb * 4 + x.fat * 9 || 1;
+    const M = [['prot', 'Protein', x.prot, 4, 'Kylling, fisk, egg, kvarg, bønner'], ['carb', 'Karbohydrater', x.carb, 4, 'Havre, ris, poteter, brød, frukt'], ['fat', 'Fett', x.fat, 9, 'Olivenolje, nøtter, avokado, laks']];
+    const meals = [['07', 'Frokost', 0.25, 0.25], ['12', 'Lunsj', 0.25, 0.25], ['15', 'Før trening', 0.1, 0.1], ['18', 'Etter trening', 0.25, 0.25], ['21', 'Kvelds', 0.15, 0.15]];
+    return `<div class="vp-mac">${M.map(([k, , g, f]) => `<i class="m-${k}" style="width:${(g * f / tot * 100).toFixed(1)}%"></i>`).join('')}</div>
+      <div class="vp-macl">${M.map(([k, l, g, , ex]) => `<div class="m-${k}"><b>${fmt(g, 0)} g</b><span>${esc(tr(l))}</span><small>${esc(tr(ex))}</small></div>`).join('')}</div>
+      <p class="vp-sub">${esc(tr('En treningsdag'))}</p>
+      <ol class="vp-day">${meals.map(([h, l, f, pf]) => `<li><span class="vp-t">${h}</span><b>${esc(tr(l))}</b><span>${fmt(Math.round(x.kcal * f / 10) * 10, 0)} kcal · ${fmt(Math.round(x.prot * pf), 0)} g ${esc(tr('protein'))}</span></li>`).join('')}</ol>
+      <p class="muted small" style="margin:6px 0 0">${esc(tr('Hviledag: litt mindre karbohydrater, samme protein. Før trening: lett mat med karbohydrater. Etter: protein og karbohydrater innen et par timer.'))}</p>`;
+  }
+  function vpInner() {
+    const w = latestWeight();
+    if (!w) return `<div class="vp-empty">${glyph('scale')}<p>${esc(tr('Skriv inn vekten din først, så lager appen planen.'))}</p>
+      <div class="field" style="margin:0"><span>${esc(tr('Vekt (kg)'))}</span><input id="vp-w" type="text" inputmode="decimal" autocomplete="off" placeholder="70"></div>
+      <button type="button" class="btn block" data-action="vp-w" style="margin-top:10px">${esc(tr('Fortsett'))}</button></div>`;
+    const x = vpCalc();
+    if (!x) return `<p class="muted">${esc(tr('Fyll ut profilen, så regner appen ut planen.'))}</p>`;
+    const body = VP.tab === 'tempo' ? vpTabTempo(x) : VP.tab === 'hvorfor' ? vpTabWhy(x) : VP.tab === 'hva' ? vpTabWhat(x) : vpTabMal(x);
+    const coach = !!coachFoodGoal();
+    return `${vpHead(x)}
+      <div class="vp-tabs" role="tablist">${VP_TABS.map(([k, l]) => `<button type="button" role="tab" data-action="vp-tab" data-id="${k}" aria-selected="${VP.tab === k}">${esc(tr(l))}</button>`).join('')}</div>
+      <div class="vp-panel" role="tabpanel">${body}</div>
+      <button type="button" class="btn block" data-action="vp-apply">${esc(tr(coach ? 'Lagre mål og dato' : 'Bruk planen'))}</button>
+      ${coach ? `<p class="muted small" style="margin:6px 0 0">${esc(tr('Coachen setter dagsmålet ditt. Planen lagrer målvekt og dato, og coachen ser den.'))}</p>` : ''}`;
+  }
+  function vpCardHtml(wp) {
+    const on = wp && wp.date >= today();
+    return `<button type="button" class="card tap vp-card" data-open-sheet="vektplan">
+      <span class="vp-ci">${glyph('target')}</span>
+      <span><b>${esc(tr(on ? 'Din vektplan' : 'Lag en vektplan'))}</b>
+      <small class="muted">${on ? `${esc(kgTxt(wp.startKg))} → ${esc(kgTxt(wp.targetKg))} kg · ${esc(shortDate(wp.date))} · ${fmt(wp.kcal, 0)} kcal` : esc(tr('Velg målvekt og dato. Appen viser trygt tempo, hvor mye du skal spise og når.'))}</small></span>
+      <span class="chev" aria-hidden="true">›</span></button>`;
+  }
+  function vpPaint() { const el = $('#vp'); if (el) el.innerHTML = vpInner(); }
+  function vpAction(action, id) {
+    if (action === 'vp-tab') VP.tab = id;
+    else if (action === 'vp-kg') VP.target = Math.max(30, Math.min(250, Math.round((VP.target + Number(id)) * 2) / 2));
+    else if (action === 'vp-day') { const d = PC.addDays(VP.date, Number(id)); if (d > today()) VP.date = d; }
+    else if (action === 'vp-date') VP.date = PC.addDays(today(), Number(id));
+    else if (action === 'vp-pace') VP.pace = id;
+    else if (action === 'vp-w') {
+      const el = $('#vp-w');
+      const v = el ? numOrNull(String(el.value).replace(',', '.')) : null;
+      if (!(v >= 30 && v <= 250)) { toast(tr('Skriv inn en vekt mellom 30 og 250 kg'), true); return; }
+      state.athlete.weightKg = v; state.athlete.weightAt = today();
+      if (VP.target == null) VP.target = Math.round(v - 3);
+      touch();
+    } else if (action === 'vp-apply') {
+      const x = vpCalc();
+      if (!x) return;
+      const a = state.athlete;
+      a.targetWeightKg = x.targetKg;
+      a.weighInDate = VP.date;
+      a.weightPlan = { pace: x.pace, start: today(), startKg: x.weightKg, targetKg: x.targetKg, date: VP.date, kcal: x.kcal };
+      if (!coachFoodGoal()) a.foodGoal = { kcal: x.kcal, prot: x.prot, carb: x.carb, fat: x.fat, note: 'Vektplan' };
+      if (x.dir === 'ned' && a.goal !== 'vektned' && a.goal !== 'vektklasse') a.goal = 'vektned';
+      touch();
+      closeSheet();
+      render();
+      toast(`${tr('Vektplanen er lagret')} · ${fmt(x.kcal, 0)} kcal`);
+      return;
+    }
+    vpPaint();
+  }
+
   function fgWeight() {
     const el = $('#fg-w');
     if (!el) return null;
@@ -6973,6 +7141,10 @@
     } else if (kind === 'food-nutr') {
       title = 'Næringsinnhold';
       body = foodNutrSheet(extra || Food.date || today());
+    } else if (kind === 'vektplan') {
+      title = 'Vektplan';
+      vpInit();
+      body = `<div class="vp" id="vp">${vpInner()}</div>`;
     } else if (kind === 'food-goal') {
       title = 'Dagsmål';
       body = foodGoalSheet();
@@ -8067,6 +8239,7 @@
     }
     if (action === 'food-scan') { if (!btn.closest('.sheet') || !Food.meal) Food.meal = PC.mealFor(); closeSheet(); Scanner.open(); return; }
     if (action === 'scan-close') { Scanner.close(); return; }
+    if (action.startsWith('vp-')) { vpAction(action, id); return; }
     if (action === 'en-day') { enDay = id === today() ? null : id; render(); return; }
     if (action === 'en-step') { enStep(Number(id)); return; }
     if (action === 'fd-show') { localStorage.setItem('pc.fdShow', id); render(); return; }

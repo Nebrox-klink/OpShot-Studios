@@ -1134,6 +1134,72 @@
   }
 
 
+  // ---------- Vektplan mot et mål innen en dato ----------
+  // Tempo i prosent av kroppsvekten per uke. Ned: 0,25 / 0,5 / 0,75 % (ACSM/ISSN: høyst ca. 1 %/uke for å beholde muskler).
+  // Opp: 0,1 / 0,2 / 0,35 % (rolig muskelvekst med lite fettøkning). 1 kg kroppsvekt ≈ 7700 kcal.
+  const PLAN_PACE = {
+    ned: { rolig: 0.25, moderat: 0.5, rask: 0.75 },
+    opp: { rolig: 0.1, moderat: 0.2, rask: 0.35 },
+  };
+  const KCAL_PER_KG = 7700;
+  // p: { weightKg, targetKg, days?, maintenance, bmr, age?, lowEA?, pace? }
+  function weightPlan(p) {
+    p = p || {};
+    const w = Number(p.weightKg), t = Number(p.targetKg), keep = Number(p.maintenance);
+    if (!(w > 30 && w < 250) || !(t > 30 && t < 250) || !(keep > 800)) return null;
+    const diff = Math.round((t - w) * 10) / 10;
+    const dir = Math.abs(diff) < 0.3 ? 'hold' : diff < 0 ? 'ned' : 'opp';
+    const days = Number(p.days) > 0 ? Math.round(Number(p.days)) : null;
+    const bmr = Number(p.bmr) > 0 ? Number(p.bmr) : keep / 1.5;
+    const floor = Math.round(Math.max(bmr * 1.1, 1400) / 10) * 10;
+    const blocked = dir === 'ned' && p.lowEA ? 'lowEA' : dir === 'ned' && p.age != null && p.age < 18 ? 'ung' : null;
+    const r50 = (v) => Math.round(v / 50) * 50;
+    const r10 = (v) => Math.round(v / 10) * 10;
+    const paces = {};
+    if (dir !== 'hold') {
+      for (const k of Object.keys(PLAN_PACE[dir])) {
+        let kgWeek = w * PLAN_PACE[dir][k] / 100;
+        let delta = kgWeek * KCAL_PER_KG / 7;
+        if (dir === 'opp') delta = Math.min(delta, 500);
+        let kcal = r10(dir === 'ned' ? keep - delta : keep + delta);
+        let floorHit = false;
+        if (dir === 'ned' && kcal < floor) { kcal = floor; floorHit = true; }
+        delta = Math.abs(keep - kcal);
+        kgWeek = delta * 7 / KCAL_PER_KG;
+        const weeks = kgWeek > 0 ? Math.abs(diff) / kgWeek : null;
+        paces[k] = { pct: Math.round(kgWeek / w * 1000) / 10, kgWeek: Math.round(kgWeek * 100) / 100, kcal, delta: Math.round(delta), weeks: weeks == null ? null : Math.round(weeks * 10) / 10, days: weeks == null ? null : Math.ceil(weeks * 7), floorHit };
+      }
+    }
+    const order = ['rolig', 'moderat', 'rask'];
+    // Tempoet som akkurat rekker datoen (det roligste som holder).
+    const fits = dir === 'hold' || !days ? null : order.find((k) => paces[k].days != null && paces[k].days <= days) || null;
+    const tooSoon = dir !== 'hold' && days != null && !fits;
+    const pace = blocked ? null : dir === 'hold' ? null : (paces[p.pace] ? p.pace : fits || (tooSoon ? 'rask' : 'moderat'));
+    const chosen = pace ? paces[pace] : null;
+    const kcal = chosen ? chosen.kcal : r50(keep);
+    const needKgWeek = days && dir !== 'hold' ? Math.abs(diff) / (days / 7) : null;
+    const protPerKg = dir === 'ned' && !blocked ? ({ rolig: 1.8, moderat: 2.0, rask: 2.2 })[pace] : dir === 'opp' ? 1.8 : 1.6;
+    const prot = Math.round(w * protPerKg);
+    let fat = Math.round(Math.max(w * 0.8, kcal * 0.25 / 9));
+    let carb = Math.round((kcal - prot * 4 - fat * 9) / 4);
+    if (carb < w * 2) { fat = Math.max(Math.round(w * 0.6), Math.round((kcal - prot * 4 - w * 2 * 4) / 9)); carb = Math.round((kcal - prot * 4 - fat * 9) / 4); }
+    // Kurve uke for uke fram til målet (eller datoen).
+    const wk = chosen && chosen.kgWeek > 0 ? chosen.kgWeek * (dir === 'ned' ? -1 : 1) : 0;
+    const spanWeeks = Math.max(1, Math.min(52, Math.ceil(chosen && chosen.weeks ? Math.max(chosen.weeks, days ? days / 7 : 0) : (days ? days / 7 : 4))));
+    const curve = [];
+    for (let i = 0; i <= spanWeeks; i++) {
+      const kg = wk ? (dir === 'ned' ? Math.max(t, w + wk * i) : Math.min(t, w + wk * i)) : w;
+      curve.push(Math.round(kg * 10) / 10);
+    }
+    return {
+      dir, diffKg: diff, weightKg: w, targetKg: t, days, maintenance: r50(keep), floor, blocked, paces, fits, tooSoon, pace,
+      kcal, delta: Math.round(kcal - keep), prot, carb, fat, protPerKg, carbPerKg: Math.round(carb / w * 10) / 10,
+      needKgWeek: needKgWeek == null ? null : Math.round(needKgWeek * 100) / 100,
+      needPct: needKgWeek == null ? null : Math.round(needKgWeek / w * 1000) / 10,
+      weeks: chosen ? chosen.weeks : null, earliestDays: dir !== 'hold' && paces.rask ? paces.rask.days : null, curve,
+    };
+  }
+
   // Tegn på lav energitilgjengelighet fra kartleggingen («Bli kjent med deg»). Svar 0 = best, 2 = verst.
   function lowEnergySigns(a) {
     a = a || {};
@@ -2159,7 +2225,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, TESTS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
