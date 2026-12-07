@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '89'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '90'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -3795,16 +3795,20 @@
     const entries = Food.entries(d);
     const label = d === today() ? 'I dag' : d === PC.addDays(today(), -1) ? 'I går'
       : new Date(d + 'T12:00').toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' });
+    const show = fdShow();
     const meals = Object.entries(PC.MEALS).map(([k, name]) => {
       const list = entries.filter((x) => x.meal === k);
-      const kc = PC.foodTotals(list).sum.kcal || 0;
+      const sum = PC.foodTotals(list).sum;
       return `<div class="fd-meal">
-        <div class="fd-mh"><b>${esc(name)}</b><span>${list.length ? fmt(kc, 0) + ' kcal' : ''}</span>
+        <div class="fd-mh"><b>${esc(name)}</b><span>${list.length ? fdEnergy(sum.kcal || 0, show) : ''}</span>
           <button type="button" class="fd-add" data-action="food-add" data-id="${k}" aria-label="Legg til i ${esc(name.toLowerCase())}">+</button></div>
-        ${list.map((x) => `<button type="button" class="fd-item" data-open-sheet="food-entry" data-id="${esc(x.id)}">
+        ${list.length ? fdMacroLine(sum) : ''}
+        ${list.map((x) => { const a = PC.foodAmount(x); return `<button type="button" class="fd-item" data-open-sheet="food-entry" data-id="${esc(x.id)}">
             <span><b>${esc(x.name)}</b><small>${esc(x.brand ? x.brand + ' · ' : '')}${fmt(x.grams, 0)} g${entryAmountText(x) ? ' · ' + esc(entryAmountText(x)) : ''}</small></span>
-            <em>${fmt(PC.foodAmount(x).kcal || 0, 0)}</em></button>`).join('')}</div>`;
+            ${show === 'makro' ? `<span class="fd-mac">${fdMacroChips(a)}</span>` : `<em class="fd-en">${fdEnergy(a.kcal || 0, show)}</em>`}</button>`; }).join('')}</div>`;
     }).join('');
+    const showSeg = `<div class="fd-show" role="group" aria-label="${esc(tr('Vis for hver matvare'))}"><span>${esc(tr('Vis per matvare'))}</span>
+      ${[['kcal', 'kcal'], ['kj', 'kJ'], ['makro', tr('Makro')]].map(([k, l]) => `<button type="button" data-action="fd-show" data-id="${k}" aria-pressed="${show === k}">${esc(l)}</button>`).join('')}</div>`;
     const dishes = state.dishes || [];
     return `<div class="screen-head"><h1>Logg</h1></div>
       ${logSeg()}
@@ -3814,6 +3818,7 @@
       <section class="card fd-sum">${foodSummaryHtml(d)}</section>
       <div class="fd-search"><button type="button" class="fd-q" data-action="food-add">${glyph('search')}<span>Søk etter mat</span></button>
         <button type="button" class="fd-scan" data-action="food-scan" aria-label="Skann strekkode eller QR-kode">${SCAN_ICON}</button></div>
+      ${showSeg}
       <section class="card fd-meals">${meals}</section>
       <div class="lg-lbl fd-sec">Mine retter</div>
       <section class="card fd-meals">
@@ -3825,6 +3830,17 @@
       <p class="muted small fd-src">Næringsinnhold fra Matvaretabellen (Mattilsynet), Livsmedelsverket, USDA FoodData Central og Open Food Facts. Merkevarer i Open Food Facts legges inn av frivillige og kan mangle vitaminer og mineraler.</p>`;
   }
 
+  // Hva hver matvare i dagboken viser: kcal, kJ eller makro (protein, karbo, fett). Lagres på enheten.
+  function fdShow() { const v = localStorage.getItem('pc.fdShow'); return v === 'kj' || v === 'makro' ? v : 'kcal'; }
+  function fdEnergy(kcal, show) { return show === 'kj' ? `${fmt(kcal * 4.184, 0)} <small>kJ</small>` : `${fmt(kcal, 0)} <small>kcal</small>`; }
+  const FD_MAC = [['prot', 'P', '#0a84ff'], ['carb', 'K', '#ff9f0a'], ['fat', 'F', '#bf5af2']];
+  function fdMacroChips(a) { return FD_MAC.map(([k, l, c]) => `<i style="--mc:${c}"><b>${l}</b>${fmt(a[k] || 0, a[k] && a[k] < 10 ? 1 : 0)}</i>`).join(''); }
+  // Måltidets makro: gram og en stripe som viser fordelingen av energien.
+  function fdMacroLine(sum) {
+    const e = FD_MAC.map(([k, , c]) => [c, (sum[k] || 0) * (k === 'fat' ? 9 : 4)]); const tot = e.reduce((x, y) => x + y[1], 0);
+    return `<div class="fd-mm"><span class="fd-mbar">${tot ? e.map(([c, v]) => `<i style="flex:${v} 1 0;background:${c}"></i>`).join('') : ''}</span>
+      ${FD_MAC.map(([k, l, c]) => `<span style="--mc:${c}"><i></i>${esc(tr({ P: 'Protein', K: 'Karbo', F: 'Fett' }[l]))} <b>${fmt(sum[k] || 0, 0)} g</b></span>`).join('')}</div>`;
+  }
   // Retter (estimater og egne retter) vises per porsjon, matvarer og ingredienser per 100 g.
   function servingOf(x) {
     if (!x || (x.source !== 'est' && x.source !== 'dish')) return null;
@@ -7914,6 +7930,7 @@
     }
     if (action === 'food-scan') { if (!btn.closest('.sheet') || !Food.meal) Food.meal = PC.mealFor(); closeSheet(); Scanner.open(); return; }
     if (action === 'scan-close') { Scanner.close(); return; }
+    if (action === 'fd-show') { localStorage.setItem('pc.fdShow', id); render(); return; }
     if (action === 'food-day') {
       const d = PC.addDays(Food.date || today(), Number(id));
       Food.date = d > today() ? today() : d;
