@@ -61,4 +61,12 @@ assert.equal(PC.estimateMinutes([{ sec: 'sirkel', rounds: 3, rest: 60 }, { name:
 assert.equal(PC.estimateMinutes([{ sec: 'amrap', minutes: 12 }, { name: 'Burpees', reps: '10' }]), 13);
 assert.equal(PC.estimateMinutes([{ name: 'Jogg', minutes: 10 }]), 11);
 
-console.log('Puls-tester bestått');
+// PDF-tekst: enkel, ukomprimert PDF med ToUnicode-tabell og to linjer.
+const Pdf = require('../app/pdf.js');
+const content = 'BT /F1 12 Tf 72 712 Td (Uke 1) Tj 0 -14 Td <0102> Tj ( 3x5) Tj ET';
+const cmap = '/CIDInit /ProcSet findresource begin begincmap 1 begincodespacerange <00> <FF> endcodespacerange 2 beginbfchar <01> <004B> <02> <006E> endbfchar endcmap';
+const pdf = `%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >> endobj\n4 0 obj << /Length ${content.length} >>\nstream\n${content}\nendstream\nendobj\n5 0 obj << /Type /Font /ToUnicode 6 0 R >> endobj\n6 0 obj << /Length ${cmap.length} >>\nstream\n${cmap}\nendstream\nendobj\ntrailer << /Root 1 0 R >>\n%%EOF`;
+Pdf.text(Buffer.from(pdf, 'latin1')).then((t) => {
+  assert.equal(t, 'Uke 1\nKn 3x5');
+  console.log('Puls-tester bestått');
+}).catch((e) => { console.error(e); process.exit(1); });

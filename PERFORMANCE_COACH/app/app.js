@@ -46,6 +46,7 @@
   const HEART = '<svg class="hk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.6-9.3-9.6C1.6 7 4 4 7.2 4c2 0 3.6 1.1 4.8 2.9C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7 21.3 10.7c-1.5 5-9.3 9.6-9.3 9.6z"/></svg>';
   // Egne symboler i stedet for emoji: tynne konturer i samme stil som fanelinjen. Farge fra currentColor.
   const GLYPH = {
+    doc: '<path d="M6.5 3h7.5l4.5 4.5V20a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4.5h4.5M8.5 12h7M8.5 15.5h7M8.5 9h3"/>',
     chat: '<path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4.5 19.5l1.3-4.2A7.5 7.5 0 1 1 20 11.5z"/>',
     calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.6h17M8 3v4M16 3v4"/>',
     week: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.6h17M8 3v4M16 3v4M8.5 15l2.3 2.2 4.7-4.7"/>',
@@ -134,7 +135,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '97'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '98'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -821,6 +822,7 @@
       ${Plan.canWrite && Plan.loadedKey === Plan.key() && !Plan.error ? `<details class="ptools"${planToolsOpen ? ' open' : ''}><summary><span>${glyph('repeat', 'inl')} Maler og kopiering</span><span class="chev" aria-hidden="true">›</span></summary><div class="list">
         ${st.total ? `<button class="setting" data-open-sheet="tpl-save"><span>Lagre uken som mal</span><span>›</span></button>` : ''}
         <button class="setting" data-open-sheet="tpl-list"><span>Bruk en ukesmal</span><span>›</span></button>
+        <button class="setting" data-open-sheet="prog-import"><span>Importer program fra PDF</span><span>›</span></button>
         ${st.total ? `<button class="setting" data-action="plan-copy" data-id="1"><span>Kopier uken til neste uke</span><span>›</span></button>
         <button class="setting" data-action="plan-copy" data-id="4"><span>Gjenta uken de neste 4 ukene</span><span>›</span></button>`
           : `<button class="setting" data-action="plan-copy-prev"><span>Hent fra forrige uke</span><span>›</span></button>`}
@@ -3426,6 +3428,7 @@
   document.addEventListener('change', (e) => {
     const t = e.target;
     if (!t || !t.matches) return;
+    if (t.matches('input[data-change="prog-file"]')) { progFile(t.files && t.files[0]); return; }
     if (t.matches('input[data-all-to]')) { t.form.querySelectorAll('input[name="to"]').forEach((x) => { x.checked = t.checked; }); return; }
     if (t.matches('input[name="to"]') && t.form) { const all = t.form.querySelector('[data-all-to]'); if (all) all.checked = [...t.form.querySelectorAll('input[name="to"]')].every((x) => x.checked); return; }
     if (t.matches('input[data-dq]')) {
@@ -4462,7 +4465,8 @@
       <div class="vp-chips">${[20, 30, 45, 60, 75, 90].map((m) => `<button type="button" data-action="idea-min" data-id="${m}" aria-pressed="${Idea.min === m}">${m} min</button>`).join('')}</div>
       <p class="nf-q">${esc(tr('Hvor tungt skal det være?'))}</p>
       ${rpePicker('idea-rpe', Idea.rpe)}
-      <button type="button" class="btn block idea-go" data-action="idea-go">${glyph('bulb', 'inl')} ${esc(tr('Vis tre forslag'))}</button></div>`;
+      <button type="button" class="btn block idea-go" data-action="idea-go">${glyph('bulb', 'inl')} ${esc(tr('Vis tre forslag'))}</button>
+      <button type="button" class="back small" data-open-sheet="prog-import" style="align-self:center">${esc(tr('Har du et program som PDF? Importer det'))}</button></div>`;
   }
   function ideaCard(x, i) {
     const n = x.exercises.filter((e) => !e.sec).length;
@@ -4529,6 +4533,94 @@
     }
     const b = $('#sheet-root .idea-in');
     if (b) b.outerHTML = ideaSheet();
+  }
+
+  // ---------- Import av treningsprogram fra PDF eller tekst ----------
+  const Prog = { p: null, start: null, days: [0, 2, 4], type: 'styrke', busy: false, err: '', name: '' };
+  const DAY_SHORT = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
+  function progNextMonday() { return PC.addDays(weekStartOf(today()), 7); }
+  const progTitle = (x, w) => x.title || `${Prog.p && Prog.p.title ? Prog.p.title : tr('Økt')} · ${tr('uke')} ${w}`;
+  function progMatch(ex) {
+    const L = Ex.lib();
+    if (!L || !ex.name) return ex;
+    const f = (x) => String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    const hit = (L.search(ex.name) || [])[0];
+    if (hit && hit.names.some((n) => f(n) === f(ex.name) || f(n).startsWith(f(ex.name) + ' ') || f(ex.name).startsWith(f(n)))) return Object.assign({}, ex, { ex: hit.id, p: hit.p, eq: hit.eq || '' });
+    return ex;
+  }
+  function progSheet() {
+    const P = Prog.p;
+    if (!P) return `<div class="pi">
+      <p class="muted small" style="margin:0">${esc(tr('Velg en PDF med treningsprogrammet. Appen finner uker, dager og øvelser og legger dem i planen. Du ser alt før noe lagres.'))}</p>
+      <label class="pi-drop">${glyph('doc')}<b>${esc(tr(Prog.busy ? 'Leser programmet …' : 'Velg PDF'))}</b><small>${esc(Prog.name || tr('eller en tekstfil'))}</small>
+        <input type="file" accept="application/pdf,.pdf,text/plain,.txt" data-change="prog-file" hidden></label>
+      ${Prog.err ? `<p class="vp-warn">${glyph('alert', 'inl')} ${esc(Prog.err)}</p>` : ''}
+      <details class="vk-more"><summary>${esc(tr('Lim inn teksten i stedet'))}<span class="chev" aria-hidden="true">›</span></summary>
+        <textarea id="pi-text" rows="7" placeholder="${esc(tr('Uke 1\nMandag\nKnebøy 4x6 @ 75%\nBenkpress 3x8\n…'))}"></textarea>
+        <button type="button" class="btn block ghost" data-action="prog-paste" style="margin-top:8px">${esc(tr('Les teksten'))}</button></details></div>`;
+    const sched = PC.scheduleProgram(P, Prog.start, Prog.days);
+    const free = P.weeks.some((w) => w.sessions.some((x) => x.day == null));
+    const starts = [[weekStartOf(today()), 'Denne uka'], [progNextMonday(), 'Neste mandag'], [PC.addDays(progNextMonday(), 7), 'Om to uker']];
+    let k = 0;
+    return `<div class="pi">
+      <div class="pi-sum"><div><b>${P.weeks.length}</b><small>${esc(tr(P.weeks.length === 1 ? 'uke' : 'uker'))}</small></div><div><b>${P.sessions}</b><small>${esc(tr('økter'))}</small></div><div><b>${P.weeks.reduce((a, w) => a + w.sessions.reduce((b, x) => b + x.exercises.length, 0), 0)}</b><small>${esc(tr('øvelser'))}</small></div></div>
+      ${P.title ? `<p class="pi-title"><b>${esc(P.title)}</b>${P.intro ? `<small class="muted"> · ${esc(P.intro.slice(0, 120))}</small>` : ''}</p>` : ''}
+      <p class="nf-q">${esc(tr('Start'))}</p>
+      <div class="vp-chips">${starts.map(([d, l]) => `<button type="button" data-action="prog-start" data-id="${d}" aria-pressed="${Prog.start === d}">${esc(tr(l))} · ${esc(shortDate(d))}</button>`).join('')}</div>
+      ${free ? `<p class="nf-q">${esc(tr('Hvilke dager trener du?'))}</p>
+      <div class="pi-days">${DAY_SHORT.map((d, i) => `<button type="button" data-action="prog-day" data-id="${i}" aria-pressed="${Prog.days.includes(i)}">${esc(tr(d))}</button>`).join('')}</div>` : ''}
+      <p class="nf-q">${esc(tr('Økttype'))}</p>
+      <div class="vp-chips">${Object.entries(SESSION_TYPES).map(([t, l]) => `<button type="button" data-action="prog-type" data-id="${t}" aria-pressed="${Prog.type === t}">${esc(tr(l))}</button>`).join('')}</div>
+      <div class="pi-list">${P.weeks.map((w) => `<div class="pi-wk"><b>${esc(tr('Uke'))} ${w.n}</b>${w.sessions.map((x) => {
+        const it = sched[k++];
+        return `<div class="pi-row"><span class="pi-d">${esc(tr(DAY_SHORT[(new Date(it.date + 'T12:00:00').getDay() + 6) % 7]))}<small>${esc(shortDate(it.date))}</small></span>
+          <span class="pi-t"><b>${esc(progTitle(x, w.n))}</b><small>${esc(x.exercises.slice(0, 4).map((e) => e.name).join(', '))}${x.exercises.length > 4 ? ' …' : ''}</small></span><span class="pill">${x.exercises.length}</span></div>`;
+      }).join('')}</div>`).join('')}</div>
+      <button type="button" class="btn block" data-action="prog-add">${esc(tr('Legg'))} ${P.sessions} ${esc(tr('økter i planen'))}</button>
+      <button type="button" class="back small" data-action="prog-reset" style="align-self:center">${esc(tr('Velg en annen fil'))}</button></div>`;
+  }
+  function progPaint() { const b = $('#sheet-root .pi'); if (b) b.outerHTML = progSheet(); }
+  async function progRead(text) {
+    const p = PC.parseProgram(text);
+    if (!p.sessions) { Prog.err = tr('Fant ingen økter. Sjekk at programmet har dager (f.eks. «Mandag» eller «Dag 1») og øvelser (f.eks. «Knebøy 4x6»). Skannede PDF-er uten tekst kan ikke leses.'); Prog.p = null; return; }
+    try { await Ex.load(); p.weeks.forEach((w) => w.sessions.forEach((x) => { x.exercises = x.exercises.map(progMatch); })); } catch (e) { /* uten bank */ }
+    Prog.p = p; Prog.err = '';
+    if (!Prog.start) Prog.start = progNextMonday();
+  }
+  async function progFile(file) {
+    if (!file) return;
+    Prog.busy = true; Prog.err = ''; Prog.name = file.name; progPaint();
+    try {
+      const buf = await file.arrayBuffer();
+      let text;
+      if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name)) { await loadScript('pdf.js'); text = await window.PCPdf.text(buf); }
+      else text = new TextDecoder().decode(buf);
+      if (!text.trim()) Prog.err = tr('Fant ingen tekst i fila. Er den skannet? Lim inn teksten i stedet.');
+      else await progRead(text);
+    } catch (e) { Prog.err = tr('Klarte ikke å lese fila.') + ' ' + ((e && e.message) || ''); }
+    Prog.busy = false; progPaint();
+  }
+  async function progAction(action, id) {
+    if (action === 'prog-start') Prog.start = id;
+    else if (action === 'prog-day') { const i = Number(id); Prog.days = Prog.days.includes(i) ? Prog.days.filter((d) => d !== i) : Prog.days.concat(i); if (!Prog.days.length) Prog.days = [i]; }
+    else if (action === 'prog-type') Prog.type = id;
+    else if (action === 'prog-reset') { Prog.p = null; Prog.name = ''; }
+    else if (action === 'prog-paste') { const t = $('#pi-text'); await progRead(t ? t.value : ''); }
+    else if (action === 'prog-add') {
+      const list = PC.scheduleProgram(Prog.p, Prog.start, Prog.days).map((x) => {
+        const exercises = x.exercises.map((e) => cleanEx(Object.assign({ eq: '', tempo: '', cue: '', work: null, workRest: null, rounds: null }, e)));
+        return { kind: 'trening', title: progTitle(x, x.week), date: x.date, sessionType: Prog.type,
+          minutes: PC.estimateMinutes(exercises), details: x.notes.join('\n'), exercises };
+      });
+      try { await Plan.add(list); } catch (e) { toast((e && e.message) || tr('Klarte ikke å lagre'), true); return; }
+      Plan.week = weekStartOf(Prog.start);
+      const n = list.length;
+      Prog.p = null; Prog.name = '';
+      closeSheet(); render();
+      toast(`${n} ${tr('økter er lagt i planen')}`);
+      return;
+    }
+    progPaint();
   }
 
   // ---------- Anatomisk figur ----------
@@ -7496,6 +7588,9 @@
     } else if (kind === 'food-nutr') {
       title = 'Næringsinnhold';
       body = foodNutrSheet(extra || Food.date || today());
+    } else if (kind === 'prog-import') {
+      title = 'Importer program';
+      body = progSheet();
     } else if (kind === 'idea') {
       title = 'Idé til økt';
       Idea.date = extra || today();
@@ -8614,6 +8709,7 @@
     if (action === 'scan-close') { Scanner.close(); return; }
     if (action.startsWith('vp-')) { vpAction(action, id); return; }
     if (action.startsWith('idea-')) { ideaAction(action, id); return; }
+    if (action.startsWith('prog-')) { progAction(action, id); return; }
     if (action === 'fig-view') { figView = id === 'back' ? 'back' : 'front'; render(); return; }
     if (action === 'bg-pick') {
       const g = BODY_GOALS[id];

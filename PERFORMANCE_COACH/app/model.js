@@ -1134,6 +1134,104 @@
   }
 
 
+  // ---------- Import av treningsprogram (tekst fra PDF eller limt inn) ----------
+  // Finner uker («Uke 1», «Week 2»), økter (ukedag, «Dag 1», «Økt A», «Workout 1») og øvelser («Knebøy 4x6 @ 75%»).
+  const WD = [
+    ['mandag', 'monday', 'man', 'mon'], ['tirsdag', 'tuesday', 'tir', 'tue'], ['onsdag', 'wednesday', 'ons', 'wed'],
+    ['torsdag', 'thursday', 'tor', 'thu'], ['fredag', 'friday', 'fre', 'fri'], ['lørdag', 'saturday', 'lør', 'sat'], ['søndag', 'sunday', 'søn', 'sun'],
+  ];
+  function progDay(line) {
+    const t = line.toLowerCase().replace(/[:.\-–—]+\s*$/, '').trim();
+    for (let i = 0; i < 7; i++) {
+      for (const w of WD[i]) {
+        const re = new RegExp('^' + w + (w.length <= 3 ? '\\b\\.?' : '\\b'));
+        if (re.test(t)) return { day: i, rest: line.slice(w.length).replace(/^[\s.:\-–—]+/, '').trim() };
+      }
+    }
+    const m = t.match(/^(dag|day|økt|okt|session|workout|trening|pass)\s*([0-9]+|[a-f])\b/);
+    if (m) return { day: null, key: m[2], rest: line.slice(m[0].length).replace(/^[\s.:\-–—]+/, '').trim(), label: line.slice(0, m[0].length).trim() };
+    return null;
+  }
+  function progExercise(line) {
+    let l = line.replace(/^\s*([-•*▪●◦·]|\d+[.)]|[a-z]\d?[.)])\s*/i, '').trim();
+    if (!l || l.length > 120) return null;
+    const out = { name: '', sets: null, reps: '', load: '', rest: null, minutes: null, note: '' };
+    const sr = l.match(/(\d{1,2})\s*(?:x|×|\*|sett?\s*(?:à|a|av|of|x)?|sets?\s*(?:of|x)?)\s*(\d{1,3}(?:\s*[-–]\s*\d{1,3})?\s*(?:s|sek|sec|min)?\b|max|maks|amrap)/i);
+    const mins = l.match(/(\d{1,3})\s*(?:min|minutter|minutes)\b/i);
+    if (sr) {
+      out.sets = Number(sr[1]);
+      out.reps = sr[2].replace(/\s+/g, '').replace('–', '-').replace(/(sek|sec|s)$/i, ' s').replace(/min$/i, ' min').replace(/^maks$/i, 'max');
+      out.name = l.slice(0, sr.index).replace(/[\s:,\-–—]+$/, '').trim();
+      const after = l.slice(sr.index + sr[0].length);
+      const ld = after.match(/@\s*(\d+\s*%|\d+(?:[.,]\d+)?\s*kg|rpe\s*\d+)|(\d+(?:[.,]\d+)?\s*kg)|(\d{2,3}\s*%)/i);
+      if (ld) out.load = (ld[1] || ld[2] || ld[3]).replace(/\s+/g, ' ').trim();
+      const rs = after.match(/(?:pause|hvile|rest)\s*(\d+)\s*(s|sek|sec|min)?/i);
+      if (rs) out.rest = Number(rs[1]) * (/min/i.test(rs[2] || '') ? 60 : 1);
+      const extra = after.replace(ld ? ld[0] : '', '').replace(rs ? rs[0] : '', '').replace(/^[\s,;.\-–—]+|[\s,;.]+$/g, '');
+      if (!out.name && extra && /[a-zæøå]{3}/i.test(extra)) { out.name = extra.charAt(0).toUpperCase() + extra.slice(1, 60); }
+      else if (extra) out.note = extra.slice(0, 80);
+      if (!out.name) return null;
+      return out;
+    }
+    if (mins && l.length <= 60) {
+      out.minutes = Number(mins[1]);
+      out.name = l.replace(mins[0], '').replace(/\s{2,}/g, ' ').replace(/^[\s,:\-–—]+|[\s,:\-–—]+$/g, '').trim() || 'Økt';
+      return out;
+    }
+    const iv = l.match(/^(\d{1,2})\s*x\s*(\d{1,4})\s*(m|min|s)?\b\s*(.*)$/i);
+    if (iv) { out.name = (iv[0]).trim(); return out; }
+    return null;
+  }
+  function parseProgram(text) {
+    const lines = String(text || '').split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const weeks = [];
+    let wk = null, ses = null;
+    const intro = [];
+    const newWeek = (n) => { wk = { n, sessions: [] }; weeks.push(wk); ses = null; };
+    for (const line of lines) {
+      const w = line.match(/^(?:uke|week|veke)\s*(\d{1,2})\b(.*)$/i);
+      if (w && line.length < 60) {
+        const d = progDay(w[2].replace(/^[\s:\-–—]+/, ''));
+        newWeek(Number(w[1]));
+        if (d) { ses = { day: d.day, key: d.key || null, title: d.rest || '', exercises: [], notes: [] }; wk.sessions.push(ses); }
+        continue;
+      }
+      const d = line.length < 70 ? progDay(line) : null;
+      if (d) {
+        if (!wk) newWeek(weeks.length + 1);
+        ses = { day: d.day, key: d.key || null, title: d.rest || (d.label || ''), exercises: [], notes: [] };
+        wk.sessions.push(ses);
+        continue;
+      }
+      const ex = progExercise(line);
+      if (ex) {
+        if (!wk) newWeek(1);
+        if (!ses) { ses = { day: null, key: String(wk.sessions.length + 1), title: '', exercises: [], notes: [] }; wk.sessions.push(ses); }
+        ses.exercises.push(ex);
+        continue;
+      }
+      if (ses) { if (ses.notes.length < 6) ses.notes.push(line.slice(0, 200)); } else if (intro.length < 8) intro.push(line.slice(0, 200));
+    }
+    for (const w of weeks) w.sessions = w.sessions.filter((x) => x.exercises.length || x.notes.length);
+    const all = weeks.filter((w) => w.sessions.length);
+    return { title: intro[0] || '', intro: intro.slice(1).join(' '), weeks: all, sessions: all.reduce((a, w) => a + w.sessions.length, 0) };
+  }
+  // Legger programmet i kalenderen: ukedager der de står, ellers fordelt på valgte treningsdager (0 = mandag).
+  function scheduleProgram(prog, startMonday, days) {
+    const pick = (days && days.length ? days : [0, 2, 4]).slice().sort((a, b) => a - b);
+    const items = [];
+    (prog.weeks || []).forEach((w, wi) => {
+      const base = addDays(startMonday, wi * 7);
+      let slot = 0;
+      w.sessions.forEach((x) => {
+        let d = x.day;
+        if (d == null) { d = pick[slot % pick.length]; slot++; }
+        items.push({ date: addDays(base, d), title: x.title, exercises: x.exercises, notes: x.notes, week: w.n });
+      });
+    });
+    return items;
+  }
+
   // ---------- Vektplan mot et mål innen en dato ----------
   // Tempo i prosent av kroppsvekten per uke. Ned: 0,25 / 0,5 / 0,75 % (ACSM/ISSN: høyst ca. 1 %/uke for å beholde muskler).
   // Opp: 0,1 / 0,2 / 0,35 % (rolig muskelvekst med lite fettøkning). 1 kg kroppsvekt ≈ 7700 kcal.
@@ -2225,7 +2323,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, TESTS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,

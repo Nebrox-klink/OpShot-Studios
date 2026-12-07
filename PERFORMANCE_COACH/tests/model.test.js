@@ -291,4 +291,26 @@ test('vektplan: trygt tempo, gulv for energi, ingen underskudd for unge', () => 
   assert.equal(PC.weightPlan({ weightKg: 70 }), null);
 });
 
+test('programimport: uker, dager og øvelser fra tekst', () => {
+  const txt = 'Mitt program\nUke 1\nMandag – Bein\n1. Knebøy 4x6 @ 75%\n- Rumensk markløft 3 x 8, 60 kg\nPlanke 3 x 45 sek\nOnsdag\nBenkpress 4x6 pause 2 min\n4x4 intervaller\nUke 2\nDag 1\nKnebøy 5 sett à 5\nDag 2\nLøping 30 min rolig\nHold farten jevn';
+  const p = PC.parseProgram(txt);
+  assert.equal(p.title, 'Mitt program');
+  assert.equal(p.weeks.length, 2);
+  assert.equal(p.sessions, 4);
+  const m = p.weeks[0].sessions[0];
+  assert.equal(m.day, 0); assert.equal(m.title, 'Bein');
+  assert.deepEqual([m.exercises[0].name, m.exercises[0].sets, m.exercises[0].reps, m.exercises[0].load], ['Knebøy', 4, '6', '75%']);
+  assert.equal(m.exercises[1].load, '60 kg');
+  assert.equal(m.exercises[2].reps, '45 s');
+  const o = p.weeks[0].sessions[1];
+  assert.equal(o.exercises[0].rest, 120);
+  assert.equal(o.exercises[1].name, 'Intervaller');
+  assert.equal(p.weeks[1].sessions[0].exercises[0].sets, 5);
+  assert.equal(p.weeks[1].sessions[1].exercises[0].minutes, 30);
+  assert.deepEqual(p.weeks[1].sessions[1].notes, ['Hold farten jevn']);
+  const s = PC.scheduleProgram(p, '2026-12-14', [1, 3]);
+  assert.deepEqual(s.map((x) => x.date), ['2026-12-14', '2026-12-16', '2026-12-22', '2026-12-24']);
+  assert.equal(PC.parseProgram('').sessions, 0);
+});
+
 console.log(`\n${passed} tester bestått`);
