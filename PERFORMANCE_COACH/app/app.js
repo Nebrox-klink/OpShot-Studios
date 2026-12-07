@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '96'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '97'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -798,7 +798,7 @@
         </section>`;
       }).join('');
     return `<div class="screen-head"><div><div class="greet">${who ? esc(who.summary.name) : 'Ukeplan'}</div><h1>Plan</h1></div>
-        ${Plan.canWrite ? `<button class="btn small" data-open-sheet="plan-new" data-id="${todayK >= from && todayK <= to ? todayK : from}">+ Legg til</button>` : ''}</div>
+        ${Plan.canWrite ? `<div class="ph-btns"><button class="iconbtn idea-btn" data-open-sheet="idea" data-id="${dayMode ? planDaySel : todayK >= from && todayK <= to ? todayK : from}" aria-label="${esc(tr('Idé til økt'))}">${glyph('bulb')}</button><button class="btn small" data-open-sheet="plan-new" data-id="${todayK >= from && todayK <= to ? todayK : from}">+ Legg til</button></div>` : ''}</div>
       ${picker}
       <div class="weeknav">
         <button class="iconbtn" data-action="plan-week" data-id="-1" aria-label="Forrige uke">‹</button>
@@ -1160,8 +1160,9 @@
       <div class="pf-3 not-maltid not-notat">
         <div class="field only-trening"><span>Økttype</span>${ownSelect('sessionType', SESSION_TYPES, x && x.sessionType ? x.sessionType : 'styrke')}</div>
         <div class="field"><span>Minutter</span><input type="number" inputmode="numeric" min="0" max="600" name="minutes" value="${esc(x && x.minutes != null ? x.minutes : '')}" placeholder="${esc(PC.estimateMinutes(Ex.draft) ? '≈ ' + PC.estimateMinutes(Ex.draft) : tr('auto'))}"></div>
-        <div class="field only-trening"><span>RPE</span><input type="number" inputmode="numeric" min="0" max="10" name="rpe" value="${esc(x && x.rpe != null ? x.rpe : '')}"></div>
+        <div class="field only-trening"><span>RPE</span><input type="number" inputmode="numeric" min="0" max="10" name="rpe" placeholder="1–10" value="${esc(x && x.rpe != null ? x.rpe : '')}"></div>
       </div>
+      <div class="rpe-key only-trening" aria-label="${esc(tr('Hva betyr RPE'))}">${RPE_LEVELS.map(([v, l, d]) => `<button type="button" class="r${v}" data-rpe-set="${v}"><b>${v === 10 ? 10 : `${v - 1}–${v}`}</b><span>${esc(tr(l))}</span><small>${esc(tr(d))}</small></button>`).join('')}</div>
       ${exSection()}
       <details class="pf-more"${x && x.details ? ' open' : ''}><summary>${esc(tr('Detaljer og notater'))}<small>${esc(x && x.details ? '' : tr('valgfritt'))}</small></summary>
         <div class="field"><textarea name="details" rows="3" maxlength="2000" placeholder="${esc(PLAN_DETAILS_HINT[kind])}">${esc(x ? x.details : '')}</textarea></div></details>
@@ -4332,6 +4333,204 @@
           <button class="btn block" type="submit">${esc(tr('Lagre egne tall'))}</button></form></details>` : ''}
     </div>`;
   }
+  // ---------- Idé: tre øktforslag ut fra aktivitet, tid og hvor tungt ----------
+  // RPE forklart med pratetesten, så den er lett å forstå.
+  const RPE_LEVELS = [
+    [2, 'Lett', 'Du kan synge'], [4, 'Rolig', 'Du kan prate i hele setninger'], [6, 'Hardt', 'Bare korte setninger'],
+    [8, 'Veldig hardt', 'Bare noen få ord'], [10, 'Maks', 'Du kan ikke prate'],
+  ];
+  const rpeWord = (n) => (n == null ? '' : n <= 3 ? 'Lett' : n <= 5 ? 'Rolig' : n <= 7 ? 'Hardt' : n <= 9 ? 'Veldig hardt' : 'Maks');
+  const FAM = {
+    squat: ['squat', 'squatBar', 'frontSquat', 'goblet', 'lunge', 'splitSquat', 'bulgarian', 'stepUp'],
+    hinge: ['hinge', 'rdl', 'hipThrust', 'singleLegRdl', 'sumoDl', 'nordic'],
+    push: ['bench', 'benchDb', 'inclineDb', 'pushup', 'ohp', 'dbPress', 'dip'],
+    pull: ['row', 'dbRow', 'pullup', 'latPulldown', 'seatedRow', 'facePull'],
+    arms: ['curl', 'triceps', 'lateralRaise', 'skullcrusher', 'pushdown', 'reverseFly'],
+    core: ['plank', 'sidePlank', 'deadBug', 'pallof', 'woodchop', 'legRaise', 'hangingLegRaise', 'birdDog', 'abRollout'],
+    power: ['squatJump', 'boxJump', 'broadJump', 'clean', 'kbSwing', 'ballSlam', 'pushPress'],
+    cond: ['run', 'bike', 'rower', 'skiErg', 'jumpRope', 'burpee', 'mountainClimber', 'highKnees'],
+    mob: ['hamstringStretch', 'hipFlexorStretch', 'legSwing', 'catCow', 'worldsGreatest', 'thoracicRotation'],
+  };
+  const IDEA_T = {
+    styrke: [['Helkropp', ['squat', 'push', 'hinge', 'pull', 'core', 'arms', 'squat', 'pull']], ['Bein og kjerne', ['squat', 'hinge', 'squat', 'core', 'hinge', 'core', 'squat']], ['Overkropp', ['push', 'pull', 'push', 'pull', 'arms', 'core', 'arms']]],
+    kraft: [['Spenst', ['power', 'power', 'squat', 'core', 'power']], ['Kraft og styrke', ['power', 'squat', 'power', 'hinge', 'core', 'pull']], ['Eksplosiv helkropp', ['power', 'push', 'power', 'pull', 'core', 'power']]],
+    kondisjon: [['Intervaller', 'intervall'], ['Rolig langtur', 'lang'], ['Sirkel', ['cond', 'power', 'core', 'cond', 'squat', 'core']]],
+    teknikk: [['Teknikk', 'sport'], ['Teknikk og fart', 'sport'], ['Teknikk og styrke', 'sport']],
+    sparring: [['Spillform', 'sport'], ['Kamptrening', 'sport'], ['Situasjoner', 'sport']],
+    kamp: [['Kampforberedelse', 'sport'], ['Aktivering', 'sport'], ['Kort og skarp', 'sport']],
+    restitusjon: [['Mobilitet', ['mob', 'mob', 'mob', 'core', 'mob', 'mob']], ['Rolig og tøy', 'lang'], ['Kjerne og mobilitet', ['mob', 'core', 'mob', 'core', 'mob']]],
+  };
+  const IDEA_TAG = ['Klassisk', 'Variasjon', 'Utfordring'];
+  const Idea = { type: null, min: 45, rpe: 6, date: null, seed: 1, list: [], pick: -1 };
+  function ideaRand(seed) { let x = seed % 2147483647 || 1; return () => (x = x * 16807 % 2147483647) / 2147483647; }
+  function ideaSportCat() {
+    const k = PC.sportOf(state.athlete.sport).kind;
+    return k === 'kamp' ? 'kamp' : k === 'lag' ? 'lag' : k === 'funksjonell' ? 'funksjonell' : 'idrett';
+  }
+  function ideaBuild(tpl, i, rnd) {
+    const L = Ex.lib();
+    const type = Idea.type;
+    const min = Idea.min;
+    const rpe = type === 'restitusjon' ? Math.min(3, Idea.rpe) : Idea.rpe;
+    const used = new Set();
+    const byFam = (f) => {
+      const ids = L.list.filter((e) => FAM[f].includes(e.p) && !used.has(e.id) && !/^(eldre|rehab|turn|intervall|lag|kamp)$/.test(e.cat) && !(f === 'cond' && e.dose && e.dose.work));
+      if (!ids.length) return null;
+      const e = ids[Math.floor(rnd() * ids.length)];
+      used.add(e.id);
+      return Ex.fromLib(e.id);
+    };
+    const byCat = (c) => {
+      const ids = L.list.filter((e) => e.cat === c && !used.has(e.id) && !(e.dose && e.dose.minutes > 30));
+      if (!ids.length) return null;
+      const e = ids[Math.floor(rnd() * ids.length)];
+      used.add(e.id);
+      return Ex.fromLib(e.id);
+    };
+    const heavy = rpe >= 8, mid = rpe >= 5;
+    const dose = (x, f) => {
+      if (['squat', 'hinge', 'push', 'pull', 'arms'].includes(f)) { x.sets = heavy ? 4 : mid ? 3 : 2; x.reps = f === 'arms' ? '12' : heavy ? '5' : mid ? '8' : '12'; x.rest = heavy ? 150 : mid ? 90 : 60; }
+      else if (f === 'power') { x.sets = heavy ? 5 : 3; x.reps = heavy ? '3' : '5'; x.rest = 120; }
+      return x;
+    };
+    let ex = [];
+    const warm = (m) => { const w = byFam('mob'); if (w) { w.sets = 1; w.reps = ''; w.minutes = m; w.rest = null; } return w; };
+    if (tpl[1] === 'intervall') {
+      const all = L.list.filter((e) => e.cat === 'intervall' && e.dose && e.dose.work);
+      const fit = all.filter((e) => (heavy ? e.dose.work >= 180 : mid ? e.dose.work <= 120 : e.dose.work >= 300));
+      const pool = fit.length ? fit : all;
+      const e = pool[Math.floor(rnd() * pool.length)];
+      ex = [Object.assign(byFam('cond') || {}, { sets: null, reps: '', minutes: 10, note: 'Oppvarming, rolig' }), Ex.fromLib(e.id)];
+    } else if (tpl[1] === 'lang') {
+      const c = byFam(type === 'restitusjon' ? 'cond' : 'cond') || {};
+      ex = [Object.assign(c, { sets: null, reps: '', rest: null, minutes: Math.max(10, min - (type === 'restitusjon' ? 10 : 0)), note: rpe <= 4 ? 'Så rolig at du kan prate' : 'Jevnt tempo' })];
+      if (type === 'restitusjon') { const m = warm(10); if (m) ex.push(m); }
+    } else if (tpl[1] === 'sport') {
+      const cat = ideaSportCat();
+      const n = Math.max(3, Math.min(7, Math.round(min / 10)));
+      const w = warm(8); if (w) ex.push(w);
+      for (let j = 0; j < n; j++) { const x = byCat(cat); if (x) ex.push(x); }
+      if (i === 2) { const a = byFam('squat'), b = byFam('core'); if (a) ex.push(dose(a, 'squat')); if (b) ex.push(b); }
+      if (i === 1) { const a = byFam('power'); if (a) ex.push(dose(a, 'power')); }
+    } else {
+      const fams = tpl[1];
+      const n = Math.max(3, Math.min(fams.length, Math.round((min - 8) / 7)));
+      if (type !== 'restitusjon') { const w = warm(6); if (w) ex.push(w); }
+      for (let j = 0; j < n; j++) { const x = byFam(fams[j]); if (x) ex.push(dose(x, fams[j])); }
+      if (Array.isArray(fams) && tpl[0] === 'Sirkel') ex.forEach((x) => { if (!x.minutes) { x.sets = null; x.reps = ''; x.work = rpe >= 7 ? 40 : 30; x.workRest = rpe >= 7 ? 20 : 30; x.rounds = 1; x.rest = null; } });
+      if (tpl[0] === 'Sirkel') ex.forEach((x, j) => { if (j > 0) x.sets = 3; });
+    }
+    ex = ex.filter((x) => x && (x.ex || x.name));
+    // Tilpass økta til tiden: skaler minutter, runder og sett til anslaget treffer.
+    const est = () => PC.estimateMinutes(ex) || 0;
+    for (let k = 0; k < 15; k++) {
+      const e = est();
+      if (!e || Math.abs(e - min) <= min * 0.12) break;
+      const r = min / e;
+      ex.forEach((x, j) => {
+        if (x.work) { if (x.sets && x.sets > 1) x.sets = Math.max(1, Math.min(8, Math.round(x.sets * r))); else x.rounds = Math.max(1, Math.min(30, Math.round((x.rounds || 1) * r))); }
+        else if (x.minutes) { if (j > 0 || ex.length === 1) x.minutes = Math.max(3, Math.min(120, Math.round(x.minutes * r))); }
+        else if (x.sets) x.sets = Math.max(1, Math.min(6, Math.round(x.sets * r) || (r > 1 ? x.sets + 1 : x.sets - 1)));
+      });
+    }
+    return {
+      title: `${tr(tpl[0])}`, tag: IDEA_TAG[i], sessionType: type, rpe: Math.min(type === 'restitusjon' ? 3 : 10, rpe + (i === 2 ? 1 : 0)),
+      minutes: est() || min, exercises: ex,
+    };
+  }
+  async function ideaMake() {
+    await Ex.load();
+    const rnd = ideaRand(Idea.seed * 7919 + Idea.min * 31 + Idea.rpe);
+    const tpls = IDEA_T[Idea.type] || IDEA_T.styrke;
+    Idea.list = tpls.map((t, i) => ideaBuild(t, i, rnd));
+    Idea.pick = -1;
+  }
+  function ideaDefaultType() {
+    const k = PC.sportOf(state.athlete.sport).kind;
+    return k === 'utholdenhet' ? 'kondisjon' : k === 'kamp' || k === 'lag' ? 'teknikk' : 'styrke';
+  }
+  function rpePicker(name, cur) {
+    return `<div class="rpe5" role="radiogroup">${RPE_LEVELS.map(([v, l, d]) => `<button type="button" role="radio" data-action="${name}" data-id="${v}" aria-checked="${cur != null && Math.abs(cur - v) <= 1 && (cur <= v || v === 10 || cur < v + 1)}" class="r${v}">
+      <b>${esc(tr(l))}</b><small>${esc(tr(d))}</small><i>RPE ${v === 10 ? 10 : `${v - 1}–${v}`}</i></button>`).join('')}</div>`;
+  }
+  function ideaSheet() {
+    const T = Object.entries(SESSION_TYPES);
+    return `<div class="idea-in">
+      <p class="nf-q">${esc(tr('Hva vil du trene?'))}</p>
+      <div class="vp-chips idea-ty">${T.map(([k, l]) => `<button type="button" data-action="idea-type" data-id="${k}" aria-pressed="${Idea.type === k}">${esc(tr(l))}</button>`).join('')}</div>
+      <p class="nf-q">${esc(tr('Hvor lang tid har du?'))}</p>
+      <div class="vp-chips">${[20, 30, 45, 60, 75, 90].map((m) => `<button type="button" data-action="idea-min" data-id="${m}" aria-pressed="${Idea.min === m}">${m} min</button>`).join('')}</div>
+      <p class="nf-q">${esc(tr('Hvor tungt skal det være?'))}</p>
+      ${rpePicker('idea-rpe', Idea.rpe)}
+      <button type="button" class="btn block idea-go" data-action="idea-go">${glyph('bulb', 'inl')} ${esc(tr('Vis tre forslag'))}</button></div>`;
+  }
+  function ideaCard(x, i) {
+    const n = x.exercises.filter((e) => !e.sec).length;
+    return `<button type="button" class="icard t-${esc(x.sessionType)}${Idea.pick === i ? ' on' : ''}${Idea.pick >= 0 && Idea.pick !== i ? ' off' : ''}" data-action="idea-pick" data-id="${i}" style="--d:${i * 90}ms">
+      <span class="ic-top"><span class="ic-rpe"><b>${x.rpe}</b><small>RPE</small></span><span class="ic-tag">${esc(tr(x.tag))}</span></span>
+      <span class="ic-art"><svg viewBox="0 0 24 24" aria-hidden="true">${TRAIN_ICONS[trainIconKey(x, sportOf().kind)]}</svg></span>
+      <span class="ic-name">${esc(x.title)}</span>
+      <span class="ic-type">${esc(tr(SESSION_TYPES[x.sessionType] || ''))}</span>
+      <span class="ic-stats"><span><b>${x.minutes}</b><small>MIN</small></span><span><b>${n}</b><small>${esc(tr('ØVELSER'))}</small></span><span><b>${x.minutes * x.rpe}</b><small>${esc(tr('LAST'))}</small></span></span>
+    </button>`;
+  }
+  function ideaOverlay() {
+    let el = $('#idea-ov');
+    if (!el) { el = document.createElement('div'); el.id = 'idea-ov'; el.className = 'idea-ov'; document.body.appendChild(el); }
+    const x = Idea.pick >= 0 ? Idea.list[Idea.pick] : null;
+    el.innerHTML = `<div class="io-in" role="dialog" aria-modal="true" aria-label="${esc(tr('Tre forslag'))}">
+      <div class="io-head"><div><small>${esc(tr(SESSION_TYPES[Idea.type] || ''))} · ${Idea.min} min · ${esc(tr(rpeWord(Idea.list[0] ? Idea.list[0].rpe : Idea.rpe)))}</small><h3>${esc(tr(x ? 'Ditt valg' : 'Velg et kort'))}</h3></div>
+        <button type="button" class="iconbtn" data-action="idea-close" aria-label="${esc(tr('Lukk'))}">✕</button></div>
+      <div class="io-cards">${Idea.list.map(ideaCard).join('')}</div>
+      ${x ? `<div class="io-detail">${exRows(x.exercises, false)}
+        <p class="muted small io-rpe">${esc(tr('Hvor tungt'))}: <b>${esc(tr(rpeWord(x.rpe)))}</b> · ${esc(tr((RPE_LEVELS.find(([v]) => x.rpe <= v) || RPE_LEVELS[4])[2]))}</p>
+        <div class="io-btns"><button type="button" class="btn block" data-action="idea-add">${esc(tr('Legg i planen'))} · ${esc(shortDate(Idea.date || today()))}</button>
+        <button type="button" class="btn block ghost" data-action="idea-edit">${esc(tr('Rediger først'))}</button></div></div>`
+        : `<p class="muted small io-hint">${esc(tr('Trykk på et kort for å se øvelsene.'))}</p>`}
+      <button type="button" class="back small io-new" data-action="idea-new">${glyph('repeat', 'inl')} ${esc(tr('Nye forslag'))}</button></div>`;
+    requestAnimationFrame(() => el.classList.add('show'));
+  }
+  function ideaClose() { const el = $('#idea-ov'); if (el) el.remove(); }
+  async function ideaAction(action, id) {
+    if (action === 'idea-type') { Idea.type = id; }
+    else if (action === 'idea-min') Idea.min = Number(id);
+    else if (action === 'idea-rpe') Idea.rpe = Number(id);
+    else if (action === 'idea-go' || action === 'idea-new') {
+      if (action === 'idea-new') Idea.seed++;
+      try { await ideaMake(); } catch (e) { toast(tr('Klarte ikke å hente øvelsene'), true); return; }
+      closeSheet();
+      ideaOverlay();
+      return;
+    } else if (action === 'idea-pick') { const i = Number(id); Idea.pick = Idea.pick === i ? -1 : i; ideaOverlay(); return; }
+    else if (action === 'idea-close') { ideaClose(); return; }
+    else if (action === 'idea-add' || action === 'idea-edit') {
+      const x = Idea.list[Idea.pick];
+      if (!x) return;
+      const date = Idea.date || today();
+      if (action === 'idea-add') {
+        try {
+          await Plan.add([{ kind: 'trening', title: x.title, date, minutes: x.minutes, rpe: x.rpe, sessionType: x.sessionType, exercises: x.exercises.map(cleanEx) }]);
+        } catch (e) { toast((e && e.message) || tr('Klarte ikke å lagre'), true); return; }
+        ideaClose();
+        if (weekStartOf(date) !== Plan.week) Plan.week = weekStartOf(date);
+        render();
+        toast(`${x.title} ${tr('er lagt i planen')}`);
+        return;
+      }
+      ideaClose();
+      Ex.draft = x.exercises.map((e) => Object.assign({}, e)); Ex.open = -1; Ex.keep = true;
+      openSheet('plan-new', date);
+      const f = $('form[data-form="plan"]');
+      if (f) {
+        f.title.value = x.title; f.rpe.value = x.rpe; f.minutes.value = x.minutes;
+        if (f.sessionType) f.sessionType.value = x.sessionType;
+      }
+      return;
+    }
+    const b = $('#sheet-root .idea-in');
+    if (b) b.outerHTML = ideaSheet();
+  }
+
   // ---------- Anatomisk figur ----------
   // Stilisert kropp med muskelgrupper, forfra og bakfra, ulik for kvinne og mann. Skygger gir dybde.
   // lv: { region: 0..1 } farger fra lys turkis (lite) til neonblå (mye). mark: regioner som er forsømt (rød puls).
@@ -7297,6 +7496,11 @@
     } else if (kind === 'food-nutr') {
       title = 'Næringsinnhold';
       body = foodNutrSheet(extra || Food.date || today());
+    } else if (kind === 'idea') {
+      title = 'Idé til økt';
+      Idea.date = extra || today();
+      if (!Idea.type) Idea.type = ideaDefaultType();
+      body = ideaSheet();
     } else if (kind === 'vektplan') {
       title = 'Vektplan';
       vpInit();
@@ -8046,6 +8250,12 @@
     if (openSum) { openAthlete(openSum.dataset.openSummary); return; }
     const openSh = t.closest('[data-open-sheet]');
     if (openSh) { openSheet(openSh.dataset.openSheet, openSh.dataset.id); return; }
+    const rset = t.closest('[data-rpe-set]');
+    if (rset) {
+      const f = rset.closest('form');
+      if (f && f.elements.rpe) { f.elements.rpe.value = rset.dataset.rpeSet; f.elements.rpe.dispatchEvent(new Event('input', { bubbles: true })); }
+      return;
+    }
     const preset = t.closest('[data-plan-preset]');
     if (preset) {
       const form = preset.closest('form');
@@ -8403,6 +8613,7 @@
     if (action === 'food-scan') { if (!btn.closest('.sheet') || !Food.meal) Food.meal = PC.mealFor(); closeSheet(); Scanner.open(); return; }
     if (action === 'scan-close') { Scanner.close(); return; }
     if (action.startsWith('vp-')) { vpAction(action, id); return; }
+    if (action.startsWith('idea-')) { ideaAction(action, id); return; }
     if (action === 'fig-view') { figView = id === 'back' ? 'back' : 'front'; render(); return; }
     if (action === 'bg-pick') {
       const g = BODY_GOALS[id];
