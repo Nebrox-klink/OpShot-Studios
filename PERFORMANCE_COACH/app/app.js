@@ -136,7 +136,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '103'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '104'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2977,7 +2977,7 @@
   const trendIc = (d) => d > 0 ? '<svg class="pf-tr up" viewBox="0 0 12 12" aria-label="Opp"><path d="M6 2.5 10 7H2z" fill="currentColor"/></svg>'
     : d < 0 ? '<svg class="pf-tr down" viewBox="0 0 12 12" aria-label="Ned"><path d="M6 9.5 2 5h8z" fill="currentColor"/></svg>' : '';
   const LOW_WHY = {
-    hjerne: 'Søvn, stress og humør trekker ned. Hjernen og nervesystemet trenger hvile for at kroppen skal bli sterkere.',
+    hjerne: 'Søvn og stress trekker ned. Hvile gjør at kroppen faktisk blir sterkere.',
     hjerte: 'Lite kondisjon siste uker. Legg inn 2 rolige turer i uka.', mage: 'Lite magetrening. 10 minutter core etter to økter i uka holder.',
     core: 'Lite coretrening. Planke og sidehev etter økta holder.', legger: 'Leggene blir sjelden trent. Tåhev etter løping eller styrke.',
   };
@@ -2997,7 +2997,9 @@
     const body = !rp.sessions ? `<p class="small muted">${esc(tr('Logg øktene dine, så fylles figuren med farge der du har trent.'))}</p>`
       : `${rp.top.length ? `<small class="pf-h">${esc(tr('Mest trent'))}</small>${rp.top.map(bar).join('')}` : ''}
         ${least.length ? `<small class="pf-h">${esc(tr('Kan få mer'))}</small>${least.map(bar).join('')}` : ''}
-        ${lows.length ? `<small class="pf-h warn">${esc(tr('Forsømt'))}</small>${lows.map((k) => `<div class="pf-low"><b>${name(k)}</b>${LOW_WHY[k] ? `<span>${esc(tr(LOW_WHY[k]))}</span>` : `<span>${esc(tr('Viktig for målet ditt, men lite trent siste 4 uker.'))}</span>`}</div>`).join('')}` : ''}`;
+        ${lows.length ? `<small class="pf-h warn">${esc(tr('Forsømt'))}</small>${(() => { const gen = lows.filter((k) => !LOW_WHY[k]); const own = lows.filter((k) => LOW_WHY[k]);
+          return (gen.length ? `<div class="pf-low"><b>${gen.map((k, i) => (i ? name(k).toLowerCase() : name(k))).join(', ')}</b><span>${esc(tr('Viktig for målet ditt, men lite trent siste 4 uker.'))}</span></div>` : '')
+            + own.map((k) => `<div class="pf-low"><b>${name(k)}</b><span>${esc(tr(LOW_WHY[k]))}</span></div>`).join(''); })()}` : ''}`;
     const unmapped = rp.sessions - rp.mapped;
     return `<section class="card pf">
       <div class="pf-head"><div><h3>${esc(tr('Fysikk og form'))}</h3><p class="tiny muted">${esc(tr('Øktene dine siste 28 dager, fordelt på kroppen'))}</p></div></div>
