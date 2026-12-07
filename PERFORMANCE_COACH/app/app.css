@@ -2423,3 +2423,22 @@ div.exhd-main { cursor: default; }
 .ath-form.none .af-w { color: var(--muted); font-weight: 600; }
 .ath-form.z-lav .af-w, .ath-form.z-littlav .af-w { color: var(--orange, #ff9500); }
 .ath-form.z-vgod .af-w, .ath-form.z-topp .af-w { color: var(--green); }
+/* Energikortet: bla mellom ukedagene */
+.en-nav { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.en-arr { appearance: none; border: 0; background: var(--surface-2); color: var(--ink); width: 28px; height: 28px; border-radius: 50%; font-size: 18px; line-height: 1; cursor: pointer; flex: none; }
+.en-arr:disabled { opacity: .3; }
+.en-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.en-day { appearance: none; border: 0; background: none; color: inherit; font: inherit; padding: 2px 0; cursor: pointer; border-radius: 10px; }
+button.en-day.today .en-l { text-decoration: underline; text-underline-offset: 3px; }
+.en-plan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 4px; }
+.en-plan div { background: var(--surface-2); border-radius: 12px; padding: 8px 10px; border-left: 3px solid var(--c); }
+.en-plan small { display: block; font-size: 12px; color: var(--muted); }
+.en-plan b { font: 700 18px var(--round); }
+.en-sess { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.en-sess span { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.en-back { display: block; margin: 10px 0 4px; }
+.energy-card.en-swipe-l { animation: enL .25s ease-out; }
+.energy-card.en-swipe-r { animation: enR .25s ease-out; }
+@keyframes enL { from { transform: translateX(24px); opacity: .5; } to { transform: none; opacity: 1; } }
+@keyframes enR { from { transform: translateX(-24px); opacity: .5; } to { transform: none; opacity: 1; } }
+.energy-card .en-top { flex-wrap: wrap; row-gap: 8px; }

@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '92'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '93'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -906,6 +906,25 @@
     };
     setTimeout(go, 60);
   }
+  // Energikortet: sveip til siden (eller trykk på en dag) for å se målet for hver dag i uken.
+  let enDay = null, enTouch = null;
+  function enStep(dir) {
+    const mon = weekStartOf(today()); const cur = enDay || today();
+    const n = PC.addDays(cur, dir);
+    if (n < mon || n > PC.addDays(mon, 6)) return;
+    enDay = n === today() ? null : n;
+    render();
+    const c = document.querySelector('.energy-card'); if (c) { c.classList.remove('en-swipe-l', 'en-swipe-r'); void c.offsetWidth; c.classList.add(dir > 0 ? 'en-swipe-l' : 'en-swipe-r'); }
+  }
+  document.addEventListener('touchstart', (e) => {
+    enTouch = e.target.closest && e.target.closest('.energy-card') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (!enTouch) return;
+    const dx = e.changedTouches[0].clientX - enTouch.x, dy = e.changedTouches[0].clientY - enTouch.y;
+    enTouch = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) enStep(dx < 0 ? 1 : -1);
+  }, { passive: true });
   let calTouch = null;
   document.addEventListener('touchstart', (e) => {
     calTouch = e.target.closest && e.target.closest('#cal-grid') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
@@ -1064,37 +1083,50 @@
         <span class="en-head"><span class="en-ic">${glyph('food')}</span><b>Energi og makro</b></span>
         <span class="muted small">Legg inn vekten i innsjekken, og høyde, fødselsår og aktivitet under Profil. Da regner appen ut hva du trenger hver dag, tilpasset treningen.</span></button></section>`;
     }
-    const t = today();
+    const t0 = today();
+    const t = enDay && W.days.some((x) => x.date === enDay) ? enDay : t0;
     const D = W.days.find((x) => x.date === t);
+    const isToday = t === t0, future = t > t0;
     const list = Food.entries(t);
     const e = PC.foodTotals(list).sum;
     const eaten = { kcal: e.kcal || 0, prot: e.prot || 0, carb: e.carb || 0, fat: e.fat || 0 };
-    const tip = isPaid() ? PC.intakeReminder(eaten, D, new Date().getHours(), { logged: list.length > 0 })
+    const tip = !isToday ? null : isPaid() ? PC.intakeReminder(eaten, D, new Date().getHours(), { logged: list.length > 0 })
       : { tone: 'info', text: 'Med Pro logger du maten og får beskjed om hva du mangler gjennom dagen.' };
     const pct = Math.min(100, Math.round(eaten.kcal / D.kcal * 100));
-    const dayLabel = D.sessions ? `${D.planned ? 'Planlagt treningsdag' : 'Treningsdag'} · ${D.sessions} ${D.sessions === 1 ? 'økt' : 'økter'}` : 'Hviledag';
+    const dayLabel = D.sessions ? `${D.planned || future ? 'Planlagt treningsdag' : 'Treningsdag'} · ${D.sessions} ${D.sessions === 1 ? 'økt' : 'økter'}` : 'Hviledag';
+    const wname = (d) => new Date(d + 'T12:00').toLocaleDateString(LOC, { weekday: 'long' });
+    const title = isToday ? 'Energi i dag' : t === PC.addDays(t0, -1) ? 'Energi i går' : t === PC.addDays(t0, 1) ? 'Energi i morgen' : `Energi ${wname(t)}`;
+    const mon = W.days[0].date, sun = W.days[6].date;
+    const trainings = Plan.loadedKey === Plan.key() && !Plan.athleteId ? Plan.day(t).filter((x) => x.kind === 'trening') : [];
     const max = Math.max(...W.days.map((x) => x.kcal));
     const min = Math.min(...W.days.map((x) => x.kcal));
     const letters = ['M', 'T', 'O', 'T', 'F', 'L', 'S'];
     const bars = W.days.map((x, i) => {
       const h = max === min ? 70 : 38 + Math.round((x.kcal - min) / (max - min) * 62);
-      return `<div class="en-day${x.date === t ? ' on' : ''}${x.sessions ? ' train' : ''}${x.planned ? ' planned' : ''}" title="${fmt(x.kcal, 0)} kcal">
+      return `<button type="button" data-action="en-day" data-id="${x.date}" class="en-day${x.date === t ? ' on' : ''}${x.date === t0 ? ' today' : ''}${x.sessions ? ' train' : ''}${x.planned ? ' planned' : ''}" title="${fmt(x.kcal, 0)} kcal">
         <span class="en-k">${fmt(Math.round(x.kcal / 100) / 10, 1)}k</span>
         <span class="en-bar"><i style="height:${h}%"></i></span>
         <span class="en-dots">${'<b></b>'.repeat(Math.min(3, x.sessions))}</span>
-        <span class="en-l">${letters[i]}</span></div>`;
+        <span class="en-l">${letters[i]}</span></button>`;
     }).join('');
-    const tipIc = tip.tone === 'warn' ? 'alert' : tip.tone === 'ok' ? 'ok' : 'bulb';
+    const tipIc = !tip ? '' : tip.tone === 'warn' ? 'alert' : tip.tone === 'ok' ? 'ok' : 'bulb';
     const miss = W.need.missing && W.need.missing.length ? `<p class="muted small en-miss">Legg inn ${esc(PC.joinList ? PC.joinList(W.need.missing) : W.need.missing.join(', '))} under <button type="button" class="back small" data-open-sheet="onboard-profile">Profil</button> for et riktigere tall.</p>` : '';
     return `<section class="card energy-card">
-        <div class="en-top"><b class="en-title">Energi i dag</b><span class="en-chip${D.sessions ? ' train' : ''}">${glyph(D.sessions ? 'run' : 'sleep', 'inl')} ${esc(dayLabel)}</span></div>
-        <div class="en-kcal"><span class="big">${fmt(eaten.kcal, 0)}</span><span class="muted"> av ${fmt(D.kcal, 0)} kcal</span></div>
+        <div class="en-top"><span class="en-nav"><button type="button" class="en-arr" data-action="en-step" data-id="-1" aria-label="Dagen før" ${t <= mon ? 'disabled' : ''}>‹</button>
+            <b class="en-title">${esc(title.charAt(0).toUpperCase() + title.slice(1))}</b>
+            <button type="button" class="en-arr" data-action="en-step" data-id="1" aria-label="Dagen etter" ${t >= sun ? 'disabled' : ''}>›</button></span>
+          <span class="en-chip${D.sessions ? ' train' : ''}">${glyph(D.sessions ? 'run' : 'sleep', 'inl')} ${esc(dayLabel)}</span></div>
+        ${future ? `<div class="en-kcal"><span class="big">${fmt(D.kcal, 0)}</span><span class="muted"> kcal planlagt</span></div>
+          <div class="en-plan">${[['Protein', D.prot, 'var(--blue)'], ['Karbo', D.carb, 'var(--green)'], ['Fett', D.fat, 'var(--yellow, #ffcc00)']].map(([l, v, c]) => `<div style="--c:${c}"><small>${l}</small><b>${fmt(v, 0)} g</b></div>`).join('')}</div>
+          ${trainings.length ? `<div class="en-sess">${trainings.map((x) => `<span>${kindIcon('trening', 'sm', x)}${esc(x.title)}${x.minutes ? ` · ${x.minutes} min` : ''}</span>`).join('')}</div>` : ''}
+          <p class="muted small" style="margin:8px 0 0">${D.sessions ? 'Mer energi og karbohydrater fordi det er trening denne dagen.' : 'Hviledag: litt mindre energi og karbohydrater, samme protein.'}</p>`
+        : `<div class="en-kcal"><span class="big">${fmt(eaten.kcal, 0)}</span><span class="muted"> av ${fmt(D.kcal, 0)} kcal${isToday ? '' : ' spist'}</span></div>
         <div class="mbar-track lg"><i style="width:${pct}%;background:var(--accent)"></i></div>
-        <div class="mbars">${macroBar('Protein', eaten.prot, D.prot, 'var(--blue)')}${macroBar('Karbo', eaten.carb, D.carb, 'var(--green)')}${macroBar('Fett', eaten.fat, D.fat, 'var(--yellow, #ffcc00)')}</div>
-        ${quick}
-        <div class="en-tip t-${tip.tone}">${glyph(tipIc)}<p>${esc(tip.text)}</p></div>
-        <div class="en-week" role="img" aria-label="Energibehov denne uken">${bars}</div>
-        <p class="muted small en-foot">Snitt ${fmt(W.avg, 0)} kcal per dag denne uken. Treningsdager får mer energi og karbohydrater, hviledager mindre. Protein er likt hver dag.${W.custom ? ' Bygger på målet du har satt under Kosthold.' : ''}</p>
+        <div class="mbars">${macroBar('Protein', eaten.prot, D.prot, 'var(--blue)')}${macroBar('Karbo', eaten.carb, D.carb, 'var(--green)')}${macroBar('Fett', eaten.fat, D.fat, 'var(--yellow, #ffcc00)')}</div>`}
+        ${isToday ? quick : `<button type="button" class="back small en-back" data-action="en-day" data-id="${t0}">Tilbake til i dag</button>`}
+        ${tip ? `<div class="en-tip t-${tip.tone}">${glyph(tipIc)}<p>${esc(tip.text)}</p></div>` : ''}
+        <div class="en-week" role="group" aria-label="Energibehov denne uken, velg dag">${bars}</div>
+        <p class="muted small en-foot">Sveip eller trykk på en dag for å se målet. Snitt ${fmt(W.avg, 0)} kcal per dag denne uken. Treningsdager får mer energi og karbohydrater, hviledager mindre. Protein er likt hver dag.${W.custom ? ' Bygger på målet du har satt under Kosthold.' : ''}</p>
         ${W.need.lowEA ? `<p class="small en-warn">${glyph('alert', 'inl')} Svarene i kartleggingen kan tyde på at kroppen får for lite energi. Målet viser derfor ikke underskudd.</p>` : ''}
         ${miss}
       </section>`;
@@ -8030,6 +8062,8 @@
     }
     if (action === 'food-scan') { if (!btn.closest('.sheet') || !Food.meal) Food.meal = PC.mealFor(); closeSheet(); Scanner.open(); return; }
     if (action === 'scan-close') { Scanner.close(); return; }
+    if (action === 'en-day') { enDay = id === today() ? null : id; render(); return; }
+    if (action === 'en-step') { enStep(Number(id)); return; }
     if (action === 'fd-show') { localStorage.setItem('pc.fdShow', id); render(); return; }
     if (action === 'food-day') {
       const d = PC.addDays(Food.date || today(), Number(id));
