@@ -313,4 +313,29 @@ test('programimport: uker, dager og øvelser fra tekst', () => {
   assert.equal(PC.parseProgram('').sessions, 0);
 });
 
+test('signaler: alle svar samles og påvirker form, råd og ernæring', () => {
+  const t = '2026-12-07';
+  const st = {
+    athlete: { weightKg: 75, heightCm: 180, birthYear: 1995, sex: 'mann', goal: 'vektned', activity: 'lav' },
+    sessions: [{ id: 'a', date: '2026-12-05', type: 'styrke', minutes: 60, rpe: 9, feel: 2 }, { id: 'b', date: '2026-12-06', type: 'styrke', minutes: 60, rpe: 9, feel: 1 }],
+    checkins: [0, 1, 2, 3].map((i) => ({ date: PC.addDays(t, -i), sleepHours: 5.5, stress: 2, mood: 3, sleepQuality: 2, fatigue: 2, soreness: 2 })),
+    reviews: [{ weekStart: '2026-11-30', ratings: { progresjon: 4, motivasjon: 3 }, tags: ['syk', 'lite-sovn'] }],
+    foods: [1, 2, 3, 4].map((i) => ({ date: PC.addDays(t, -i), grams: 100, n: { kcal: 1200 } })),
+    injuries: [{ area: 'Kne', status: 'aktiv' }],
+  };
+  const sg = PC.signals(st, t);
+  assert.equal(sg.feel, 1.5);
+  assert.equal(sg.intakeKcal, 1200);
+  for (const k of ['lowSleep', 'stressed', 'lowFeel', 'sick', 'pain']) assert.equal(sg.flags[k], true, k);
+  const tips = PC.signalTips(sg).join(' ');
+  assert.match(tips, /syk/); assert.match(tips, /Søvnen/);
+  const n = PC.energyNeeds(Object.assign({}, st.athlete, st), t);
+  assert.ok(n.notes.some((x) => /sliten nå/.test(x)));
+  assert.ok(n.notes.some((x) => /godt under behovet/.test(x)));
+  const S = PC.computeState(st, t);
+  assert.ok(S.form.parts.wellbeing < 30);
+  assert.ok(S.recs.some((x) => /syk/.test(x)));
+  assert.equal(PC.signals({}, t).flags.sick, false);
+});
+
 console.log(`\n${passed} tester bestått`);

@@ -413,7 +413,69 @@
         : `krever ca. ${String(s.weight.perDayPct).replace('.', ',')} % vekttap per dag`;
       out.push(`Vektkutt, risiko ${s.weight.risk}: ${detail}. Diskuter plan med lege eller ernæringsfysiolog før videre kutt.`);
     }
+    if (s.signals) out.push(...signalTips(s.signals));
     if (!out.length) out.push('Ingen varsler. Gjennomfør planlagt økt og registrer RPE etterpå.');
+    return out;
+  }
+
+  // ---------- Signaler: alt utøveren har svart, samlet ----------
+  // Øktfølelse (1–5) og RPE, innsjekk (søvn, stress, humør, ømhet; 5 = best), ukeoppfølging (vurderinger og hurtigvalg),
+  // kosthold (logget energi), skader og kartlegging. Brukes av form, råd, ernæring og kroppsfiguren.
+  const NEG_TAGS = ['lite-sovn', 'sliten', 'vondt', 'syk', 'stress', 'lite-tid'];
+  function signals(p, today) {
+    p = p || {};
+    const t = today || dayKey(new Date());
+    const d14 = addDays(t, -13), d7 = addDays(t, -6);
+    const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+    const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
+    const ss = (p.sessions || []).filter((x) => x.date >= d14 && x.date <= t);
+    const feels = ss.filter((x) => num(x.feel) > 0).sort((a, b) => a.date.localeCompare(b.date));
+    const feel = avg(feels.map((x) => num(x.feel)));
+    const last = feels[feels.length - 1] || null;
+    const hard7 = ss.filter((x) => x.date >= d7 && num(x.rpe) >= 9).length;
+    const cs = (p.checkins || []).filter((c) => c.date >= d14 && c.date <= t);
+    const col = (k) => { const v = cs.map((c) => num(c[k])).filter((x) => x != null && x > 0); return v.length >= 3 ? avg(v) : null; };
+    const rvs = (p.reviews || []).filter((r) => r.weekStart >= addDays(t, -13)).sort((a, b) => b.weekStart.localeCompare(a.weekStart));
+    const rv = rvs[0] || null;
+    const rvAvg = rv ? avg(Object.values(rv.ratings || {}).map(Number).filter((x) => x > 0)) : null;
+    const tags = rv && Array.isArray(rv.tags) ? rv.tags : [];
+    const byDay = {};
+    for (const f of p.foods || []) {
+      if (f.date < d7 || f.date > t) continue;
+      const k = f.n && num(f.n.kcal) != null ? num(f.n.kcal) * (num(f.grams) || 0) / 100 : 0;
+      byDay[f.date] = (byDay[f.date] || 0) + k;
+    }
+    const fd = Object.keys(byDay).filter((d) => d !== t);
+    const intake = fd.length ? Math.round(avg(fd.map((d) => byDay[d]))) : null;
+    const injuries = (p.injuries || []).filter((i) => i.status !== 'gjenopptatt');
+    const sleep = col('sleepHours'), sleepQ = col('sleepQuality'), stress = col('stress'), mood = col('mood'), sore = col('soreness');
+    const flags = {
+      lowSleep: (sleep != null && sleep < 7) || (sleepQ != null && sleepQ <= 2.5) || tags.includes('lite-sovn'),
+      stressed: (stress != null && stress <= 2.5) || tags.includes('stress'),
+      lowMood: (mood != null && mood <= 2.5),
+      lowFeel: (feels.length >= 2 && feel <= 2.5) || (last != null && num(last.feel) <= 2 && daysBetween(last.date, t) <= 2),
+      tired: tags.includes('sliten') || (sore != null && sore <= 2.2) || hard7 >= 3,
+      sick: tags.includes('syk'),
+      pain: tags.includes('vondt') || injuries.length > 0,
+      motivated: tags.includes('motivasjon') || tags.includes('disiplin') || (rv && num((rv.ratings || {}).motivasjon) >= 8),
+    };
+    return {
+      feel: r1(feel), feelN: feels.length, lastFeel: last ? num(last.feel) : null, lastFeelDate: last ? last.date : null, hard7,
+      sleep: r1(sleep), sleepQ: r1(sleepQ), stress: r1(stress), mood: r1(mood), soreness: r1(sore),
+      review: rv ? { weekStart: rv.weekStart, avg: r1(rvAvg), tags } : null,
+      intakeKcal: intake, intakeDays: fd.length, injuries: injuries.length, flags,
+    };
+  }
+  // Råd ut fra signalene, korte og konkrete.
+  function signalTips(sg) {
+    const f = sg.flags, out = [];
+    if (f.sick) out.push('Du har krysset av for syk denne uka. Ingen harde økter før du har vært feberfri et døgn. Rolig gange er nok.');
+    if (f.lowSleep) out.push(`Søvnen er lav${sg.sleep != null ? ` (snitt ${String(sg.sleep).replace('.', ',')} t)` : ''}. Legg deg 30 minutter tidligere i en uke, og unngå skjerm siste halvtimen.`);
+    if (f.stressed) out.push('Mye stress siste uker. Velg rolige økter når stresset er høyt, og legg inn en kort pusteøvelse etter trening.');
+    if (f.lowFeel) out.push(`Kroppen har føltes tung på øktene${sg.feel != null ? ` (snitt ${String(sg.feel).replace('.', ',')}/5)` : ''}. Ta en lettere økt eller en hviledag før neste harde.`);
+    if (f.tired && !f.lowFeel) out.push(sg.hard7 >= 3 ? `${sg.hard7} veldig harde økter siste 7 dager. Legg inn en rolig dag mellom de harde.` : 'Du er sliten. Kutt litt i volumet og prioriter søvn og mat.');
+    if (f.lowMood) out.push('Humøret har vært lavt. Tren gjerne sammen med andre, og snakk med noen du stoler på hvis det varer.');
+    if (f.motivated && !out.length) out.push('Du er motivert og disiplinert. Bra! Hold planen og øk bare litt om gangen.');
     return out;
   }
 
@@ -423,8 +485,8 @@
   // belastningen siste 7 dager er mye høyere enn snittet siste 4 uker (rask opptrapping gir tretthet).
   // Lang sikt (grunnform, 4–12 uker): treningsmengde mot ditt eget beste nivå, jevnhet (uker med minst to økter),
   // snitt dagsform og snitt søvn siste 28 dager. Samlet form = 60 % kort sikt + 40 % lang sikt.
-  const FORM_WEIGHTS = { capacity: 0.3, consistency: 0.25, readiness: 0.3, sleep: 0.15 };
-  function formScore(state, todayK, byDate, hrvBase, rhrBase, enoughHistory) {
+  const FORM_WEIGHTS = { capacity: 0.3, consistency: 0.25, readiness: 0.3, sleep: 0.15, wellbeing: 0.15 };
+  function formScore(state, todayK, byDate, hrvBase, rhrBase, enoughHistory, sg) {
     const sessions = state.sessions || [];
     const rAt = (k) => { const c = byDate.get(k); const r = c ? readiness(c, hrvBase, rhrBase) : null; return r ? r.score : null; };
     const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
@@ -444,6 +506,12 @@
       const prev = [rAt(addDays(todayK, -1)), rAt(addDays(todayK, -2))].filter((x) => x != null);
       const base = prev.length ? today * 0.7 + avg(prev) * 0.3 : today;
       if (ratio != null && ratio > 1.3) penalty = -Math.min(15, Math.round((ratio - 1.3) * 50));
+      // Svarene: syk, tung kropp på siste økt eller mye vondt trekker ned.
+      if (sg) {
+        if (sg.flags.sick) penalty -= 10;
+        if (sg.lastFeel != null && sg.lastFeel <= 2 && daysBetween(sg.lastFeelDate, todayK) <= 2) penalty -= 5;
+        if (sg.flags.tired) penalty -= 3;
+      }
       short = Math.round(clamp(base + penalty, 0, 100));
     }
 
@@ -466,6 +534,13 @@
     if (rs.length >= 5) parts.readiness = Math.round(avg(rs));
     const sl = last28.map((k) => num(byDate.get(k) ? byDate.get(k).sleepHours : null)).filter((x) => x != null);
     if (sl.length >= 5) parts.sleep = Math.round(clamp(35 + (avg(sl) - 5) * 25, 0, 100));
+    // Trivsel: hvordan øktene kjentes (1–5) og ukeoppfølgingen (1–10).
+    if (sg) {
+      const w = [];
+      if (sg.feelN >= 2) w.push((sg.feel - 1) / 4 * 100);
+      if (sg.review && sg.review.avg != null) w.push((sg.review.avg - 1) / 9 * 100);
+      if (w.length) parts.wellbeing = Math.round(clamp(avg(w), 0, 100));
+    }
     const have = Object.keys(parts);
     let long = null;
     if (have.length >= 2) {
@@ -534,11 +609,13 @@
 
     const phase = PHASES.find((p) => p.id === athlete.phase) || null;
     const trafficLight = traffic({ readiness: r ? r.score : null, maxPain, ratio: load.ratio });
-    const recs = recommendations({ readiness: r, maxPain, load, monotony: mono, weight });
-    const form = formScore(state, todayK, byDate, hrvBase, rhrBase, enoughHistory);
+    const sg = signals(state, todayK);
+    const recs = recommendations({ readiness: r, maxPain, load, monotony: mono, weight, signals: sg });
+    const form = formScore(state, todayK, byDate, hrvBase, rhrBase, enoughHistory, sg);
 
     return {
       today: todayK,
+      signals: sg,
       keys,
       loads,
       load,
@@ -1085,6 +1162,8 @@
     if (goal === 'styrke' && !(p.targetWeightKg && w > Number(p.targetWeightKg))) kcal = Math.round(kcal * 1.1 / 50) * 50;
     const lowEA = lowEnergySigns(p.profileAnswers);
     if (lowEA) notes.push('Svarene i kartleggingen kan tyde på at kroppen får for lite energi. Målet viser derfor ikke underskudd. Spis nok, særlig på treningsdager, og snakk gjerne med lege eller ernæringsfysiolog.');
+    const sg = signals(p, now);
+    const strained = sg.flags.sick || sg.flags.lowFeel || (sg.flags.lowSleep && sg.flags.tired);
     let cutOk = false;
     if (CUT_GOALS.includes(goal)) {
       const target = Number(p.targetWeightKg) || null;
@@ -1093,7 +1172,8 @@
       else if (goal === 'vektklasse' && target && w <= target) notes.push('Du er allerede innenfor vektklassen. Målet holder vekten og gir nok energi til å prestere.');
       else {
         cutOk = true;
-        const f = goal === 'vektklasse' ? 0.88 : 0.9;
+        const f = strained ? 0.95 : goal === 'vektklasse' ? 0.88 : 0.9;
+        if (strained) notes.push('Svarene dine tyder på at kroppen er sliten nå (søvn, øktfølelse eller sykdom). Underskuddet er derfor gjort mindre til du er i form igjen.');
         kcal = Math.round(Math.max(bmr * 1.3, kcal * f) / 50) * 50;
         if (goal === 'vektned') notes.push('Målet har et lite underskudd (ca. 10 %) som gir en rolig endring. Høyt protein og styrketrening tar vare på musklene, og karbohydrater rundt øktene holder treningskvaliteten oppe.');
         else {
@@ -1119,6 +1199,8 @@
       kcal = Math.round((prot * 4 + carb * 4 + fat * 9) / 50) * 50;
     }
     if (fat > kcal * 0.35 / 9) { fat = Math.round(kcal * 0.35 / 9); carb = Math.round((kcal - prot * 4 - fat * 9) / 4); }
+    if (sg.intakeKcal != null && sg.intakeDays >= 4 && sg.intakeKcal < kcal * 0.75) notes.push(`Du har spist ca. ${sg.intakeKcal} kcal i snitt de siste dagene, godt under behovet (${kcal}). For lite mat over tid gir dårligere restitusjon og form.`);
+    if (sg.flags.tired && !strained) notes.push('Du er sliten etter mye hard trening. Spis nok karbohydrater etter øktene og litt ekstra protein før søvn.');
     // Søvn: snitt siste 14 innsjekker.
     const sleeps = (p.checkins || []).filter((c) => c.date >= addDays(now, -13) && c.date <= now && Number(c.sleepHours) > 0).map((c) => Number(c.sleepHours));
     const sleep = sleeps.length >= 3 ? sleeps.reduce((a, b) => a + b, 0) / sleeps.length : null;
@@ -1129,7 +1211,7 @@
     return {
       kcal, prot, carb, fat,
       bmr: Math.round(bmr), base: Math.round(base), training: Math.round(trainDay), trainingMin: Math.round(minDay),
-      carbPerKg, protPerKg, goal, kind, glycogen, lowEA, cutOk, weightKg: w, ratio: (base + trainDay) > 0 ? kcal / (base + trainDay) : 1, sport: sport.label, pal: act.pal, age, sleep: sleep == null ? null : Math.round(sleep * 10) / 10, notes, missing,
+      carbPerKg, protPerKg, goal, kind, glycogen, lowEA, cutOk, signals: sg, weightKg: w, ratio: (base + trainDay) > 0 ? kcal / (base + trainDay) : 1, sport: sport.label, pal: act.pal, age, sleep: sleep == null ? null : Math.round(sleep * 10) / 10, notes, missing,
     };
   }
 
@@ -2323,7 +2405,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, TESTS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,

@@ -135,7 +135,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '99'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '100'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -3597,7 +3597,7 @@
       return PC.energyNeeds(Object.assign({}, state.athlete, Food.needInput()));
     },
     needInput() {
-      return { weightKg: latestWeight(), sessions: state.sessions, checkins: state.checkins, profileAnswers: state.profile && state.profile.answers };
+      return { weightKg: latestWeight(), sessions: state.sessions, checkins: state.checkins, profileAnswers: state.profile && state.profile.answers, reviews: state.reviews, foods: state.foods, injuries: state.injuries };
     },
     goal() {
       const g = foodGoalNow();
@@ -4729,10 +4729,18 @@
       `<button type="button" role="radio" data-action="bg-pick" data-id="${k}" aria-checked="${bg === k}"><b>${esc(tr(g.t))}</b><small>${esc(tr(g.s))}</small></button>`).join('')}</div>`;
   }
   // Svake områder ut fra det utøveren har svart: lite søvn gir hjerne og nervesystem.
+  // Skadeområder fra skadelisten → muskelgrupper på figuren.
+  const INJ_REGION = [[/skulder/i, 'skuldre'], [/nakke/i, 'nakke'], [/bryst|ribb/i, 'bryst'], [/arm|albue/i, 'armer'], [/hånd/i, 'underarmer'], [/mage|lyske|hofteledd/i, 'core'],
+    [/korsrygg/i, 'korsrygg'], [/rygg/i, 'rygg'], [/hofte|sete/i, 'sete'], [/baksiden av låret|hamstring/i, 'baklar'], [/lår|kne/i, 'lar'], [/legg|akilles|ankel|fot/i, 'legger']];
   function bodyWeak() {
-    const n = needFor();
+    const sg = PC.signals(Object.assign({}, state, { foods: state.foods }), today());
     const m = {};
-    if (n && n.sleep != null && n.sleep < 7) m.hjerne = 1;
+    if (sg.flags.lowSleep || sg.flags.stressed || sg.flags.lowMood) m.hjerne = 1;
+    for (const i of (state.injuries || []).filter((x) => x.status !== 'gjenopptatt')) {
+      const hit = INJ_REGION.find(([re]) => re.test(i.area || ''));
+      if (hit) m[hit[1]] = 1;
+    }
+    m._sg = sg;
     return m;
   }
   function bodyPlanCard(bg) {
@@ -4745,11 +4753,12 @@
     const weak = bodyWeak();
     const rows = g ? [['food', 'Mat', mat], ['strength', 'Trening', tr(g.tren)], ['sleep', 'Hvile', tr(g.rest)]] : [];
     return `<section class="card bp">
-      <div class="bp-fig">${bodyFig({ sex: state.athlete.sex, view: figView, focus: g ? g.focus : [], mark: weak })}
+      <div class="bp-fig">${bodyFig({ sex: state.athlete.sex, view: figView, focus: g ? g.focus : [], mark: Object.fromEntries(Object.entries(weak).filter(([k]) => k !== '_sg')) })}
         <div class="bp-view"><button type="button" data-action="fig-view" data-id="front" aria-pressed="${figView === 'front'}">${esc(tr('Forfra'))}</button><button type="button" data-action="fig-view" data-id="back" aria-pressed="${figView === 'back'}">${esc(tr('Bakfra'))}</button></div></div>
       <div class="bp-plan">${g ? `<small class="muted">${esc(tr('Din samlede plan'))}</small><b class="bp-t">${esc(tr(g.t))}</b>
         ${rows.map(([ic, l, t]) => `<div class="bp-row">${glyph(ic)}<div><b>${esc(tr(l))}</b><span>${esc(t)}</span></div></div>`).join('')}
-        ${weak.hjerne ? `<p class="bp-weak">${glyph('alert', 'inl')} ${esc(tr('Lite søvn siste uker. Hjernen og nervesystemet trenger mer hvile.'))}</p>` : ''}`
+        ${weak.hjerne ? `<p class="bp-weak">${glyph('alert', 'inl')} ${esc(tr(weak._sg.flags.lowSleep ? 'Lite søvn siste uker. Hjernen og nervesystemet trenger mer hvile.' : weak._sg.flags.stressed ? 'Mye stress siste uker. Hjernen og nervesystemet trenger ro.' : 'Lavt humør siste uker. Ta vare på hodet også.'))}</p>` : ''}
+        ${Object.keys(weak).some((k) => k !== 'hjerne' && k !== '_sg') ? `<p class="bp-weak">${glyph('pain', 'inl')} ${esc(tr('Rødt område: skade eller vondt. Tren rundt det og følg opp.'))}</p>` : ''}`
         : `<b class="bp-t">${esc(tr('Hva er målet ditt?'))}</b><p class="muted small">${esc(tr('Velg et mål over. Da viser figuren hvilke deler av kroppen som er viktigst, og appen lager én plan for mat, trening og hvile.'))}</p>`}</div>
     </section>`;
   }
