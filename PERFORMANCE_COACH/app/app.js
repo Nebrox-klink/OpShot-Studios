@@ -136,7 +136,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '101'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '102'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -8157,20 +8157,28 @@
     render();
   }
 
-  async function loadFollowed() {
-    if (!token || !isFollower()) { followed = followed || []; return; }
-    await loadLinks();
-    const approved = links.asFollower.filter((l) => l.status === 'approved');
-    followed = [];
-    for (const l of approved) {
-      if (l.locked) { followed.push({ athleteId: l.athleteId, locked: true, summary: { name: l.person, empty: true } }); continue; }
-      try {
-        const r = await api('GET', `/api/athletes/${l.athleteId}/summary`);
-        followed.push({ athleteId: l.athleteId, summary: r.summary });
-      } catch (e) {
-        followed.push({ athleteId: l.athleteId, summary: { name: l.person, empty: true } });
-      }
-    }
+  // Henter utøverne coachen følger. Flere kall samtidig deler samme henting, og listen byttes ut i ett
+  // stykke når alt er hentet. Før kunne to samtidige hentinger skrive inn i samme liste, så antallet
+  // hoppet mens den lastet og samme utøver kunne dukke opp to til fire ganger.
+  let followedLoading = null;
+  function loadFollowed() {
+    if (!token || !isFollower()) { followed = followed || []; return Promise.resolve(); }
+    if (followedLoading) return followedLoading;
+    followedLoading = (async () => {
+      await loadLinks();
+      const seen = new Set();
+      const approved = ((links && links.asFollower) || []).filter((l) => l.status === 'approved' && !seen.has(l.athleteId) && seen.add(l.athleteId));
+      followed = await Promise.all(approved.map(async (l) => {
+        if (l.locked) return { athleteId: l.athleteId, locked: true, summary: { name: l.person, empty: true } };
+        try {
+          const r = await api('GET', `/api/athletes/${l.athleteId}/summary`);
+          return { athleteId: l.athleteId, summary: r.summary };
+        } catch (e) {
+          return { athleteId: l.athleteId, summary: { name: l.person, empty: true } };
+        }
+      }));
+    })().finally(() => { followedLoading = null; });
+    return followedLoading;
   }
 
   function exportJson() {
