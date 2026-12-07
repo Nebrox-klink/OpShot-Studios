@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '95'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '96'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2820,7 +2820,7 @@
     const ws = allWeighIns().slice(-10).map((x) => ({ date: x.date, bodyMassKg: x.kg }));
     const kg = latestWeight();
     const diff = ws.length > 1 ? ws[ws.length - 1].bodyMassKg - ws[0].bodyMassKg : null;
-    a.push({ area: 1, ic: 'scale', t: 'Vekt', v: kg ? esc(`${fmt(kg, 1)} kg`) : esc(tr('Ikke registrert')), s: diff != null && Math.abs(diff) >= 0.1 ? `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff), 1)} kg ${tr('siste veiinger')}` : tr('Vektkutt og trend'),
+    a.push({ area: 1, ic: 'scale', t: 'Vekt', v: kg ? esc(`${fmt(kg, 1)} kg`) : esc(tr('Ikke registrert')), s: diff != null && Math.abs(diff) >= 0.1 ? `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff), 1)} kg ${tr('siste veiinger')}` : tr('Vekt og kroppssammensetning'),
       spark: sparkline(ws.map((x) => x.bodyMassKg)), attr: 'data-sub="vekt"', add: 'data-sub="vekt"', addLabel: 'Logg vekt' });
     // Syklus
     if (state.athlete.sex === 'kvinne') {
@@ -3050,7 +3050,7 @@
       groups: [
         ['Alt i Gratis, pluss', ['Alt lagres og synkes mellom enhetene dine', 'Ukeplan som lagres, med ukesmaler og kopiering']],
         ['Daglig oppfølging', ['Innsjekk på under ett minutt, med dagsform 0–100 og trafikklys', 'Belastning og belastningsforhold (ACWR) med dagens råd', 'Trender over 14 dager, tester og progresjon']],
-        ['Oppfølging over tid', ['Mål og skader med smertelogg', 'Vekt og vektkutt med risikovurdering', 'Ukeoppfølging med vurdering og historikk', 'Syklus: fase, råd, kalender, prognose og symptomer']],
+        ['Oppfølging over tid', ['Mål og skader med smertelogg', 'Vekt og kroppssammensetning med vektplan', 'Ukeoppfølging med vurdering og historikk', 'Syklus: fase, råd, kalender, prognose og symptomer']],
         ['Koblet sammen', ['Apple Helse, Health Connect og alle klokker: Garmin, Polar, Samsung, Huawei, Suunto, Coros, Fitbit og flere', 'Strava og Whoop', 'AI-coach: helhetsvurdering av restitusjon, kosthold og aktivitet', 'Chat med coachen din, og coachen kan følge deg']],
       ],
     },
@@ -3164,18 +3164,26 @@
           <div><small>${esc(tr('Dager'))}</small><b>${w.daysLeft != null ? w.daysLeft : '–'}</b></div>
           <div><small>${esc(tr('Per dag'))}</small><b>${w.perDayPct != null && w.daysLeft > 0 ? fmt(w.perDayPct, 2) + ' %' : '–'}</b></div></div>
           <p class="vk-risk r-${esc(w.risk)}">${esc(tr('Risiko'))}: <b>${esc(tr(w.risk))}</b></p>` : '';
-      const wp = state.athlete.weightPlan;
-      return `${subHead('Vekt og vektkutt')}
-        ${vpCardHtml(wp)}
+      const bg = bodyGoalOf();
+      return `${subHead('Vekt og kroppssammensetning')}
+        ${bodyGoalChips(bg)}
+        ${bodyPlanCard(bg)}
+        ${vpOverview()}
         <form class="card nf" data-form="weigh" novalidate>
           <div class="vk-h"><b>${esc(tr('Veiing'))}</b>${recent.length > 1 ? sparkline(recent.map((x) => x.kg)) : ''}</div>
           ${numStep('kg', kg != null ? fmt(kg, 1).replace(',', '.') : '', 0.1, 'kg', { req: true, ph: '70' })}
           ${dateQuick('date', today())}
+          <details class="vk-more"><summary>${esc(tr('Fettprosent og midjemål (valgfritt)'))}<span class="chev" aria-hidden="true">›</span></summary>
+            <div class="grid2" style="margin:8px 0 0">
+              <div class="field"><span>${esc(tr('Fettprosent'))}</span><input type="text" inputmode="decimal" autocomplete="off" name="fatPct" placeholder="${esc(tr('f.eks. 18'))}"></div>
+              <div class="field"><span>${esc(tr('Midjemål (cm)'))}</span><input type="text" inputmode="decimal" autocomplete="off" name="waistCm" placeholder="${esc(tr('f.eks. 80'))}"></div></div>
+            <p class="muted small" style="margin:0">${esc(tr('Fettprosent får du fra en kroppsanalysevekt eller måling. Midjemål: mål rundt navlen etter du har pustet ut.'))}</p></details>
           <button class="btn block nf-go" type="submit">${esc(tr('Lagre veiing'))}</button>
           ${recent.length ? `<div class="vk-hist">${recent.slice(-5).reverse().map((x) => `<span><b>${fmt(x.kg, 1)}</b> ${esc(shortDate(x.date))}</span>`).join('')}</div>` : ''}
         </form>
-        <form class="card nf" data-form="weight" novalidate>
-          <div class="vk-h"><b>${esc(tr('Skal du ned i vekt til en veiing?'))}</b></div>
+        ${compCard()}
+        ${bg === 'konkurranse' || tgt ? `<form class="card nf" data-form="weight" novalidate>
+          <div class="vk-h"><b>${esc(tr('Veiing til konkurranse'))}</b></div>
           <p class="muted small" style="margin:0 0 10px">${esc(tr('Legg inn måltall og dato for veiingen, så ser du hvor mye som er igjen og om tempoet er trygt.'))}</p>
           ${isPaid() ? status : (tgt ? proLock('Status for vektkutt', 'Hvor mye som gjenstår, tempo per dag og risiko, basert på veiingene dine.') : '')}
           <p class="nf-q">${esc(tr('Måltall'))}</p>
@@ -3184,8 +3192,8 @@
           ${dateQuick('weighInDate', state.athlete.weighInDate || '', { items: [['7', tr('Om 1 uke')], ['14', tr('2 uker')], ['28', tr('4 uker')], ['56', tr('8 uker')]] })}
           <button class="btn block nf-go" type="submit">${esc(tr(tgt ? 'Oppdater' : 'Lagre'))}</button>
           ${tgt ? `<button type="button" class="btn block ghost" data-action="cut-clear" style="margin-top:8px">${esc(tr('Fjern vektkutt'))}</button>` : ''}
-        </form>
-        <p class="muted small">${esc(tr('Veiledende: over 0,5 % per dag eller 3 % totalt gir middels risiko, over 1 % per dag eller 5 % totalt gir høy risiko. Snakk med lege eller ernæringsfysiolog før et kutt.'))}</p>`;
+        </form>` : ''}
+        ${bg === 'konkurranse' || tgt ? `<p class="muted small">${esc(tr('Veiledende: over 0,5 % per dag eller 3 % totalt gir middels risiko, over 1 % per dag eller 5 % totalt gir høy risiko. Snakk med lege eller ernæringsfysiolog før et kutt.'))}</p>` : ''}`;
     },
     uke() {
       const d = today();
@@ -4324,6 +4332,153 @@
           <button class="btn block" type="submit">${esc(tr('Lagre egne tall'))}</button></form></details>` : ''}
     </div>`;
   }
+  // ---------- Anatomisk figur ----------
+  // Stilisert kropp med muskelgrupper, forfra og bakfra, ulik for kvinne og mann. Skygger gir dybde.
+  // lv: { region: 0..1 } farger fra lys turkis (lite) til neonblå (mye). mark: regioner som er forsømt (rød puls).
+  // focus: regioner som er viktige for målet (lyser opp). Gjenbrukes for fremgang (Fysikk/form).
+  const FIG_REGIONS = {
+    hjerne: 'Hjerne og nerver', nakke: 'Nakke og trapes', skuldre: 'Skuldre', bryst: 'Bryst', armer: 'Armer', underarmer: 'Underarmer',
+    mage: 'Mage', core: 'Sidemage og core', rygg: 'Rygg', korsrygg: 'Korsrygg', sete: 'Sete', lar: 'Forside lår', baklar: 'Bakside lår', legger: 'Legger', hjerte: 'Hjerte og kondisjon',
+  };
+  let figSeq = 0;
+  const figMix = (t) => {
+    // Lys turkis #a5f3ec → neonblå #00b3ff
+    const a = [165, 243, 236], b = [0, 179, 255];
+    const c = a.map((v, i) => Math.round(v + (b[i] - v) * Math.max(0, Math.min(1, t))));
+    return `rgb(${c.join(',')})`;
+  };
+  function bodyFig(o) {
+    o = o || {};
+    const f = o.sex === 'kvinne';
+    const back = o.view === 'back';
+    const id = 'fg' + (++figSeq);
+    const sw = f ? 40 : 48, ww = f ? 25 : 30, hw = f ? 38 : 33;
+    const X = (d) => (100 - d).toFixed(1);
+    const P = (pts) => pts.replace(/\{(-?[\d.]+)\}/g, (m, d) => X(Number(d)));
+    const lv = o.lv || {}, mark = o.mark || {}, focus = o.focus || [];
+    const fill = (r) => lv[r] != null ? figMix(lv[r]) : focus.includes(r) ? figMix(0.75) : null;
+    const cls = (r) => `fig-m${mark[r] ? ' weak' : ''}${fill(r) ? ' on' : ''}`;
+    const mus = (r, d) => `<path data-r="${r}" class="${cls(r)}" ${fill(r) ? `style="fill:${fill(r)}"` : ''} d="${P(d)}"><title>${esc(tr(FIG_REGIONS[r]))}</title></path>`;
+    const half = (inner) => `<g>${inner}</g><g transform="translate(200 0) scale(-1 1)">${inner}</g>`;
+    const torso = P(`M100,62 L{12},62 C{20},68 {${sw - 6}},71 {${sw}},84 C{${sw + 2}},96 {${sw - 4}},108 {${sw - 8}},116 C{${ww + 6}},138 {${ww}},152 {${ww}},170 C{${ww}},186 {${hw}},196 {${hw}},212 L{${hw - 3}},234 L100,240 Z`);
+    const arm = P(`M{${sw - 4}},80 C{${sw + 12}},88 {${sw + 14}},130 {${sw + 12}},160 C{${sw + 16}},185 {${sw + 15}},205 {${sw + 12}},222 L{${sw + 2}},222 C{${sw + 1}},200 {${sw - 2}},180 {${sw - 2}},162 C{${sw - 4}},140 {${sw - 8}},122 {${sw - 10}},112 Z`);
+    const leg = P(`M{${hw}},208 C{${hw + 4}},250 {${hw - 2}},290 {${hw - 9}},318 C{${hw - 4}},345 {${hw - 8}},368 {${hw - 14}},384 L{11},384 C{12},365 {8},340 {10},318 C{11},290 {4},262 {2},238 Z`);
+    const body = `<path d="${torso}"/><path d="${arm}"/><path d="${leg}"/><ellipse cx="${X(sw + 8)}" cy="232" rx="6" ry="10"/><ellipse cx="${X(hw - 13)}" cy="390" rx="9" ry="5"/>`;
+    const front = mus('skuldre', `M{${sw - 14}},76 C{${sw}},74 {${sw + 9}},92 {${sw + 6}},112 C{${sw - 2}},106 {${sw - 8}},96 {${sw - 14}},90 Z`)
+      + mus('bryst', f ? `M{3},84 C{18},80 {${sw - 14}},82 {${sw - 12}},98 C{${sw - 12}},116 {22},124 {6},116 Z` : `M{3},82 C{20},78 {${sw - 14}},82 {${sw - 12}},96 C{${sw - 14}},112 {24},122 {3},118 Z`)
+      + mus('armer', `M{${sw - 1}},114 C{${sw + 9}},116 {${sw + 11}},140 {${sw + 9}},156 C{${sw + 4}},158 {${sw}},150 {${sw - 2}},136 Z`)
+      + mus('underarmer', `M{${sw + 3}},166 C{${sw + 13}},172 {${sw + 14}},196 {${sw + 12}},216 L{${sw + 4}},216 C{${sw + 3}},200 {${sw + 1}},182 {${sw + 3}},166 Z`)
+      + [0, 1, 2, 3].map((i) => mus('mage', `M{${f ? 13 : 15}},${126 + i * 17} L{2},${126 + i * 17} L{2},${140 + i * 17} L{${f ? 13 : 15}},${140 + i * 17} Z`)).join('')
+      + mus('core', `M{${f ? 15 : 17}},126 C{${ww + 5}},138 {${ww + 2}},160 {${ww - 2}},192 L{${f ? 15 : 17}},194 Z`)
+      + mus('lar', `M{${hw - 4}},222 C{${hw - 2}},258 {${hw - 8}},294 {${hw - 12}},312 C{20},316 {12},300 {10},272 C{10},252 {14},238 {20},230 Z`)
+      + mus('legger', `M{${hw - 10}},330 C{${hw - 4}},344 {${hw - 8}},366 {${hw - 13}},378 L{${hw - 18}},378 C{${hw - 18}},360 {${hw - 16}},342 {${hw - 10}},330 Z`);
+    const rear = mus('nakke', `M100,60 L{12},64 C{${sw - 8}},74 {${sw - 12}},84 {24},102 L100,126 Z`)
+      + mus('skuldre', `M{${sw - 12}},78 C{${sw}},76 {${sw + 9}},92 {${sw + 6}},112 C{${sw - 2}},106 {${sw - 6}},96 {${sw - 12}},88 Z`)
+      + mus('rygg', `M{${sw - 10}},104 C{${sw - 10}},130 {${ww + 2}},158 {${ww - 2}},176 L{9},170 L{10},128 C{18},116 {24},108 {${sw - 10}},104 Z`)
+      + mus('korsrygg', `M{8},172 L{${ww - 4}},178 L{${ww - 6}},196 L{2},198 L{2},176 Z`)
+      + mus('armer', `M{${sw - 1}},112 C{${sw + 10}},116 {${sw + 12}},140 {${sw + 10}},158 C{${sw + 4}},158 {${sw}},150 {${sw - 2}},136 Z`)
+      + mus('underarmer', `M{${sw + 3}},166 C{${sw + 13}},172 {${sw + 14}},196 {${sw + 12}},216 L{${sw + 4}},216 C{${sw + 3}},200 {${sw + 1}},182 {${sw + 3}},166 Z`)
+      + mus('sete', `M{2},202 C{12},196 {${hw - 2}},200 {${hw - 1}},216 C{${hw - 2}},232 {16},240 {2},236 Z`)
+      + mus('baklar', `M{${hw - 4}},244 C{${hw - 4}},270 {${hw - 9}},296 {${hw - 12}},312 C{20},316 {12},300 {9},276 C{8},260 {10},248 {16},242 Z`)
+      + mus('legger', `M{${hw - 9}},326 C{${hw - 1}},338 {${hw - 3}},356 {${hw - 11}},372 L{${hw - 18}},374 C{${hw - 20}},356 {${hw - 18}},338 {${hw - 9}},326 Z`);
+    const brainOn = fill('hjerne') || mark.hjerne;
+    const heart = !back ? `<path data-r="hjerte" class="${cls('hjerte')}" ${fill('hjerte') ? `style="fill:${fill('hjerte')}"` : ''} d="M112,98 c0,-4 6,-6 8,-2 c2,-4 8,-2 8,2 c0,6 -8,10 -8,12 c0,-2 -8,-6 -8,-12z"><title>${esc(tr(FIG_REGIONS.hjerte))}</title></path>` : '';
+    const nerves = brainOn ? `<path class="fig-nerve${mark.hjerne ? ' weak' : ''}" d="M100,50 L100,232 M100,90 L${X(sw - 4)},100 M100,90 L${200 - X(sw - 4)},100 M100,200 L${X(hw - 8)},300 M100,200 L${200 - X(hw - 8)},300" style="${fill('hjerne') ? `stroke:${fill('hjerne')}` : ''}"/>` : '';
+    return `<svg class="fig${f ? ' f' : ' m'}" viewBox="0 0 200 400" role="img" aria-label="${esc(tr(f ? 'Kvinnekropp' : 'Mannskropp'))}, ${esc(tr(back ? 'bakfra' : 'forfra'))}">
+      <defs><radialGradient id="${id}b" cx="50%" cy="35%" r="70%"><stop offset="0" class="fig-s0"/><stop offset="1" class="fig-s1"/></radialGradient>
+        <linearGradient id="${id}h" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+        <filter id="${id}g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <ellipse cx="100" cy="396" rx="${hw + 18}" ry="5" class="fig-shadow"/>
+      <g class="fig-body" fill="url(#${id}b)">${half(body)}<rect x="91" y="54" width="18" height="16" rx="5"/><ellipse cx="100" cy="36" rx="${f ? 18 : 19}" ry="23"/></g>
+      ${f && !back ? '' : ''}
+      <g class="fig-mus" filter="url(#${id}g)">${half(back ? rear : front)}${heart}</g>
+      <ellipse data-r="hjerne" cx="100" cy="28" rx="13" ry="11" class="${cls('hjerne')}" ${fill('hjerne') ? `style="fill:${fill('hjerne')}"` : ''}><title>${esc(tr(FIG_REGIONS.hjerne))}</title></ellipse>
+      ${nerves}
+      <g class="fig-sheen" fill="url(#${id}h)" pointer-events="none">${half(body)}</g>
+      ${back ? '<path class="fig-spine" d="M100,66 L100,200"/>' : '<path class="fig-line" d="M100,124 L100,196"/>'}
+    </svg>`;
+  }
+
+  // ---------- Vekt og kroppssammensetning: måltype og samlet plan ----------
+  const BODY_GOALS = {
+    konkurranse: { t: 'Vektklasse', s: 'Ned til en veiing', goal: 'vektklasse', dir: 'ned', focus: ['core', 'mage', 'lar', 'rygg', 'hjerte'],
+      tren: 'Hold vanlig trening. Harde økter tidlig i uka, lettere de siste dagene før veiing.', rest: 'Sov 8–9 timer. Vei deg hver morgen på samme måte.' },
+    vektned: { t: 'Ned i vekt', s: 'Mindre kroppsvekt', goal: 'vektned', dir: 'ned', focus: ['lar', 'sete', 'rygg', 'core', 'hjerte'],
+      tren: '3 styrkeøkter og 2–3 rolige kondisjonsøkter i uka. Gå mye i hverdagen.', rest: 'Sov 7–9 timer. Lite søvn gjør deg mer sulten.' },
+    kropp: { t: 'Kropps\u00adsammensetning', s: 'Mindre fett, mer muskler', goal: 'vektned', dir: 'ned', pace: 'rolig', focus: ['skuldre', 'bryst', 'rygg', 'lar', 'sete', 'core'],
+      tren: '3–4 styrkeøkter i uka med tunge basisøvelser. Litt mer vekt eller flere reps hver uke.', rest: 'Sov 8 timer. Musklene bygges når du hviler.' },
+    styrke: { t: 'Styrke', s: 'Løfte tyngre', goal: 'styrke', dir: 'opp', focus: ['lar', 'sete', 'rygg', 'korsrygg', 'bryst', 'skuldre'],
+      tren: '3–4 økter med knebøy, markløft, press og trekk. Tunge sett med 3–6 reps.', rest: 'Ca. 48 timer hvile før du tar tungt for de samme musklene igjen.' },
+    kondisjon: { t: 'Kondisjon', s: 'Holde lenger', goal: 'utholdenhet', dir: 'hold', focus: ['hjerte', 'lar', 'legger', 'core'],
+      tren: 'Mest rolig trening der du kan prate. 1–2 intervalløkter i uka.', rest: 'En lettere uke hver 3. eller 4. uke.' },
+    fysikk: { t: 'Fysikk', s: 'Bygge muskler og form', goal: 'styrke', dir: 'opp', pace: 'rolig', focus: ['skuldre', 'bryst', 'armer', 'rygg', 'mage', 'lar'],
+      tren: '4–5 økter. Hver muskel to ganger i uka, 8–12 reps nær utmattelse.', rest: 'Sov 8 timer. Ta bilde og mål midjen annenhver uke.' },
+  };
+  let figView = 'front';
+  function bodyGoalOf() {
+    const a = state.athlete;
+    if (a.bodyGoal && BODY_GOALS[a.bodyGoal]) return a.bodyGoal;
+    return { vektklasse: 'konkurranse', vektned: 'vektned', styrke: 'styrke', utholdenhet: 'kondisjon' }[a.goal] || null;
+  }
+  function bodyGoalChips(bg) {
+    return `<div class="bg-chips" role="radiogroup" aria-label="${esc(tr('Hva er målet ditt?'))}">${Object.entries(BODY_GOALS).map(([k, g]) =>
+      `<button type="button" role="radio" data-action="bg-pick" data-id="${k}" aria-checked="${bg === k}"><b>${esc(tr(g.t))}</b><small>${esc(tr(g.s))}</small></button>`).join('')}</div>`;
+  }
+  // Svake områder ut fra det utøveren har svart: lite søvn gir hjerne og nervesystem.
+  function bodyWeak() {
+    const n = needFor();
+    const m = {};
+    if (n && n.sleep != null && n.sleep < 7) m.hjerne = 1;
+    return m;
+  }
+  function bodyPlanCard(bg) {
+    const g = bg ? BODY_GOALS[bg] : null;
+    const wp = state.athlete.weightPlan;
+    const on = wp && wp.date >= today();
+    const n = needFor(g ? { goal: g.goal } : {});
+    const mat = on ? `${fmt(wp.kcal, 0)} kcal ${tr('per dag')} · ${tr('mot')} ${kgTxt(wp.targetKg)} kg ${tr('innen')} ${shortDate(wp.date)}`
+      : n ? `${fmt(n.kcal, 0)} kcal ${tr('per dag')} · ${n.prot} g ${tr('protein')}` : tr('Legg inn vekten din først');
+    const weak = bodyWeak();
+    const rows = g ? [['food', 'Mat', mat], ['strength', 'Trening', tr(g.tren)], ['sleep', 'Hvile', tr(g.rest)]] : [];
+    return `<section class="card bp">
+      <div class="bp-fig">${bodyFig({ sex: state.athlete.sex, view: figView, focus: g ? g.focus : [], mark: weak })}
+        <div class="bp-view"><button type="button" data-action="fig-view" data-id="front" aria-pressed="${figView === 'front'}">${esc(tr('Forfra'))}</button><button type="button" data-action="fig-view" data-id="back" aria-pressed="${figView === 'back'}">${esc(tr('Bakfra'))}</button></div></div>
+      <div class="bp-plan">${g ? `<small class="muted">${esc(tr('Din samlede plan'))}</small><b class="bp-t">${esc(tr(g.t))}</b>
+        ${rows.map(([ic, l, t]) => `<div class="bp-row">${glyph(ic)}<div><b>${esc(tr(l))}</b><span>${esc(t)}</span></div></div>`).join('')}
+        ${weak.hjerne ? `<p class="bp-weak">${glyph('alert', 'inl')} ${esc(tr('Lite søvn siste uker. Hjernen og nervesystemet trenger mer hvile.'))}</p>` : ''}`
+        : `<b class="bp-t">${esc(tr('Hva er målet ditt?'))}</b><p class="muted small">${esc(tr('Velg et mål over. Da viser figuren hvilke deler av kroppen som er viktigst, og appen lager én plan for mat, trening og hvile.'))}</p>`}</div>
+    </section>`;
+  }
+  function vpOverview() {
+    const wp = state.athlete.weightPlan;
+    if (!(wp && wp.date >= today())) return vpCardHtml(wp);
+    vpInit();
+    const x = vpCalc();
+    if (!x) return vpCardHtml(wp);
+    return `<section class="card vp-ov">${vpHead(x)}${x.dir !== 'hold' ? vpCurve(x) : ''}
+      <button type="button" class="btn block ghost" data-open-sheet="vektplan">${esc(tr('Åpne vektplanen'))}</button></section>`;
+  }
+  function compCard() {
+    const list = (state.weighIns || []).filter((x) => x.fatPct != null || x.waistCm != null).sort((a, b) => a.date.localeCompare(b.date));
+    const h = Number(state.athlete.heightCm) || null;
+    if (!list.length) return `<p class="muted small vk-tip">${glyph('bulb', 'inl')} ${esc(tr('Vekten alene viser ikke om du mister fett eller bygger muskler. Legg inn fettprosent eller midjemål når du veier deg, så ser du forskjellen her.'))}</p>`;
+    const fats = list.filter((x) => x.fatPct != null), waists = list.filter((x) => x.waistCm != null);
+    const lf = fats[fats.length - 1], ff = fats[0], lw = waists[waists.length - 1], fw = waists[0];
+    const fm = (x) => x.kg * x.fatPct / 100;
+    const ch = (a, b, d, u, inv) => (a != null && b != null && a !== b ? `<i class="${(a < b) !== !!inv ? 'good' : 'bad'}">${a > b ? '+' : '−'}${fmt(Math.abs(a - b), d)}${u}</i>` : '');
+    const cells = [];
+    if (lf) {
+      cells.push([tr('Fett'), `${fmt(lf.fatPct, 1)} %`, ch(lf.fatPct, ff.fatPct, 1, ' %')]);
+      cells.push([tr('Fettmasse'), `${fmt(fm(lf), 1)} kg`, ch(Math.round(fm(lf) * 10) / 10, Math.round(fm(ff) * 10) / 10, 1, ' kg')]);
+      cells.push([tr('Fettfri masse'), `${fmt(lf.kg - fm(lf), 1)} kg`, ch(Math.round((lf.kg - fm(lf)) * 10) / 10, Math.round((ff.kg - fm(ff)) * 10) / 10, 1, ' kg', true)]);
+    }
+    if (lw) cells.push([tr('Midje'), `${fmt(lw.waistCm, 0)} cm`, ch(lw.waistCm, fw.waistCm, 0, ' cm')]);
+    const ratio = lw && h ? lw.waistCm / h : null;
+    return `<section class="card comp"><div class="vk-h"><b>${esc(tr('Kroppssammensetning'))}</b><small class="muted">${esc(tr('siden'))} ${esc(shortDate((ff || fw).date))}</small></div>
+      <div class="comp-g">${cells.map(([l, v, c]) => `<div><small>${esc(l)}</small><b>${esc(v)}</b>${c}</div>`).join('')}</div>
+      ${ratio ? `<p class="small comp-r">${esc(tr('Midje delt på høyde'))}: <b>${fmt(ratio, 2)}</b> · ${esc(tr(ratio < 0.5 ? 'under 0,5 er bra for helsa' : 'målet er under 0,5'))}</p>` : ''}</section>`;
+  }
+
   // ---------- Vektplan: vei til en målvekt innen en dato ----------
   // Fire faner uten lang scrolling: Mål (vekt og dato), Tempo (tre trygge valg), Hvorfor (energiregnskapet) og Hva og når.
   const VP = { tab: 'mal', target: null, date: null, pace: null };
@@ -4333,8 +4488,9 @@
     const a = state.athlete;
     const w = latestWeight();
     VP.tab = 'mal';
-    VP.pace = (a.weightPlan && a.weightPlan.pace) || null;
-    VP.target = a.targetWeightKg != null ? Number(a.targetWeightKg) : w ? Math.round(w - 3) : null;
+    const bgd = BODY_GOALS[bodyGoalOf()] || {};
+    VP.pace = (a.weightPlan && a.weightPlan.pace) || bgd.pace || null;
+    VP.target = a.targetWeightKg != null ? Number(a.targetWeightKg) : w ? Math.round(w + (bgd.dir === 'opp' ? 2 : bgd.dir === 'hold' ? 0 : -3)) : null;
     VP.date = a.weighInDate && a.weighInDate > today() ? a.weighInDate : PC.addDays(today(), 84);
   }
   function vpCalc(pace) {
@@ -7405,7 +7561,14 @@
       const kg = numOrNull(fd.get('kg'));
       if (kg == null || kg < 25 || kg > 250) return ['Skriv inn vekten i kg', true];
       const date = String(fd.get('date') || today());
-      state.weighIns = (state.weighIns || []).filter((x) => x.date !== date).concat({ id: uid(), date, kg: Math.round(kg * 10) / 10 });
+      const fat = numOrNull(String(fd.get('fatPct') || '').replace(',', '.'));
+      const waist = numOrNull(String(fd.get('waistCm') || '').replace(',', '.'));
+      if (fat != null && (fat < 3 || fat > 60)) return ['Fettprosent må være mellom 3 og 60', true];
+      if (waist != null && (waist < 40 || waist > 200)) return ['Midjemål må være mellom 40 og 200 cm', true];
+      const entry = { id: uid(), date, kg: Math.round(kg * 10) / 10 };
+      if (fat != null) entry.fatPct = Math.round(fat * 10) / 10;
+      if (waist != null) entry.waistCm = Math.round(waist * 10) / 10;
+      state.weighIns = (state.weighIns || []).filter((x) => x.date !== date).concat(entry);
       const c = state.checkins.find((x) => x.date === date);
       if (c) c.bodyMassKg = Math.round(kg * 10) / 10;
       const a = state.athlete;
@@ -8240,6 +8403,22 @@
     if (action === 'food-scan') { if (!btn.closest('.sheet') || !Food.meal) Food.meal = PC.mealFor(); closeSheet(); Scanner.open(); return; }
     if (action === 'scan-close') { Scanner.close(); return; }
     if (action.startsWith('vp-')) { vpAction(action, id); return; }
+    if (action === 'fig-view') { figView = id === 'back' ? 'back' : 'front'; render(); return; }
+    if (action === 'bg-pick') {
+      const g = BODY_GOALS[id];
+      if (!g) return;
+      const a = state.athlete;
+      a.bodyGoal = id;
+      a.goal = g.goal;
+      const wp = a.weightPlan;
+      const wdir = wp ? (wp.targetKg < wp.startKg ? 'ned' : wp.targetKg > wp.startKg ? 'opp' : 'hold') : null;
+      if (wp && wdir !== g.dir) { delete a.weightPlan; if (a.foodGoal && a.foodGoal.note === 'Vektplan') delete a.foodGoal; }
+      if (a.foodGoal && a.foodGoal.note !== 'Vektplan') delete a.foodGoal;
+      touch();
+      render();
+      toast(`${tr('Mål')}: ${tr(g.t).replace('\u00ad', '')}`);
+      return;
+    }
     if (action === 'en-day') { enDay = id === today() ? null : id; render(); return; }
     if (action === 'en-step') { enStep(Number(id)); return; }
     if (action === 'fd-show') { localStorage.setItem('pc.fdShow', id); render(); return; }
