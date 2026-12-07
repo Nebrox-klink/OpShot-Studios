@@ -381,4 +381,18 @@ test('fysikk og form: økter fordeles på muskelgrupper, forsømte områder merk
   assert.equal(PC.regionProgress({}, t).lv.hjerne, null);
 });
 
+test('rundetimer: forberedelse, runder, pauser, varsel og ferdig', () => {
+  const c = { rounds: 3, work: 180, rest: 60, warn: 10, prep: 10 };
+  assert.equal(PC.roundPhase(c, 0).phase, 'prep');
+  assert.equal(PC.roundPhase(c, 3).left, 7);
+  let r = PC.roundPhase(c, 10); assert.equal(r.phase, 'work'); assert.equal(r.round, 1); assert.equal(r.left, 180);
+  r = PC.roundPhase(c, 10 + 172); assert.equal(r.warn, true);
+  r = PC.roundPhase(c, 10 + 180); assert.equal(r.phase, 'rest'); assert.equal(r.round, 1); assert.equal(r.left, 60);
+  r = PC.roundPhase(c, 10 + 240); assert.equal(r.phase, 'work'); assert.equal(r.round, 2);
+  r = PC.roundPhase(c, 10 + 3 * 180 + 2 * 60 - 1); assert.equal(r.phase, 'work'); assert.equal(r.round, 3); assert.equal(r.left, 1);
+  r = PC.roundPhase(c, 10 + 3 * 180 + 2 * 60); assert.equal(r.phase, 'done'); assert.equal(r.total, 670);
+  assert.equal(PC.roundPhase({ rounds: 1, work: 30, rest: 0, prep: 0 }, 30).phase, 'done');
+  assert.deepEqual(PC.roundCfg({ rounds: 999, work: 'x' }), { rounds: 50, work: 180, rest: 60, warn: 10, prep: 10 });
+});
+
 console.log(`\n${passed} tester bestått`);

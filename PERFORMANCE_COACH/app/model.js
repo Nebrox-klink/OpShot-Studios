@@ -717,6 +717,37 @@
     return { lv, trend, low, top: ranked.slice(0, 3), sessions: counted.length, mapped };
   }
 
+  // ---------- Rundetimer (som en bokseklokke) ----------
+  // cfg: { rounds, work, rest, warn, prep } i sekunder. Gir fasen ved et gitt antall sekunder siden start:
+  // prep (nedtelling før første runde), work, rest, done. left = sekunder igjen av fasen, warn = varseltiden før rundeslutt.
+  const ROUND_PRESETS = {
+    boksing: { label: 'Boksing', rounds: 3, work: 180, rest: 60, warn: 10, prep: 10 },
+    mma: { label: 'MMA', rounds: 5, work: 300, rest: 60, warn: 10, prep: 10 },
+    sparring: { label: 'Sparring', rounds: 6, work: 120, rest: 30, warn: 10, prep: 10 },
+    tabata: { label: 'Tabata', rounds: 8, work: 20, rest: 10, warn: 3, prep: 10 },
+    intervall: { label: '4x4', rounds: 4, work: 240, rest: 180, warn: 10, prep: 10 },
+  };
+  function roundCfg(c) {
+    c = c || {};
+    const n = (v, lo, hi, d) => { const x = Math.round(Number(v)); return Number.isFinite(x) ? clamp(x, lo, hi) : d; };
+    return { rounds: n(c.rounds, 1, 50, 3), work: n(c.work, 5, 3600, 180), rest: n(c.rest, 0, 1800, 60), warn: n(c.warn, 0, 60, 10), prep: n(c.prep, 0, 60, 10) };
+  }
+  function roundPhase(cfg, sec) {
+    const c = roundCfg(cfg);
+    const t = Math.max(0, Number(sec) || 0);
+    const total = c.prep + c.rounds * c.work + (c.rounds - 1) * c.rest;
+    if (t < c.prep) return { phase: 'prep', round: 1, rounds: c.rounds, left: c.prep - t, warn: false, total };
+    let x = t - c.prep;
+    for (let r = 1; r <= c.rounds; r++) {
+      if (x < c.work) { const left = c.work - x; return { phase: 'work', round: r, rounds: c.rounds, left, warn: c.warn > 0 && left <= c.warn, total }; }
+      x -= c.work;
+      if (r === c.rounds) break;
+      if (x < c.rest) { const left = c.rest - x; return { phase: 'rest', round: r, rounds: c.rounds, left, warn: c.warn > 0 && left <= Math.min(c.warn, c.rest), total }; }
+      x -= c.rest;
+    }
+    return { phase: 'done', round: c.rounds, rounds: c.rounds, left: 0, warn: false, total };
+  }
+
   // ---------- Form: kort og lang sikt ----------
 
   // Kort sikt (dagsform): dagens innsjekk, glattet litt med de to forrige dagene, og trukket ned når
@@ -2644,7 +2675,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, TESTS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, regionProgress, sessionRegions, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, sessionRegions, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,

@@ -137,7 +137,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '106'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '107'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2961,10 +2961,10 @@
       ${sessDraft.healthId || sessDraft.planId ? '' : workoutsCard()}
       ${sd ? Drafts.bar('session', sd) : ''}
       ${fromHealth}${fromPlan}
-      ${sessDraft.healthId || sessDraft.hr ? '' : `<button type="button" class="btn block start-btn start-now" data-action="hrrec-begin">▶ ${esc(tr('Start økt nå'))}<small>${esc(tr('Tiden tas automatisk. Logg her under hvis økta allerede er ferdig.'))}</small></button>`}
+      ${sessDraft.healthId || sessDraft.hr ? '' : logStartHtml()}
       ${sessDraft.healthId ? '' : sessDraft.hr ? `<div class="card hr-card"><div class="row"><b><span style="color:var(--red)">${glyph('heart', 'inl')}</span> ${esc(tr('Live puls og soner'))}</b><button type="button" class="linkbtn" data-action="hrrec-drop">${esc(tr('Fjern'))}</button></div>
         <p class="muted small" style="margin:2px 0 6px">${fmtDur(sessDraft.hr.duration)} · ${esc(tr('snitt'))} ${sessDraft.hr.avg} · ${esc(tr('maks'))} ${sessDraft.hr.max} bpm</p>${hrGraph(sessDraft.hr.series, sessDraft.hr.maxHr, { id: 'draft', h: 120 })}</div>`
-        : recEntryHtml()}
+        : ''}
       ${sessDraft.step === 2 ? sessAskHtml(load) : sessBasicsHtml(s)}`;
   }
 
@@ -5270,6 +5270,48 @@
     const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
     return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
   };
+  // Rundetimer som en bokseklokke: runder, rundelengde, pause, varsel før slutt og bjelle.
+  const ROUNDS_KEY = 'pc.rounds';
+  const Rounds = {
+    cfg: (() => { try { return Object.assign({ on: false, sound: true, preset: 'boksing' }, PC.ROUND_PRESETS.boksing, JSON.parse(localStorage.getItem(ROUNDS_KEY) || '{}')); } catch (e) { return Object.assign({ on: false, sound: true, preset: 'boksing' }, PC.ROUND_PRESETS.boksing); } })(),
+    last: null,
+    save() { try { localStorage.setItem(ROUNDS_KEY, JSON.stringify(this.cfg)); } catch (e) { /* fullt */ } },
+    phase(sec) { return this.cfg.on ? PC.roundPhase(this.cfg, sec) : null; },
+  };
+  // Lyd laget i nettleseren: en bjelle (flere toner som klinger ut) og et kort klikk som varsel.
+  const Bell = {
+    ctx: null,
+    ac() { try { if (!this.ctx) { const A = window.AudioContext || window.webkitAudioContext; if (A) this.ctx = new A(); } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { this.ctx = null; } return this.ctx; },
+    ring(times) {
+      const c = this.ac(); if (!c || !Rounds.cfg.sound) return;
+      for (let i = 0; i < (times || 1); i++) {
+        const t0 = c.currentTime + i * 0.45;
+        for (const [f, g, d] of [[880, 0.32, 2.2], [1320, 0.14, 1.6], [2210, 0.08, 1.0], [3150, 0.04, 0.6]]) {
+          const o = c.createOscillator(), v = c.createGain();
+          o.type = 'sine'; o.frequency.value = f;
+          v.gain.setValueAtTime(0.0001, t0); v.gain.exponentialRampToValueAtTime(g, t0 + 0.005); v.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+          o.connect(v).connect(c.destination); o.start(t0); o.stop(t0 + d + 0.05);
+        }
+      }
+    },
+    clack(times) {
+      const c = this.ac(); if (!c || !Rounds.cfg.sound) return;
+      for (let i = 0; i < (times || 2); i++) {
+        const t0 = c.currentTime + i * 0.16;
+        const o = c.createOscillator(), v = c.createGain();
+        o.type = 'square'; o.frequency.setValueAtTime(1800, t0); o.frequency.exponentialRampToValueAtTime(600, t0 + 0.05);
+        v.gain.setValueAtTime(0.18, t0); v.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.07);
+        o.connect(v).connect(c.destination); o.start(t0); o.stop(t0 + 0.08);
+      }
+    },
+    beep() {
+      const c = this.ac(); if (!c || !Rounds.cfg.sound) return;
+      const t0 = c.currentTime, o = c.createOscillator(), v = c.createGain();
+      o.type = 'sine'; o.frequency.value = 660; v.gain.setValueAtTime(0.2, t0); v.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+      o.connect(v).connect(c.destination); o.start(t0); o.stop(t0 + 0.2);
+    },
+  };
+
   const Rec = {
     open: false, min: false, status: 'idle', // idle | running | paused | done
     startAt: 0, pausedMs: 0, pauseAt: 0, samples: [], bpm: null, bpmAt: 0, type: 'kondisjon',
@@ -5369,12 +5411,12 @@
       } catch (e) { /* ikke støttet */ }
     },
     start() {
-      this.status = 'running'; this.startAt = Date.now(); this.pausedMs = 0; this.samples = [];
+      this.status = 'running'; this.startAt = Date.now(); this.pausedMs = 0; this.samples = []; Rounds.last = null; Bell.ac();
       this.run(); paintRec();
     },
     run() {
       clearInterval(this.timer);
-      this.timer = setInterval(() => this.tick(), 1000);
+      this.timer = setInterval(() => this.tick(), Rounds.cfg.on ? 250 : 1000);
       this.keepAwake(true);
     },
     pause() { if (this.status !== 'running') return; this.status = 'paused'; this.pauseAt = Date.now(); clearInterval(this.timer); this.persist(); paintRec(); },
@@ -5394,11 +5436,26 @@
     },
     tick() {
       if (this.status !== 'running') return;
+      if (Rounds.cfg.on && this.roundTick()) return;
       const t = Math.round(this.elapsed());
       const last = this.samples[this.samples.length - 1];
       if (!last || last.t !== t) this.samples.push({ t, bpm: this.live() });
       if (Date.now() - this.savedAt > 15e3) this.persist();
       paintRec(true);
+    },
+    // Rundetimer: bjelle når en runde starter, tre slag når den slutter, klikk ved varseltiden, pip de siste sekundene før start.
+    // Etter siste runde avsluttes økta, og spørsmålene kommer.
+    roundTick() {
+      const ph = Rounds.phase(this.elapsed());
+      const prev = Rounds.last; Rounds.last = ph;
+      if (!prev) { if (ph.phase === 'work') Bell.ring(1); return false; }
+      if (ph.phase !== prev.phase || ph.round !== prev.round) {
+        if (ph.phase === 'work') Bell.ring(1);
+        else if (ph.phase === 'rest' || ph.phase === 'done') Bell.ring(3);
+        if (ph.phase === 'done') { this.finish(); return true; }
+      } else if (ph.warn && !prev.warn) Bell.clack(2);
+      else if ((ph.phase === 'prep' || ph.phase === 'rest') && Math.ceil(ph.left) !== Math.ceil(prev.left) && Math.ceil(ph.left) <= 3) Bell.beep();
+      return false;
     },
     // Lagres underveis, så et opptak overlever at appen lukkes eller telefonen starter på nytt.
     persist() {
@@ -5512,6 +5569,16 @@
       <div class="rpe10">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button type="button" data-action="hrrec-rpe" data-id="${n}" aria-pressed="${Rec.rpe === n}" style="--h:${120 - n * 12}">${n}</button>`).join('')}</div>
       <div class="rpe-ends"><span>${esc(tr('Veldig lett'))}</span><span>${esc(tr('Maks'))}</span></div></section>`;
   }
+  // Toppen av loggen: to små ruter. Start en økt med tidtaker nå, eller åpne rundetimer og pulssoner.
+  function logStartHtml() {
+    const busy = Rec.status === 'running' || Rec.status === 'paused';
+    const play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
+    if (busy) return `<button type="button" class="lg-busy" data-action="hrrec-show"><span class="rcl-dot"></span><b>${esc(tr(Rec.status === 'paused' ? 'Økta er på pause' : 'Økt pågår'))}</b><span>${fmtDur(Rec.elapsed())}</span><span class="chev" aria-hidden="true">›</span></button>`;
+    return `<div class="lg-start">
+      <button type="button" class="lg-st go" data-action="hrrec-begin"><span class="lg-st-ic">${play}</span><b>${esc(tr('Start økt'))}</b><small>${esc(tr('Tiden tas automatisk'))}</small></button>
+      <button type="button" class="lg-st" data-action="hrrec-open"><span class="lg-st-ic">${bellIcon()}</span><b>${esc(tr('Runder og puls'))}</b><small>${esc(tr(Rounds.cfg.on ? 'Rundetimer på' : 'Bokseklokke og soner'))}</small></button>
+    </div><p class="lg-or">${esc(tr('Ferdig med økta? Logg den her:'))}</p>`;
+  }
   // Inngangen i loggen: viser at dette er en live pulsmåler med soner, ikke bare et opptak.
   function recEntryHtml() {
     const busy = Rec.status === 'running' || Rec.status === 'paused';
@@ -5573,10 +5640,65 @@
       <h3 class="rec-h">${esc(tr('Tid i sonene'))}</h3>${recZoneStrip(S.zones, b ? PC.hrZone(b, max) : 0)}
       ${hrGraph(Rec.samples, max, { live: true, dur: Rec.elapsed(), h: 140 })}`;
   }
+  // Tidspanelet: grønn tid når økta går, grå på pause, rød når den er stoppet. Med runder vises nedtelling og runde.
+  const mmss = (sec) => { const v = Math.max(0, Math.ceil(sec)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; };
+  function recClockState() {
+    const st = Rec.status === 'running' ? 'run' : Rec.status === 'paused' ? 'pause' : Rec.status === 'done' ? 'stop' : 'idle';
+    const sec = Rec.elapsed();
+    const ph = Rounds.cfg.on && Rec.status !== 'done' ? Rounds.phase(sec) : null;
+    const PH = { prep: 'Gjør deg klar', work: 'Runde', rest: 'Pause', done: 'Ferdig' };
+    const label = Rec.status === 'idle' ? tr(Rounds.cfg.on ? 'Klar' : 'Klar til start') : Rec.status === 'paused' ? tr('På pause') : Rec.status === 'done' ? tr('Stoppet')
+      : ph ? (ph.phase === 'work' ? `${tr('Runde')} ${ph.round} ${tr('av')} ${ph.rounds}` : tr(PH[ph.phase])) : tr('Tiden går');
+    const big = ph && Rec.status !== 'idle' ? mmss(ph.left) : Rec.status === 'idle' && Rounds.cfg.on ? mmss(PC.roundCfg(Rounds.cfg).work) : fmtDur(sec);
+    return { st, sec, ph, label, big };
+  }
+  function recClock() {
+    const c = recClockState();
+    const dots = Rounds.cfg.on ? `<div class="rcl-dots" id="rcl-dots">${recDots(c.ph || (Rec.status === 'done' ? Rounds.phase(c.sec) : null))}</div>` : '';
+    return `<div class="rclock ${c.st}${c.ph ? ' ph-' + c.ph.phase : ''}${c.ph && c.ph.warn ? ' warn' : ''}" id="rec-clock" role="timer" aria-live="off">
+      <div class="rcl-top"><span class="rcl-dot"></span><span id="rcl-l">${esc(c.label)}</span>${Rounds.cfg.on && Rec.status !== 'idle' ? `<span class="rcl-tot" id="rcl-t">${esc(tr('Totalt'))} ${fmtDur(c.sec)}</span>` : ''}</div>
+      <b class="rcl-big" id="rcl-b">${c.big}</b>${dots}</div>`;
+  }
+  function recDots(ph) {
+    const n = PC.roundCfg(Rounds.cfg).rounds;
+    if (n > 15) return '';
+    const done = !ph ? 0 : ph.phase === 'done' ? n : ph.phase === 'rest' ? ph.round : ph.round - 1;
+    return Array.from({ length: n }, (_, i) => `<i class="${i < done ? 'on' : ph && ph.phase === 'work' && i === ph.round - 1 ? 'now' : ''}"></i>`).join('');
+  }
+  function recClockUpdate() {
+    const el = document.getElementById('rec-clock'); if (!el) return;
+    const c = recClockState();
+    el.className = `rclock ${c.st}${c.ph ? ' ph-' + c.ph.phase : ''}${c.ph && c.ph.warn ? ' warn' : ''}`;
+    document.getElementById('rcl-l').textContent = c.label;
+    document.getElementById('rcl-b').textContent = c.big;
+    const t = document.getElementById('rcl-t'); if (t) t.textContent = `${tr('Totalt')} ${fmtDur(c.sec)}`;
+    const d = document.getElementById('rcl-dots'); if (d) d.innerHTML = recDots(c.ph || (Rec.status === 'done' ? Rounds.phase(c.sec) : null));
+  }
+  // Innstillinger for rundetimeren, før økta starter.
+  const rrSec = (v) => (v >= 60 ? `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}` : `${v} s`);
+  function recRoundsHtml() {
+    const c = Rounds.cfg, k = PC.roundCfg(c);
+    const row = (key, label, val, d) => `<div class="rr-row"><span>${esc(tr(label))}</span><div class="lg-mini"><button type="button" data-action="rr-step" data-id="${key}" data-d="${-d}" aria-label="${esc(tr('Mindre'))}">−</button><output>${val}</output><button type="button" data-action="rr-step" data-id="${key}" data-d="${d}" aria-label="${esc(tr('Mer'))}">+</button></div></div>`;
+    return `<section class="rr${c.on ? ' on' : ''}">
+      <button type="button" class="rr-head" data-action="rr-toggle" aria-pressed="${!!c.on}"><span class="rr-ic" aria-hidden="true">${bellIcon()}</span>
+        <span class="rr-t"><b>${esc(tr('Rundetimer'))}</b><small>${esc(c.on ? `${k.rounds} × ${rrSec(k.work)} · ${tr('pause')} ${rrSec(k.rest)}` : tr('Runder, pauser og bjelle, som en bokseklokke'))}</small></span>
+        <span class="rr-sw" aria-hidden="true"><i></i></span></button>
+      ${c.on ? `<div class="rr-body">
+        <div class="rr-presets">${Object.entries(PC.ROUND_PRESETS).map(([id, p]) => `<button type="button" data-action="rr-preset" data-id="${id}" aria-pressed="${c.preset === id}"><b>${esc(tr(p.label))}</b><small>${p.rounds}×${rrSec(p.work)}</small></button>`).join('')}</div>
+        ${row('rounds', 'Runder', k.rounds, 1)}${row('work', 'Rundelengde', rrSec(k.work), k.work >= 60 ? 30 : 5)}${row('rest', 'Pause', rrSec(k.rest), k.rest >= 60 ? 15 : 5)}
+        ${row('warn', 'Varsel før slutt', k.warn ? rrSec(k.warn) : tr('Av'), 5)}${row('prep', 'Nedtelling før start', k.prep ? rrSec(k.prep) : tr('Av'), 5)}
+        <div class="rr-row"><span>${esc(tr('Lyd'))}</span><button type="button" class="rr-snd" data-action="rr-sound" aria-pressed="${!!c.sound}">${esc(tr(c.sound ? 'Bjelle på' : 'Lyd av'))}</button>
+          <button type="button" class="linkbtn" data-action="rr-test">${esc(tr('Test lyden'))}</button></div>
+        <p class="tiny muted">${esc(tr('Hele økta tar'))} ${fmtDur(PC.roundPhase(k, 0).total)}. ${esc(tr('Etter siste runde stopper klokka, og du svarer på hvordan økta var.'))}</p>
+      </div>` : ''}</section>`;
+  }
+  const bellIcon = () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0M12 3v2"/></svg>';
+
   // Uten pulsmåler under en økt: stor tidtaker med ring mot planlagt eller beregnet tid.
   const recTimerMode = () => Rec.status !== 'idle' && !Rec.live() && !Rec.samples.some((x) => x.bpm);
   const recPlanMin = () => { const x = Rec.planId && Plan.find(Rec.planId); return (x && x.minutes) || PC.estimateMinutes(Rec.ex) || null; };
   function recTimer() {
+    if (Rounds.cfg.on) return `<p class="muted small" style="text-align:center;margin:0 0 12px">${esc(tr('Puls er valgfritt. Koble til et pulsbelte eller en klokke for å se sonene live.'))}</p>`;
     const sec = Rec.elapsed(); const pm = recPlanMin(); const f = pm ? Math.min(1, sec / (pm * 60)) : (sec % 60) / 60;
     const C = 2 * Math.PI * 108;
     return `<div class="rtimer" id="rec-timer"><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="108" class="rt-track"></circle>
@@ -5586,13 +5708,16 @@
       <p class="muted small" style="text-align:center;margin:0 0 12px">${esc(tr('Puls er valgfritt. Koble til et pulsbelte eller en klokke for å se sonene live.'))}</p>`;
   }
   function recLive() {
+    if (Rec.status === 'idle' && Rec.conn !== 'on') return '';
     if (recTimerMode()) return recTimer();
     return `${recGauge(Rec.live(), Rec.maxHr())}<div id="rec-rest">${recLiveRest()}</div>`;
   }
   // Hvert sekund: flytt markøren og bytt tall uten å tegne måleren på nytt, så hjertet slår jevnt.
   function recLiveUpdate() {
     const tm = document.getElementById('rec-timer');
+    recClockUpdate();
     if (recTimerMode()) {
+      if (Rounds.cfg.on) return true;
       if (!tm) return false;
       const sec = Rec.elapsed(); const pm = recPlanMin(); const f = pm ? Math.min(1, sec / (pm * 60)) : (sec % 60) / 60; const C = 2 * Math.PI * 108;
       document.getElementById('rec-tt').textContent = fmtDur(sec);
@@ -5641,7 +5766,7 @@
     let body = '';
     if (Rec.status === 'done') {
       const S = Rec.summary();
-      body = `<div class="rec-sum">
+      body = `${recClock()}<div class="rec-sum">
           <div><b>${fmtDur(S.duration)}</b><small>${esc(tr('Tid'))}</small></div>
           <div><b>${S.avg || '–'}</b><small>${esc(tr('Snittpuls'))}</small></div>
           <div><b>${S.max || '–'}</b><small>${esc(tr('Makspuls'))}</small></div></div>
@@ -5651,10 +5776,11 @@
           <button type="button" class="btn" data-action="hrrec-savenow">${esc(tr('Lagre økt'))}</button></div>
         <button type="button" class="linkbtn rec-edit" data-action="hrrec-save">${esc(tr('Juster type, tid eller notat før du lagrer'))}</button>`;
     } else {
-      body = `${recConn()}<div id="rec-live">${recLive()}</div>`;
+      body = Rec.status === 'idle' ? `${recClock()}${recRoundsHtml()}${recConn()}<div id="rec-live">${recLive()}</div>`
+        : `${recClock()}${recConn()}<div id="rec-live">${recLive()}</div>`;
       if (Rec.status === 'idle') {
         body += `<h3 class="rec-h">${esc(tr('Type økt'))}</h3>${typeChips}
-          <div class="hrr-ctl"><button type="button" class="btn block rec-go" data-action="hrrec-start">${glyph('heart', 'inl')} ${esc(tr('Start live økt'))}</button></div>
+          <div class="hrr-ctl"><button type="button" class="btn block rec-go" data-action="hrrec-start">${esc(tr(Rounds.cfg.on ? 'Start runde 1' : 'Start økta'))}</button></div>
           <label class="field rec-max"><span>${esc(tr('Makspuls'))}</span><input type="number" inputmode="numeric" min="120" max="230" id="rec-maxhr" value="${esc(state.athlete.maxHr || '')}" placeholder="${max}"></label>
           <p class="muted small" style="margin-top:-8px">${esc(tr(state.athlete.maxHr ? 'Sonene regnes ut fra makspulsen din.' : 'Anslått fra alderen din. Skriv inn din egen hvis du vet den, så blir sonene riktigere.'))}</p>
           <h3 class="rec-h">${esc(tr('Historikk'))}</h3>${recHistory()}
@@ -8985,6 +9111,19 @@
       btn.disabled = false;
       render();
       return;
+    }
+    if (action && action.startsWith('rr-')) {
+      const c = Rounds.cfg;
+      if (action === 'rr-toggle') c.on = !c.on;
+      else if (action === 'rr-preset') { Object.assign(c, PC.ROUND_PRESETS[id] || {}, { preset: id }); delete c.label; }
+      else if (action === 'rr-sound') c.sound = !c.sound;
+      else if (action === 'rr-test') { Bell.ring(1); setTimeout(() => Bell.clack(2), 1400); return; }
+      else if (action === 'rr-step') {
+        const k = PC.roundCfg(c);
+        const lim = { rounds: [1, 50], work: [5, 3600], rest: [0, 1800], warn: [0, 60], prep: [0, 60] }[id];
+        if (lim) { c[id] = Math.max(lim[0], Math.min(lim[1], k[id] + Number(btn.dataset.d))); c.preset = null; }
+      }
+      Rounds.save(); paintRec(); return;
     }
     if (action && action.startsWith('hrrec-')) {
       if (action === 'hrrec-open' || action === 'hrrec-show') Rec.show();
