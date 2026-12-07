@@ -136,7 +136,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '102'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '103'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2972,6 +2972,45 @@
       </form>`;
   }
 
+  // Fysikk og form: figuren farges etter hvor mye hver muskelgruppe er trent siste 28 dager.
+  // Lys turkis = litt, neonblå = mye. Gult stiplet = forsømt i forhold til målet. Rødt = skade.
+  const trendIc = (d) => d > 0 ? '<svg class="pf-tr up" viewBox="0 0 12 12" aria-label="Opp"><path d="M6 2.5 10 7H2z" fill="currentColor"/></svg>'
+    : d < 0 ? '<svg class="pf-tr down" viewBox="0 0 12 12" aria-label="Ned"><path d="M6 9.5 2 5h8z" fill="currentColor"/></svg>' : '';
+  const LOW_WHY = {
+    hjerne: 'Søvn, stress og humør trekker ned. Hjernen og nervesystemet trenger hvile for at kroppen skal bli sterkere.',
+    hjerte: 'Lite kondisjon siste uker. Legg inn 2 rolige turer i uka.', mage: 'Lite magetrening. 10 minutter core etter to økter i uka holder.',
+    core: 'Lite coretrening. Planke og sidehev etter økta holder.', legger: 'Leggene blir sjelden trent. Tåhev etter løping eller styrke.',
+  };
+  const FIG_KEYS_UI = ['nakke', 'skuldre', 'bryst', 'armer', 'underarmer', 'mage', 'core', 'rygg', 'korsrygg', 'sete', 'lar', 'baklar', 'legger', 'hjerte'];
+  function progFigCard() {
+    const bg = bodyGoalOf();
+    const focus = bg ? BODY_GOALS[bg].focus : ['lar', 'sete', 'rygg', 'bryst', 'skuldre', 'core', 'hjerte'];
+    const rp = PC.regionProgress(state, today(), focus);
+    const weak = bodyWeak();
+    if (weak.hjerne) rp.low.hjerne = 1;
+    const lvOn = Object.fromEntries(Object.entries(rp.lv).filter(([k, v]) => v != null && v > 0 && !(k === 'hjerne' && rp.low.hjerne)));
+    const mark = Object.fromEntries(Object.entries(weak).filter(([k]) => k !== '_sg' && k !== 'hjerne'));
+    const name = (k) => esc(tr(FIG_REGIONS[k]));
+    const bar = (k) => `<div class="pf-row"><span class="pf-n">${name(k)}${trendIc(rp.trend[k])}</span><span class="pf-bar"><i style="width:${Math.max(4, Math.round(rp.lv[k] * 100))}%;background:${figMix(rp.lv[k])}"></i></span></div>`;
+    const lows = Object.keys(rp.low);
+    const least = FIG_KEYS_UI.filter((k) => focus.includes(k) && !rp.low[k] && rp.lv[k] > 0 && !rp.top.includes(k)).sort((a, b) => rp.lv[a] - rp.lv[b]).slice(0, 2);
+    const body = !rp.sessions ? `<p class="small muted">${esc(tr('Logg øktene dine, så fylles figuren med farge der du har trent.'))}</p>`
+      : `${rp.top.length ? `<small class="pf-h">${esc(tr('Mest trent'))}</small>${rp.top.map(bar).join('')}` : ''}
+        ${least.length ? `<small class="pf-h">${esc(tr('Kan få mer'))}</small>${least.map(bar).join('')}` : ''}
+        ${lows.length ? `<small class="pf-h warn">${esc(tr('Forsømt'))}</small>${lows.map((k) => `<div class="pf-low"><b>${name(k)}</b>${LOW_WHY[k] ? `<span>${esc(tr(LOW_WHY[k]))}</span>` : `<span>${esc(tr('Viktig for målet ditt, men lite trent siste 4 uker.'))}</span>`}</div>`).join('')}` : ''}`;
+    const unmapped = rp.sessions - rp.mapped;
+    return `<section class="card pf">
+      <div class="pf-head"><div><h3>${esc(tr('Fysikk og form'))}</h3><p class="tiny muted">${esc(tr('Øktene dine siste 28 dager, fordelt på kroppen'))}</p></div></div>
+      <div class="pf-grid">
+        <div class="bp-fig">${bodyFig({ sex: state.athlete.sex, view: figView, lv: lvOn, low: rp.low, mark })}
+          <div class="bp-view"><button type="button" data-action="fig-view" data-id="front" aria-pressed="${figView === 'front'}">${esc(tr('Forfra'))}</button><button type="button" data-action="fig-view" data-id="back" aria-pressed="${figView === 'back'}">${esc(tr('Bakfra'))}</button></div></div>
+        <div class="pf-side">${body}</div>
+      </div>
+      <div class="pf-key"><span>${esc(tr('Lite'))}</span><i></i><span>${esc(tr('Mye'))}</span><em class="pf-k-low">${esc(tr('Forsømt'))}</em>${Object.keys(mark).length ? `<em class="pf-k-weak">${esc(tr('Skade'))}</em>` : ''}</div>
+      ${unmapped > 0 ? `<p class="tiny muted pf-note">${unmapped} ${esc(tr(unmapped === 1 ? 'økt kunne ikke plasseres på kroppen. Skriv øvelsene i notatet, for eksempel «knebøy, benk», så blir figuren mer presis.' : 'økter kunne ikke plasseres på kroppen. Skriv øvelsene i notatet, for eksempel «knebøy, benk», så blir figuren mer presis.'))}</p>` : ''}
+    </section>`;
+  }
+
   function viewProgresjon() {
     const s = sportOf();
     const tests = s.tests.filter((t) => PC.TESTS[t]);
@@ -2984,6 +3023,7 @@
       : series.length ? 'Legg inn én måling til for å se endring og graf' : 'Legg inn første måling for å følge utviklingen';
     return `<div class="screen-head"><button class="back" data-sub="">‹ Mer</button>
         <button class="btn small" data-open-sheet="test">+ Ny måling</button></div><h1 style="margin:0 0 14px">Tester og progresjon</h1>
+      ${progFigCard()}
       <div class="chips" style="margin-bottom:14px">${tests.map((t) => `<button class="chip" data-pick="test" data-value="${t}" aria-pressed="${t === progTest}">${esc(PC.TESTS[t].label)}</button>`).join('')}</div>
       <section class="card">
         <div class="row"><h3>${esc(PC.TESTS[progTest].label)}</h3></div>
@@ -4685,7 +4725,8 @@
     const P = (pts) => pts.replace(/\{(-?[\d.]+)\}/g, (m, d) => X(Number(d)));
     const lv = o.lv || {}, mark = o.mark || {}, focus = o.focus || [];
     const fill = (r) => lv[r] != null ? figMix(lv[r]) : focus.includes(r) ? figMix(0.75) : null;
-    const cls = (r) => `fig-m${mark[r] ? ' weak' : ''}${fill(r) ? ' on' : ''}`;
+    const low = o.low || {};
+    const cls = (r) => `fig-m${mark[r] ? ' weak' : low[r] ? ' low' : ''}${fill(r) ? ' on' : ''}`;
     const mus = (r, d) => `<path data-r="${r}" class="${cls(r)}" ${fill(r) ? `style="fill:${fill(r)}"` : ''} d="${P(d)}"><title>${esc(tr(FIG_REGIONS[r]))}</title></path>`;
     const half = (inner) => `<g>${inner}</g><g transform="translate(200 0) scale(-1 1)">${inner}</g>`;
     const torso = P(`M100,62 L{12},62 C{20},68 {${sw - 6}},71 {${sw}},84 C{${sw + 2}},96 {${sw - 4}},108 {${sw - 8}},116 C{${ww + 6}},138 {${ww}},152 {${ww}},170 C{${ww}},186 {${hw}},196 {${hw}},212 L{${hw - 3}},234 L100,240 Z`);
@@ -4709,9 +4750,9 @@
       + mus('sete', `M{2},202 C{12},196 {${hw - 2}},200 {${hw - 1}},216 C{${hw - 2}},232 {16},240 {2},236 Z`)
       + mus('baklar', `M{${hw - 4}},244 C{${hw - 4}},270 {${hw - 9}},296 {${hw - 12}},312 C{20},316 {12},300 {9},276 C{8},260 {10},248 {16},242 Z`)
       + mus('legger', `M{${hw - 9}},326 C{${hw - 1}},338 {${hw - 3}},356 {${hw - 11}},372 L{${hw - 18}},374 C{${hw - 20}},356 {${hw - 18}},338 {${hw - 9}},326 Z`);
-    const brainOn = fill('hjerne') || mark.hjerne;
+    const brainOn = fill('hjerne') || mark.hjerne || low.hjerne;
     const heart = !back ? `<path data-r="hjerte" class="${cls('hjerte')}" ${fill('hjerte') ? `style="fill:${fill('hjerte')}"` : ''} d="M112,98 c0,-4 6,-6 8,-2 c2,-4 8,-2 8,2 c0,6 -8,10 -8,12 c0,-2 -8,-6 -8,-12z"><title>${esc(tr(FIG_REGIONS.hjerte))}</title></path>` : '';
-    const nerves = brainOn ? `<path class="fig-nerve${mark.hjerne ? ' weak' : ''}" d="M100,50 L100,232 M100,90 L${X(sw - 4)},100 M100,90 L${200 - X(sw - 4)},100 M100,200 L${X(hw - 8)},300 M100,200 L${200 - X(hw - 8)},300" style="${fill('hjerne') ? `stroke:${fill('hjerne')}` : ''}"/>` : '';
+    const nerves = brainOn ? `<path class="fig-nerve${mark.hjerne ? ' weak' : low.hjerne ? ' low' : ''}" d="M100,50 L100,232 M100,90 L${X(sw - 4)},100 M100,90 L${200 - X(sw - 4)},100 M100,200 L${X(hw - 8)},300 M100,200 L${200 - X(hw - 8)},300" style="${fill('hjerne') ? `stroke:${fill('hjerne')}` : ''}"/>` : '';
     return `<svg class="fig${f ? ' f' : ' m'}" viewBox="0 0 200 400" role="img" aria-label="${esc(tr(f ? 'Kvinnekropp' : 'Mannskropp'))}, ${esc(tr(back ? 'bakfra' : 'forfra'))}">
       <defs><radialGradient id="${id}b" cx="50%" cy="35%" r="70%"><stop offset="0" class="fig-s0"/><stop offset="1" class="fig-s1"/></radialGradient>
         <linearGradient id="${id}h" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>

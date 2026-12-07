@@ -631,6 +631,92 @@
     return null;
   }
 
+  // ---------- Fysikk og form: fremgang per muskelgruppe ----------
+  // Leser øktene siste 28 dager (type og notat) og fordeler dem på muskelgrupper. Harde økter teller mer.
+  // 0 = ikke trent, 1 = den mest trente gruppen (eller minst ca. 2,5 treffende økter i uka). Hjerne og nerver regnes ut fra søvn, stress og humør.
+  const REGION_RX = [
+    [/knebøy|squat|utfall|lunge|beinpress|leg ?press|step.?up|bulgarsk/, { lar: 1, sete: 0.8, core: 0.3 }],
+    [/markløft|deadlift|hip ?thrust|seteløft|rdl|good ?morning|kettlebell ?swing/, { sete: 1, baklar: 1, korsrygg: 0.8, rygg: 0.4, underarmer: 0.3 }],
+    [/benk|bench|push.?up|armhev|dips|brystpress|flies/, { bryst: 1, armer: 0.6, skuldre: 0.5 }],
+    [/skulderpress|militær|ohp|sidehev|overhead|press over hodet/, { skuldre: 1, armer: 0.4 }],
+    [/roing|row|pull.?up|chins|nedtrekk|lat|ryggøvels/, { rygg: 1, armer: 0.6, underarmer: 0.4 }],
+    [/curl|biceps|triceps|armøvels/, { armer: 1, underarmer: 0.4 }],
+    [/planke|plank|core|mage|sit.?up|crunch|rulle|hollow|pallof/, { mage: 1, core: 1 }],
+    [/tåhev|calf|legg/, { legger: 1 }],
+    [/shrug|trapes|nakke/, { nakke: 1 }],
+    [/overkropp/, { bryst: 0.8, rygg: 0.8, skuldre: 0.8, armer: 0.7 }],
+    [/underkropp|bein\b|beinøkt/, { lar: 1, sete: 0.9, baklar: 0.7, legger: 0.5 }],
+    [/helkropp|fullkropp|full body|crossfit|sirkel/, { lar: 0.6, sete: 0.5, rygg: 0.6, bryst: 0.5, skuldre: 0.5, core: 0.5, hjerte: 0.4 }],
+    [/løp|jogg|run|intervall|kondis|terskel|langtur|spurt|sprint/, { hjerte: 1, legger: 0.6, lar: 0.4, baklar: 0.3 }],
+    [/sykkel|spinning|bike/, { hjerte: 1, lar: 0.8, legger: 0.3 }],
+    [/svøm|swim/, { hjerte: 1, skuldre: 0.6, rygg: 0.6 }],
+    [/ski|staking|rulleski/, { hjerte: 1, armer: 0.5, rygg: 0.5, core: 0.5 }],
+    [/boks|kamp|sparr|mma|kick|bryt|judo|karate|jiu|muay/, { hjerte: 0.8, skuldre: 0.6, core: 0.6, armer: 0.4, legger: 0.3 }],
+    [/fotball|håndball|basket|ball|lagtrening|hockey|innebandy/, { hjerte: 0.8, lar: 0.6, legger: 0.6, baklar: 0.4 }],
+    [/hopp|plyo|spenst/, { lar: 0.7, legger: 0.8, sete: 0.5 }],
+    [/yoga|mobilitet|tøy|restitusjon|stretch|pilates/, { korsrygg: 0.4, nakke: 0.4, core: 0.3, hjerne: 0.3 }],
+  ];
+  // Brukes bare når ingen mer presis regel traff («Styrke underkropp» skal ikke telle på brystet).
+  const REGION_GENERIC = [/styrke|vekt|kraft|gym/, { lar: 0.4, sete: 0.4, rygg: 0.4, bryst: 0.4, skuldre: 0.4, armer: 0.3, core: 0.3 }];
+  const FIG_KEYS = ['nakke', 'skuldre', 'bryst', 'armer', 'underarmer', 'mage', 'core', 'rygg', 'korsrygg', 'sete', 'lar', 'baklar', 'legger', 'hjerte'];
+  function sessionRegions(s) {
+    const t = `${s.type || ''} ${s.title || ''} ${s.note || ''}`.toLowerCase();
+    const out = {};
+    let any = false;
+    for (const [re, w] of REGION_RX) {
+      if (!re.test(t)) continue;
+      any = true;
+      for (const [k, v] of Object.entries(w)) out[k] = Math.max(out[k] || 0, v);
+    }
+    if (!any && REGION_GENERIC[0].test(t)) { any = true; Object.assign(out, REGION_GENERIC[1]); }
+    return any ? out : null;
+  }
+  function regionProgress(p, today, focus) {
+    p = p || {};
+    const t = today || dayKey(new Date());
+    const sum = (from, to) => {
+      const acc = {};
+      for (const s of p.sessions || []) {
+        if (!s || s.date < from || s.date > to) continue;
+        const w = sessionRegions(s);
+        if (!w) continue;
+        const rpe = num(s.rpe);
+        const f = rpe != null ? clamp(rpe / 7, 0.6, 1.4) : 1;
+        for (const [k, v] of Object.entries(w)) acc[k] = (acc[k] || 0) + v * f;
+      }
+      return acc;
+    };
+    const now = sum(addDays(t, -27), t), before = sum(addDays(t, -55), addDays(t, -28));
+    // Skalert mot den mest trente gruppen (minst 10), så figuren viser fordelingen og ikke bare blir helt blå.
+    const top = Math.max(10, ...FIG_KEYS.map((k) => now[k] || 0));
+    const lv = {}, trend = {};
+    for (const k of FIG_KEYS) {
+      lv[k] = Math.round(Math.min(1, (now[k] || 0) / top) * 100) / 100;
+      const d = (now[k] || 0) - (before[k] || 0);
+      trend[k] = Math.abs(d) < 1 ? 0 : d > 0 ? 1 : -1;
+    }
+    // Hjerne og nerver: søvn, stress og humør siste 14 dager.
+    const cs = (p.checkins || []).filter((c) => c && c.date >= addDays(t, -13) && c.date <= t);
+    const parts = [];
+    for (const c of cs) {
+      const h = num(c.sleepHours), st = num(c.stress), m = num(c.mood);
+      const xs = [];
+      if (h != null && h > 0) xs.push(clamp((h - 5) / 3, 0, 1));
+      if (st != null && st > 0) xs.push((st - 1) / 4);
+      if (m != null && m > 0) xs.push((m - 1) / 4);
+      if (xs.length) parts.push(xs.reduce((a, b) => a + b, 0) / xs.length);
+    }
+    lv.hjerne = parts.length >= 3 ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length * 100) / 100 : null;
+    const fc = Array.isArray(focus) && focus.length ? focus : [];
+    const low = {};
+    for (const k of fc) if (lv[k] != null && lv[k] < 0.25) low[k] = 1;
+    if (lv.hjerne != null && lv.hjerne < 0.45) low.hjerne = 1;
+    const counted = (p.sessions || []).filter((s) => s && s.date >= addDays(t, -27) && s.date <= t);
+    const mapped = counted.filter((s) => sessionRegions(s)).length;
+    const ranked = FIG_KEYS.filter((k) => lv[k] > 0).sort((a, b) => lv[b] - lv[a]);
+    return { lv, trend, low, top: ranked.slice(0, 3), sessions: counted.length, mapped };
+  }
+
   // ---------- Form: kort og lang sikt ----------
 
   // Kort sikt (dagsform): dagens innsjekk, glattet litt med de to forrige dagene, og trukket ned når
@@ -2558,7 +2644,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, TESTS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, regionProgress, sessionRegions, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,

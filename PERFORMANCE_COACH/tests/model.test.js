@@ -364,4 +364,21 @@ test('smart minne: mønstre i egne data og anonyme fellesmønstre', () => {
   assert.equal(PC.populationText(PC.patternPopulation([], 20)), null);
 });
 
+test('fysikk og form: økter fordeles på muskelgrupper, forsømte områder merkes', () => {
+  const t = '2026-12-07';
+  const sessions = [1, 3, 5, 8, 10, 12].map((i) => ({ date: PC.addDays(t, -i), type: 'Styrke underkropp', note: 'knebøy', rpe: 8 }))
+    .concat([{ date: PC.addDays(t, -2), type: 'Løping', rpe: 6 }, { date: PC.addDays(t, -4), type: 'Noe rart' }]);
+  const checkins = [0, 1, 2, 3].map((i) => ({ date: PC.addDays(t, -i), sleepHours: 5, stress: 1, mood: 2 }));
+  const r = PC.regionProgress({ sessions, checkins }, t, ['lar', 'mage', 'bryst']);
+  assert.ok(r.lv.lar > 0.6 && r.lv.lar <= 1);
+  assert.ok(r.lv.hjerte > 0 && r.lv.hjerte < r.lv.lar);
+  assert.equal(r.lv.bryst, 0);
+  assert.equal(r.low.mage, 1); assert.equal(r.low.bryst, 1); assert.ok(!r.low.lar);
+  assert.equal(r.low.hjerne, 1);
+  assert.equal(r.top[0], 'lar');
+  assert.equal(r.sessions, 8); assert.equal(r.mapped, 7);
+  assert.equal(PC.sessionRegions({ type: 'benk og roing' }).bryst, 1);
+  assert.equal(PC.regionProgress({}, t).lv.hjerne, null);
+});
+
 console.log(`\n${passed} tester bestått`);
