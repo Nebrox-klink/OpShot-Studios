@@ -2379,3 +2379,36 @@ div.exhd-main { cursor: default; }
 .fd-mac i { font-style: normal; display: inline-flex; align-items: baseline; gap: 3px; font: 600 13px var(--round); font-variant-numeric: tabular-nums;
   padding: 3px 7px; border-radius: 8px; background: color-mix(in srgb, var(--mc) 16%, transparent); }
 .fd-mac i b { color: var(--mc); font-size: 11px; }
+
+/* Start økt med tidtaker, og spørsmålene når økta avsluttes */
+.start-btn { background: linear-gradient(135deg, #1f9d55, #2fb36b); min-height: 54px; font-size: 18px; }
+.start-now { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 12px; padding: 12px 16px; }
+.start-now small { font-size: 12.5px; font-weight: 500; opacity: .9; }
+.rec-ask { background: var(--surface); border-radius: 18px; padding: 14px; margin: 4px 0 14px; }
+.rec-ask h3 { margin: 4px 0 10px; font-size: 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+.rec-ask h3 .muted { font-weight: 600; font-size: 14px; }
+.feel5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 14px; }
+.feel5 button { appearance: none; border: 2px solid transparent; background: var(--surface-2); color: var(--ink); border-radius: 14px; padding: 8px 2px; font: inherit; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; transition: border-color .15s, transform .15s; }
+.feel5 button span { font-size: 24px; line-height: 1.1; }
+.feel5 button b { font: 800 15px var(--round); }
+.feel5 button small { font-size: 10.5px; color: var(--muted); text-align: center; line-height: 1.15; }
+.feel5 button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); transform: translateY(-2px); }
+.feel5.sm { margin: 8px 0 4px; }
+.feel5.sm button span { font-size: 20px; }
+.rpe10 { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.rpe10 button { appearance: none; border: 2px solid transparent; border-radius: 10px; padding: 10px 0; font: 800 15px var(--round); cursor: pointer; color: var(--ink);
+  background: hsl(var(--h) 70% 50% / .18); }
+.rpe10 button[aria-pressed="true"] { background: hsl(var(--h) 75% 48%); color: #fff; border-color: hsl(var(--h) 75% 40%); }
+.rpe-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 5px; }
+.rec-edit { display: block; margin: -4px auto 10px; padding: 6px; }
+.ex-est { font-weight: 600; color: var(--accent); font-size: 13px; margin-left: 6px; }
+.rec-ex { background: var(--surface); border-radius: 16px; padding: 4px 12px; margin-bottom: 14px; }
+.rtimer { position: relative; width: min(78%, 280px); margin: 6px auto 8px; }
+.rtimer svg { display: block; width: 100%; height: auto; transform: rotate(-90deg); }
+.rt-track { fill: none; stroke: var(--surface-2); stroke-width: 14; }
+.rt-fill { fill: none; stroke: #2fb36b; stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset .9s linear; filter: drop-shadow(0 0 6px rgba(47,179,107,.5)); }
+.rt-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.rt-mid small { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.rt-mid b { font: 800 60px/1.05 var(--round); font-variant-numeric: tabular-nums; }
+.rt-mid span { font-size: 14px; color: var(--muted); font-weight: 600; }

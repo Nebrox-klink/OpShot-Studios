@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '90'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '91'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -694,6 +694,7 @@
     if (x.time) parts.push(x.time);
     if (x.kind === 'trening' && x.sessionType) parts.push(SESSION_TYPES[x.sessionType] || x.sessionType);
     if (x.minutes) parts.push(`${x.minutes} min`);
+    else if (x.kind === 'trening' && PC.estimateMinutes(x.exercises)) parts.push(`ca. ${PC.estimateMinutes(x.exercises)} min`);
     if (x.kind === 'trening' && x.rpe != null) parts.push(`RPE ${x.rpe}`);
     if (exCount(x.exercises)) parts.push(`${exCount(x.exercises)} øvelser`);
     if (!Plan.local() && x.createdByRole === 'coach' && !(me && x.createdBy === me.id)) parts.push(`fra ${x.createdByName}`);
@@ -1126,7 +1127,7 @@
       </div>
       <div class="pf-3 not-maltid not-notat">
         <div class="field only-trening"><span>Økttype</span>${ownSelect('sessionType', SESSION_TYPES, x && x.sessionType ? x.sessionType : 'styrke')}</div>
-        <div class="field"><span>Minutter</span><input type="number" inputmode="numeric" min="0" max="600" name="minutes" value="${esc(x && x.minutes != null ? x.minutes : '')}"></div>
+        <div class="field"><span>Minutter</span><input type="number" inputmode="numeric" min="0" max="600" name="minutes" value="${esc(x && x.minutes != null ? x.minutes : '')}" placeholder="${esc(PC.estimateMinutes(Ex.draft) ? '≈ ' + PC.estimateMinutes(Ex.draft) : tr('auto'))}"></div>
         <div class="field only-trening"><span>RPE</span><input type="number" inputmode="numeric" min="0" max="10" name="rpe" value="${esc(x && x.rpe != null ? x.rpe : '')}"></div>
       </div>
       ${exSection()}
@@ -1152,7 +1153,9 @@
         ${x.done ? `<p class="small" style="color:var(--green);font-weight:600;margin-top:12px">✓ Gjort${x.doneAt ? ' ' + esc(new Date(x.doneAt).toLocaleDateString(LOC, { weekday: 'long', hour: '2-digit', minute: '2-digit' })) : ''}</p>` : ''}
       </div>
       ${isAthlete && Plan.canWrite ? `
-        ${x.kind === 'trening' && !x.sessionId ? `<button class="btn block" data-action="plan-log" data-id="${esc(x.id)}">Logg økten</button>` : ''}
+        ${x.kind === 'trening' && !x.sessionId ? `<button class="btn block start-btn" data-action="plan-start" data-id="${esc(x.id)}">▶ Start økta</button>
+          <p class="muted small" style="margin:6px 2px 10px">Tiden tas automatisk. Når du avslutter, svarer du på hvordan kroppen føltes og hvor tungt det var.</p>
+          <button class="btn block ghost" data-action="plan-log" data-id="${esc(x.id)}">Logg i etterkant</button>` : ''}
         <button class="btn block ${x.kind === 'trening' && !x.sessionId ? 'ghost' : ''}" style="margin-top:10px" data-action="plan-toggle" data-id="${esc(x.id)}">${x.done ? 'Marker som ikke gjort' : 'Marker som gjort'}</button>
         <form data-form="plan-note" novalidate style="margin-top:14px">
           <input type="hidden" name="id" value="${esc(x.id)}">
@@ -1507,7 +1510,7 @@
       const tag = s.hr ? 'button' : 'div';
       return `<${tag} class="sess ty-${esc(s.type)}${s.hr ? ' tap' : ''}"${s.hr ? ` type="button" data-open-sheet="hr" data-id="${esc(s.id)}"` : ''}><div class="sess-b" style="--h:${Math.round(20 + 80 * l / max)}%"></div>
         <div class="sess-t">${esc(SESSION_TYPES[s.type] || s.type)}</div>
-        <div class="sess-s">${esc(shortDate(s.date))} · ${esc(s.minutes)} min · RPE ${esc(s.rpe)}${s.hr ? ` · ${glyph('heart', 'inl hr')} ${esc(s.hr.avg)}` : ''}</div>
+        <div class="sess-s">${esc(shortDate(s.date))} · ${esc(s.minutes)} min · RPE ${esc(s.rpe)}${s.feel ? ` · ${FEEL_FACE[s.feel]} ${s.feel}/5` : ''}${s.hr ? ` · ${glyph('heart', 'inl hr')} ${esc(s.hr.avg)}` : ''}</div>
         <div class="sess-l">${fmt(l, 0)}</div></${tag}>`;
     }).join('')}</div>`;
   }
@@ -2862,6 +2865,7 @@
       ${sessDraft.healthId || sessDraft.planId ? '' : workoutsCard()}
       ${sd ? Drafts.bar('session', sd) : ''}
       ${fromHealth}${fromPlan}
+      ${sessDraft.healthId || sessDraft.hr ? '' : `<button type="button" class="btn block start-btn start-now" data-action="hrrec-begin">▶ ${esc(tr('Start økt nå'))}<small>${esc(tr('Tiden tas automatisk. Logg her under hvis økta allerede er ferdig.'))}</small></button>`}
       ${sessDraft.healthId ? '' : sessDraft.hr ? `<div class="card hr-card"><div class="row"><b><span style="color:var(--red)">${glyph('heart', 'inl')}</span> ${esc(tr('Live puls og soner'))}</b><button type="button" class="linkbtn" data-action="hrrec-drop">${esc(tr('Fjern'))}</button></div>
         <p class="muted small" style="margin:2px 0 6px">${fmtDur(sessDraft.hr.duration)} · ${esc(tr('snitt'))} ${sessDraft.hr.avg} · ${esc(tr('maks'))} ${sessDraft.hr.max} bpm</p>${hrGraph(sessDraft.hr.series, sessDraft.hr.maxHr, { id: 'draft', h: 120 })}</div>`
         : recEntryHtml()}
@@ -2882,6 +2886,9 @@
           <input class="lg-range" type="range" min="0" max="10" step="1" value="${sessDraft.rpe}" data-live="rpe" aria-label="RPE 0 til 10">
           <div class="lg-scale"><span>Lett</span><span>Hard</span><span>Maks</span></div>
           <div class="lg-load"><span>Belastning</span><b id="load-prev">${load}</b><small>RPE × min</small></div>
+          <div class="lg-div"></div>
+          <div class="lg-row"><div class="lg-lbl">Hvordan føltes kroppen?</div><span class="lg-rpe">${sessDraft.feel ? sessDraft.feel + ' · ' + esc(FEEL_TEXT[sessDraft.feel]) : ''}</span></div>
+          <div class="feel5 sm">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-pick="feel" data-value="${n}" aria-pressed="${sessDraft.feel === n}"><span>${FEEL_FACE[n]}</span><b>${n}</b></button>`).join('')}</div>
         </section>
         <section class="card lg-card lg-list">
           ${!['kamp','lag','racket','utholdenhet'].includes(s.kind) ? '' : (() => { const k = s.combat ? 'rounds' : 'sprints'; return `<div class="lg-li"><span>${s.combat ? 'Runder' : 'Sprinter'}</span>
@@ -4436,6 +4443,7 @@
   const Rec = {
     open: false, min: false, status: 'idle', // idle | running | paused | done
     startAt: 0, pausedMs: 0, pauseAt: 0, samples: [], bpm: null, bpmAt: 0, type: 'kondisjon',
+    planId: null, label: '', ex: null, feel: null, rpe: null, // økt fra planen, og svarene når økta avsluttes
     dev: null, conn: 'none', // none | connecting | on | lost
     timer: null, wake: null, savedAt: 0, webDev: null, retries: 0,
     ble() { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BluetoothLe) || null; },
@@ -4454,8 +4462,16 @@
     },
     show() {
       this.open = true; this.min = false; this.enter = true;
-      if (this.status === 'idle') this.type = (sessDraft && sessDraft.type) || 'kondisjon';
+      if (this.status === 'idle' && !this.planId) this.type = (sessDraft && sessDraft.type) || 'kondisjon';
       paintRec();
+    },
+    // Start en økt med tidtaker, fra planen eller rett fra loggen. Puls er valgfritt.
+    begin(x) {
+      if (this.status === 'running' || this.status === 'paused') { this.show(); return; }
+      this.reset();
+      Object.assign(this, x ? { planId: x.id, label: x.title || '', ex: Array.isArray(x.exercises) && x.exercises.length ? x.exercises : null, type: x.sessionType || 'styrke' }
+        : { planId: null, label: '', ex: null, type: (sessDraft && sessDraft.type) || 'styrke' });
+      this.show(); this.start();
     },
     hide() { if (this.status === 'running' || this.status === 'paused') { this.min = true; } else { this.open = false; } paintRec(); },
     async connect() {
@@ -4537,12 +4553,13 @@
       if (this.status === 'running') this.pause();
       clearInterval(this.timer); this.keepAwake(false);
       this.status = 'done'; this.min = false; this.open = true;
+      if (this.rpe == null) { const S = this.summary(); const pct = S.avg ? S.avg / S.maxHr : 0; this.rpe = pct ? (pct < 0.6 ? 2 : pct < 0.7 ? 3 : pct < 0.78 ? 5 : pct < 0.85 ? 6 : pct < 0.9 ? 7 : 8) : null; }
       this.persist(); // resultatet overlever at appen lukkes før det er lagret som økt
       paintRec();
     },
     reset() {
       clearInterval(this.timer); this.keepAwake(false);
-      Object.assign(this, { status: 'idle', startAt: 0, pausedMs: 0, pauseAt: 0, samples: [], min: false });
+      Object.assign(this, { status: 'idle', startAt: 0, pausedMs: 0, pauseAt: 0, samples: [], min: false, planId: null, label: '', ex: null, feel: null, rpe: null });
       localStorage.removeItem(REC_KEY);
     },
     tick() {
@@ -4557,7 +4574,7 @@
     persist() {
       this.savedAt = Date.now();
       try {
-        localStorage.setItem(REC_KEY, JSON.stringify({ startAt: this.startAt, pausedMs: this.pausedMs, pauseAt: this.status === 'running' ? Date.now() : this.pauseAt, type: this.type, done: this.status === 'done',
+        localStorage.setItem(REC_KEY, JSON.stringify({ startAt: this.startAt, pausedMs: this.pausedMs, pauseAt: this.status === 'running' ? Date.now() : this.pauseAt, type: this.type, done: this.status === 'done', planId: this.planId, label: this.label, ex: this.ex, feel: this.feel, rpe: this.rpe,
           s: this.samples.map((x) => [x.t, x.bpm || 0]) }));
       } catch (e) { /* fullt lager */ }
     },
@@ -4566,10 +4583,24 @@
         const r = JSON.parse(localStorage.getItem(REC_KEY) || 'null');
         if (!r || !r.startAt) return;
         Object.assign(this, { status: r.done ? 'done' : 'paused', startAt: r.startAt, pausedMs: r.pausedMs || 0, pauseAt: r.pauseAt || Date.now(), type: r.type || 'kondisjon',
-          samples: (r.s || []).map(([t, b]) => ({ t, bpm: b || null })), open: true, min: !r.done });
+          samples: (r.s || []).map(([t, b]) => ({ t, bpm: b || null })), open: true, min: !r.done,
+          planId: r.planId || null, label: r.label || '', ex: r.ex || null, feel: r.feel || null, rpe: r.rpe != null ? r.rpe : null });
       } catch (e) { localStorage.removeItem(REC_KEY); }
     },
     summary() { return PC.hrSummary(this.samples, this.maxHr()); },
+    // Lagrer økta rett: tiden fra tidtakeren, svarene om kropp og innsats, og pulsen hvis den ble målt.
+    saveNow() {
+      if (!this.feel || !this.rpe) { toast('Svar på hvordan kroppen føltes og hvor tungt det var', true); return; }
+      const S = this.summary();
+      const dur = Math.max(this.samples.length ? this.samples[this.samples.length - 1].t : 0, Math.round(this.elapsed()));
+      const s = { id: uid(), date: today(), type: this.type, minutes: Math.max(1, Math.round(dur / 60)), rpe: this.rpe, feel: this.feel, note: '' };
+      if (S.avg) s.hr = { avg: S.avg, max: S.max, maxHr: S.maxHr, zones: S.zones, duration: dur, device: this.dev ? this.dev.name : null, series: PC.hrDownsample(this.samples, 600) };
+      const planId = this.planId;
+      this.disconnect(); this.reset(); this.open = false;
+      logSession(s, planId);
+      paintRec(); render();
+      toast('Økt lagret · ' + s.minutes + ' min · lagt i planen');
+    },
     // Til loggskjemaet: tid, pulsdata og en RPE foreslått ut fra snittpulsen.
     save() {
       const S = this.summary();
@@ -4577,7 +4608,8 @@
       const pct = S.avg ? S.avg / S.maxHr : 0;
       sessDraft = Object.assign(sessDraft || { sprints: 0, rounds: 0, note: '' }, {
         type: this.type, minutes: Math.max(1, Math.round(dur / 60)),
-        rpe: !pct ? ((sessDraft && sessDraft.rpe) || 5) : pct < 0.6 ? 2 : pct < 0.7 ? 3 : pct < 0.78 ? 5 : pct < 0.85 ? 6 : pct < 0.9 ? 7 : 8,
+        rpe: this.rpe || (!pct ? ((sessDraft && sessDraft.rpe) || 5) : pct < 0.6 ? 2 : pct < 0.7 ? 3 : pct < 0.78 ? 5 : pct < 0.85 ? 6 : pct < 0.9 ? 7 : 8), feel: this.feel || null,
+        planId: this.planId || (sessDraft && sessDraft.planId) || null, label: this.label || (sessDraft && sessDraft.label) || '',
         hr: S.avg ? { avg: S.avg, max: S.max, maxHr: S.maxHr, zones: S.zones, duration: dur, device: this.dev ? this.dev.name : null, series: PC.hrDownsample(this.samples, 600) } : null,
       });
       this.disconnect(); this.reset(); this.open = false;
@@ -4633,6 +4665,17 @@
       return `<div class="zbar"><span class="zl" style="color:${z.color}">Z${z.k}</span><span class="zn">${esc(tr(z.name))}</span>
         <span class="zt"><i style="width:${Math.round((sec / total) * 100)}%;background:${z.color}"></i></span><span class="zs">${fmtDur(sec)}</span></div>`;
     }).join('')}</div>`;
+  }
+  // Når økta avsluttes: to raske spørsmål. Kroppen 1–5 og hvor tungt 1–10.
+  const FEEL_TEXT = ['', 'Veldig dårlig', 'Dårlig', 'Greit', 'Bra', 'Veldig bra'];
+  const FEEL_FACE = ['', '😣', '🙁', '😐', '🙂', '😄'];
+  function recAsk() {
+    return `<section class="rec-ask">
+      <h3>${esc(tr('Hvordan føltes kroppen?'))}</h3>
+      <div class="feel5">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-action="hrrec-feel" data-id="${n}" aria-pressed="${Rec.feel === n}"><span>${FEEL_FACE[n]}</span><b>${n}</b><small>${esc(tr(FEEL_TEXT[n]))}</small></button>`).join('')}</div>
+      <h3>${esc(tr('Hvor tungt var det?'))} ${Rec.rpe ? `<span class="muted">${Rec.rpe} · ${esc(tr(RPE_TEXT[Rec.rpe]))}</span>` : ''}</h3>
+      <div class="rpe10">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button type="button" data-action="hrrec-rpe" data-id="${n}" aria-pressed="${Rec.rpe === n}" style="--h:${120 - n * 12}">${n}</button>`).join('')}</div>
+      <div class="rpe-ends"><span>${esc(tr('Veldig lett'))}</span><span>${esc(tr('Maks'))}</span></div></section>`;
   }
   // Inngangen i loggen: viser at dette er en live pulsmåler med soner, ikke bare et opptak.
   function recEntryHtml() {
@@ -4695,11 +4738,32 @@
       <h3 class="rec-h">${esc(tr('Tid i sonene'))}</h3>${recZoneStrip(S.zones, b ? PC.hrZone(b, max) : 0)}
       ${hrGraph(Rec.samples, max, { live: true, dur: Rec.elapsed(), h: 140 })}`;
   }
+  // Uten pulsmåler under en økt: stor tidtaker med ring mot planlagt eller beregnet tid.
+  const recTimerMode = () => Rec.status !== 'idle' && !Rec.live() && !Rec.samples.some((x) => x.bpm);
+  const recPlanMin = () => { const x = Rec.planId && Plan.find(Rec.planId); return (x && x.minutes) || PC.estimateMinutes(Rec.ex) || null; };
+  function recTimer() {
+    const sec = Rec.elapsed(); const pm = recPlanMin(); const f = pm ? Math.min(1, sec / (pm * 60)) : (sec % 60) / 60;
+    const C = 2 * Math.PI * 108;
+    return `<div class="rtimer" id="rec-timer"><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="108" class="rt-track"></circle>
+        <circle cx="120" cy="120" r="108" class="rt-fill" id="rec-tf" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - f)).toFixed(1)}"></circle></svg>
+      <div class="rt-mid"><small>${esc(tr(Rec.status === 'paused' ? 'På pause' : 'Tid'))}</small><b id="rec-tt">${fmtDur(sec)}</b>
+        <span id="rec-tp">${pm ? esc(tr('av ca.')) + ' ' + pm + ' min' : ''}</span></div></div>
+      <p class="muted small" style="text-align:center;margin:0 0 12px">${esc(tr('Puls er valgfritt. Koble til et pulsbelte eller en klokke for å se sonene live.'))}</p>`;
+  }
   function recLive() {
+    if (recTimerMode()) return recTimer();
     return `${recGauge(Rec.live(), Rec.maxHr())}<div id="rec-rest">${recLiveRest()}</div>`;
   }
   // Hvert sekund: flytt markøren og bytt tall uten å tegne måleren på nytt, så hjertet slår jevnt.
   function recLiveUpdate() {
+    const tm = document.getElementById('rec-timer');
+    if (recTimerMode()) {
+      if (!tm) return false;
+      const sec = Rec.elapsed(); const pm = recPlanMin(); const f = pm ? Math.min(1, sec / (pm * 60)) : (sec % 60) / 60; const C = 2 * Math.PI * 108;
+      document.getElementById('rec-tt').textContent = fmtDur(sec);
+      document.getElementById('rec-tf').setAttribute('stroke-dashoffset', (C * (1 - f)).toFixed(1));
+      return true;
+    }
     const g = document.getElementById('rec-gauge'); if (!g) return false;
     const max = Rec.maxHr(); const b = Rec.live(); const zk = PC.hrZone(b, max); const z = PC.HR_ZONES[zk - 1];
     g.style.setProperty('--zc', z ? z.color : 'var(--grey)');
@@ -4746,11 +4810,11 @@
           <div><b>${fmtDur(S.duration)}</b><small>${esc(tr('Tid'))}</small></div>
           <div><b>${S.avg || '–'}</b><small>${esc(tr('Snittpuls'))}</small></div>
           <div><b>${S.max || '–'}</b><small>${esc(tr('Makspuls'))}</small></div></div>
-        <h3 class="rec-h">${esc(tr('Tid i sonene'))}</h3>${recZoneStrip(S.zones, 0)}
-        ${hrGraph(Rec.samples, max, { id: 'sum' })}
-        <p class="muted small">${esc(tr('Trykk Lagre økt, så legges puls, soner og graf i historikken på økta.'))}</p>
+        ${recAsk()}
+        ${S.avg ? `<h3 class="rec-h">${esc(tr('Tid i sonene'))}</h3>${recZoneStrip(S.zones, 0)}${hrGraph(Rec.samples, max, { id: 'sum' })}` : ''}
         <div class="hrr-ctl"><button type="button" class="btn ghost" data-action="hrrec-discard">${esc(tr('Forkast'))}</button>
-          <button type="button" class="btn" data-action="hrrec-save">${esc(tr('Lagre økt'))}</button></div>`;
+          <button type="button" class="btn" data-action="hrrec-savenow">${esc(tr('Lagre økt'))}</button></div>
+        <button type="button" class="linkbtn rec-edit" data-action="hrrec-save">${esc(tr('Juster type, tid eller notat før du lagrer'))}</button>`;
     } else {
       body = `${recConn()}<div id="rec-live">${recLive()}</div>`;
       if (Rec.status === 'idle') {
@@ -4764,14 +4828,15 @@
         body += `<div class="hrr-ctl">${Rec.status === 'running'
           ? `<button type="button" class="btn ghost" data-action="hrrec-pause">${esc(tr('Pause'))}</button>`
           : `<button type="button" class="btn ghost" data-action="hrrec-resume">${esc(tr('Fortsett'))}</button>`}
-          <button type="button" class="btn danger" data-action="hrrec-finish">${esc(tr('Avslutt'))}</button></div>`;
+          <button type="button" class="btn danger" data-action="hrrec-finish">${esc(tr('Avslutt økt'))}</button></div>
+          ${Rec.ex ? `<h3 class="rec-h">${esc(tr('Øvelser i økta'))}</h3><div class="rec-ex">${exRows(Rec.ex, false)}</div>` : ''}`;
       }
     }
     const busy = Rec.status === 'running' || Rec.status === 'paused';
     const enter = Rec.enter; Rec.enter = false;
     return `<div class="rec${enter ? ' enter' : ''}" role="dialog" aria-modal="true" aria-label="${esc(tr('Live puls og soner'))}">
-      <div class="rec-head"><h2>${Rec.status === 'done' ? esc(tr('Økta er ferdig')) : `<span class="live-tag big${Rec.status === 'paused' ? ' paused' : ''}"><span class="dotlive${Rec.status === 'paused' ? ' paused' : ''}"></span>${Rec.status === 'paused' ? esc(tr('PAUSE')) : 'LIVE'}</span> ${esc(tr('Puls og soner'))}`}
-          <small class="muted">${esc(tr(SESSION_TYPES[Rec.type] || ''))}</small></h2>
+      <div class="rec-head"><h2>${Rec.status === 'done' ? esc(tr('Økta er ferdig')) : `<span class="live-tag big${Rec.status === 'paused' ? ' paused' : ''}"><span class="dotlive${Rec.status === 'paused' ? ' paused' : ''}"></span>${Rec.status === 'paused' ? esc(tr('PAUSE')) : 'LIVE'}</span> ${esc(tr(Rec.status === 'idle' ? 'Puls og soner' : 'Økt pågår'))}`}
+          <small class="muted">${esc(Rec.label || tr(SESSION_TYPES[Rec.type] || Rec.type || ''))}</small></h2>
         <button type="button" class="iconbtn" data-action="hrrec-hide" aria-label="${esc(tr(busy ? 'Skjul' : 'Lukk'))}">${busy ? '⌄' : '✕'}</button></div>
       ${body}</div>`;
   }
@@ -6465,13 +6530,16 @@
   }
   function exSection() {
     return `<div class="exsec only-trening">
-      <div class="row"><b>Øvelser</b><span class="exsec-b">${exSortBtn()}<button type="button" class="back small" data-ex-pick>+ ${esc(tr('Legg til'))}</button></span></div>
+      <div class="row"><b>Øvelser <small class="ex-est" id="ex-est">${exEstTxt()}</small></b><span class="exsec-b">${exSortBtn()}<button type="button" class="back small" data-ex-pick>+ ${esc(tr('Legg til'))}</button></span></div>
       <div id="ex-list">${exRows(Ex.draft, true)}</div>
       <div id="ex-blk">${Ex.sort ? '' : exBlockAdd()}</div></div>`;
   }
+  const exEstTxt = () => { const m = PC.estimateMinutes(Ex.draft); return m ? `≈ ${m} min` : ''; };
   const exSortBtn = () => Ex.draft.length > 1 ? `<button type="button" class="back small" data-ex-sort>${esc(tr(Ex.sort ? 'Ferdig' : 'Rediger'))}</button>` : '';
   function paintEx() {
     const l = $('#ex-list'); if (l) l.innerHTML = exRows(Ex.draft, true);
+    const es = $('#ex-est'); if (es) es.textContent = exEstTxt();
+    const mi = document.querySelector('form[data-form="plan"] input[name="minutes"]'); if (mi) mi.placeholder = PC.estimateMinutes(Ex.draft) ? `≈ ${PC.estimateMinutes(Ex.draft)}` : '';
     const bl = $('#ex-blk'); if (bl) bl.innerHTML = Ex.sort ? '' : exBlockAdd();
     const sb = $('.exsec-b'); if (sb) sb.innerHTML = `${exSortBtn()}<button type="button" class="back small" data-ex-pick>+ ${esc(tr('Legg til'))}</button>`;
     exPickLayer();
@@ -6936,6 +7004,21 @@
 
   // ---------- Skjemahandlere ----------
 
+  // Lagrer en økt i loggen og i planen: krysser av planpunktet den kom fra, eller legger den inn som gjennomført.
+  function logSession(s, planId) {
+    if (planId) s.planId = planId;
+    state.sessions.push(s);
+    touch();
+    if (isFollower()) return;
+    // Faktisk tid og innsats inn i planen der utøveren selv eier punktet (coachens punkter krysses bare av).
+    const done = (id) => { const x = Plan.find(id); const own = Plan.local() || !x || Plan.mine(x);
+      return Plan.update(id, Object.assign({ done: true, sessionId: s.id }, own && x ? { minutes: s.minutes, rpe: s.rpe } : {})); };
+    const p = planId ? done(planId)
+      : Plan.add([{ date: s.date, kind: 'trening', title: tr(SESSION_TYPES[s.type] || s.type || 'Økt'), minutes: s.minutes, rpe: s.rpe, sessionType: s.type }])
+        .then((made) => { const x = made && made[0]; if (!x) return null; s.planId = x.id; touch(); return done(x.id); });
+    p.then(() => { Plan.loadedKey = null; render(); }).catch((e) => toast(e.message, true));
+  }
+
   function cleanEx(e) {
     const n = (v, max) => { const x = Number(v); return v === '' || v == null || !Number.isFinite(x) ? null : Math.max(0, Math.min(max, Math.round(x))); };
     const t = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
@@ -6957,6 +7040,8 @@
       item.sessionType = kind === 'trening' ? String(fd.get('sessionType') || 'styrke').slice(0, 40) : null;
       item.exercises = kind === 'trening' ? Ex.draft.filter((e) => e.sec || e.name || e.ex).map(cleanEx) : [];
       item.exercises.filter((e) => !e.ex && !e.sec).forEach((e) => Ex.saveMine(e));
+      // Tom varighet: regn den ut fra øvelsene og pausene.
+      if (kind === 'trening' && item.minutes == null) item.minutes = PC.estimateMinutes(item.exercises);
       if (id) { await Plan.update(id, item); Plan.loadedKey = null; return ['Lagret']; }
       const repeat = Number(fd.get('repeat') || 0);
       const list = [item];
@@ -7037,17 +7122,14 @@
       const s = { id: uid(), date: String(fd.get('date') || today()), type: sessDraft.type, minutes, rpe: sessDraft.rpe, note: String(fd.get('note') || '') };
       if (sessDraft.healthId) s.healthId = sessDraft.healthId;
       if (sessDraft.hr) s.hr = sessDraft.hr;
-      if (sessDraft.planId) {
-        s.planId = sessDraft.planId;
-        Plan.update(sessDraft.planId, { done: true, sessionId: s.id }).then(render).catch((e) => toast(e.message, true));
-      }
+      if (sessDraft.feel) s.feel = sessDraft.feel;
+      const planId = sessDraft.planId || null;
       if (sportOf().combat) { if (sessDraft.rounds) s.rounds = sessDraft.rounds; }
       else if (sportOf().kind === 'mosjon' || sportOf().kind === 'styrke' || sportOf().kind === 'teknikk' || sportOf().kind === 'funksjonell') { /* ingen teller */ }
       else if (sessDraft.sprints) s.sprints = sessDraft.sprints;
-      state.sessions.push(s);
-      touch();
+      logSession(s, planId);
       sessDraft = null;
-      return [isPaid() ? 'Økt lagret · belastning ' + Math.round(PC.sessionLoad(s)) : 'Økt lagret for i dag'];
+      return [isPaid() ? 'Økt lagret i loggen og planen · belastning ' + Math.round(PC.sessionLoad(s)) : 'Økt lagret for i dag'];
     },
     test(fd) {
       const value = numOrNull(fd.get('value'));
@@ -7560,6 +7642,7 @@
       if (kind === 'type' && sessDraft) { sessDraft.type = pick.dataset.value; sessDraft.typeOwn = false; }
       if (kind === 'type-own' && sessDraft) { sessDraft.typeOwn = true; if (SESSION_TYPES[sessDraft.type]) sessDraft.type = ''; setTimeout(() => { const i = $('#sess-type-own'); if (i) i.focus(); }, 60); }
       if (kind === 'test') progTest = pick.dataset.value;
+      if (kind === 'feel' && sessDraft) { sessDraft.feel = Number(pick.dataset.value); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
       render();
       return;
     }
@@ -7712,6 +7795,11 @@
           for (let w = 1; w <= weeks; w++) n += await Plan.copyWeek(w);
           toast(weeks > 1 ? `Uken er gjentatt ${weeks} ganger (${n} punkter)` : `Kopiert ${n} punkter til neste uke`);
         }
+      } else if (action === 'plan-start') {
+        const x = Plan.find(id);
+        if (!x) return;
+        closeSheet();
+        Rec.begin(x);
       } else if (action === 'plan-log') {
         const x = Plan.find(id);
         if (!x) return;
@@ -7994,8 +8082,12 @@
       else if (action === 'hrrec-start') Rec.start();
       else if (action === 'hrrec-pause') Rec.pause();
       else if (action === 'hrrec-resume') Rec.resume();
-      else if (action === 'hrrec-finish') { if (Rec.elapsed() < 10 || confirm(tr('Avslutte opptaket?'))) Rec.finish(); }
+      else if (action === 'hrrec-finish') { if (Rec.elapsed() < 10 || confirm(tr('Avslutte økta?'))) Rec.finish(); }
       else if (action === 'hrrec-save') Rec.save();
+      else if (action === 'hrrec-savenow') Rec.saveNow();
+      else if (action === 'hrrec-feel') { Rec.feel = Number(id); Rec.persist(); paintRec(); }
+      else if (action === 'hrrec-rpe') { Rec.rpe = Number(id); Rec.persist(); paintRec(); }
+      else if (action === 'hrrec-begin') Rec.begin(null);
       else if (action === 'hrrec-discard') { if (confirm(tr('Forkaste opptaket? Det kan ikke angres.'))) Rec.discard(); }
       else if (action === 'hrrec-drop') { if (sessDraft) sessDraft.hr = null; render(); }
       return;

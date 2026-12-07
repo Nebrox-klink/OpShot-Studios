@@ -53,4 +53,12 @@ assert.ok(d.length <= 600 && d.length > 550, 'lengde ' + d.length);
 assert.ok(d[0].t < 20 && d[d.length - 1].t > 7150);
 assert.equal(PC.hrDownsample([{ t: 0, bpm: 100 }, { t: 1, bpm: null }], 600).length, 1);
 
+// Beregnet øktlengde ut fra øvelser og pauser (planen og tidtakeren).
+assert.equal(PC.estimateMinutes([]), null);
+assert.equal(PC.estimateMinutes([{ name: 'Knebøy', sets: 4, reps: '8', rest: 120 }]), 8); // 4 × 24 s + 3 × 120 s + 45 s
+assert.equal(PC.estimateMinutes([{ name: 'Løp', work: 240, workRest: 180, rounds: 4, sets: 1 }]), 26); // 4 × 4 min / 3 min
+assert.equal(PC.estimateMinutes([{ sec: 'sirkel', rounds: 3, rest: 60 }, { name: 'A', reps: '30 s' }, { name: 'B', reps: '10' }]), 7);
+assert.equal(PC.estimateMinutes([{ sec: 'amrap', minutes: 12 }, { name: 'Burpees', reps: '10' }]), 13);
+assert.equal(PC.estimateMinutes([{ name: 'Jogg', minutes: 10 }]), 11);
+
 console.log('Puls-tester bestått');

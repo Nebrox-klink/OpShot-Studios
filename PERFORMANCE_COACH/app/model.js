@@ -212,6 +212,47 @@
   // ---------- Belastning ----------
 
   // Session-RPE-belastning (Foster et al., 2001): RPE (CR-10) × varighet i minutter.
+  // Beregnet lengde på en økt ut fra øvelsene: sett, repetisjoner, arbeidstid og pauser.
+  // Grupper (supersett, sirkel, power) går i runder med pause etter runden. AMRAP/EMOM har fast tid.
+  // Regner ca. 3 s per repetisjon og 45 s for å bytte øvelse. Gir minutter, eller null uten øvelser.
+  function estimateMinutes(list) {
+    if (!Array.isArray(list) || !list.length) return null;
+    const REP = 3, SWITCH = 45;
+    const repsOf = (r) => { const t = String(r == null ? '' : r).toLowerCase(); const m = t.match(/(\d+(?:[.,]\d+)?)/); if (!m) return null; const v = Number(m[1].replace(',', '.'));
+      return /min/.test(t) ? { secs: v * 60 } : /s\b|sek/.test(t) ? { secs: v } : { reps: v }; };
+    // Tid for ett sett av en øvelse (uten pause).
+    const setSecs = (e) => {
+      if (e.work) return (e.rounds || 1) * e.work + Math.max(0, (e.rounds || 1) - 1) * (e.workRest || 0);
+      if (e.minutes) return e.minutes * 60;
+      const r = repsOf(e.reps);
+      if (!r) return e.sets ? 30 : 0;
+      return r.secs != null ? r.secs : r.reps * REP;
+    };
+    let total = 0; let any = false; let i = 0;
+    while (i < list.length) {
+      const e = list[i] || {};
+      if (e.sec) {
+        let j = i + 1; const grp = [];
+        while (j < list.length && !(list[j] || {}).sec) grp.push(list[j++] || {});
+        const group = ['supersett', 'sirkel', 'power'].includes(e.sec);
+        if (['amrap', 'emom'].includes(e.sec) && e.minutes) { total += e.minutes * 60 + SWITCH; any = true; }
+        else if (group && grp.length) {
+          const R = e.rounds || 3;
+          const round = grp.reduce((a, x) => a + setSecs(x) + 15, 0);
+          total += R * round + Math.max(0, R - 1) * (e.rest || 60) + SWITCH; any = true;
+        } else {
+          for (const x of grp) { const t = setSecs(x); if (!t && !x.sets) continue; const n = x.work ? (x.sets || 1) : (x.sets || 1);
+            total += n * t + Math.max(0, n - 1) * (x.work ? (x.workRest || 60) : (x.rest != null ? x.rest : 90)) + SWITCH; any = true; }
+        }
+        i = j; continue;
+      }
+      const t = setSecs(e);
+      if (t || e.sets) { const n = e.sets || 1; total += n * t + Math.max(0, n - 1) * (e.work ? (e.workRest || 60) : (e.rest != null ? e.rest : 90)) + SWITCH; any = true; }
+      i++;
+    }
+    return any ? Math.max(1, Math.round(total / 60)) : null;
+  }
+
   function sessionLoad(s) {
     const rpe = num(Number(s.rpe));
     const min = num(Number(s.minutes));
@@ -2118,7 +2159,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, TESTS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
