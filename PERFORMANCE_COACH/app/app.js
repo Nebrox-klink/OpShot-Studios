@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '87'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '88'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -5523,6 +5523,15 @@
   };
   const cycleOn = () => state.athlete.sex === 'kvinne' && !!state.athlete.cycle;
   const menoOn = () => cycleOn() && state.athlete.cycleMode === 'overgang';
+  // Hvor lenge en mens uten sluttdato regnes som pågående: forventet lengde + litt slingring, inntil 99 dager.
+  function mensWin() { const a = state.athlete || {}; const c = cycleNow(); const pl = Math.max(Number(a.periodLen) || 0, c ? c.periodLen : 5); return Math.min(99, Math.max(10, pl + 3)); }
+  // Mensen som dagen d hører til: innenfor start–slutt, eller dagen rett etter siste blødningsdag.
+  function mensFor(d) {
+    const win = mensWin();
+    return (state.periods || []).filter((p) => p && p.start && d >= p.start && PC.daysBetween(p.start, d) < 99)
+      .sort((x, y) => y.start.localeCompare(x.start))
+      .find((p) => (p.end ? d <= p.end || PC.daysBetween(p.end, d) <= 1 : PC.daysBetween(p.start, d) < win || (cycleLogFor(PC.addDays(d, -1)).flow || 0) >= 1));
+  }
   function cycleNow() { return cycleOn() && !menoOn() ? PC.cycleInfo(state.periods, today(), { cycleLen: state.athlete.cycleLen, periodLen: state.athlete.periodLen }) : null; }
 
   // ---------- AI-coach (Claude på serveren) ----------
@@ -5757,7 +5766,7 @@
       return `<p>${st === 'mens-ventet' ? 'Mensen ventes rundt denne dagen.' : st === 'egg-ventet' && !hormonal() ? 'Eggløsning ventes rundt denne dagen.' : 'Ingen prognose for denne dagen.'}</p>
         <p class="muted small">Prognosen blir mer presis for hver mens du logger.</p>`;
     }
-    const inPeriod = (state.periods || []).find((p) => d >= p.start && (!p.end || d <= p.end) && PC.daysBetween(p.start, d) < 10);
+    const inPeriod = (() => { const p = mensFor(d); return p && (!p.end || d <= p.end) ? p : null; })();
     return `<h4 class="sec" style="margin-top:0">Blødning</h4>${cycleLogHtml(d)}
       <div class="row" style="gap:8px;margin-top:14px">
         ${inPeriod && inPeriod.start !== d ? `<button class="btn ghost" style="flex:1" data-action="cyc-end" data-date="${d}" data-id="${esc(inPeriod.start)}">Mensen sluttet denne dagen</button>` : ''}
@@ -5892,7 +5901,7 @@
     if (!c) return `${subHead('Syklus')}<section class="card"><p>Legg inn første dag av siste mens for å komme i gang.</p><button class="btn block" data-open-sheet="cycle-setup">Sett opp</button></section>`;
     const g = PC.CYCLE_GUIDE[c.phase];
     const list = (state.periods || []).slice().sort((a, b) => b.start.localeCompare(a.start));
-    const open = list[0] && !list[0].end && PC.daysBetween(list[0].start, today()) < 10 ? list[0] : null;
+    const open = list[0] && !list[0].end && mensFor(today()) === list[0] ? list[0] : null;
     const tile = (ic, t, x) => `<div class="cg-tile"><span class="cg-ic" aria-hidden="true">${glyph(ic)}</span><b>${esc(tr(t))}</b><p>${esc(tr(x))}</p></div>`;
     return `${subHead('Syklus')}
       <section class="card cycle-card">
@@ -5928,10 +5937,12 @@
     const L = Object.assign({ flow: 0, sym: [] }, state.cycleLog[d]);
     L.flow = flow;
     state.cycleLog[d] = L;
-    if (flow >= 2 || (flow === 1 && (state.periods || []).some((p) => PC.daysBetween(p.start, d) >= 0 && PC.daysBetween(p.start, d) < 10))) {
-      state.periods = (state.periods || []).slice();
-      const near = state.periods.find((p) => PC.daysBetween(p.start, d) >= 0 && PC.daysBetween(p.start, d) < 10 && (!p.end || p.end >= d || PC.daysBetween(p.end, d) <= 1));
-      if (near) { if (near.end && near.end < d) near.end = d; }
+    const own = mensFor(d);
+    if (flow >= 2 || (flow === 1 && own)) {
+      state.periods = (state.periods || []).map((p) => (p === own ? Object.assign({}, p) : p));
+      const near = own ? state.periods.find((p) => p.start === own.start) : null;
+      // Lang mens (opptil 99 dager): blødning dagen etter forrige blødningsdag forlenger den samme mensen.
+      if (near) { if ((near.end && near.end < d) || (!near.end && PC.daysBetween(near.start, d) >= mensWin())) near.end = d; }
       else {
         const after = state.periods.find((p) => PC.daysBetween(d, p.start) > 0 && PC.daysBetween(d, p.start) <= 3);
         if (after) after.start = d; else if (flow >= 2 && !state.periods.some((p) => Math.abs(PC.daysBetween(p.start, d)) < 10)) state.periods.push({ start: d });
@@ -7093,7 +7104,7 @@
       const a = state.athlete;
       const pl = Math.max(1, Math.min(99, Math.round(Number(fd.get('periodLen')) || 5)));
       const cl = Math.max(15, Math.min(99, Math.round(Number(fd.get('cycleLen')) || 28)));
-      a.periodLen = fd.get('unsure') === '1' ? pl : Math.min(pl, cl - 1);
+      a.periodLen = pl;
       if (fd.get('unsure') === '1') delete a.cycleLen; else a.cycleLen = cl;
       a.cycleHormonal = String(fd.get('hormonal') || '').trim().slice(0, 80);
       a.cycleShare = !!fd.get('share');
