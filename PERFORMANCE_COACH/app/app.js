@@ -136,7 +136,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '104'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '105'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2941,34 +2941,53 @@
       ${sessDraft.healthId ? '' : sessDraft.hr ? `<div class="card hr-card"><div class="row"><b><span style="color:var(--red)">${glyph('heart', 'inl')}</span> ${esc(tr('Live puls og soner'))}</b><button type="button" class="linkbtn" data-action="hrrec-drop">${esc(tr('Fjern'))}</button></div>
         <p class="muted small" style="margin:2px 0 6px">${fmtDur(sessDraft.hr.duration)} · ${esc(tr('snitt'))} ${sessDraft.hr.avg} · ${esc(tr('maks'))} ${sessDraft.hr.max} bpm</p>${hrGraph(sessDraft.hr.series, sessDraft.hr.maxHr, { id: 'draft', h: 120 })}</div>`
         : recEntryHtml()}
-      <form data-form="session" novalidate class="lg">
+      ${sessDraft.step === 2 ? sessAskHtml(load) : sessBasicsHtml(s)}`;
+  }
+
+  // Loggskjemaet i to steg. Steg 1 er kompakt: type, tid og dato, resten bak «Flere detaljer».
+  // Steg 2 kommer etterpå, som når du tar opp en økt: hvordan kroppen føltes og hvor tungt det var.
+  function sessBasicsHtml(s) {
+    const k = s.combat ? 'rounds' : 'sprints';
+    const counter = ['kamp', 'lag', 'racket', 'utholdenhet'].includes(s.kind);
+    const dt = sessDraft.date || today();
+    const extra = (counter && sessDraft[k] > 0) || sessDraft.note;
+    return `<form data-form="session" novalidate class="lg lg2">
         <section class="card lg-card">
-          <div class="lg-lbl">Type økt</div>
-          <div class="lg-types">${Object.entries(SESSION_TYPES).map(([k, v]) => `<button type="button" class="lg-type" data-pick="type" data-value="${k}" aria-pressed="${!sessDraft.typeOwn && sessDraft.type === k}">${esc(v)}</button>`).join('')}
-            <button type="button" class="lg-type ghost" data-pick="type-own" aria-pressed="${!!sessDraft.typeOwn}">+ Annet</button></div>
-          ${sessDraft.typeOwn ? `<input class="lg-own" type="text" id="sess-type-own" maxlength="40" placeholder="Hva slags økt? F.eks. yoga, padel" aria-label="Egen økttype" value="${esc(SESSION_TYPES[sessDraft.type] ? '' : sessDraft.type || '')}">` : ''}
-        </section>
-        <section class="card lg-card">
-          <div class="lg-row">
-            <div><div class="lg-lbl">Varighet</div><div class="lg-big">${sessDraft.minutes}<small>min</small></div></div>
-            <div class="lg-step"><button type="button" data-step="minutes" data-d="-5" aria-label="Kortere">−</button><button type="button" data-step="minutes" data-d="5" aria-label="Lengre">+</button></div></div>
+          <div class="lg-lbl">${esc(tr('Hva trente du?'))}</div>
+          <div class="lg-types lg-scroll">${Object.entries(SESSION_TYPES).map(([key, v]) => `<button type="button" class="lg-type" data-pick="type" data-value="${key}" aria-pressed="${!sessDraft.typeOwn && sessDraft.type === key}">${esc(tr(v))}</button>`).join('')}
+            <button type="button" class="lg-type ghost" data-pick="type-own" aria-pressed="${!!sessDraft.typeOwn}">+ ${esc(tr('Annet'))}</button></div>
+          ${sessDraft.typeOwn ? `<input class="lg-own" type="text" id="sess-type-own" maxlength="40" placeholder="${esc(tr('Hva slags økt? F.eks. yoga, padel'))}" aria-label="${esc(tr('Egen økttype'))}" value="${esc(SESSION_TYPES[sessDraft.type] ? '' : sessDraft.type || '')}">` : ''}
+          <div class="lg-div"></div>
+          <div class="lg-row lg-tight">
+            <div class="lg-lbl">${esc(tr('Varighet'))}</div>
+            <div class="lg-mini lg-dur"><button type="button" data-step="minutes" data-d="-5" aria-label="${esc(tr('Kortere'))}">−</button><output>${sessDraft.minutes}<small> min</small></output><button type="button" data-step="minutes" data-d="5" aria-label="${esc(tr('Lengre'))}">+</button></div></div>
           <div class="lg-quick">${[30, 45, 60, 75, 90, 120].map((m) => `<button type="button" data-qmin="${m}" aria-pressed="${sessDraft.minutes === m}">${m}</button>`).join('')}</div>
           <div class="lg-div"></div>
-          <div class="lg-row"><div class="lg-lbl">Hvor hardt føltes det?</div><span class="lg-rpe" id="rpe-txt">${sessDraft.rpe} · ${RPE_TEXT[sessDraft.rpe]}</span></div>
-          <input class="lg-range" type="range" min="0" max="10" step="1" value="${sessDraft.rpe}" data-live="rpe" aria-label="RPE 0 til 10">
-          <div class="lg-scale"><span>Lett</span><span>Hard</span><span>Maks</span></div>
-          <div class="lg-load"><span>Belastning</span><b id="load-prev">${load}</b><small>RPE × min</small></div>
-          <div class="lg-div"></div>
-          <div class="lg-row"><div class="lg-lbl">Hvordan føltes kroppen?</div><span class="lg-rpe">${sessDraft.feel ? sessDraft.feel + ' · ' + esc(FEEL_TEXT[sessDraft.feel]) : ''}</span></div>
-          <div class="feel5 sm">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-pick="feel" data-value="${n}" aria-pressed="${sessDraft.feel === n}"><span>${FEEL_FACE[n]}</span><b>${n}</b></button>`).join('')}</div>
+          <label class="lg-row lg-tight"><span class="lg-lbl">${esc(tr('Dato'))}</span><input class="lg-date" type="date" name="date" value="${esc(dt)}"></label>
+          <details class="lg-more"${extra ? ' open' : ''}><summary><span>${esc(tr('Flere detaljer'))}</span><small>${esc(tr(counter ? (s.combat ? 'Runder og notat' : 'Sprinter og notat') : 'Notat'))}</small><i aria-hidden="true"></i></summary>
+            ${counter ? `<div class="lg-li"><span>${esc(tr(s.combat ? 'Runder' : 'Sprinter'))}</span>
+              <div class="lg-mini"><button type="button" data-step="${k}" data-d="-1" aria-label="${esc(tr('Færre'))}">−</button><output>${sessDraft[k]}</output><button type="button" data-step="${k}" data-d="1" aria-label="${esc(tr('Flere'))}">+</button></div></div>` : ''}
+            <textarea name="note" rows="2" placeholder="${esc(tr('Notat: øvelser eller hvordan det gikk. F.eks. knebøy, benk'))}">${esc(sessDraft.note || '')}</textarea>
+          </details>
         </section>
-        <section class="card lg-card lg-list">
-          ${!['kamp','lag','racket','utholdenhet'].includes(s.kind) ? '' : (() => { const k = s.combat ? 'rounds' : 'sprints'; return `<div class="lg-li"><span>${s.combat ? 'Runder' : 'Sprinter'}</span>
-            <div class="lg-mini"><button type="button" data-step="${k}" data-d="-1" aria-label="Færre">−</button><output>${sessDraft[k]}</output><button type="button" data-step="${k}" data-d="1" aria-label="Flere">+</button></div></div>`; })()}
-          <label class="lg-li"><span>Dato</span><input type="date" name="date" value="${esc(sessDraft.date || today())}"></label>
-          <label class="lg-li lg-nt"><textarea name="note" rows="2" placeholder="Notat: hvordan gikk det?">${esc(sessDraft.note)}</textarea></label>
+        <button type="button" class="btn block lg-save" data-action="sess-next">${esc(tr('Neste'))}<small>${esc(tr('Hvordan gikk økta?'))}</small></button>
+      </form>`;
+  }
+  function sessAskHtml(load) {
+    const name = SESSION_TYPES[sessDraft.type] ? tr(SESSION_TYPES[sessDraft.type]) : sessDraft.type;
+    const dt = sessDraft.date || today();
+    return `<form data-form="session" novalidate class="lg lg2">
+        <input type="hidden" name="date" value="${esc(dt)}"><input type="hidden" name="note" value="${esc(sessDraft.note || '')}">
+        <button type="button" class="lg-sum" data-action="sess-back"><span class="lg-sum-t"><b>${esc(name)}</b><small>${sessDraft.minutes} min · ${esc(dt === today() ? tr('i dag') : shortDate(dt))}</small></span><span class="lg-sum-e">${esc(tr('Endre'))}</span></button>
+        <section class="rec-ask lg-ask">
+          <h3>${esc(tr('Hvordan føltes kroppen?'))}</h3>
+          <div class="feel5">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-pick="feel" data-value="${n}" aria-pressed="${sessDraft.feel === n}"><span>${FEEL_FACE[n]}</span><b>${n}</b><small>${esc(tr(FEEL_TEXT[n]))}</small></button>`).join('')}</div>
+          <h3>${esc(tr('Hvor tungt var det?'))} ${sessDraft.rpe ? `<span class="muted" id="rpe-txt">${sessDraft.rpe} · ${esc(tr(RPE_TEXT[sessDraft.rpe]))}</span>` : ''}</h3>
+          <div class="rpe10">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button type="button" data-action="sess-rpe" data-id="${n}" aria-pressed="${sessDraft.rpe === n}" style="--h:${120 - n * 12}">${n}</button>`).join('')}</div>
+          <div class="rpe-ends"><span>${esc(tr('Veldig lett'))}</span><span>${esc(tr('Maks'))}</span></div>
+          <div class="lg-load"><span>${esc(tr('Belastning'))}</span><b id="load-prev">${load}</b><small>RPE × min</small></div>
         </section>
-        <button class="btn block lg-save" type="submit">Lagre økt</button>
+        <button class="btn block lg-save" type="submit">${esc(tr('Lagre økt'))}</button>
       </form>`;
   }
 
@@ -8590,7 +8609,7 @@
       } else if (action === 'plan-log') {
         const x = Plan.find(id);
         if (!x) return;
-        sessDraft = { type: x.sessionType || 'styrke', minutes: x.minutes || 60, rpe: x.rpe != null ? x.rpe : 5, sprints: 0, rounds: 0,
+        sessDraft = { step: 2, type: x.sessionType || 'styrke', minutes: x.minutes || 60, rpe: x.rpe != null ? x.rpe : 5, sprints: 0, rounds: 0,
           note: '', date: x.date, planId: x.id, label: x.title };
         sessFromPlan = true;
         closeSheet();
@@ -8808,6 +8827,16 @@
     if (action.startsWith('vp-')) { vpAction(action, id); return; }
     if (action.startsWith('idea-')) { ideaAction(action, id); return; }
     if (action.startsWith('prog-')) { progAction(action, id); return; }
+    if (action === 'sess-next' && sessDraft) {
+      const f = $('form[data-form="session"]');
+      if (f) { const fd = new FormData(f); sessDraft.date = String(fd.get('date') || today()); sessDraft.note = String(fd.get('note') || ''); }
+      const own = $('#sess-type-own');
+      if (own) sessDraft.type = own.value.trim();
+      if (!sessDraft.type) { toast(tr('Skriv hva slags økt det var, eller velg en type')); if (own) own.focus(); return; }
+      sessDraft.step = 2; render(); window.scrollTo(0, 0); return;
+    }
+    if (action === 'sess-back' && sessDraft) { sessDraft.step = 1; render(); return; }
+    if (action === 'sess-rpe' && sessDraft) { sessDraft.rpe = Number(id); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     if (action === 'fig-view') { figView = id === 'back' ? 'back' : 'front'; render(); return; }
     if (action === 'bg-pick') {
       const g = BODY_GOALS[id];
@@ -9049,7 +9078,7 @@
     }
     if (action === 'health-use') {
       const w = Health.pending().concat(Connect.pending()).find((x) => x.healthId === id);
-      if (w) sessDraft = { type: w.type, minutes: w.minutes, rpe: 5, sprints: 0, rounds: 0, note: '', date: w.date, healthId: w.healthId, label: w.label, source: w.source };
+      if (w) sessDraft = { step: 2, type: w.type, minutes: w.minutes, rpe: 5, sprints: 0, rounds: 0, note: '', date: w.date, healthId: w.healthId, label: w.label, source: w.source };
       tab = 'okter'; sub = null;
       render();
       window.scrollTo(0, 0);

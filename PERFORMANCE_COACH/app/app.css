@@ -2738,3 +2738,32 @@ button.en-day.today .en-l { text-decoration: underline; text-underline-offset: 3
 .pf-k-low::before { border: 1.5px dashed #f59e0b; background: rgba(245,158,11,.16); }
 .pf-k-weak::before { border: 1.5px solid #f03e3e; background: rgba(240,62,62,.35); }
 .pf-note { margin: 10px 0 0; }
+
+/* Logg i to steg: kompakt først, spørsmål etterpå */
+.lg2 .lg-card { padding: 12px 14px; }
+.lg2 .lg-div { margin: 12px -14px; }
+.lg-scroll { display: flex; grid-template-columns: none; overflow-x: auto; gap: 6px; margin: 8px -14px 0; padding: 0 14px 2px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.lg-scroll::-webkit-scrollbar { display: none; }
+.lg-scroll .lg-type { flex: none; min-height: 36px; padding: 7px 13px; border-radius: 999px; white-space: nowrap; scroll-snap-align: start; }
+.lg-tight { min-height: 36px; }
+.lg-dur output { min-width: 74px; font: 800 20px/1 var(--round); }
+.lg-dur output small { font: 600 12px var(--font, inherit); color: var(--muted); }
+.lg2 .lg-quick { margin-top: 8px; }
+.lg2 .lg-quick button { padding: 5px 0; font-size: 12.5px; }
+.lg-date { border: 0; background: var(--surface-2); color: var(--ink); border-radius: 9px; padding: 7px 10px; font: inherit; font-size: 14px; }
+.lg-more { margin: 10px -14px -12px; border-top: 1px solid var(--line); }
+.lg-more summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 12px 14px; cursor: pointer; font-weight: 600; font-size: 14px; }
+.lg-more summary::-webkit-details-marker { display: none; }
+.lg-more summary small { color: var(--muted); font-weight: 500; font-size: 12px; margin-left: auto; }
+.lg-more summary i { width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin: -3px 2px 0 4px; transition: transform .2s; }
+.lg-more[open] summary i { transform: rotate(-135deg); margin-top: 3px; }
+.lg-more > :not(summary) { margin: 0 14px; }
+.lg-more .lg-li { min-height: 46px; border-bottom: 1px solid var(--line); }
+.lg-more textarea { display: block; width: calc(100% - 28px); margin: 8px 14px 12px; border: 0; border-radius: 10px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14px; padding: 10px 12px; resize: none; min-height: 60px; outline: none; }
+.lg-save small { display: block; font-size: 11.5px; font-weight: 500; opacity: .8; }
+.lg-sum { appearance: none; width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.lg-sum-t { display: grid; gap: 2px; }
+.lg-sum-t small { color: var(--muted); font-size: 12.5px; }
+.lg-sum-e { margin-left: auto; color: var(--accent); font-weight: 600; font-size: 13px; }
+.lg-ask { margin-top: 0; }
+.lg2 label.lg-row .lg-date { width: auto; max-width: 58%; flex: none; }
