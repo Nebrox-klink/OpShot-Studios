@@ -2687,3 +2687,26 @@ button.en-day.today .en-l { text-decoration: underline; text-underline-offset: 3
 .uk-done { margin: 6px 0 8px; }
 .uk-done .uk-chip > span { padding: 4px 9px; font-size: 12px; border-color: var(--green); color: var(--green); }
 .uk-done .uk-chip.neg > span { border-color: var(--red); color: var(--red); }
+
+/* Smart minne: mønsterkort */
+.pat-card { padding: 16px; }
+.pat-head { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.pat-head h3 { margin: 0; font-size: 1rem; }
+.pat-head p { margin: 2px 0 0; font-size: .74rem; }
+.pat-logo { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none;
+  background: linear-gradient(135deg, rgba(165,243,236,.22), rgba(0,179,255,.22)); color: #00b3ff; }
+.pat-logo .glyph { width: 22px; height: 22px; }
+.pat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.pat-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid rgba(127,127,127,.16); }
+.pat-row:first-child { border-top: 0; }
+.pat-ic { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; flex: none; background: rgba(0,179,255,.12); color: #00a3e8; }
+.pat-row.warn .pat-ic { background: rgba(245,158,11,.14); color: #d98a06; }
+.pat-ic .glyph { width: 16px; height: 16px; }
+.pat-tx { display: grid; gap: 3px; min-width: 0; }
+.pat-tx b { font-weight: 600; font-size: .9rem; line-height: 1.35; }
+.pat-tx small { opacity: .7; font-size: .8rem; line-height: 1.35; }
+.pat-prog { height: 6px; border-radius: 6px; background: rgba(127,127,127,.16); overflow: hidden; margin: 8px 0 4px; }
+.pat-prog i { display: block; height: 100%; background: linear-gradient(90deg, #a5f3ec, #00b3ff); border-radius: 6px; }
+.pat-empty { margin: 4px 0 0; }
+.pat-pop { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(0,179,255,.08); font-size: .82rem; line-height: 1.4; }
+.pat-pop .glyph { width: 16px; height: 16px; flex: none; margin-top: 1px; color: #00a3e8; }

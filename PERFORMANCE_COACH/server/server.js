@@ -12,6 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const PC = require('../app/model.js');
+let popCache = null;
 const CT = require('./coachtools.js');
 const SO = require('./social.js');
 const ACT = require('./activity.js');
@@ -840,6 +841,18 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       }
       save();
       return send(res, 200, { ok: true });
+    }
+
+    if (m === 'GET' && p === '/api/insights/population') {
+      // Fellesmønstre: bare gjennomsnitt per gruppe, og en gruppe vises bare når minst 20 brukere har bidratt.
+      requireUser(req);
+      const now = Date.now();
+      if (!popCache || now - popCache.at > 3600e3) {
+        const contribs = [];
+        for (const id of Object.keys(db.data || {})) { try { contribs.push(PC.patternContrib(db.data[id] || {})); } catch { /* hopper over ødelagte data */ } }
+        popCache = { at: now, pop: PC.patternPopulation(contribs, 20) };
+      }
+      return send(res, 200, popCache.pop);
     }
 
     if (m === 'GET' && p === '/api/admin/users') {

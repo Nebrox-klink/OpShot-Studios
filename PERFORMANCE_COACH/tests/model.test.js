@@ -338,4 +338,30 @@ test('signaler: alle svar samles og påvirker form, råd og ernæring', () => {
   assert.equal(PC.signals({}, t).flags.sick, false);
 });
 
+test('smart minne: mønstre i egne data og anonyme fellesmønstre', () => {
+  const t = '2026-12-07';
+  const sessions = [], checkins = [];
+  for (let i = 0; i < 40; i++) {
+    const d = PC.addDays(t, -i), sl = i % 2 ? 8 : 6;
+    checkins.push({ date: d, sleepHours: sl, stress: 4, mood: i % 2 ? 4 : 3, soreness: i % 2 ? 4 : 2 });
+    if (i % 2 === 0 || i % 3 === 0) sessions.push({ date: d, type: 'Løping', minutes: 45, rpe: 6, feel: sl >= 7.5 ? 4 : 3 });
+  }
+  const st = { sessions, checkins };
+  const ps = PC.patterns(st, t);
+  const sf = ps.find((x) => x.key === 'sleep-feel');
+  assert.ok(sf && /1 poeng bedre/.test(sf.text));
+  assert.ok(ps.find((x) => x.key === 'sleep-sore'));
+  // For lite data: ingen mønstre.
+  assert.equal(PC.patterns({ sessions: sessions.slice(0, 3), checkins: checkins.slice(0, 3) }, t).length, 0);
+  assert.ok(PC.computeState(st, t).recs.some((x) => /Mønster i dataene dine/.test(x)));
+  // Fellesmønstre: grupper med under k brukere vises ikke.
+  const c = PC.patternContrib(st, t);
+  assert.equal(c.feelBySleep['8+'], 4);
+  assert.deepEqual(PC.patternPopulation([c, c], 20).feelBySleep, {});
+  const pop = PC.patternPopulation(Array(20).fill(c), 20);
+  assert.equal(pop.feelBySleep['8+'].n, 20);
+  assert.match(PC.populationText(pop), /Blant alle/);
+  assert.equal(PC.populationText(PC.patternPopulation([], 20)), null);
+});
+
 console.log(`\n${passed} tester bestått`);

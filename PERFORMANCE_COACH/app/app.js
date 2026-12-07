@@ -53,6 +53,7 @@
     target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
     trend: '<path d="M3.5 17.5l5.5-5.5 4 4 7.5-7.5"/><path d="M15 8.5h5.5V14"/>',
     scale: '<path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/>',
+    pattern: '<circle cx="6" cy="7" r="2.3"/><circle cx="18" cy="6" r="2.3"/><circle cx="12" cy="17.5" r="2.3"/><path d="M8.2 7.6l7.5-1.2M7.2 9l3.7 6.4M16.9 8.1l-3.8 7.3"/>',
     moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
     users: '<circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.7-3.4 3.1-5.2 6-5.2s5.3 1.8 6 5.2"/><path d="M15.5 5.4a3.3 3.3 0 0 1 0 6.3M17.5 14.6c1.8.7 3 2.3 3.4 4.9"/>',
     adduser: '<circle cx="10" cy="8.5" r="3.6"/><path d="M3.5 20c.8-3.7 3.4-5.6 6.5-5.6 1.7 0 3.2.5 4.4 1.6"/><path d="M18.5 13.5v6M15.5 16.5h6"/>',
@@ -135,7 +136,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '100'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '101'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2751,6 +2752,7 @@
       ${folgWidgetsHtml(done)}
       ${checkin}
       ${coachSetCardHtml()}
+      ${patternsCardHtml()}
       <h2>${esc(tr('Følg opp'))}</h2>
       ${folgAreasHtml()}
       ${healthCard()}
@@ -2806,6 +2808,28 @@
       <span class="fw-h"><span class="fw-ic" aria-hidden="true">${glyph(o.ic)}</span><span class="fw-t">${esc(tr(o.t))}</span></span>${o.badge ? `<span class="fw-badge">${o.badge}</span>` : ''}
       <b class="fw-v">${o.v}</b>${o.s ? `<span class="fw-s">${esc(o.s)}</span>` : ''}${o.spark || ''}
       ${o.add ? `<button type="button" class="fa-add" ${o.add} aria-label="${esc(tr(o.addLabel || 'Legg til'))}">+</button>` : ''}</div>`;
+
+  // Smart minne: mønstre appen har funnet i dine egne data, og hva som gjelder for alle brukerne samlet.
+  const Pop = { data: null, loading: false, at: 0 };
+  const PAT_IC = { sovn: 'moon', hode: 'bulb', kropp: 'heart', plan: 'target' };
+  function patternsCardHtml() {
+    if (isFollower()) return '';
+    if (token && !Pop.loading && Date.now() - Pop.at > 3600e3) {
+      Pop.loading = true;
+      api('GET', '/api/insights/population').then((d) => { Pop.data = d; }).catch(() => {}).finally(() => { Pop.loading = false; Pop.at = Date.now(); if (tab === 'innsjekk' && !sub) render(); });
+    }
+    const list = PC.patterns(state, today()).slice(0, 4);
+    const pop = PC.populationText(Pop.data);
+    const n = (state.sessions || []).filter((s) => Number(s.feel) > 0).length + (state.checkins || []).length;
+    const rows = list.map((x) => `<li class="pat-row${x.good ? '' : ' warn'}"><span class="pat-ic" aria-hidden="true">${glyph(PAT_IC[x.area] || 'pattern')}</span>
+        <span class="pat-tx"><b>${esc(tr(x.text))}</b><small>${esc(tr(x.tip))}</small></span></li>`).join('');
+    const empty = list.length ? '' : n >= 30 ? `<p class="small muted pat-empty">${esc(tr('Ingen tydelige mønstre ennå. Appen leter videre hver gang du logger, og sier fra når noe går igjen.'))}</p>`
+      : `<p class="small muted pat-empty">${esc(tr('Appen lærer av svarene dine. Logg hvordan øktene kjentes og svar på innsjekken i noen uker, så dukker mønstrene opp her.'))}</p>
+        <div class="pat-prog" aria-hidden="true"><i style="width:${Math.round(n / 30 * 100)}%"></i></div><p class="tiny muted">${n} ${esc(tr('av 30 svar'))}</p>`;
+    return `<section class="card pat-card"><div class="pat-head"><span class="pat-logo" aria-hidden="true">${glyph('pattern')}</span><div><h3>${esc(tr('Mønstre appen har funnet'))}</h3><p class="tiny muted">${esc(tr('Lærer av dine egne data, siste 120 dager'))}</p></div></div>
+      ${rows ? `<ul class="pat-list">${rows}</ul>` : ''}${empty}
+      ${pop ? `<p class="pat-pop"><span aria-hidden="true">${glyph('users')}</span>${esc(tr(pop))}</p>` : ''}</section>`;
+  }
 
   function folgAreasHtml() {
     const a = [];

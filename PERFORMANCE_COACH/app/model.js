@@ -414,6 +414,7 @@
       out.push(`Vektkutt, risiko ${s.weight.risk}: ${detail}. Diskuter plan med lege eller ernæringsfysiolog før videre kutt.`);
     }
     if (s.signals) out.push(...signalTips(s.signals));
+    if (s.patterns && s.patterns.length) { const w = s.patterns.find((x) => !x.good) || s.patterns[0]; out.push(`Mønster i dataene dine: ${w.text} ${w.tip}`); }
     if (!out.length) out.push('Ingen varsler. Gjennomfør planlagt økt og registrer RPE etterpå.');
     return out;
   }
@@ -477,6 +478,157 @@
     if (f.lowMood) out.push('Humøret har vært lavt. Tren gjerne sammen med andre, og snakk med noen du stoler på hvis det varer.');
     if (f.motivated && !out.length) out.push('Du er motivert og disiplinert. Bra! Hold planen og øk bare litt om gangen.');
     return out;
+  }
+
+  // ---------- Smart minne: mønstre i egne data ----------
+  // Ser etter sammenhenger over de siste 120 dagene. Et mønster vises bare når det finnes nok punkter
+  // på begge sider (minst 3 i hver gruppe, 6 totalt) og forskjellen er tydelig. Alt regnes lokalt.
+  const WD_NO = ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag'];
+  const SLEEP_B = [['u6', 0, 6], ['6-7', 6, 7], ['7-8', 7, 8], ['8+', 8, 99]];
+  function patternData(p, today) {
+    p = p || {};
+    const t = today || dayKey(new Date());
+    const from = addDays(t, -119);
+    const ck = new Map();
+    for (const c of p.checkins || []) if (c && c.date >= from && c.date <= t) ck.set(c.date, c);
+    const ss = (p.sessions || []).filter((s) => s && s.date >= from && s.date <= t);
+    const val = (c, k) => { const v = c ? num(c[k]) : null; return v != null && v > 0 ? v : null; };
+    return { t, ck, ss, val };
+  }
+  const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+  const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
+  const nf = (v) => String(r1(v)).replace('.', ',');
+  function splitDiff(a, b, minEach, minDiff) {
+    if (a.length < minEach || b.length < minEach || a.length + b.length < 6) return null;
+    const d = mean(a) - mean(b);
+    return Math.abs(d) >= minDiff ? { d, a: mean(a), b: mean(b), n: a.length + b.length } : null;
+  }
+
+  function patterns(p, today) {
+    const { ck, ss, val } = patternData(p, today);
+    const out = [];
+    const felt = ss.filter((s) => num(s.feel) > 0);
+    // 1. Søvn natten før og hvordan økta kjentes.
+    {
+      const hi = [], lo = [];
+      for (const s of felt) { const h = val(ck.get(s.date), 'sleepHours'); if (h == null) continue; (h >= 7.5 ? hi : h < 7 ? lo : []).push(num(s.feel)); }
+      const r = splitDiff(hi, lo, 3, 0.4);
+      if (r && r.d > 0) out.push({ key: 'sleep-feel', area: 'sovn', good: true, n: r.n, strength: r.d,
+        text: `Øktene dine føles ${nf(r.d)} poeng bedre (av 5) når du har sovet minst 7,5 timer enn under 7 timer.`,
+        tip: 'Kvelden før en viktig økt: legg deg tidlig.' });
+    }
+    // 2. Stress og øktfølelse (stress 5 = rolig).
+    {
+      const calm = [], hard = [];
+      for (const s of felt) { const v = val(ck.get(s.date), 'stress'); if (v == null) continue; (v >= 4 ? calm : v <= 2 ? hard : []).push(num(s.feel)); }
+      const r = splitDiff(calm, hard, 3, 0.4);
+      if (r && r.d > 0) out.push({ key: 'stress-feel', area: 'hode', good: true, n: r.n, strength: r.d,
+        text: `Stressede dager trekker øktene ned med ${nf(r.d)} poeng.`,
+        tip: 'På stressede dager: velg en rolig økt, så sparer du de harde til du er mer i balanse.' });
+    }
+    // 3. Beste ukedag.
+    if (felt.length >= 10) {
+      const all = mean(felt.map((s) => num(s.feel)));
+      const by = {};
+      for (const s of felt) { const w = new Date(s.date + 'T12:00:00').getDay(); (by[w] = by[w] || []).push(num(s.feel)); }
+      let best = null;
+      for (const w of Object.keys(by)) if (by[w].length >= 3) { const a = mean(by[w]); if (!best || a > best.a) best = { w: Number(w), a, n: by[w].length }; }
+      if (best && best.a - all >= 0.4) out.push({ key: 'weekday', area: 'plan', good: true, n: best.n, strength: best.a - all,
+        text: `Du er sterkest på ${WD_NO[best.w]}er: øktene da får ${nf(best.a)} av 5 mot ${nf(all)} ellers.`,
+        tip: `Legg den viktigste økta i uka på ${WD_NO[best.w]}.` });
+    }
+    // 4. Økttype du trives best med.
+    if (felt.length >= 8) {
+      const all = mean(felt.map((s) => num(s.feel)));
+      const by = {};
+      for (const s of felt) { const k = String(s.type || '').trim(); if (k) (by[k] = by[k] || []).push(num(s.feel)); }
+      const rows = Object.keys(by).filter((k) => by[k].length >= 3).map((k) => ({ k, a: mean(by[k]), n: by[k].length })).sort((x, y) => y.a - x.a);
+      if (rows.length >= 2 && rows[0].a - all >= 0.4) out.push({ key: 'type-feel', area: 'plan', good: true, n: rows[0].n, strength: rows[0].a - all,
+        text: `${rows[0].k} er økta du trives best med (${nf(rows[0].a)} av 5).`, tip: 'Bruk den som belønning i tunge uker.' });
+    }
+    // 5. Harde økter og kroppen dagen etter (ømhet 5 = ikke øm).
+    {
+      const hard = new Set(ss.filter((s) => num(s.rpe) >= 8).map((s) => s.date));
+      const any = new Set(ss.map((s) => s.date));
+      const afterHard = [], afterRest = [];
+      for (const [d, c] of ck) {
+        const prev = addDays(d, -1); const v = val(c, 'soreness'); if (v == null) continue;
+        if (hard.has(prev)) afterHard.push(v); else if (!any.has(prev)) afterRest.push(v);
+      }
+      const r = splitDiff(afterRest, afterHard, 3, 0.6);
+      if (r && r.d > 0) out.push({ key: 'hard-sore', area: 'kropp', good: false, n: r.n, strength: r.d,
+        text: `Dagen etter en hard økt er kroppen tydelig stivere (${nf(r.b)} mot ${nf(r.a)} av 5).`,
+        tip: 'Legg en rolig dag eller mobilitet etter de harde øktene.' });
+    }
+    // 6. Humør dagen etter trening.
+    {
+      const any = new Set(ss.map((s) => s.date));
+      const aft = [], rest = [];
+      for (const [d, c] of ck) { const v = val(c, 'mood'); if (v == null) continue; (any.has(addDays(d, -1)) ? aft : rest).push(v); }
+      const r = splitDiff(aft, rest, 4, 0.4);
+      if (r && r.d > 0) out.push({ key: 'train-mood', area: 'hode', good: true, n: r.n, strength: r.d,
+        text: `Humøret ditt er ${nf(r.d)} poeng bedre dagen etter at du har trent.`, tip: 'Selv en kort økt teller på tunge dager.' });
+    }
+    // 7. Søvn og ømhet: sover du lite, kjennes kroppen mer øm.
+    {
+      const hi = [], lo = [];
+      for (const [, c] of ck) { const h = val(c, 'sleepHours'), v = val(c, 'soreness'); if (h == null || v == null) continue; (h >= 7.5 ? hi : h < 6.5 ? lo : []).push(v); }
+      const r = splitDiff(hi, lo, 3, 0.5);
+      if (r && r.d > 0) out.push({ key: 'sleep-sore', area: 'sovn', good: false, n: r.n, strength: r.d,
+        text: 'Netter under 6,5 timer gir en stivere kropp dagen etter.', tip: 'Søvn er den billigste restitusjonen du har.' });
+    }
+    // 8. Det samme som går igjen i ukeoppfølgingen.
+    {
+      const rv = (p.reviews || []).slice().sort((a, b) => b.weekStart.localeCompare(a.weekStart)).slice(0, 6);
+      if (rv.length >= 4) {
+        const cnt = {};
+        for (const r of rv) for (const tg of r.tags || []) cnt[tg] = (cnt[tg] || 0) + 1;
+        const neg = { 'lite-sovn': 'Lite søvn', stress: 'Stress', sliten: 'Slitenhet', vondt: 'Vondt et sted', syk: 'Sykdom' };
+        const top = Object.keys(neg).filter((k) => cnt[k] >= 3).sort((a, b) => cnt[b] - cnt[a])[0];
+        if (top) out.push({ key: 'review-' + top, area: top === 'lite-sovn' ? 'sovn' : top === 'stress' ? 'hode' : 'kropp', good: false, n: rv.length, strength: cnt[top] / rv.length,
+          text: `${neg[top]} går igjen: ${cnt[top]} av de ${rv.length} siste ukene.`, tip: 'Det som går igjen er det som lønner seg å gjøre noe med først.' });
+      }
+    }
+    return out.sort((a, b) => b.strength - a.strength);
+  }
+
+  // Bidraget én bruker gir til fellesmønstrene: bare gjennomsnitt per gruppe, aldri datoer eller enkeltverdier.
+  function patternContrib(p, today) {
+    const { ck, ss, val } = patternData(p, today);
+    const felt = ss.filter((s) => num(s.feel) > 0);
+    const out = { feelBySleep: {}, feelByStress: {} };
+    const sl = {}, st = {};
+    for (const s of felt) {
+      const c = ck.get(s.date);
+      const h = val(c, 'sleepHours');
+      if (h != null) { const b = SLEEP_B.find((x) => h >= x[1] && h < x[2]); (sl[b[0]] = sl[b[0]] || []).push(num(s.feel)); }
+      const v = val(c, 'stress');
+      if (v != null) { const b = v <= 2 ? 'hoy' : v >= 4 ? 'lav' : 'middels'; (st[b] = st[b] || []).push(num(s.feel)); }
+    }
+    for (const k of Object.keys(sl)) out.feelBySleep[k] = mean(sl[k]);
+    for (const k of Object.keys(st)) out.feelByStress[k] = mean(st[k]);
+    const first = ss.reduce((m, s) => (s.date < m ? s.date : m), today || dayKey(new Date()));
+    out.sessionsPerWeek = ss.length >= 4 ? r1(ss.length / Math.max(1, (daysBetween(first, today || dayKey(new Date())) + 1) / 7)) : null;
+    return out;
+  }
+  // Slår sammen bidrag fra mange brukere. En gruppe vises bare når minst k brukere har bidratt.
+  function patternPopulation(contribs, k) {
+    k = k || 20;
+    const acc = { feelBySleep: {}, feelByStress: {} };
+    for (const c of contribs) for (const f of ['feelBySleep', 'feelByStress']) for (const [b, v] of Object.entries(c[f] || {})) if (v != null) (acc[f][b] = acc[f][b] || []).push(v);
+    const res = { k, users: contribs.length, feelBySleep: {}, feelByStress: {} };
+    for (const f of ['feelBySleep', 'feelByStress']) for (const [b, xs] of Object.entries(acc[f])) if (xs.length >= k) res[f][b] = { avg: r1(mean(xs)), n: xs.length };
+    return res;
+  }
+  // Sammenligner deg med fellesmønsteret, i én setning.
+  function populationText(pop) {
+    if (!pop) return null;
+    const s = pop.feelBySleep || {};
+    const good = s['8+'] || s['7-8'], bad = s.u6 || s['6-7'];
+    if (good && bad && good.avg - bad.avg >= 0.2) return `Blant alle som bruker appen føles øktene ${nf(good.avg - bad.avg)} poeng bedre etter 7 timer søvn eller mer enn etter kortere netter.`;
+    const t = pop.feelByStress || {};
+    if (t.lav && t.hoy && t.lav.avg - t.hoy.avg >= 0.2) return `Blant alle som bruker appen trekker høyt stress øktene ned med ${nf(t.lav.avg - t.hoy.avg)} poeng.`;
+    return null;
   }
 
   // ---------- Form: kort og lang sikt ----------
@@ -610,12 +762,13 @@
     const phase = PHASES.find((p) => p.id === athlete.phase) || null;
     const trafficLight = traffic({ readiness: r ? r.score : null, maxPain, ratio: load.ratio });
     const sg = signals(state, todayK);
-    const recs = recommendations({ readiness: r, maxPain, load, monotony: mono, weight, signals: sg });
+    const pats = patterns(state, todayK);
+    const recs = recommendations({ readiness: r, maxPain, load, monotony: mono, weight, signals: sg, patterns: pats });
     const form = formScore(state, todayK, byDate, hrvBase, rhrBase, enoughHistory, sg);
 
     return {
       today: todayK,
-      signals: sg,
+      signals: sg, patterns: pats,
       keys,
       loads,
       load,
@@ -2405,7 +2558,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, TESTS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
