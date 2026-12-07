@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '91'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '92'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2413,6 +2413,18 @@
     return `<svg class="mspark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}"/></svg>`;
   }
 
+  // Formen til utøveren for coachen: fem streker, et ord og retningen siden i går, i stedet for et tall.
+  function athForm(s, t) {
+    const v = s.readiness == null || t === 'ukjent' ? null : s.readiness;
+    const z = zoneOf(v);
+    const tr0 = (s.trend || []).map((x) => x.readiness).filter((x) => x != null);
+    const prev = tr0.length > 1 ? tr0[tr0.length - 2] : null;
+    const d = v != null && prev != null ? v - prev : null;
+    const dir = d == null ? '' : d >= 5 ? `<em class="up" title="Bedre enn i går">↑</em>` : d <= -5 ? `<em class="down" title="Dårligere enn i går">↓</em>` : `<em class="flat" title="Som i går">→</em>`;
+    return `<span class="ath-form${v == null ? ' none' : ''} z-${z ? z.k : 'na'}">${formBars(v)}
+      <span class="af-w">${v == null ? 'Ukjent' : esc(z.label)}${dir}</span>
+      <small>${v == null ? 'ingen innsjekk' : esc({ lav: 'lett dag', littlav: 'rolig dag', god: 'vanlig trening', vgod: 'hard trening', topp: 'kan gi maks' }[z.k])}</small></span>`;
+  }
   function athleteCard(f) {
     const s = f.summary || {};
     const th = Chat.byPerson(f.athleteId);
@@ -2429,7 +2441,7 @@
       <span class="ath-main"><span class="ath-top"><b>${esc(s.name)}</b>${unread}</span>
         <span class="ath-status s-${esc(t)}">${esc(STATUS[t][0])}</span>
         <span class="ath-meta">${meta.map(esc).join(' · ')}</span></span>
-      <span class="ath-score"><b>${s.readiness == null || t === 'ukjent' ? '–' : s.readiness}</b>${miniSpark(s.trend)}</span></button>`;
+      ${athForm(s, t)}</button>`;
   }
 
   function viewFolgerHjem() {

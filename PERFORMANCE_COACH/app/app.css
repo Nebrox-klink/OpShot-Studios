@@ -2412,3 +2412,14 @@ div.exhd-main { cursor: default; }
 .rt-mid small { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
 .rt-mid b { font: 800 60px/1.05 var(--round); font-variant-numeric: tabular-nums; }
 .rt-mid span { font-size: 14px; color: var(--muted); font-weight: 600; }
+/* Coach-lista: form som streker, ord og retning i stedet for tall */
+.ath-form { flex: none; display: grid; justify-items: center; gap: 3px; min-width: 76px; text-align: center; }
+.ath-form .fvb { height: 26px; gap: 3px; }
+.ath-form .fvb i { width: 6px; }
+.af-w { font: 800 14px/1.1 var(--round); display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.af-w em { font-style: normal; font-size: 15px; }
+.af-w em.up { color: var(--green); } .af-w em.down { color: var(--red); } .af-w em.flat { color: var(--muted); }
+.ath-form small { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.ath-form.none .af-w { color: var(--muted); font-weight: 600; }
+.ath-form.z-lav .af-w, .ath-form.z-littlav .af-w { color: var(--orange, #ff9500); }
+.ath-form.z-vgod .af-w, .ath-form.z-topp .af-w { color: var(--green); }
