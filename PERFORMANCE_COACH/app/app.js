@@ -53,6 +53,7 @@
     target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
     trend: '<path d="M3.5 17.5l5.5-5.5 4 4 7.5-7.5"/><path d="M15 8.5h5.5V14"/>',
     scale: '<path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/>',
+    image: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 15.5l-4.5-4.5-8.5 8"/>',
     pattern: '<circle cx="6" cy="7" r="2.3"/><circle cx="18" cy="6" r="2.3"/><circle cx="12" cy="17.5" r="2.3"/><path d="M8.2 7.6l7.5-1.2M7.2 9l3.7 6.4M16.9 8.1l-3.8 7.3"/>',
     moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
     users: '<circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.7-3.4 3.1-5.2 6-5.2s5.3 1.8 6 5.2"/><path d="M15.5 5.4a3.3 3.3 0 0 1 0 6.3M17.5 14.6c1.8.7 3 2.3 3.4 4.9"/>',
@@ -136,7 +137,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '105'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '106'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2272,6 +2273,29 @@
   const socType = (t) => tr(SESSION_TYPES[t] || t);
   const socFmtVal = (v, unit) => `${fmt(v, unit === 's' ? 2 : v % 1 ? 1 : 0)} ${unit}`;
 
+  // Visualiseringen øverst i et innlegg: bilde, kroppen med musklene økta traff, intensitetsmåler eller store tall.
+  function spVisual(x) {
+    if (x.photo) return `<div class="spv spv-photo"><img src="${x.photo}" alt="${esc(tr('Bilde fra økta'))}" loading="lazy"></div>`;
+    const kind = x.cover || (x.regions && x.regions.length ? 'kropp' : x.rpe != null ? 'intensitet' : 'tall');
+    const feel = x.feel ? `<span class="spv-feel" title="${esc(tr(FEEL_TEXT[x.feel]))}">${FEEL_FACE[x.feel]}<small>${esc(tr(FEEL_TEXT[x.feel]))}</small></span>` : '';
+    if (kind === 'kropp' && x.regions && x.regions.length) {
+      const lv = Object.fromEntries(x.regions.map((r, i) => [r, 1 - i * 0.22]));
+      const back = x.regions.filter((r) => ['rygg', 'korsrygg', 'sete', 'baklar', 'nakke'].includes(r)).length > x.regions.length / 2;
+      return `<div class="spv spv-body"><div class="spv-fig">${bodyFig({ view: back ? 'back' : 'front', lv })}</div>
+        <div class="spv-txt"><small>${esc(tr('Trente'))}</small>${x.regions.slice(0, 3).map((r) => `<b>${esc(tr(FIG_REGIONS[r] || r))}</b>`).join('')}${feel}</div></div>`;
+    }
+    if (kind === 'intensitet' && x.rpe != null) {
+      const a = Math.max(0, Math.min(10, x.rpe)) / 10;
+      const deg = -90 + a * 180;
+      return `<div class="spv spv-int"><svg viewBox="0 0 120 70" aria-hidden="true"><defs><linearGradient id="spvg-${esc(x.id.replace(/\W/g, ''))}" x1="0" x2="1"><stop offset="0" stop-color="#a5f3ec"/><stop offset=".55" stop-color="#00b3ff"/><stop offset="1" stop-color="#f03e3e"/></linearGradient></defs>
+        <path d="M12 62a48 48 0 0 1 96 0" fill="none" stroke="rgba(127,127,127,.18)" stroke-width="10" stroke-linecap="round"/>
+        <path d="M12 62a48 48 0 0 1 96 0" fill="none" stroke="url(#spvg-${esc(x.id.replace(/\W/g, ''))})" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.round(a * 100)} 100"/>
+        <g style="transform:rotate(${deg}deg);transform-origin:60px 62px"><path d="M60 62 L60 22" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g><circle cx="60" cy="62" r="5" fill="currentColor"/></svg>
+        <div class="spv-txt"><small>${esc(tr('Intensitet'))}</small><b>${x.rpe}/10</b><span>${esc(tr(RPE_TEXT[x.rpe] || ''))}</span>${feel}</div></div>`;
+    }
+    return `<div class="spv spv-num"><b>${fmt(x.minutes, 0)}<small> min</small></b>${x.load != null ? `<span>${esc(tr('Belastning'))} ${fmt(x.load, 0)}</span>` : ''}${feel}</div>`;
+  }
+
   function socPostHtml(x, showOwner) {
     const o = x.owner || {};
     const head = showOwner !== false ? `<button type="button" class="sp-head" data-action="soc-user" data-id="${esc(o.id)}">
@@ -2286,13 +2310,13 @@
       const st = [[fmt(x.minutes, 0) + ' min', 'Tid'], x.km ? [fmt(x.km, 1) + ' km', 'Distanse'] : null, x.load != null ? [fmt(x.load, 0), 'Belastning'] : null,
         x.rpe != null ? [x.rpe + '/10', 'Intensitet'] : null, x.hrAvg ? [x.hrAvg + ' bpm', 'Snittpuls'] : null,
         x.rounds ? [String(x.rounds), 'Runder'] : null, x.sprints ? [String(x.sprints), 'Sprinter'] : null].filter(Boolean).slice(0, 4);
-      body = `<div class="sp-title">${esc(socType(x.type))}</div>
+      body = `${spVisual(x)}<div class="sp-title">${x.fromPlan ? `<span class="pill plan">${glyph('target')} ${esc(tr('Fra planen'))}</span>` : ''}<span>${esc(x.title || socType(x.type))}${x.title ? ` <small class="muted">${esc(socType(x.type))}</small>` : ''}</span></div>
         <div class="sp-stats">${st.map(([v, l]) => `<div><b>${esc(v)}</b><small>${esc(tr(l))}</small></div>`).join('')}</div>`;
     }
     const by = x.kudosBy && x.kudosBy.length ? `<span class="muted small">${esc(x.kudosBy.join(', '))}${x.kudos > x.kudosBy.length ? ` ${esc(tr('og'))} ${x.kudos - x.kudosBy.length} ${esc(tr('til'))}` : ''}</span>` : '';
     const own = me && o.id === me.id;
     return `<article class="card sp">${head}${body}
-      <div class="sp-foot"><button type="button" class="sp-kudos${x.mine ? ' on' : ''}" data-action="soc-kudos" data-owner="${esc(o.id)}" data-id="${esc(x.id)}" ${own && !x.kudos ? 'disabled' : ''} aria-pressed="${!!x.mine}">
+      <div class="sp-foot"><button type="button" class="sp-kudos${x.mine ? ' on' : ''}${x.id === Social.popId ? ' pop' : ''}" data-action="soc-kudos" data-owner="${esc(o.id)}" data-id="${esc(x.id)}" ${own && !x.kudos ? 'disabled' : ''} aria-pressed="${!!x.mine}">
         ${glyph('heart')}<span>${x.kudos ? x.kudos : ''} ${esc(tr(own ? 'Heia' : x.mine ? 'Heiet' : 'Heia'))}</span></button>${by}</div></article>`;
   }
 
@@ -2973,6 +2997,43 @@
         <button type="button" class="btn block lg-save" data-action="sess-next">${esc(tr('Neste'))}<small>${esc(tr('Hvordan gikk økta?'))}</small></button>
       </form>`;
   }
+  // Del i feeden: velg hvordan økta vises for vennene dine, eller legg til et bilde.
+  const COVER_OPT = [['', 'Auto'], ['kropp', 'Kropp'], ['intensitet', 'Intensitet'], ['tall', 'Tall']];
+  function sessShareHtml() {
+    if (!Social.on()) return '';
+    const c = sessDraft.cover || '';
+    return `<section class="card lg-share">
+      <div class="lg-row lg-tight"><span class="lg-lbl">${esc(tr('Vises i feeden'))}</span><small class="muted">${esc(tr('Bare vennene du har godtatt'))}</small></div>
+      ${sessDraft.photo ? `<div class="lg-photo"><img src="${sessDraft.photo}" alt="${esc(tr('Bilde fra økta'))}"><button type="button" class="linkbtn" data-action="sess-photo-del">${esc(tr('Fjern bildet'))}</button></div>`
+        : `<div class="lg-covers" role="radiogroup" aria-label="${esc(tr('Visualisering'))}">${COVER_OPT.map(([k, l]) => `<button type="button" role="radio" data-action="sess-cover" data-id="${k}" aria-checked="${c === k}">${coverIcon(k || 'auto')}<span>${esc(tr(l))}</span></button>`).join('')}</div>
+      <label class="btn block ghost lg-addphoto">${glyph('image')}<span>${esc(tr('Legg til bilde'))}</span><input type="file" accept="image/*" data-change="sess-photo" hidden></label>`}
+    </section>`;
+  }
+  // Små egne symboler for visualiseringene.
+  const coverIcon = (k) => `<svg viewBox="0 0 24 24" class="cov-ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${{
+    auto: '<path d="M12 3.5l1.9 4.6 4.6 1.9-4.6 1.9L12 16.5l-1.9-4.6L5.5 10l4.6-1.9z"/><path d="M18 15.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/>',
+    kropp: '<circle cx="12" cy="4.5" r="2"/><path d="M8 8.5h8l-1 6h-6zM10 14.5l-.6 6M14 14.5l.6 6M8 8.5l-2.5 5M16 8.5l2.5 5"/>',
+    intensitet: '<path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/>',
+    tall: '<path d="M5 19V11M10 19V5M15 19v-6M20 19V8"/>',
+  }[k]}</svg>`;
+  async function sessPhoto(file) {
+    if (!file || !sessDraft) return;
+    try {
+      // Leses som data-URL: sikkerhetsreglene (CSP) tillater ikke blob:-bilder.
+      const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const k = Math.min(1, 640 / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      let q = 0.72, data = cv.toDataURL('image/jpeg', q);
+      while (data.length > 200000 && q > 0.35) { q -= 0.1; data = cv.toDataURL('image/jpeg', q); }
+      if (data.length > 235000) { toast(tr('Bildet er for stort'), true); return; }
+      sessDraft.photo = data;
+      const y = window.scrollY; render(); window.scrollTo(0, y);
+    } catch (e) { toast(tr('Klarte ikke å lese bildet'), true); }
+  }
+
   function sessAskHtml(load) {
     const name = SESSION_TYPES[sessDraft.type] ? tr(SESSION_TYPES[sessDraft.type]) : sessDraft.type;
     const dt = sessDraft.date || today();
@@ -2987,6 +3048,7 @@
           <div class="rpe-ends"><span>${esc(tr('Veldig lett'))}</span><span>${esc(tr('Maks'))}</span></div>
           <div class="lg-load"><span>${esc(tr('Belastning'))}</span><b id="load-prev">${load}</b><small>RPE × min</small></div>
         </section>
+        ${sessShareHtml()}
         <button class="btn block lg-save" type="submit">${esc(tr('Lagre økt'))}</button>
       </form>`;
   }
@@ -3518,6 +3580,7 @@
     const t = e.target;
     if (!t || !t.matches) return;
     if (t.matches('input[data-change="prog-file"]')) { progFile(t.files && t.files[0]); return; }
+    if (t.matches('input[data-change="sess-photo"]')) { sessPhoto(t.files && t.files[0]); return; }
     if (t.matches('input[data-all-to]')) { t.form.querySelectorAll('input[name="to"]').forEach((x) => { x.checked = t.checked; }); return; }
     if (t.matches('input[name="to"]') && t.form) { const all = t.form.querySelector('[data-all-to]'); if (all) all.checked = [...t.form.querySelectorAll('input[name="to"]')].every((x) => x.checked); return; }
     if (t.matches('input[data-dq]')) {
@@ -7789,9 +7852,16 @@
   // ---------- Skjemahandlere ----------
 
   // Lagrer en økt i loggen og i planen: krysser av planpunktet den kom fra, eller legger den inn som gjennomført.
+  // Bilder tar plass i dataene: bare de 12 nyeste øktene beholder bildet sitt.
+  const PHOTO_KEEP = 12;
+  function prunePhotos() {
+    const withPhoto = state.sessions.filter((x) => x.photo).sort((a, b) => b.date.localeCompare(a.date));
+    for (const x of withPhoto.slice(PHOTO_KEEP)) delete x.photo;
+  }
   function logSession(s, planId) {
     if (planId) s.planId = planId;
     state.sessions.push(s);
+    if (s.photo) prunePhotos();
     touch();
     if (isFollower()) return;
     // Faktisk tid og innsats inn i planen der utøveren selv eier punktet (coachens punkter krysses bare av).
@@ -7907,6 +7977,9 @@
       if (sessDraft.healthId) s.healthId = sessDraft.healthId;
       if (sessDraft.hr) s.hr = sessDraft.hr;
       if (sessDraft.feel) s.feel = sessDraft.feel;
+      if (sessDraft.planId && sessDraft.label) s.title = String(sessDraft.label).slice(0, 80);
+      if (sessDraft.cover) s.cover = sessDraft.cover;
+      if (sessDraft.photo) s.photo = sessDraft.photo;
       const planId = sessDraft.planId || null;
       if (sportOf().combat) { if (sessDraft.rounds) s.rounds = sessDraft.rounds; }
       else if (sportOf().kind === 'mosjon' || sportOf().kind === 'styrke' || sportOf().kind === 'teknikk' || sportOf().kind === 'funksjonell') { /* ingen teller */ }
@@ -8691,6 +8764,8 @@
     if (action === 'soc-kudos') {
       const art = btn.closest('.sp');
       const title = art && art.querySelector('.sp-title') ? art.querySelector('.sp-title').textContent.trim() : '';
+      Social.popId = btn.getAttribute('aria-pressed') === 'true' ? null : id;
+      setTimeout(() => { Social.popId = null; }, 800);
       try { await Social.kudos(btn.dataset.owner, id, title); } catch (err) { toast(err.message, true); }
       const y = Social.isOpen ? null : window.scrollY; render(); if (y != null) window.scrollTo(0, y); return;
     }
@@ -8835,6 +8910,8 @@
       if (!sessDraft.type) { toast(tr('Skriv hva slags økt det var, eller velg en type')); if (own) own.focus(); return; }
       sessDraft.step = 2; render(); window.scrollTo(0, 0); return;
     }
+    if (action === 'sess-cover' && sessDraft) { sessDraft.cover = id || ''; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+    if (action === 'sess-photo-del' && sessDraft) { delete sessDraft.photo; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     if (action === 'sess-back' && sessDraft) { sessDraft.step = 1; render(); return; }
     if (action === 'sess-rpe' && sessDraft) { sessDraft.rpe = Number(id); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     if (action === 'fig-view') { figView = id === 'back' ? 'back' : 'front'; render(); return; }

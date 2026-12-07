@@ -139,4 +139,18 @@ async function api() {
   }
 }
 
-(async () => { unit(); await api(); })().then(() => console.log('\nsocial: alle tester bestått')).catch((e) => { console.error(e); process.exit(1); });
+// Feed: økter fra planen merkes, viser tittel, muskelgrupper, valgt visualisering og trygge bilder.
+function feedExtras() {
+  const ok = 'data:image/jpeg;base64,' + 'A'.repeat(100);
+  const posts = SO.postsOf({ sessions: [
+    { id: 'p', date: '2026-12-09', type: 'styrke', note: 'knebøy', minutes: 60, rpe: 8, feel: 4, planId: 'x', title: 'Bein', cover: 'intensitet', photo: ok },
+    { id: 'q', date: '2026-12-08', type: 'Løping', minutes: 30, cover: 'ukjent', photo: 'javascript:alert(1)' },
+  ] }, null, '2026-12-10');
+  const [p, q] = posts;
+  assert.equal(p.fromPlan, true); assert.equal(p.title, 'Bein'); assert.equal(p.feel, 4);
+  assert.equal(p.cover, 'intensitet'); assert.equal(p.photo, ok); assert.equal(p.regions[0], 'lar');
+  assert.equal(q.cover, undefined); assert.equal(q.photo, undefined); assert.equal(q.fromPlan, undefined);
+  assert.ok(!('note' in p));
+}
+
+(async () => { unit(); feedExtras(); await api(); })().then(() => console.log('\nsocial: alle tester bestått')).catch((e) => { console.error(e); process.exit(1); });

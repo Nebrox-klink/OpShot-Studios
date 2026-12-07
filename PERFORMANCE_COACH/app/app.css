@@ -2767,3 +2767,43 @@ button.en-day.today .en-l { text-decoration: underline; text-underline-offset: 3
 .lg-sum-e { margin-left: auto; color: var(--accent); font-weight: 600; font-size: 13px; }
 .lg-ask { margin-top: 0; }
 .lg2 label.lg-row .lg-date { width: auto; max-width: 58%; flex: none; }
+
+/* Feed: levende innlegg med visualisering eller bilde */
+.spv { margin: 12px -16px 0; position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 14px 18px;
+  background: radial-gradient(120% 140% at 0% 0%, rgba(0,179,255,.16), transparent 60%), linear-gradient(135deg, rgba(165,243,236,.10), rgba(0,179,255,.06)); }
+.spv-photo { padding: 0; display: block; background: var(--surface-2); }
+.spv-photo img { display: block; width: 100%; max-height: 360px; object-fit: cover; }
+.spv-fig { width: 78px; flex: none; }
+.spv-fig .fig { width: 100%; height: auto; max-height: 150px; }
+.spv-txt { display: grid; gap: 2px; min-width: 0; }
+.spv-txt small { font: 700 10.5px var(--round, inherit); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.spv-txt b { font: 700 17px/1.25 var(--round, inherit); }
+.spv-txt span { font-size: 13px; color: var(--muted); }
+.spv-int svg { width: 120px; flex: none; color: var(--ink); }
+.spv-int .spv-txt b { font-size: 26px; }
+.spv-num { flex-direction: column; align-items: flex-start; gap: 4px; padding: 18px; }
+.spv-num b { font: 800 44px/1 var(--round, inherit); letter-spacing: -.02em; background: linear-gradient(90deg, #00b3ff, #a5f3ec); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.spv-num b small { font-size: 16px; }
+.spv-num > span { color: var(--muted); font-size: 13px; }
+.spv-feel { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.spv-feel .feel-ic { width: 20px; height: 20px; }
+.spv-num .spv-feel, .spv-photo + .spv-feel { margin-top: 2px; }
+.pill.plan { background: rgba(0,179,255,.14); color: #00a3e8; }
+.pill.plan .glyph { width: 12px; height: 12px; }
+.sp-title small { font-weight: 500; font-size: 13px; }
+.sp-kudos { transition: transform .15s; }
+.sp-kudos:active { transform: scale(.92); }
+.sp-kudos.pop .glyph { animation: kudosPop .55s cubic-bezier(.2,1.6,.4,1); }
+@keyframes kudosPop { 0% { transform: scale(1); } 40% { transform: scale(1.6) rotate(-10deg); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .sp-kudos.pop .glyph { animation: none; } }
+/* Del i feeden i loggskjemaet */
+.lg-share { padding: 12px 14px; }
+.lg-covers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 8px; }
+.lg-covers button { appearance: none; border: 1px solid var(--line); background: none; color: var(--ink); border-radius: 12px; padding: 8px 2px; display: grid; justify-items: center; gap: 4px; font: 600 12px inherit; font-family: inherit; cursor: pointer; }
+.lg-covers button[aria-checked="true"] { border-color: #00b3ff; background: rgba(0,179,255,.12); color: #00a3e8; }
+.cov-ic { width: 22px; height: 22px; }
+.lg-addphoto { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.lg-addphoto .glyph { width: 18px; height: 18px; }
+.lg-photo { margin-top: 10px; display: grid; gap: 6px; justify-items: start; }
+.lg-photo img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; }
+.spv-txt .spv-feel small { font: 500 12.5px var(--font, inherit); text-transform: none; letter-spacing: 0; }

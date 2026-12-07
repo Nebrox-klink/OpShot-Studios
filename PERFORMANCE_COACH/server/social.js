@@ -12,6 +12,8 @@ const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
 // Hva brukeren kan velge å dele. Økter og aktivitetsnivå er på som standard, tester også.
 const SHARE_KEYS = ['sessions', 'tests', 'activity'];
 const DEFAULT_SHARE = { sessions: true, tests: true, activity: true };
+// Visualiseringene en økt kan vises med i feeden. Ellers velger appen selv.
+const COVERS = ['kropp', 'intensitet', 'tall'];
 
 // Bare feltene som er med i b endres. Alle som vil følge, må godkjennes av brukeren, på samme måte som en coach.
 function cleanProfile(b, prev) {
@@ -67,6 +69,16 @@ function postsOf(state, share, today, days = 60) {
       if (num(s.km)) p.km = s.km;
       if (num(s.rounds)) p.rounds = s.rounds;
       if (num(s.sprints)) p.sprints = s.sprints;
+      // Fra planen: tittelen på planpunktet. Kroppsfølelse 1–5. Hvilke muskelgrupper økta traff.
+      if (s.planId) p.fromPlan = true;
+      const title = str(String(s.title || ''), 80);
+      if (title) p.title = title;
+      const feel = num(Number(s.feel));
+      if (feel >= 1 && feel <= 5) p.feel = feel;
+      const reg = PC.sessionRegions(s);
+      if (reg) p.regions = Object.entries(reg).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => k);
+      if (COVERS.includes(s.cover)) p.cover = s.cover;
+      if (typeof s.photo === 'string' && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(s.photo) && s.photo.length < 240000) p.photo = s.photo;
       out.push(p);
     }
   }
@@ -141,4 +153,4 @@ function statsOf(state, share, today) {
   return out;
 }
 
-module.exports = { cleanProfile, postsOf, statsOf, activityLevel, weekStart, SHARE_KEYS, DEFAULT_SHARE };
+module.exports = { COVERS, cleanProfile, postsOf, statsOf, activityLevel, weekStart, SHARE_KEYS, DEFAULT_SHARE };
