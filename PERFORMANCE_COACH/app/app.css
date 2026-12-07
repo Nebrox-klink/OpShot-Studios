@@ -2442,3 +2442,6 @@ button.en-day.today .en-l { text-decoration: underline; text-underline-offset: 3
 @keyframes enL { from { transform: translateX(24px); opacity: .5; } to { transform: none; opacity: 1; } }
 @keyframes enR { from { transform: translateX(-24px); opacity: .5; } to { transform: none; opacity: 1; } }
 .energy-card .en-top { flex-wrap: wrap; row-gap: 8px; }
+.feel-ic { width: 26px; height: 26px; display: block; }
+.feel-ic.f1 { color: #ff453a; } .feel-ic.f2 { color: #ff9f0a; } .feel-ic.f3 { color: #ffd60a; } .feel-ic.f4 { color: #a8d86e; } .feel-ic.f5 { color: #30d158; }
+.sess-s .feel-ic { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }

@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '93'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '94'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -4712,7 +4712,12 @@
   }
   // Når økta avsluttes: to raske spørsmål. Kroppen 1–5 og hvor tungt 1–10.
   const FEEL_TEXT = ['', 'Veldig dårlig', 'Dårlig', 'Greit', 'Bra', 'Veldig bra'];
-  const FEEL_FACE = ['', '😣', '🙁', '😐', '🙂', '😄'];
+  // Egne ansiktssymboler for kroppsfølelse 1–5 (ingen emojier): ring, øyne og en munn som går fra trist til glad.
+  const FEEL_MOUTH = ['', 'M8 16.6c1.2-1.9 6.8-1.9 8 0', 'M8.6 16c1.1-1 5.7-1 6.8 0', 'M8.6 15.4h6.8', 'M8.6 14.6c1.1 1.2 5.7 1.2 6.8 0', 'M8 14c1.2 2.6 6.8 2.6 8 0'];
+  const feelIcon = (n) => `<svg class="feel-ic f${n}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="9" cy="10" r="1.25" fill="currentColor"/><circle cx="15" cy="10" r="1.25" fill="currentColor"/>
+    <path d="${FEEL_MOUTH[n]}" fill="${n === 5 ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const FEEL_FACE = [0, 1, 2, 3, 4, 5].map((n) => (n ? feelIcon(n) : ''));
   function recAsk() {
     return `<section class="rec-ask">
       <h3>${esc(tr('Hvordan føltes kroppen?'))}</h3>
@@ -7212,7 +7217,7 @@
       const at = `${day}${time ? ` ${tr('kl.')} ${time}` : ''}`;
       const head = type === 'innsjekk' ? `${tr('Husk innsjekken')} ${at}.` : type === 'mote' ? `${tr('Påminnelse: møte')} ${at}.` : type === 'frist' ? `${tr('Påminnelse: frist')} ${at}.` : `${tr('Påminnelse')} (${at}):`;
       if (type === 'annet' && !note) return ['Skriv hva påminnelsen gjelder', true];
-      const text = `🔔 ${head}${note ? ' ' + note : ''}`;
+      const text = `${head}${note ? ' ' + note : ''}`;
       if (!Chat.threads) await Chat.loadThreads();
       let n = 0;
       for (const id of to) {
