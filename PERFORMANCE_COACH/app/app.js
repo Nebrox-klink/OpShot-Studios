@@ -134,7 +134,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '88'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '89'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2862,9 +2862,9 @@
       ${sessDraft.healthId || sessDraft.planId ? '' : workoutsCard()}
       ${sd ? Drafts.bar('session', sd) : ''}
       ${fromHealth}${fromPlan}
-      ${sessDraft.healthId ? '' : sessDraft.hr ? `<div class="card hr-card"><div class="row"><b><span style="color:var(--red)">${glyph('heart', 'inl')}</span> ${esc(tr('Pulsopptak'))}</b><button type="button" class="linkbtn" data-action="hrrec-drop">${esc(tr('Fjern'))}</button></div>
+      ${sessDraft.healthId ? '' : sessDraft.hr ? `<div class="card hr-card"><div class="row"><b><span style="color:var(--red)">${glyph('heart', 'inl')}</span> ${esc(tr('Live puls og soner'))}</b><button type="button" class="linkbtn" data-action="hrrec-drop">${esc(tr('Fjern'))}</button></div>
         <p class="muted small" style="margin:2px 0 6px">${fmtDur(sessDraft.hr.duration)} · ${esc(tr('snitt'))} ${sessDraft.hr.avg} · ${esc(tr('maks'))} ${sessDraft.hr.max} bpm</p>${hrGraph(sessDraft.hr.series, sessDraft.hr.maxHr, { id: 'draft', h: 120 })}</div>`
-        : `<button type="button" class="rec-entry" data-action="hrrec-open"><span class="rec-ic" aria-hidden="true">${glyph('heart')}</span><span><b>${esc(tr('Ta opp økt med puls'))}</b><small>${esc(tr('Pulsbelte eller klokke'))}</small></span><span class="chev" aria-hidden="true">›</span></button>`}
+        : recEntryHtml()}
       <form data-form="session" novalidate class="lg">
         <section class="card lg-card">
           <div class="lg-lbl">Type økt</div>
@@ -4521,7 +4521,7 @@
       if (this.status === 'running') this.pause();
       clearInterval(this.timer); this.keepAwake(false);
       this.status = 'done'; this.min = false; this.open = true;
-      localStorage.removeItem(REC_KEY);
+      this.persist(); // resultatet overlever at appen lukkes før det er lagret som økt
       paintRec();
     },
     reset() {
@@ -4541,7 +4541,7 @@
     persist() {
       this.savedAt = Date.now();
       try {
-        localStorage.setItem(REC_KEY, JSON.stringify({ startAt: this.startAt, pausedMs: this.pausedMs, pauseAt: this.status === 'paused' ? this.pauseAt : Date.now(), type: this.type,
+        localStorage.setItem(REC_KEY, JSON.stringify({ startAt: this.startAt, pausedMs: this.pausedMs, pauseAt: this.status === 'running' ? Date.now() : this.pauseAt, type: this.type, done: this.status === 'done',
           s: this.samples.map((x) => [x.t, x.bpm || 0]) }));
       } catch (e) { /* fullt lager */ }
     },
@@ -4549,8 +4549,8 @@
       try {
         const r = JSON.parse(localStorage.getItem(REC_KEY) || 'null');
         if (!r || !r.startAt) return;
-        Object.assign(this, { status: 'paused', startAt: r.startAt, pausedMs: r.pausedMs || 0, pauseAt: r.pauseAt || Date.now(), type: r.type || 'kondisjon',
-          samples: (r.s || []).map(([t, b]) => ({ t, bpm: b || null })), open: true, min: true });
+        Object.assign(this, { status: r.done ? 'done' : 'paused', startAt: r.startAt, pausedMs: r.pausedMs || 0, pauseAt: r.pauseAt || Date.now(), type: r.type || 'kondisjon',
+          samples: (r.s || []).map(([t, b]) => ({ t, bpm: b || null })), open: true, min: !r.done });
       } catch (e) { localStorage.removeItem(REC_KEY); }
     },
     summary() { return PC.hrSummary(this.samples, this.maxHr()); },
@@ -4618,14 +4618,95 @@
         <span class="zt"><i style="width:${Math.round((sec / total) * 100)}%;background:${z.color}"></i></span><span class="zs">${fmtDur(sec)}</span></div>`;
     }).join('')}</div>`;
   }
+  // Inngangen i loggen: viser at dette er en live pulsmåler med soner, ikke bare et opptak.
+  function recEntryHtml() {
+    const busy = Rec.status === 'running' || Rec.status === 'paused';
+    const zs = PC.HR_ZONES.map((z) => `<i style="background:${z.color}"></i>`).join('');
+    return `<button type="button" class="rec-entry live" data-action="${busy ? 'hrrec-show' : 'hrrec-open'}">
+      <span class="rec-ic" aria-hidden="true"><span class="rec-ic-h">${glyph('heart')}</span></span>
+      <span class="rec-ent-t"><b>${esc(tr('Live puls og soner'))} <em class="live-tag"><span class="dotlive"></span>LIVE</em></b>
+        <small>${esc(tr(busy ? 'Opptak pågår. Trykk for å se pulsen.' : 'Se pulsen og sonen din i sanntid. Alt lagres når du stopper.'))}</small>
+        <svg class="ecg" viewBox="0 0 120 18" aria-hidden="true"><path class="base" d="M0 10 H30 L35 10 L39 2 L44 17 L48 10 H70 L75 10 L79 2 L84 17 L88 10 H120"></path><path class="run" pathLength="100" d="M0 10 H30 L35 10 L39 2 L44 17 L48 10 H70 L75 10 L79 2 L84 17 L88 10 H120"></path></svg>
+        <span class="zstripe" aria-hidden="true">${zs}</span></span>
+      <span class="chev" aria-hidden="true">›</span></button>`;
+  }
+  // Sonemåler: en bue i fem soner, markør for pulsen nå og et hjerte som slår i takt med pulsen.
+  const GA = { cx: 130, cy: 128, r: 104, a0: 135, sweep: 270 };
+  const gPt = (deg, r) => { const a = (deg * Math.PI) / 180; return [GA.cx + r * Math.cos(a), GA.cy + r * Math.sin(a)]; };
+  const gArc = (d0, d1, r) => { const [x0, y0] = gPt(d0, r), [x1, y1] = gPt(d1, r); return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${d1 - d0 > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
+  const gFrac = (b, max) => Math.max(0, Math.min(1, (b / max - 0.5) / 0.5));
+  function recGauge(b, max) {
+    const zk = PC.hrZone(b, max);
+    const segs = PC.HR_ZONES.map((z, i) => {
+      const d0 = GA.a0 + (GA.sweep / 5) * i + 1.5, d1 = GA.a0 + (GA.sweep / 5) * (i + 1) - 1.5;
+      const [lx, ly] = gPt((d0 + d1) / 2, GA.r + 25);
+      return `<path class="gz${zk === z.k ? ' on' : ''}" data-z="${z.k}" d="${gArc(d0, d1, GA.r)}" stroke="${z.color}"></path>
+        <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" class="gzl" fill="${z.color}">Z${z.k}</text>`;
+    }).join('');
+    const deg = GA.a0 + GA.sweep * gFrac(b || 0, max);
+    const z = PC.HR_ZONES[zk - 1];
+    return `<div class="rgauge" id="rec-gauge" style="--zc:${z ? z.color : 'var(--grey)'}">
+      <svg viewBox="-14 -18 288 254" aria-hidden="true">
+        <path d="${gArc(GA.a0, GA.a0 + GA.sweep, GA.r)}" class="gtrack"></path>${segs}
+        <g id="rec-mark" style="transform:rotate(${deg.toFixed(1)}deg);transform-origin:${GA.cx}px ${GA.cy}px;${b ? '' : 'opacity:0'}">
+          <circle cx="${GA.cx + GA.r}" cy="${GA.cy}" r="11" class="gmark"></circle></g>
+      </svg>
+      <div class="rg-mid">
+        <span class="rg-heart${b ? ' beat' : ''}" id="rec-heart" style="--beat:${b ? (60 / b).toFixed(3) : 1}s">${glyph('heart')}</span>
+        <div class="rg-bpm" id="rec-bpm">${b || '–'}</div><div class="rg-unit">bpm</div>
+        <div class="rg-zone" id="rec-zname">${esc(recZoneText(b, max))}</div>
+      </div></div>`;
+  }
+  function recZoneText(b, max) {
+    if (!b) return tr(Rec.conn === 'on' ? 'Venter på puls…' : Rec.conn === 'lost' ? 'Mistet kontakt' : 'Ingen pulsmåler');
+    const z = PC.HR_ZONES[PC.hrZone(b, max) - 1];
+    return `${z ? `${tr('Sone')} ${z.k} · ${tr(z.name)}` : tr('Under sone 1')} · ${Math.round((b / max) * 100)} %`;
+  }
+  // Tid i hver sone, live: én stablet stripe og fem ruter. Sonen du er i nå lyser.
+  function recZoneStrip(zones, cur) {
+    const total = PC.HR_ZONES.reduce((a, z) => a + (zones[z.k] || 0), 0);
+    return `<div class="rzs">${PC.HR_ZONES.map((z) => `<i style="flex:${total ? zones[z.k] || 0 : 1} 1 0;background:${z.color};${total ? '' : 'opacity:.25'}"></i>`).join('')}</div>
+      <div class="rzc">${PC.HR_ZONES.map((z) => `<div class="${cur === z.k ? 'on' : ''}" style="--zc:${z.color}"><b>Z${z.k}</b><span>${fmtDur(zones[z.k] || 0)}</span><small>${esc(tr(z.name))}</small></div>`).join('')}</div>`;
+  }
+  function recLiveRest() {
+    const max = Rec.maxHr(); const b = Rec.live();
+    if (Rec.status === 'idle') return '';
+    const S = Rec.summary();
+    return `<div class="rec-stats">
+        <div class="wide"><small>${esc(tr('Tid'))}</small><b>${fmtDur(Rec.elapsed())}</b></div>
+        <div><small>${esc(tr('Snitt'))}</small><b>${S.avg || '–'}</b></div>
+        <div><small>${esc(tr('Maks'))}</small><b>${S.max || '–'}</b></div></div>
+      <h3 class="rec-h">${esc(tr('Tid i sonene'))}</h3>${recZoneStrip(S.zones, b ? PC.hrZone(b, max) : 0)}
+      ${hrGraph(Rec.samples, max, { live: true, dur: Rec.elapsed(), h: 140 })}`;
+  }
   function recLive() {
+    return `${recGauge(Rec.live(), Rec.maxHr())}<div id="rec-rest">${recLiveRest()}</div>`;
+  }
+  // Hvert sekund: flytt markøren og bytt tall uten å tegne måleren på nytt, så hjertet slår jevnt.
+  function recLiveUpdate() {
+    const g = document.getElementById('rec-gauge'); if (!g) return false;
     const max = Rec.maxHr(); const b = Rec.live(); const zk = PC.hrZone(b, max); const z = PC.HR_ZONES[zk - 1];
-    return `<div class="rec-big">
-        <div><div class="rec-lbl">${esc(tr('Tid'))}</div><div class="rec-time">${fmtDur(Rec.elapsed())}</div></div>
-        <div style="text-align:right"><div class="rec-lbl">${esc(tr('Puls'))}</div><div class="rec-bpm" style="color:${z ? z.color : 'var(--ink)'}">${b || '–'}<small> bpm</small></div></div>
-      </div>
-      ${Rec.status === 'idle' && Rec.conn !== 'on' ? '' : `<div class="rec-zone" style="--zc:${z ? z.color : 'var(--grey)'}">${b ? (z ? `${esc(tr('Sone'))} ${z.k} · ${esc(tr(z.name))}` : esc(tr('Under sone 1'))) + ` · ${Math.round((b / max) * 100)} %` : esc(tr(Rec.conn === 'on' ? 'Venter på puls…' : 'Ingen pulsmåler'))}</div>`}
-      ${Rec.status === 'idle' ? '' : hrGraph(Rec.samples, max, { live: true, dur: Rec.elapsed() }) + zoneBars(Rec.summary().zones)}`;
+    g.style.setProperty('--zc', z ? z.color : 'var(--grey)');
+    document.getElementById('rec-bpm').textContent = b || '–';
+    document.getElementById('rec-zname').textContent = recZoneText(b, max);
+    const m = document.getElementById('rec-mark');
+    m.style.transform = `rotate(${(GA.a0 + GA.sweep * gFrac(b || 0, max)).toFixed(1)}deg)`; m.style.opacity = b ? '' : '0';
+    const h = document.getElementById('rec-heart'); h.classList.toggle('beat', !!b); if (b) h.style.setProperty('--beat', (60 / b).toFixed(3) + 's');
+    g.querySelectorAll('.gz').forEach((p) => p.classList.toggle('on', Number(p.dataset.z) === zk));
+    const r = document.getElementById('rec-rest'); if (r) r.innerHTML = recLiveRest();
+    return true;
+  }
+  // Tidligere økter med puls, så historikken er lett å finne igjen.
+  function recHistory() {
+    const list = (state.sessions || []).filter((x) => x && x.hr && x.hr.avg).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 5);
+    if (!list.length) return `<p class="muted small">${esc(tr('Når du stopper en økt, lagres puls, soner og graf her og på økta.'))}</p>`;
+    return `<div class="rec-hist">${list.map((x) => {
+      const zz = x.hr.zones || []; const tot = PC.HR_ZONES.reduce((a, z) => a + (zz[z.k] || 0), 0) || 1;
+      return `<button type="button" class="rh" data-action="hrrec-hist" data-id="${esc(x.id)}">
+        <span class="rh-t"><b>${esc(tr(SESSION_TYPES[x.type] || x.type))}</b><small>${esc(shortDate(x.date))} · ${fmtDur(x.hr.duration || x.minutes * 60 || 0)}</small></span>
+        <span class="rh-bar">${PC.HR_ZONES.map((z) => `<i style="flex:${(zz[z.k] || 0) / tot} 1 0;background:${z.color}"></i>`).join('')}</span>
+        <span class="rh-n"><b>${x.hr.avg}</b><small>${esc(tr('snitt'))}</small></span></button>`;
+    }).join('')}</div>`;
   }
   function recConn() {
     if (Rec.conn === 'on' && Rec.dev) return `<div class="rec-conn on"><span class="dotlive"></span>${esc(Rec.dev.name)} <button type="button" class="linkbtn" data-action="hrrec-disconnect">${esc(tr('Koble fra'))}</button></div>`;
@@ -4638,7 +4719,7 @@
     if (!Rec.open) return '';
     if (Rec.min) {
       return Rec.status === 'running' || Rec.status === 'paused'
-        ? `<button type="button" id="rec-pill" class="rec-pill" data-action="hrrec-show"><span class="dotlive${Rec.status === 'paused' ? ' paused' : ''}"></span><b id="rec-pill-t">${fmtDur(Rec.elapsed())}</b><span id="rec-pill-b">${Rec.live() ? Rec.live() + ' bpm' : ''}</span><span>${esc(tr(Rec.status === 'paused' ? 'På pause' : 'Opptak'))}</span></button>` : '';
+        ? `<button type="button" id="rec-pill" class="rec-pill" data-action="hrrec-show"><span class="dotlive${Rec.status === 'paused' ? ' paused' : ''}"></span><b id="rec-pill-t">${fmtDur(Rec.elapsed())}</b><span id="rec-pill-b">${Rec.live() ? Rec.live() + ' bpm' : ''}</span><span>${esc(tr(Rec.status === 'paused' ? 'På pause' : 'Live puls'))}</span></button>` : '';
     }
     const max = Rec.maxHr();
     const typeChips = `<div class="chips rec-types">${Object.entries(SESSION_TYPES).map(([k, v]) => `<button type="button" class="chip" data-action="hrrec-type" data-id="${k}" aria-pressed="${Rec.type === k}">${esc(tr(v))}</button>`).join('')}</div>`;
@@ -4649,17 +4730,19 @@
           <div><b>${fmtDur(S.duration)}</b><small>${esc(tr('Tid'))}</small></div>
           <div><b>${S.avg || '–'}</b><small>${esc(tr('Snittpuls'))}</small></div>
           <div><b>${S.max || '–'}</b><small>${esc(tr('Makspuls'))}</small></div></div>
+        <h3 class="rec-h">${esc(tr('Tid i sonene'))}</h3>${recZoneStrip(S.zones, 0)}
         ${hrGraph(Rec.samples, max, { id: 'sum' })}
-        ${zoneBars(S.zones)}
+        <p class="muted small">${esc(tr('Trykk Lagre økt, så legges puls, soner og graf i historikken på økta.'))}</p>
         <div class="hrr-ctl"><button type="button" class="btn ghost" data-action="hrrec-discard">${esc(tr('Forkast'))}</button>
           <button type="button" class="btn" data-action="hrrec-save">${esc(tr('Lagre økt'))}</button></div>`;
     } else {
       body = `${recConn()}<div id="rec-live">${recLive()}</div>`;
       if (Rec.status === 'idle') {
         body += `<h3 class="rec-h">${esc(tr('Type økt'))}</h3>${typeChips}
-          <div class="hrr-ctl"><button type="button" class="btn block rec-go" data-action="hrrec-start">${esc(tr('Start opptak'))}</button></div>
+          <div class="hrr-ctl"><button type="button" class="btn block rec-go" data-action="hrrec-start">${glyph('heart', 'inl')} ${esc(tr('Start live økt'))}</button></div>
           <label class="field rec-max"><span>${esc(tr('Makspuls'))}</span><input type="number" inputmode="numeric" min="120" max="230" id="rec-maxhr" value="${esc(state.athlete.maxHr || '')}" placeholder="${max}"></label>
           <p class="muted small" style="margin-top:-8px">${esc(tr(state.athlete.maxHr ? 'Sonene regnes ut fra makspulsen din.' : 'Anslått fra alderen din. Skriv inn din egen hvis du vet den, så blir sonene riktigere.'))}</p>
+          <h3 class="rec-h">${esc(tr('Historikk'))}</h3>${recHistory()}
           <p class="muted small">${esc(tr('Virker med pulsbelter som Polar H10, Garmin HRM og Wahoo TICKR, og med klokker som kan sende puls over Bluetooth, som Garmin, Polar, Suunto og Coros. Slå på «Send puls» på klokken. Apple Watch trenger en egen app for å sende puls.'))}</p>`;
       } else {
         body += `<div class="hrr-ctl">${Rec.status === 'running'
@@ -4670,8 +4753,9 @@
     }
     const busy = Rec.status === 'running' || Rec.status === 'paused';
     const enter = Rec.enter; Rec.enter = false;
-    return `<div class="rec${enter ? ' enter' : ''}" role="dialog" aria-modal="true" aria-label="${esc(tr('Opptak av økt'))}">
-      <div class="rec-head"><h2>${esc(tr(Rec.status === 'done' ? 'Ferdig' : 'Opptak'))} <span class="muted">· ${esc(tr(SESSION_TYPES[Rec.type] || ''))}</span></h2>
+    return `<div class="rec${enter ? ' enter' : ''}" role="dialog" aria-modal="true" aria-label="${esc(tr('Live puls og soner'))}">
+      <div class="rec-head"><h2>${Rec.status === 'done' ? esc(tr('Økta er ferdig')) : `<span class="live-tag big${Rec.status === 'paused' ? ' paused' : ''}"><span class="dotlive${Rec.status === 'paused' ? ' paused' : ''}"></span>${Rec.status === 'paused' ? esc(tr('PAUSE')) : 'LIVE'}</span> ${esc(tr('Puls og soner'))}`}
+          <small class="muted">${esc(tr(SESSION_TYPES[Rec.type] || ''))}</small></h2>
         <button type="button" class="iconbtn" data-action="hrrec-hide" aria-label="${esc(tr(busy ? 'Skjul' : 'Lukk'))}">${busy ? '⌄' : '✕'}</button></div>
       ${body}</div>`;
   }
@@ -4681,7 +4765,7 @@
     if (!root) { root = document.createElement('div'); root.id = 'rec-root'; document.body.appendChild(root); }
     if (lite) {
       const live = document.getElementById('rec-live');
-      if (live && Rec.open && !Rec.min) { live.innerHTML = recLive(); return; }
+      if (live && Rec.open && !Rec.min) { if (!recLiveUpdate()) live.innerHTML = recLive(); return; }
       const pt = document.getElementById('rec-pill-t');
       if (pt && Rec.min) { pt.textContent = fmtDur(Rec.elapsed()); document.getElementById('rec-pill-b').textContent = Rec.live() ? Rec.live() + ' bpm' : ''; return; }
     }
@@ -7886,6 +7970,7 @@
     if (action && action.startsWith('hrrec-')) {
       if (action === 'hrrec-open' || action === 'hrrec-show') Rec.show();
       else if (action === 'hrrec-hide') Rec.hide();
+      else if (action === 'hrrec-hist') { Rec.open = false; paintRec(); openSheet('hr', id); }
       else if (action === 'hrrec-connect') await Rec.connect();
       else if (action === 'hrrec-disconnect') { await Rec.disconnect(); paintRec(); }
       else if (action === 'hrrec-type') { Rec.type = id; paintRec(); }
