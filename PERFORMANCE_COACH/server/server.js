@@ -305,7 +305,7 @@ function lastReview(state) {
   const r = (state.reviews || []).slice().sort((a, b) => String(b.weekStart).localeCompare(String(a.weekStart)))[0];
   if (!r) return null;
   const t = (v) => String(v || '').slice(0, 400);
-  return { weekStart: r.weekStart, ratings: r.ratings || {}, highlights: t(r.highlights), problems: t(r.problems), nextFocus: t(r.nextFocus) };
+  return { weekStart: r.weekStart, ratings: r.ratings || {}, highlights: t(r.highlights), problems: t(r.problems), nextFocus: t(r.nextFocus), tags: (Array.isArray(r.tags) ? r.tags : []).map((x) => String(x).slice(0, 20)).slice(0, 30) };
 }
 
 // Ukens plan: hvor mye som er gjort, og det som kommer.

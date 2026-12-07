@@ -2672,3 +2672,18 @@ button.en-day.today .en-l { text-decoration: underline; text-underline-offset: 3
 .pi-t { min-width: 0; display: flex; flex-direction: column; }
 .pi-t b { font-size: 14px; }
 .pi-t small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Ukeoppfølging: hurtigvalg */
+.uk-grp { margin-top: 10px; }
+.uk-grp > small { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+.uk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.uk-chip { position: relative; cursor: pointer; }
+.uk-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.uk-chip > span { display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 999px; background: var(--surface-2); font: 600 13px var(--round); color: var(--ink); border: 1.5px solid transparent; transition: background .15s, border-color .15s; }
+.uk-chip input:checked + span { background: color-mix(in srgb, var(--green) 16%, var(--surface)); border-color: var(--green); color: var(--green); }
+.uk-chip.neg input:checked + span { background: color-mix(in srgb, var(--red) 14%, var(--surface)); border-color: var(--red); color: var(--red); }
+.uk-chip input:checked + span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.uk-chip input:focus-visible + span { outline: 2px solid var(--accent); }
+.uk-done { margin: 6px 0 8px; }
+.uk-done .uk-chip > span { padding: 4px 9px; font-size: 12px; border-color: var(--green); color: var(--green); }
+.uk-done .uk-chip.neg > span { border-color: var(--red); color: var(--red); }

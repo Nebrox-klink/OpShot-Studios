@@ -135,7 +135,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '98'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '99'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2606,6 +2606,7 @@
     const review = r ? `<h2>Ukeoppfølging</h2><section class="card">
         <div class="muted small">Uke ${isoWeek(r.weekStart)}</div>
         ${Object.keys(r.ratings || {}).length ? `<div class="chips" style="margin:8px 0">${Object.entries(r.ratings).filter(([, v]) => v != null && v !== '').map(([k, v]) => `<span class="pill">${esc(RL[k] || k)} ${esc(v)}/10</span>`).join('')}</div>` : ''}
+        ${(r.tags || []).length ? `<div class="uk-chips uk-done">${r.tags.filter((k) => WEEK_TAG_TXT[k]).map((k) => `<span class="uk-chip${WEEK_TAG_TXT[k][1] ? ' neg' : ''}"><span>${esc(tr(WEEK_TAG_TXT[k][0]))}</span></span>`).join('')}</div>` : ''}
         ${r.highlights ? `<p class="small"><b>Høydepunkter:</b> ${esc(r.highlights)}</p>` : ''}
         ${r.problems ? `<p class="small"><b>Utfordringer:</b> ${esc(r.problems)}</p>` : ''}
         ${r.nextFocus ? `<p class="small"><b>Fokus neste uke:</b> ${esc(r.nextFocus)}</p>` : ''}
@@ -3220,6 +3221,8 @@
         <form data-form="review" novalidate class="nf">
           <p class="muted small uk-wk">${esc(wk)}${existing.id ? ` · ${esc(tr('lagret'))}` : ''}</p>
           ${Q.map(([k, q]) => `<section class="card uk-q"><b>${esc(tr(q))}</b>${scalePick('r_' + k, 1, 10, ratings[k] ?? '', sayWeek)}</section>`).join('')}
+          <section class="card uk-q"><b>${esc(tr('Hva stemmer for uka?'))}</b><small class="muted">${esc(tr('Trykk på det som passer. Velg så mange du vil.'))}</small>
+            ${WEEK_TAGS.map(([grp, list]) => `<div class="uk-grp"><small>${esc(tr(grp))}</small><div class="uk-chips">${list.map(([k, l, neg]) => `<label class="uk-chip${neg ? ' neg' : ''}"><input type="checkbox" name="tag" value="${k}"${(existing.tags || []).includes(k) ? ' checked' : ''}><span>${esc(tr(l))}</span></label>`).join('')}</div></div>`).join('')}</section>
           <section class="card uk-q">${T.map(([k, l, ph]) => `<label class="uk-t"><b>${esc(tr(l))}</b><textarea name="${k}" rows="2" placeholder="${esc(tr(ph))}">${esc(existing[k] || '')}</textarea></label>`).join('')}</section>
           ${existing.coachNote ? `<section class="card uk-coach"><small>${esc(tr('Fra coachen'))}</small><p>${esc(existing.coachNote)}</p></section>` : ''}
           <input type="hidden" name="coachNote" value="${esc(existing.coachNote || '')}">
@@ -3229,6 +3232,7 @@
         ${hist.length ? `<h2>${esc(tr('Tidligere uker'))}</h2>${hist.map((r) => {
           const rs = Object.values(r.ratings || {}); const avg = rs.length ? rs.reduce((x, y) => x + y, 0) / rs.length : null;
           return `<details class="card uk-old"><summary><span><b>${esc(tr('Uke'))} ${isoWeek(r.weekStart)}</b><small class="muted"> · ${esc(shortDate(r.weekStart))}</small></span>${avg != null ? `<span class="pill">${fmt(avg, 1)}/10</span>` : ''}<span class="chev">›</span></summary>
+          ${(r.tags || []).length ? `<div class="uk-chips uk-done">${r.tags.filter((k) => WEEK_TAG_TXT[k]).map((k) => `<span class="uk-chip${WEEK_TAG_TXT[k][1] ? ' neg' : ''}"><span>${esc(tr(WEEK_TAG_TXT[k][0]))}</span></span>`).join('')}</div>` : ''}
           ${r.highlights ? `<p class="small"><b>${esc(tr('Det beste'))}:</b> ${esc(r.highlights)}</p>` : ''}
           ${r.problems ? `<p class="small"><b>${esc(tr('Vanskelig'))}:</b> ${esc(r.problems)}</p>` : ''}
           ${r.nextFocus ? `<p class="small"><b>${esc(tr('Fokus'))}:</b> ${esc(r.nextFocus)}</p>` : ''}
@@ -4336,6 +4340,15 @@
           <button class="btn block" type="submit">${esc(tr('Lagre egne tall'))}</button></form></details>` : ''}
     </div>`;
   }
+  // Hurtigvalg i ukeoppfølgingen. Tredje felt = noe som trakk ned.
+  const WEEK_TAGS = [
+    ['Trening', [['gjennomfort', 'Gjennomført trening'], ['fulgt', 'Fulgt planen'], ['styrke', 'Økt styrke'], ['kondis', 'Bedre kardiovaskulær utholdenhet'], ['vunnet', 'Vunnet'], ['pers', 'Ny pers'], ['teknikk', 'Bedre teknikk']]],
+    ['Hode', [['disiplin', 'Disiplin'], ['motivasjon', 'Motivasjon'], ['humor', 'Godt humør'], ['fokus', 'Fokus']]],
+    ['Kropp', [['sovn', 'God søvn'], ['energi', 'Mye energi'], ['kosthold', 'Spiste bra'], ['restitusjon', 'Restituerte godt']]],
+    ['Trakk ned', [['lite-sovn', 'Lite søvn', 1], ['sliten', 'Sliten', 1], ['vondt', 'Vondt eller skade', 1], ['syk', 'Syk', 1], ['stress', 'Stress', 1], ['lite-tid', 'Lite tid', 1]]],
+  ];
+  const WEEK_TAG_TXT = Object.fromEntries(WEEK_TAGS.flatMap(([, l]) => l.map(([k, t, n]) => [k, [t, !!n]])));
+
   // ---------- Idé: tre øktforslag ut fra aktivitet, tid og hvor tungt ----------
   // RPE forklart med pratetesten, så den er lett å forstå.
   const RPE_LEVELS = [
@@ -7893,6 +7906,7 @@
         id: prev ? prev.id : uid(), weekStart, ratings,
         highlights: String(fd.get('highlights') || ''), problems: String(fd.get('problems') || ''),
         nextFocus: String(fd.get('nextFocus') || ''), coachNote: String(fd.get('coachNote') || ''),
+        tags: fd.getAll('tag').map(String).filter((k) => WEEK_TAG_TXT[k]),
       };
       state.reviews = state.reviews.filter((r) => r.weekStart !== weekStart).concat(rev);
       touch();
