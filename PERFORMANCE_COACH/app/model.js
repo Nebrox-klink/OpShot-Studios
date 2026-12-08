@@ -27,7 +27,7 @@
     restitusjon: 'Restitusjon / mobilitet',
   };
 
-  const COMBAT_TESTS = ['cmj', 'sprint10', 'trapbar1rm', 'nordic', 'plank', 'grip'];
+  const COMBAT_TESTS = ['cmj', 'sprint10', 'trapbar1rm', 'nordic', 'plank', 'grip', 'hvilepuls'];
 
   // Idretter. kind styrer tester, tellere i loggen og ernæringsrådene:
   // lag, kamp, styrke, funksjonell (Hyrox/CrossFit), utholdenhet, racket, teknikk og mosjon.
@@ -111,26 +111,62 @@
     return k === 'styrke' ? 'styrke' : k === 'utholdenhet' ? 'utholdenhet' : k === 'mosjon' ? 'helse' : 'prestasjon';
   }
 
-  const TESTS = {
-    cmj: { label: 'Countermovement jump (CMJ)', unit: 'cm', higher: true },
-    sprint10: { label: 'Sprint 10 m', unit: 's', higher: false },
-    sprint30: { label: 'Sprint 30 m', unit: 's', higher: false },
-    yoyo: { label: 'Yo-Yo IR1', unit: 'm', higher: true },
-    trapbar1rm: { label: 'Trap bar 1RM', unit: 'kg', higher: true },
-    nordic: { label: 'Nordic hamstring', unit: 'repetisjoner', higher: true },
-    plank: { label: 'Plankeholdetid', unit: 's', higher: true },
-    grip: { label: 'Gripstyrke (dynamometer)', unit: 'kg', higher: true },
-    squat1rm: { label: 'Knebøy 1RM', unit: 'kg', higher: true },
-    bench1rm: { label: 'Benkpress 1RM', unit: 'kg', higher: true },
-    deadlift1rm: { label: 'Markløft 1RM', unit: 'kg', higher: true },
-    pullups: { label: 'Pull-ups, maks', unit: 'repetisjoner', higher: true },
-    pushups: { label: 'Push-ups, maks', unit: 'repetisjoner', higher: true },
-    run5k: { label: '5 km løp', unit: 'min', higher: false },
-    cooper: { label: 'Cooper-test (12 min)', unit: 'm', higher: true },
-    ftp: { label: 'FTP sykkel', unit: 'W', higher: true },
-    swim400: { label: '400 m svømming', unit: 'min', higher: false },
-    row2k: { label: '2000 m romaskin', unit: 'min', higher: false },
+  // Tester. cat = kategori i testbiblioteket. how = slik gjør du testen (kort, steg for steg). eq = utstyr.
+  const TEST_CATS = {
+    eksplosiv: 'Eksplosivitet', fart: 'Hurtighet', vo2: 'Kondisjon (VO2)', styrke: 'Maks styrke',
+    muskel: 'Muskulær utholdenhet', hjerte: 'Puls og HRV',
   };
+  const TESTS = {
+    cmj: { label: 'Countermovement jump (CMJ)', unit: 'cm', higher: true, cat: 'eksplosiv', video: true, eq: 'Mobilkamera eller hoppmatte',
+      what: 'Måler hvor høyt du hopper. Viser spenst og eksplosiv kraft i beina.',
+      how: ['Stå oppreist med hendene på hoftene.', 'Bøy raskt ned til omtrent 90 grader i knærne og hopp rett opp så høyt du kan.', 'Hold beina strake i lufta og land på samme sted.', 'Gjør 3 hopp med 30 sekunder pause. Det beste teller.'] },
+    sj: { label: 'Squat jump', unit: 'cm', higher: true, cat: 'eksplosiv', video: true, eq: 'Mobilkamera eller hoppmatte',
+      what: 'Hopp fra stillestående knebøy uten svikt. Måler ren konsentrisk kraft.',
+      how: ['Sett deg ned i 90 grader med hendene på hoftene.', 'Hold stillingen i 2 sekunder.', 'Hopp rett opp uten å svikte ned først.', '3 forsøk, beste teller.'] },
+    broad: { label: 'Stille lengde', unit: 'cm', higher: true, cat: 'eksplosiv', eq: 'Målebånd',
+      what: 'Lengdehopp med samlede bein. Viser horisontal spenst.',
+      how: ['Stå med tærne bak en strek.', 'Sving armene og hopp så langt fram du kan med samlede bein.', 'Mål fra streken til hælen nærmest streken.', '3 forsøk, beste teller.'] },
+    sprint10: { label: 'Sprint 10 m', unit: 's', higher: false, cat: 'fart', eq: 'Målebånd, tidtaker eller fotoceller',
+      what: 'Akselerasjon de første meterne. Viktig i lagidrett og kampsport.',
+      how: ['Mål opp 10 m på flatt underlag.', 'Start stående med en fot foran streken.', 'Løp alt du har gjennom målet.', '3 forsøk med full pause. Beste tid teller.'] },
+    sprint30: { label: 'Sprint 30 m', unit: 's', higher: false, cat: 'fart', eq: 'Målebånd, tidtaker eller fotoceller',
+      what: 'Akselerasjon og toppfart.',
+      how: ['Mål opp 30 m.', 'Start stående, løp maks gjennom målet.', '2–3 forsøk med 3 minutters pause.'] },
+    yoyo: { label: 'Yo-Yo IR1', unit: 'm', higher: true, cat: 'vo2', eq: 'Kjegler, lydfil for Yo-Yo IR1',
+      what: 'Intervalltest med økende fart. Måler evnen til å løpe hardt gang på gang.',
+      how: ['Sett kjegler på 20 m, og 5 m bak start for pausen.', 'Løp fram og tilbake i takt med pipene.', 'Gå rolig de 5 m i pausen.', 'Testen slutter når du ikke rekker fram to ganger. Skriv inn total distanse.'] },
+    beep: { label: 'Beep-test', unit: 'nivå', higher: true, cat: 'vo2', eq: 'Kjegler, lydfil for beep-test',
+      what: 'Løp 20 m fram og tilbake i økende fart. Gir et estimat av VO2maks.',
+      how: ['Sett kjegler 20 m fra hverandre.', 'Løp i takt med pipene. Farten øker hvert nivå.', 'Stopp når du ikke rekker streken to ganger.', 'Skriv inn nivået, for eksempel 9,5.'] },
+    cooper: { label: 'Cooper-test (12 min)', unit: 'm', higher: true, cat: 'vo2', eq: 'Bane eller GPS-klokke',
+      what: 'Lengst mulig på 12 minutter. Gir et estimat av VO2maks.',
+      how: ['Varm opp 10 minutter.', 'Løp så langt du kan på 12 minutter, jevnt fordelt.', 'Skriv inn antall meter.'] },
+    run5k: { label: '5 km løp', unit: 'min', higher: false, cat: 'vo2', eq: 'GPS-klokke eller bane',
+      what: 'Aerob utholdenhet over en vanlig distanse.', how: ['Varm opp godt.', 'Løp 5 km så fort du klarer på flat trasé.', 'Skriv inn tiden i minutter, for eksempel 24,5.'] },
+    row2k: { label: '2000 m romaskin', unit: 'min', higher: false, cat: 'vo2', eq: 'Romaskin (Concept2)',
+      what: 'Hel-kropp utholdenhet og arbeidskapasitet.', how: ['Damper på 4–6.', 'Ro 2000 m så fort du kan med jevn fart.', 'Skriv inn tiden i minutter.'] },
+    swim400: { label: '400 m svømming', unit: 'min', higher: false, cat: 'vo2', eq: 'Basseng',
+      what: 'Aerob utholdenhet i vann.', how: ['Varm opp 200 m rolig.', 'Svøm 400 m valgfri stil så fort du kan.', 'Skriv inn tiden i minutter.'] },
+    ftp: { label: 'FTP sykkel', unit: 'W', higher: true, cat: 'vo2', eq: 'Wattmåler eller smarttrainer',
+      what: 'Effekten du kan holde i omtrent en time.', how: ['Varm opp 15 minutter.', 'Sykle 20 minutter så hardt du klarer jevnt.', 'FTP er 95 % av snittwatt. Skriv inn FTP.'] },
+    hvilepuls: { label: 'Hvilepuls', unit: 'slag/min', higher: false, cat: 'hjerte', eq: 'Pulsklokke eller fingre på halsen',
+      what: 'Puls når du er helt i ro. Lavere over tid tyder på bedre form.',
+      how: ['Mål om morgenen før du står opp.', 'Ligg stille i 2 minutter.', 'Tell slag i 60 sekunder eller les av klokka.'] },
+    hrv: { label: 'HRV (RMSSD)', unit: 'ms', higher: true, cat: 'hjerte', eq: 'Pulsbelte eller klokke med HRV',
+      what: 'Variasjon mellom hjerteslag. Høyere enn normalen din betyr som regel god restitusjon.',
+      how: ['Mål om morgenen, liggende, samme tid hver dag.', 'Pust rolig i 1–3 minutter.', 'Skriv inn RMSSD-verdien.'] },
+    trapbar1rm: { label: 'Trap bar 1RM', unit: 'kg', higher: true, cat: 'styrke', eq: 'Trap bar og vektskiver',
+      what: 'Tyngste løft én gang. Hel-kropp styrke med mindre belastning på ryggen.', how: ['Varm opp med lette sett.', 'Øk vekten gradvis med 3 minutters pause.', 'Skriv inn tyngste godkjente løft.'] },
+    squat1rm: { label: 'Knebøy 1RM', unit: 'kg', higher: true, cat: 'styrke', eq: 'Stang og stativ', what: 'Maks styrke i bein og sete.', how: ['Varm opp med lette sett.', 'Gå ned til lårene er vannrette.', 'Øk gradvis til tyngste godkjente løft.'] },
+    bench1rm: { label: 'Benkpress 1RM', unit: 'kg', higher: true, cat: 'styrke', eq: 'Benk og stang, gjerne med sikring', what: 'Maks styrke i bryst, skuldre og triceps.', how: ['Varm opp.', 'Stanga ned til brystet, kort stopp, press opp.', 'Bruk sikring. Tyngste godkjente løft teller.'] },
+    deadlift1rm: { label: 'Markløft 1RM', unit: 'kg', higher: true, cat: 'styrke', eq: 'Stang og vektskiver', what: 'Maks styrke i bakside, rygg og grep.', how: ['Varm opp.', 'Rett rygg, løft til du står helt oppreist.', 'Tyngste godkjente løft teller.'] },
+    grip: { label: 'Gripstyrke (dynamometer)', unit: 'kg', higher: true, cat: 'styrke', eq: 'Håndgrepsdynamometer', what: 'Klemkraft i hånda. Henger sammen med generell styrke og helse.', how: ['Stå med armen langs siden.', 'Klem så hardt du kan i 3 sekunder.', '2 forsøk per hånd, beste teller.'] },
+    nordic: { label: 'Nordic hamstring', unit: 'repetisjoner', higher: true, cat: 'muskel', eq: 'Partner eller fotlås', what: 'Styrke i baksiden av låret. Viktig for å unngå strekk.', how: ['Stå på knærne med føttene holdt fast.', 'Senk deg sakte framover med rett hofte.', 'Tell repetisjoner du kontrollerer helt ned.'] },
+    plank: { label: 'Plankeholdetid', unit: 's', higher: true, cat: 'muskel', eq: 'Stoppeklokke', what: 'Utholdenhet i mage og core.', how: ['Støtt på underarmer og tær.', 'Rett linje fra hode til hæl.', 'Stopp når hoften synker. Skriv inn sekunder.'] },
+    pullups: { label: 'Pull-ups, maks', unit: 'repetisjoner', higher: true, cat: 'muskel', eq: 'Stang', what: 'Styrke og utholdenhet i rygg og armer.', how: ['Heng med strake armer.', 'Trekk haka over stanga.', 'Tell repetisjoner med full bevegelse.'] },
+    pushups: { label: 'Push-ups, maks', unit: 'repetisjoner', higher: true, cat: 'muskel', eq: 'Ingenting', what: 'Utholdenhet i bryst, skuldre og armer.', how: ['Hender litt bredere enn skuldrene.', 'Brystet ned til en knyttneve fra gulvet.', 'Tell til teknikken svikter.'] },
+  };
+
 
   // Periodiseringsfaser (blokkmodell, jf. Issurin 2010 og Bompa & Haff 2009).
   // acwr = veiledende område for akutt:kronisk belastningsforhold i fasen (egen tolkning, ikke standard).
@@ -2673,7 +2709,7 @@
   }
 
   return {
-    TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, TESTS, PHASES,
+    TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, TESTS, TEST_CATS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
     sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, sessionRegions, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,

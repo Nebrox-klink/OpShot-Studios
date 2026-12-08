@@ -81,6 +81,9 @@
     note: '<path d="M14.5 4.5l5 5L9 20H4v-5z"/><path d="M12.5 6.5l5 5"/>',
     bell: '<path d="M12 3.5a5.8 5.8 0 0 0-5.8 5.8v3.4L4.5 15.6h15l-1.7-2.9V9.3A5.8 5.8 0 0 0 12 3.5zM10 18.5a2 2 0 0 0 4 0"/>',
     dot: '<circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/>',
+    jump: '<path d="M12 15V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4 20h16"/><path d="M8.5 17.5h7" opacity=".5"/>',
+    lungs: '<path d="M12 4v7.5M12 11.5c-1.2 0-2-.8-2.6-1.8M12 11.5c1.2 0 2-.8 2.6-1.8"/><path d="M8.6 7.2C6.3 8 4.5 11.5 4.5 15.6c0 2.3 1 3.4 2.6 3.4 2.2 0 3-1.6 3-4.5V9.3"/><path d="M15.4 7.2c2.3.8 4.1 4.3 4.1 8.4 0 2.3-1 3.4-2.6 3.4-2.2 0-3-1.6-3-4.5V9.3"/>',
+    video: '<rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3z"/>',
     spark: '<path d="M12 3.5c.6 4.4 2.1 5.9 6.5 6.5-4.4.6-5.9 2.1-6.5 6.5-.6-4.4-2.1-5.9-6.5-6.5 4.4-.6 5.9-2.1 6.5-6.5z" fill="currentColor" stroke="none"/><path d="M18.5 15.5c.2 1.6.8 2.2 2.4 2.4-1.6.2-2.2.8-2.4 2.4-.2-1.6-.8-2.2-2.4-2.4 1.6-.2 2.2-.8 2.4-2.4z" fill="currentColor" stroke="none"/>',
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/>',
     watch: '<rect x="6.5" y="6.5" width="11" height="11" rx="3"/><path d="M9 6.5l.6-3h4.8l.6 3M9 17.5l.6 3h4.8l.6-3M12 9.5V12l1.6 1"/>',
@@ -142,7 +145,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '111'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '112'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2877,8 +2880,13 @@
     // Tester
     const tests = (state.tests || []).filter((t) => PC.TESTS[t.test] && Number(t.value) > 0).sort((x, y) => x.date.localeCompare(y.date));
     const lt = tests[tests.length - 1];
-    a.push({ area: 1, ic: 'trend', t: 'Tester', v: lt ? esc(`${fmt(Number(lt.value), 2)} ${PC.TESTS[lt.test].unit || ''}`) : esc(tr('Ingen ennå')),
-      s: lt ? `${tr(PC.TESTS[lt.test].label)} · ${shortDate(lt.date)}` : tr('Mål fremgangen din'),
+    // Progresjon, ikke bare siste test: hvor mange tester går riktig vei, og endringen i den siste.
+    const trs = [...new Set(tests.map((t) => t.test))].map(testTrend).filter((x) => x && x.d != null);
+    const nUp = trs.filter((x) => x.good).length;
+    const ltT = lt ? testTrend(lt.test) : null;
+    a.push({ area: 1, ic: 'trend', t: 'Tester', v: trs.length ? esc(`${nUp} ${tr('av')} ${trs.length} ${tr('bedre')}`) : lt ? esc(`${fmt(Number(lt.value), 2)} ${PC.TESTS[lt.test].unit || ''}`) : esc(tr('Ingen ennå')),
+      s: ltT && ltT.d != null ? `${tr(PC.TESTS[lt.test].label)} ${signed(ltT.d, 2)} ${PC.TESTS[lt.test].unit} ${tr(ltT.good ? 'bedre' : ltT.good === false ? 'svakere' : 'uendret')}`
+        : lt ? `${tr(PC.TESTS[lt.test].label)} · ${shortDate(lt.date)}` : tr('Mål fremgangen din'),
       spark: lt ? sparkline(tests.filter((t) => t.test === lt.test).slice(-8).map((t) => Number(t.value))) : '', attr: 'data-sub="progresjon"', add: 'data-open-sheet="test"', addLabel: 'Ny test' });
     // Vekt
     const ws = allWeighIns().slice(-10).map((x) => ({ date: x.date, bodyMassKg: x.kg }));
@@ -3233,32 +3241,286 @@
     </section>`;
   }
 
+  // ---------- Hopptest med video ----------
+  // Måler flytiden mellom avsats og landing i videoen. Hopphøyde = g · t² / 8 (flytidsmetoden).
+  // Avsats og landing finnes automatisk ved å følge endringen i bildet rundt føttene; brukeren kan finjustere bilde for bilde.
+  const Jump = { url: null, test: 'cmj', fps: 0, slow: 1, frames: null, t0: null, t1: null, roi: null, busy: false, cancel: false,
+    open(test) {
+      this.reset(); this.test = PC.TESTS[test] ? test : 'cmj';
+      let root = $('#jv-root');
+      if (!root) { root = document.createElement('div'); root.id = 'jv-root'; document.body.appendChild(root); }
+      root.innerHTML = `<div class="sheet-backdrop ex-layer" data-jv-close-backdrop><div class="sheet jv" role="dialog" aria-modal="true" aria-label="${esc(tr('Mål hopp med video'))}">
+        <div class="grab"></div><div class="sheet-head"><h3>${esc(tr('Mål hopp med video'))}</h3><button class="iconbtn" data-action="jv-close" aria-label="${esc(tr('Lukk'))}">${glyph('close')}</button></div>
+        <div id="jv-body">${this.guideHtml()}</div></div></div>`;
+    },
+    close() { this.cancel = true; this.reset(); const r = $('#jv-root'); if (r) r.innerHTML = ''; },
+    reset() { if (this.url) URL.revokeObjectURL(this.url); this.url = null; this.frames = null; this.t0 = this.t1 = null; this.roi = null; this.fps = 0; this.slow = 1; this.busy = false; },
+    guideHtml() {
+      const steps = [
+        ['Still mobilen stødig', 'På gulvet eller et stativ, 2–3 meter unna. Kameraet i ankelhøyde, helt i ro.'],
+        ['Hele føttene i bildet', 'Film fra siden. Gulvet og begge føttene må synes hele tiden, også i lufta.'],
+        ['Sakte film gir best presisjon', 'Velg sakte film (120 eller 240 bilder i sekundet) hvis mobilen har det. Vanlig video (30–60) går også, men er mindre presis.'],
+        ['Hopp riktig', 'Hendene på hoftene. Land på samme sted med strake bein, som du tok av. Ikke trekk knærne opp.'],
+        ['Godt lys', 'Jevnt lys og en rolig bakgrunn bak føttene.'],
+      ];
+      return `<div class="jv-ill">${this.illustration()}</div>
+        <ol class="jv-steps">${steps.map(([h, t], i) => `<li><span>${i + 1}</span><div><b>${esc(tr(h))}</b><small>${esc(tr(t))}</small></div></li>`).join('')}</ol>
+        <div class="jv-pick">
+          <label class="btn block">${glyph('video', 'inl')} ${esc(tr('Film hoppet'))}<input type="file" accept="video/*" capture="environment" data-jv-file hidden></label>
+          <label class="btn block ghost">${esc(tr('Velg video fra galleriet'))}<input type="file" accept="video/*" data-jv-file hidden></label>
+        </div>
+        <p class="tiny muted">${esc(tr('Videoen behandles bare på mobilen din og lastes ikke opp.'))}</p>`;
+    },
+    illustration() {
+      // Mobil på gulvet til venstre, utøver i lufta til høyre, målepil for avstand.
+      return `<svg viewBox="0 0 320 150" role="img" aria-label="${esc(tr('Mobilen står på gulvet 2–3 meter fra utøveren'))}">
+        <line x1="10" y1="128" x2="310" y2="128" stroke="currentColor" stroke-width="2" opacity=".35"/>
+        <rect x="22" y="96" width="18" height="32" rx="4" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+        <circle cx="31" cy="103" r="3" fill="var(--accent)"/>
+        <path d="M44 106 L230 70 M44 106 L230 140" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>
+        <g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="232" cy="26" r="9" stroke-width="4"/>
+          <path d="M232 37 L232 72"/><path d="M232 46 L220 58 L230 66"/><path d="M232 46 L244 58 L234 66"/>
+          <path d="M232 72 L228 104 L229 110"/><path d="M232 72 L237 104 L238 110"/>
+        </g>
+        <path d="M222 118 L246 118" stroke="var(--accent)" stroke-width="2"/><path d="M234 112 L234 124" stroke="var(--accent)" stroke-width="2" opacity=".5"/>
+        <path d="M48 142 L222 142" stroke="currentColor" stroke-width="1.5" marker-start="url(#jva)" marker-end="url(#jva)" opacity=".6"/>
+        <defs><marker id="jva" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="currentColor"/></marker></defs>
+        <text x="135" y="138" text-anchor="middle" font-size="11" fill="currentColor" opacity=".75">2–3 m</text>
+        <text x="31" y="90" text-anchor="middle" font-size="10" fill="var(--accent)">${esc(tr('Ankelhøyde'))}</text>
+      </svg>`;
+    },
+    async file(f) {
+      if (!f) return;
+      this.reset(); this.cancel = false;
+      this.url = URL.createObjectURL(f);
+      const body = $('#jv-body'); if (!body) return;
+      body.innerHTML = `<div class="jv-stage"><video id="jv-v" playsinline muted preload="auto" src="${this.url}"></video><canvas id="jv-ov"></canvas></div>
+        <p class="small jv-hint" id="jv-hint">${esc(tr('Laster videoen …'))}</p><div id="jv-ctl"></div>`;
+      const v = $('#jv-v');
+      try {
+        await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('video')); setTimeout(() => rej(new Error('tid')), 15000); });
+      } catch (e) { $('#jv-hint').textContent = tr('Fikk ikke åpnet videoen. Prøv å filme på nytt.'); return; }
+      this.fps = await this.detectFps(v);
+      await this.seek(v, Math.min(0.1, v.duration / 2));
+      this.drawRoi();
+      $('#jv-hint').textContent = tr('Trykk på føttene i bildet, så finner appen avsatsen og landingen.');
+      $('#jv-ctl').innerHTML = this.fpsHtml() + `<button class="btn block" data-action="jv-run">${esc(tr('Finn hoppet automatisk'))}</button>`;
+      $('#jv-ov').onclick = (e) => {
+        const r = e.target.getBoundingClientRect(); const vw = this.view; if (!vw) return;
+        const cx = (e.clientX - r.left) / r.width * vw.cw, cy = (e.clientY - r.top) / r.height * vw.ch;
+        this.roi = { x: (cx - vw.ox) / vw.s / v.videoWidth, y: (cy - vw.oy) / vw.s / v.videoHeight };
+        this.drawRoi();
+      };
+    },
+    fpsHtml() {
+      const opts = [30, 60, 120, 240];
+      return `<div class="jv-fps"><small>${esc(tr('Bilder i sekundet'))}${this.fps ? ` · ${esc(tr('funnet'))} ${this.fps}` : ''}</small>
+        <div class="seg">${opts.map((n) => `<button type="button" data-action="jv-fps" data-id="${n}" aria-pressed="${this.fps === n}">${n}</button>`).join('')}</div></div>`;
+    },
+    // Finner bildefrekvensen ved å spille av et øyeblikk og se på tidsstemplene til hvert bilde.
+    detectFps(v) {
+      return new Promise((res) => {
+        if (!v.requestVideoFrameCallback) { res(30); return; }
+        const ts = []; let done = false;
+        const fin = () => { if (done) return; done = true; v.pause();
+          const d = []; for (let i = 1; i < ts.length; i++) { const x = ts[i] - ts[i - 1]; if (x > 0.0005) d.push(x); }
+          d.sort((a, b) => a - b);
+          const med = d.length ? d[Math.floor(d.length / 2)] : 1 / 30;
+          const raw = 1 / med; const near = [30, 60, 120, 240].reduce((a, b) => Math.abs(b - raw) < Math.abs(a - raw) ? b : a);
+          res(near);
+        };
+        const cb = (now, m) => { ts.push(m.mediaTime); if (ts.length > 14) fin(); else v.requestVideoFrameCallback(cb); };
+        v.requestVideoFrameCallback(cb);
+        v.playbackRate = 0.5; v.play().catch(fin);
+        setTimeout(fin, 2500);
+      });
+    },
+    seek(v, t) {
+      return new Promise((res) => {
+        const done = () => { v.removeEventListener('seeked', done); res(); };
+        v.addEventListener('seeked', done); v.currentTime = Math.max(0, Math.min(v.duration - 0.001, t));
+        setTimeout(done, 1500);
+      });
+    },
+    roiBox(w, h) {
+      const r = this.roi || { x: 0.5, y: 0.85 };
+      const bw = w * 0.36, bh = h * 0.12;
+      return { x: Math.max(0, Math.min(w - bw, r.x * w - bw / 2)), y: Math.max(0, Math.min(h - bh, r.y * h - bh * 0.6)), w: bw, h: bh };
+    },
+    drawRoi(mark) {
+      const v = $('#jv-v'), c = $('#jv-ov'); if (!v || !c) return;
+      c.width = c.clientWidth * 2; c.height = c.clientHeight * 2;
+      const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+      // Videoen vises med object-fit: contain; regn ut hvor bildet ligger.
+      const s = Math.min(c.width / v.videoWidth, c.height / v.videoHeight), ow = v.videoWidth * s, oh = v.videoHeight * s, ox = (c.width - ow) / 2, oy = (c.height - oh) / 2;
+      this.view = { s, ox, oy, cw: c.width, ch: c.height };
+      if (!this.roi) return;
+      const b = this.roiBox(v.videoWidth, v.videoHeight);
+      g.strokeStyle = mark || '#f26a2e'; g.lineWidth = 4; g.setLineDash([12, 8]);
+      g.strokeRect(ox + b.x * s, oy + b.y * s, b.w * s, b.h * s);
+    },
+    // Går gjennom videoen bilde for bilde og måler hvor mye området rundt føttene endrer seg fra stående stilling.
+    async run() {
+      const v = $('#jv-v'); if (!v || this.busy) return;
+      this.busy = true;
+      const fps = this.fps || 30; const dt = 1 / fps;
+      const dur = Math.min(v.duration, 12);
+      const n = Math.min(900, Math.floor(dur / dt));
+      const step = n < Math.floor(dur / dt) ? dur / n : dt;
+      const W = 64, H = 24; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true });
+      const b = this.roiBox(v.videoWidth, v.videoHeight);
+      const hint = $('#jv-hint'); const frames = [];
+      for (let i = 0; i < n; i++) {
+        if (this.cancel) { this.busy = false; return; }
+        const t = i * step;
+        await this.seek(v, t);
+        g.drawImage(v, b.x, b.y, b.w, b.h, 0, 0, W, H);
+        const d = g.getImageData(0, 0, W, H).data; const gray = new Float32Array(W * H);
+        for (let k = 0; k < W * H; k++) gray[k] = d[k * 4] * 0.3 + d[k * 4 + 1] * 0.59 + d[k * 4 + 2] * 0.11;
+        frames.push({ t, gray });
+        if (hint && i % 10 === 0) hint.textContent = `${tr('Analyserer')} ${Math.round(i / n * 100)} %`;
+      }
+      this.frames = frames; this.step = step; this.busy = false;
+      this.detect();
+    },
+    detect() {
+      const F = this.frames; if (!F || F.length < 8) { this.fail(); return; }
+      const base = F[0].gray; const diff = F.map((f) => { let s = 0; for (let k = 0; k < base.length; k++) s += Math.abs(f.gray[k] - base[k]); return s / base.length; });
+      // Glatter litt og finner perioden der føttene er borte fra der de sto.
+      const sorted = diff.slice().sort((a, b) => a - b);
+      const noise = sorted[Math.floor(sorted.length * 0.2)], peak = sorted[Math.floor(sorted.length * 0.98)];
+      if (peak - noise < 6) { this.fail(); return; }
+      const thr = noise + (peak - noise) * 0.45;
+      // Lengste sammenhengende periode over terskelen.
+      let best = null, st = -1;
+      for (let i = 0; i <= diff.length; i++) {
+        const on = i < diff.length && diff[i] > thr;
+        if (on && st < 0) st = i;
+        if (!on && st >= 0) { if (!best || i - st > best[1] - best[0]) best = [st, i]; st = -1; }
+      }
+      if (!best || best[1] - best[0] < 3) { this.fail(); return; }
+      this.diff = diff; this.thr = thr;
+      this.i0 = best[0]; this.i1 = best[1];
+      this.showResult();
+    },
+    fail() {
+      const h = $('#jv-hint'); if (h) h.textContent = tr('Fant ikke hoppet. Trykk nøyaktig på føttene og prøv igjen, eller sjekk at hele føttene synes i hele videoen.');
+    },
+    result() {
+      const t = (this.i1 - this.i0) * this.step / (this.slow || 1);
+      const h = 9.81 * t * t / 8 * 100;
+      const err = 9.81 * t * (this.step / (this.slow || 1)) / 4 * 100;
+      return { t, h, err };
+    },
+    async showResult() {
+      let r = this.result();
+      // Sakte film som spilles av saktere: flytiden blir urealistisk lang. Foreslå riktig faktor.
+      if (this.slow === 1 && r.t > 1.1) { this.slow = r.t / 0.55 > 6 ? 8 : 4; r = this.result(); }
+      const v = $('#jv-v');
+      await this.seek(v, this.frames[Math.max(0, this.i0 - 1)].t); this.drawRoi('#2b8a3e');
+      const ctl = $('#jv-ctl'); const h = $('#jv-hint');
+      if (h) h.textContent = tr('Sjekk at det grønne bildet er siste bilde med tærne i gulvet, og juster om nødvendig.');
+      const spark = this.diff ? `<svg class="jv-curve" viewBox="0 0 ${this.diff.length} 40" preserveAspectRatio="none"><rect x="${this.i0}" y="0" width="${this.i1 - this.i0}" height="40" fill="var(--accent-soft)"/><polyline fill="none" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke" points="${this.diff.map((d, i) => `${i},${(40 - Math.min(40, d / (this.thr * 2) * 40)).toFixed(1)}`).join(' ')}"/></svg>` : '';
+      ctl.innerHTML = `<div class="jv-res"><div class="jv-h"><b>${fmt(r.h, 1)}</b><span>cm</span></div>
+          <p>${esc(tr('Flytid'))} ${Math.round(r.t * 1000)} ms · ${esc(tr('usikkerhet'))} ±${fmt(Math.max(0.1, r.err), 1)} cm</p></div>
+        ${spark}
+        <div class="jv-adj"><div><small>${esc(tr('Avsats'))}</small><div class="seg"><button data-action="jv-adj" data-id="0:-1" aria-label="${esc(tr('Ett bilde tilbake'))}">‹</button><button data-action="jv-see" data-id="0">${esc(tr('Vis'))}</button><button data-action="jv-adj" data-id="0:1" aria-label="${esc(tr('Ett bilde fram'))}">›</button></div></div>
+          <div><small>${esc(tr('Landing'))}</small><div class="seg"><button data-action="jv-adj" data-id="1:-1" aria-label="${esc(tr('Ett bilde tilbake'))}">‹</button><button data-action="jv-see" data-id="1">${esc(tr('Vis'))}</button><button data-action="jv-adj" data-id="1:1" aria-label="${esc(tr('Ett bilde fram'))}">›</button></div></div></div>
+        ${this.fpsHtml()}
+        <label class="jv-slow"><input type="checkbox" data-jv-slow ${this.slow > 1 ? 'checked' : ''}> ${esc(tr('Videoen er sakte film som spilles av saktere'))}${this.slow > 1 ? ` (${this.slow}×)` : ''}</label>
+        ${this.fps < 120 ? `<p class="tiny muted">${esc(tr('Med 30–60 bilder i sekundet blir målingen mindre presis. Bruk sakte film for testing over tid.'))}</p>` : ''}
+        <button class="btn block" data-action="jv-save">${esc(tr('Bruk resultatet'))}</button>
+        <button class="btn block ghost" data-action="jv-again">${esc(tr('Ny video'))}</button>`;
+    },
+    async adj(which, d) {
+      if (!this.frames) return;
+      if (which === 0) this.i0 = Math.max(0, Math.min(this.i1 - 2, this.i0 + d));
+      else this.i1 = Math.max(this.i0 + 2, Math.min(this.frames.length - 1, this.i1 + d));
+      await this.showResult();
+      await this.see(which);
+    },
+    async see(which) {
+      const v = $('#jv-v'); if (!v || !this.frames) return;
+      await this.seek(v, this.frames[which ? this.i1 : Math.max(0, this.i0 - 1)].t);
+      this.drawRoi(which ? '#1c7ed6' : '#2b8a3e');
+      const h = $('#jv-hint'); if (h) h.textContent = tr(which ? 'Blått: første bilde der tærne treffer gulvet igjen.' : 'Grønt: siste bilde med tærne i gulvet før hoppet.');
+    },
+    save() {
+      const r = this.result();
+      const note = `${tr('Video')}: ${tr('flytid')} ${Math.round(r.t * 1000)} ms, ${this.fps} fps${this.slow > 1 ? `, ${tr('sakte film')} ${this.slow}×` : ''}`;
+      const test = this.test;
+      this.close();
+      openSheet('test', `${test}|${Math.round(r.h * 10) / 10}|${note}`);
+    },
+  };
+  const TEST_CAT_IC = { eksplosiv: 'jump', fart: 'run', vo2: 'lungs', styrke: 'strength', muskel: 'repeat', hjerte: 'heart' };
+  let progCat = 'mine';
+  // Utvikling for én test: siste verdi, endring siden forrige og siden første, og om det går riktig vei.
+  function testTrend(id) {
+    const def = PC.TESTS[id]; const ser = PC.testSeries(state.tests, id);
+    if (!ser.length) return null;
+    const last = ser[ser.length - 1], prev = ser[ser.length - 2], first = ser[0];
+    const good = (d) => d === 0 ? null : (d > 0) === def.higher;
+    const d = prev ? Number(last.value) - Number(prev.value) : null;
+    const dAll = ser.length > 1 ? Number(last.value) - Number(first.value) : null;
+    const pct = dAll != null && Number(first.value) ? Math.round(Math.abs(dAll) / Math.abs(Number(first.value)) * 1000) / 10 : null;
+    return { ser, last, prev, d, good: d == null ? null : good(d), dAll, goodAll: dAll == null ? null : good(dAll), pct };
+  }
+  const signed = (x, n) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${fmt(Math.abs(x), n)}`;
+  function testCardHtml(id) {
+    const def = PC.TESTS[id]; const t = testTrend(id);
+    const q = `${tr(def.label)} ${tr(PC.TEST_CATS[def.cat] || '')} ${def.what ? tr(def.what) : ''} ${def.video ? 'hopp video' : ''}`.toLowerCase();
+    const delta = t && t.d != null ? `<span class="tc-d ${t.good === null ? '' : t.good ? 'up' : 'down'}">${signed(t.d, 2)}</span>` : '';
+    return `<button type="button" class="tcard c-${def.cat || 'x'}" data-action="test-open" data-id="${id}" data-q="${esc(q)}" aria-pressed="${progTest === id}">
+      <span class="tc-ic">${glyph(TEST_CAT_IC[def.cat] || 'trend')}</span>
+      <span class="tc-m"><b>${esc(tr(def.label))}</b><small>${esc(tr(def.what || PC.TEST_CATS[def.cat] || ''))}</small></span>
+      <span class="tc-v">${t ? `<b>${fmt(Number(t.last.value), 2)}<small> ${esc(def.unit)}</small></b>${delta}` : `<small class="tc-new">${esc(tr('Ikke testet'))}</small>`}
+        ${t && t.ser.length > 1 ? sparkline(t.ser.slice(-8).map((x) => Number(x.value))) : ''}</span></button>`;
+  }
+  function testDetailHtml(id) {
+    const def = PC.TESTS[id]; const t = testTrend(id);
+    const series = t ? t.ser : [];
+    const sum = !t ? tr('Ingen målinger ennå. Følg stegene under og legg inn første resultat.')
+      : t.d == null ? tr('Én måling. Test igjen om 4–8 uker for å se utviklingen.')
+      : `${signed(t.d, 2)} ${def.unit} ${tr('siden forrige')} · ${t.good === null ? tr('uendret') : t.good ? tr('bedre') : tr('svakere')}`;
+    return `<section class="card tdet" id="tdet">
+      <div class="tdet-h"><span class="tc-ic c-${def.cat}">${glyph(TEST_CAT_IC[def.cat] || 'trend')}</span><div><small>${esc(tr(PC.TEST_CATS[def.cat] || ''))}</small><h3>${esc(tr(def.label))}</h3></div>
+        <button class="iconbtn sm" data-action="test-open" data-id="${id}" aria-label="${esc(tr('Lukk'))}">${glyph('close')}</button></div>
+      <div class="tdet-v"><b>${t ? fmt(Number(t.last.value), 2) : '–'}</b><span>${esc(def.unit)}</span>
+        ${t && t.pct != null && t.dAll ? `<em class="${t.goodAll ? 'up' : 'down'}">${t.goodAll ? '+' : '−'}${fmt(t.pct, 1)} % ${esc(tr('totalt'))}</em>` : ''}</div>
+      <p class="muted small tdet-s">${esc(sum)}</p>
+      ${series.length < 2 ? '' : `<div class="tdet-ch">${isPaid() ? chart(series.map((x) => ({ date: x.date, y: Number(x.value) })), def.unit) : proLock('Graf og utvikling', 'Se alle målinger over tid og endring siden forrige.')}</div>`}
+      <div class="tdet-act"><button class="btn" data-open-sheet="test" data-id="${id}">${esc(tr('Legg inn resultat'))}</button>
+        ${def.video ? `<button class="btn ghost" data-action="jump-video" data-id="${id}">${glyph('video', 'inl')} ${esc(tr('Mål med video'))}</button>` : ''}</div>
+      ${def.how ? `<details class="tdet-how" ${t ? '' : 'open'}><summary>${esc(tr('Slik gjør du testen'))}</summary>
+        <ol>${def.how.map((x) => `<li>${esc(tr(x))}</li>`).join('')}</ol>
+        ${def.eq ? `<p class="small muted"><b>${esc(tr('Utstyr'))}:</b> ${esc(tr(def.eq))}</p>` : ''}</details>` : ''}
+      ${series.length ? `<div class="tdet-list">${sortDesc(series, 'date').slice(0, 6).map((x) => `<div class="tdet-row"><span>${esc(shortDate(x.date))}${x.note ? ` · <i>${esc(x.note)}</i>` : ''}</span><b>${fmt(Number(x.value), 2)} ${esc(def.unit)}</b>
+          <button class="iconbtn sm" data-action="del" data-coll="tests" data-id="${esc(x.id)}" aria-label="${esc(tr('Slett'))}">${glyph('close')}</button></div>`).join('')}</div>` : ''}
+    </section>`;
+  }
   function viewProgresjon() {
-    const s = sportOf();
-    const tests = s.tests.filter((t) => PC.TESTS[t]);
-    if (!progTest || !tests.includes(progTest)) progTest = tests[0];
-    const series = PC.testSeries(state.tests, progTest);
-    const last = series[series.length - 1];
-    const d = PC.testDelta(series, PC.TESTS[progTest].higher);
-    const deltaTxt = d
-      ? `${d.delta > 0 ? '+' : ''}${fmt(d.delta, 2)} ${PC.TESTS[progTest].unit} siden forrige · ${d.better === null ? 'uendret' : d.better ? 'bedre' : 'dårligere'}`
-      : series.length ? 'Legg inn én måling til for å se endring og graf' : 'Legg inn første måling for å følge utviklingen';
+    const mine = sportOf().tests.filter((t) => PC.TESTS[t]);
+    const done = Object.keys(PC.TESTS).filter((t) => state.tests.some((x) => x.test === t));
+    if (progTest && !PC.TESTS[progTest]) progTest = null;
+    const all = Object.keys(PC.TESTS);
+    const list = progCat === 'mine' ? [...new Set([...done, ...mine])] : progCat === 'alle' ? all : all.filter((t) => PC.TESTS[t].cat === progCat);
+    // Oversikt: hvor mange tester går riktig vei
+    const tr2 = done.map(testTrend).filter((x) => x && x.d != null);
+    const up = tr2.filter((x) => x.good).length, down = tr2.filter((x) => x.good === false).length;
+    const cats = [['mine', 'Mine'], ['alle', 'Alle'], ...Object.entries(PC.TEST_CATS)];
     return `<div class="screen-head"><button class="back" data-sub="">‹ Mer</button>
-        <button class="btn small" data-open-sheet="test">+ Ny måling</button></div><h1 style="margin:0 0 14px">Tester og progresjon</h1>
+        <button class="btn small" data-open-sheet="test">+ ${esc(tr('Ny måling'))}</button></div><h1 style="margin:0 0 12px">${esc(tr('Tester og progresjon'))}</h1>
+      ${tr2.length ? `<div class="tsum"><div class="tsum-n up"><b>${up}</b><span>${esc(tr(up === 1 ? 'test bedre' : 'tester bedre'))}</span></div>
+        <div class="tsum-n"><b>${tr2.length - up - down}</b><span>${esc(tr('uendret'))}</span></div><div class="tsum-n down"><b>${down}</b><span>${esc(tr('svakere'))}</span></div>
+        <p>${esc(tr('Siste måling mot forrige, for hver test du har tatt.'))}</p></div>` : ''}
+      <label class="tsearch">${glyph('search')}<input id="test-q" type="search" placeholder="${esc(tr('Søk etter test, for eksempel hopp eller VO2'))}" autocomplete="off"></label>
+      <div class="tcats" role="tablist">${cats.map(([k, l]) => `<button type="button" role="tab" class="tcat" data-action="test-cat" data-id="${k}" aria-selected="${progCat === k}">${TEST_CAT_IC[k] ? glyph(TEST_CAT_IC[k]) : ''}${esc(tr(l))}</button>`).join('')}</div>
+      <div class="tcards" id="tcards">${list.map(testCardHtml).join('')}<p class="empty tq-none" hidden>${esc(tr('Ingen tester passer søket.'))}</p></div>
+      ${progTest ? testDetailHtml(progTest) : ''}
       ${progFigCard()}
-      <div class="chips" style="margin-bottom:14px">${tests.map((t) => `<button class="chip" data-pick="test" data-value="${t}" aria-pressed="${t === progTest}">${esc(PC.TESTS[t].label)}</button>`).join('')}</div>
-      <section class="card">
-        <div class="row"><h3>${esc(PC.TESTS[progTest].label)}</h3></div>
-        <div class="big" style="font-size:40px;font-weight:800;margin:6px 0">${last ? fmt(last.value, 2) : '–'} <span class="muted" style="font-size:16px">${esc(PC.TESTS[progTest].unit)}</span></div>
-        <p class="muted small">${esc(deltaTxt)}</p>
-        ${series.length < 2 ? '' : `<div style="margin-top:10px">${isPaid() ? chart(series.map((x) => ({ date: x.date, y: x.value })), PC.TESTS[progTest].unit) : proLock('Graf og utvikling', 'Se alle målinger over tid og endring siden forrige.')}</div>`}
-      </section>
-      <h2>Målinger</h2>
-      ${series.length ? `<div class="list">${sortDesc(series, 'date').slice(0, 8).map((x) => `<div class="item">
-          <div><div class="t">${fmt(x.value, 2)} ${esc(PC.TESTS[progTest].unit)}</div><div class="s">${esc(shortDate(x.date))}${x.note ? ' · ' + esc(x.note) : ''}</div></div>
-          <button class="btn small danger" data-action="del" data-coll="tests" data-id="${esc(x.id)}">Slett</button></div>`).join('')}</div>`
-        : '<div class="empty">Ingen målinger for denne testen ennå.</div>'}
-      <p class="muted small" style="margin-top:14px">Test i samme forhold hver gang: samme underlag, oppvarming og tidspunkt på dagen.</p>`;
+      <p class="muted small" style="margin-top:14px">${esc(tr('Test i samme forhold hver gang: samme underlag, oppvarming og tidspunkt på dagen.'))}</p>`;
   }
 
   function viewMer() {
@@ -3716,6 +3978,8 @@
 
   // Oppførselen til de felles skjemadelene.
   document.addEventListener('change', (e) => {
+    if (e.target && e.target.matches('[data-jv-file]')) { Jump.file(e.target.files && e.target.files[0]); return; }
+    if (e.target && e.target.matches('[data-jv-slow]')) { Jump.slow = e.target.checked ? (Jump.slow > 1 ? Jump.slow : 8) : 1; Jump.showResult(); return; }
     const t = e.target;
     if (!t || !t.matches) return;
     if (t.matches('input[data-change="prog-file"]')) { progFile(t.files && t.files[0]); return; }
@@ -3841,7 +4105,7 @@
   const sayWeek = (v) => tr(v <= 3 ? 'Dårlig' : v <= 5 ? 'Middels' : v <= 7 ? 'Bra' : v <= 9 ? 'Veldig bra' : 'Perfekt');
   const INJ_STATUS = [['aktiv', 'Gjør vondt nå'], ['under behandling', 'Får behandling'], ['gjenopptatt', 'Bra igjen']];
   const GOAL_KINDS = [['prosess', 'Prosess', 'Det du gjør hver uke'], ['prestasjon', 'Prestasjon', 'Et resultat du vil nå'], ['utvikling', 'Utvikling', 'Noe du vil bli bedre på']];
-  const TEST_STEP = { s: 0.01, cm: 0.5, kg: 2.5, m: 20, reps: 1, sek: 1, 'm/s': 0.05, W: 10 };
+  const TEST_STEP = { s: 0.01, cm: 0.5, kg: 2.5, m: 20, reps: 1, repetisjoner: 1, sek: 1, "m/s": 0.05, W: 10, min: 0.1, "nivå": 0.5, "slag/min": 1, ms: 1 };
   function allWeighIns() {
     const m = new Map();
     for (const c of state.checkins) if (c.bodyMassKg != null) m.set(c.date, Number(c.bodyMassKg));
@@ -6644,6 +6908,12 @@
     Social.timer = setTimeout(() => { Social.loadUsers().then(() => { render(); const i = $('#soc-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }).catch((err) => toast(err.message, true)); }, 250);
   });
   document.addEventListener('input', (e) => {
+    if (e.target && e.target.id === 'test-q') {
+      const q = e.target.value.trim().toLowerCase(); let n = 0;
+      if (q && progCat !== 'alle') { progCat = 'alle'; const v = e.target.value; render(); const i = $('#test-q'); if (i) { i.value = v; i.focus(); i.dispatchEvent(new Event('input', { bubbles: true })); } return; }
+      $$('#tcards .tcard').forEach((c) => { const on = !q || q.split(/\s+/).every((w) => c.dataset.q.includes(w)); c.hidden = !on; if (on) n++; });
+      const none = $('#tcards .tq-none'); if (none) none.hidden = n > 0;
+    }
     if (e.target && e.target.id === 'an-rot' && Anat.v) { Anat.v.touched = true; Anat.v.goalAz = null; Anat.v.az = Number(e.target.value); Anat.v.draw(); }
   });
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'chat-in') { Chat.grow(); Chat.paintCtx(); } });
@@ -8005,8 +8275,11 @@
         <input class="nf-in" type="text" name="note" maxlength="200" placeholder="${esc(tr('Hva skjedde? (valgfritt)'))}">
         <button class="btn block nf-go" type="submit">${esc(tr('Lagre'))}</button></form>`;
     } else if (kind === 'test') {
-      const tests = sportOf().tests.filter((t) => PC.TESTS[t]);
-      const cur = progTest && tests.includes(progTest) ? progTest : tests[0];
+      // extra = "test" eller "test|verdi|notat" (fra videomålingen)
+      const [xT, xV, xN] = String(extra || '').split('|');
+      const pre = PC.TESTS[xT] ? xT : progTest && PC.TESTS[progTest] ? progTest : null;
+      const tests = [...new Set([pre, ...sportOf().tests, ...state.tests.map((x) => x.test)].filter((t) => t && PC.TESTS[t]))];
+      const cur = pre || tests[0];
       const lastOf = (t) => sortDesc(state.tests.filter((x) => x.test === t), 'date')[0];
       const meta = (t) => { const d = PC.TESTS[t]; const l = lastOf(t); return `data-unit="${esc(d.unit || '')}" data-step="${TEST_STEP[d.unit] || 1}" data-prev="${l ? esc(`${fmt(Number(l.value), 2)} ${d.unit || ''} · ${shortDate(l.date)}`) : ''}" data-val="${l ? esc(l.value) : ''}"`; };
       const d0 = PC.TESTS[cur]; const l0 = lastOf(cur);
@@ -8015,10 +8288,10 @@
         <p class="nf-q">${esc(tr('Hvilken test?'))}</p>
         ${pickChips('test', tests.map((t) => [t, tr(PC.TESTS[t].label), '', `data-test-pick ${meta(t)}`]), cur, { cls: 'pk-wrap' })}
         <p class="nf-q">${esc(tr('Resultat'))} <span class="muted small tp-prev">${l0 ? `${esc(tr('Forrige'))}: ${esc(`${fmt(Number(l0.value), 2)} ${d0.unit || ''} · ${shortDate(l0.date)}`)}` : ''}</span></p>
-        ${numStep('value', l0 ? l0.value : '', TEST_STEP[d0.unit] || 1, d0.unit, { req: true })}
+        ${numStep('value', xV ? xV : l0 ? l0.value : '', TEST_STEP[d0.unit] || 1, d0.unit, { req: true })}
         <p class="nf-q">${esc(tr('Når?'))}</p>
         ${dateQuick('date', today())}
-        <input class="nf-in" type="text" name="note" maxlength="120" placeholder="${esc(tr('Notat (valgfritt)'))}">
+        <input class="nf-in" type="text" name="note" maxlength="120" value="${esc(xN || '')}" placeholder="${esc(tr('Notat (valgfritt)'))}">
         <button class="btn block nf-go" type="submit">${esc(tr('Lagre måling'))}</button></form>`;
     } else if (kind === 'plan-new' || kind === 'plan-edit') {
       const x = kind === 'plan-edit' ? Plan.find(extra) : null;
@@ -8766,6 +9039,7 @@
       return;
     }
     if (t.closest('[data-ex-close]') || (t.matches('[data-ex-close-backdrop]') && e.target === t)) { closeExercise(); return; }
+    if (t.matches('[data-jv-close-backdrop]') && e.target === t) { Jump.close(); return; }
     if (t.closest('#ex-root')) { exViewClick(t); return; }
     const sx = t.closest('[data-sex]');
     if (sx && sx.closest('form')) {
@@ -9273,6 +9547,16 @@
     if (action === 'sess-photo-del' && sessDraft) { delete sessDraft.photo; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     if (action === 'sess-back' && sessDraft) { sessDraft.step = 1; render(); return; }
     if (action === 'sess-rpe' && sessDraft) { sessDraft.rpe = Number(id); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+    if (action === 'jump-video') { Jump.open(id); return; }
+    if (action === 'jv-close') { Jump.close(); return; }
+    if (action === 'jv-run') { Jump.run(); return; }
+    if (action === 'jv-fps') { Jump.fps = Number(id); if (Jump.frames) { Jump.frames = null; Jump.run(); } else { const c = $('#jv-ctl .jv-fps'); if (c) c.outerHTML = Jump.fpsHtml(); } return; }
+    if (action === 'jv-adj') { const [w, d] = id.split(':').map(Number); Jump.adj(w, d); return; }
+    if (action === 'jv-see') { Jump.see(Number(id)); return; }
+    if (action === 'jv-save') { Jump.save(); return; }
+    if (action === 'jv-again') { const r = $('#jv-body'); Jump.reset(); if (r) r.innerHTML = Jump.guideHtml(); return; }
+    if (action === 'test-cat') { progCat = id; render(); return; }
+    if (action === 'test-open') { progTest = progTest === id ? null : id; render(); if (progTest) { const d = $('#tdet'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
     if (action === 'an-pick') { if (Anat.sel === btn.dataset.anG) Anat.close(); else Anat.show(btn.dataset.anG); return; }
     if (action === 'an-close') { Anat.close(); return; }
     if (action === 'fig-view') { figView = id === 'back' ? 'back' : 'front'; render(); return; }
