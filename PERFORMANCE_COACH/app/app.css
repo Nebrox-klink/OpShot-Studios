@@ -2752,8 +2752,7 @@ button.en-day.today .en-l { text-decoration: underline; text-underline-offset: 3
 .an3d.on { background: radial-gradient(110% 65% at 50% 38%, #22262c, #101215 75%); }
 .an3d.on .an-svg { display: none; }
 .an-slot { position: absolute; inset: 0; }
-.an-slot .an-cv { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
-.an-slot .an-cv:active { cursor: grabbing; }
+.an-slot .an-cv { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: pointer; }
 .an3d:not(.on) .an-slot, .an3d:not(.on) .an-ctl { display: none; }
 .an-ctl { position: absolute; left: 12px; right: 12px; bottom: 10px; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px;
   border-radius: 999px; background: var(--material); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 2px 10px rgba(0,0,0,.08); }
@@ -2772,6 +2771,7 @@ button.en-day.today .en-l { text-decoration: underline; text-underline-offset: 3
 .anb-lv small { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 12px; }
 .anb-bar { height: 8px; border-radius: 8px; background: rgba(127,127,127,.16); overflow: hidden; }
 .anb-bar i { display: block; height: 100%; border-radius: 8px; }
+.anb-d { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink); }
 .anb-s { margin: 0; font-size: 12px; color: var(--muted); }
 .anb-inj { display: grid; grid-template-columns: auto 1fr; gap: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(229,50,59,.08); border: 1px solid rgba(229,50,59,.35); color: var(--ink); }
 .anb-inj > svg { color: #e5323b; margin-top: 2px; }

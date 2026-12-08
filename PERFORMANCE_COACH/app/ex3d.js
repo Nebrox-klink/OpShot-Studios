@@ -708,7 +708,7 @@
     canvas.addEventListener('pointermove', function (e) {
       if (!drag) return;
       if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 6) drag.moved = true;
-      if (!drag.moved) return;
+      if (!drag.moved || self.opts.lockView) return;
       self.az = drag.az - (e.clientX - drag.x) * 0.5;
       self.el = Math.max(-5, Math.min(70, drag.el + (e.clientY - drag.y) * 0.3));
       if (self.opts.onRotate) self.opts.onRotate(self.az);
@@ -860,11 +860,12 @@
   // Zoom inn på en gruppe (eller tilbake til hele kroppen med null). Kameraet glir dit i tickAnat.
   Viewer.prototype.focus = function (group) {
     var c = group && this.body && this.body.centers && this.body.centers[group];
-    if (!c) { this.goal = { target: this.home.target.clone(), dist: this.home.dist }; return; }
+    if (!c) { if (!this.opts.lockView) this.goal = { target: this.home.target.clone(), dist: this.home.dist }; return; }
     var back = /hams|glutes|calves|back/.test(group), fr = /quads|chest|core|adductors/.test(group);
     var az = ((this.az % 360) + 360) % 360;
     var wantAz = back ? 180 : fr ? 0 : null;
     if (wantAz != null) { var diff = ((wantAz - az + 540) % 360) - 180; if (Math.abs(diff) > 70) this.goalAz = this.az + diff * 0.85; }
+    if (this.opts.lockView) return; // Bare snu mot muskelen, ingen zoom
     var dd = Math.max(1.9, Math.min(2.6, 1.5 + c.h * 1.6));
     // Litt over midtpunktet, så muskelen havner under forklaringsboblen øverst.
     this.goal = { target: new T.Vector3(c.p.x * 0.5, c.p.y + dd * 0.13, 0), dist: dd };
@@ -878,7 +879,7 @@
       if (this.target.distanceTo(this.goal.target) < 0.002 && Math.abs(this.goal.dist - this.dist) < 0.002) this.goal = null;
     }
     if (this.goalAz != null) { this.az += (this.goalAz - this.az) * k; if (Math.abs(this.goalAz - this.az) < 0.3) this.goalAz = null; }
-    else if (!this.touched) this.az += dt * 9; // Roterer sakte til brukeren tar på den
+    else if (!this.touched && !this.opts.lockView) this.az += dt * 9; // Roterer sakte til brukeren tar på den
     this.draw();
   };
   Viewer.prototype.dispose = function () {

@@ -766,6 +766,20 @@
     glutes: { r: ['sete'], n: 'Sete' }, quads: { r: ['lar'], n: 'Forside lår' }, adductors: { r: ['lar'], n: 'Innside lår' },
     hams: { r: ['baklar'], n: 'Bakside lår' }, calves: { r: ['legger'], n: 'Legger' },
   };
+  // Kort og enkelt: hva området gjør for deg.
+  const AN_INFO = {
+    shoulders: 'Løfter og fører armene. Viktig for kast, press over hodet og en stabil skulder.',
+    chest: 'Skyver armene fram. Brukes i armhevinger, benkpress og når du dytter fra deg.',
+    arms: 'Biceps bøyer albuen, triceps strekker den. Hjelper i alle trekk og press.',
+    fore: 'Styrer håndleddet og grepet. Sterkt grep gjør markløft, heng og bæring lettere.',
+    core: 'Holder overkroppen stødig. Overfører kraft mellom bein og armer og beskytter ryggen.',
+    back: 'Trekker armene bakover og holder ryggen rett. Gir god holdning og sterke løft.',
+    glutes: 'Strekker hoften. Den største motoren i sprint, hopp, knebøy og markløft.',
+    quads: 'Strekker kneet. Viktig for knebøy, hopp, løp i bakker og når du går i trapper.',
+    adductors: 'Fører beinet inn mot midten. Gir stabile knær og hjelper i retningsendringer.',
+    hams: 'Bøyer kneet og strekker hoften. Avgjørende for sprint og beskytter mot strekk.',
+    calves: 'Strekker ankelen. Gir fraspark i løp og hopp og demper hvert steg.',
+  };
   // Hva som gir mer trening på hvert område, når det bør få mer fokus.
   const FOCUS_TIP = {
     skuldre: 'Legg inn skulderpress eller sidehev 2 ganger i uka.', nakke: 'Shrugs og ansiktstrekk et par ganger i uka.',
@@ -813,6 +827,7 @@
     const inj = u.inj.map((i) => `<div class="anb-inj">${glyph('alert', 'inl')}<div><b>${esc(i.area)}</b><span>${esc(tr((INJ_STATUS.find(([v]) => v === i.status) || [0, i.status])[1]))}${i.severity ? ` · ${esc(tr('smerte'))} ${i.severity}/10` : ''}${i.startDate ? ` · ${esc(tr('siden'))} ${esc(shortDate(i.startDate))}` : ''}</span>${i.note ? `<em>${esc(i.note)}</em>` : ''}</div></div>`).join('');
     return `<button type="button" class="anb-x" data-action="an-close" aria-label="${esc(tr('Lukk'))}">${glyph('close')}</button>
       <b class="anb-t">${esc(tr(u.n))}</b>
+      ${AN_INFO[g] ? `<p class="anb-d">${esc(tr(AN_INFO[g]))}</p>` : ''}
       <div class="anb-lv"><span class="anb-bar"><i style="width:${Math.max(3, pct)}%;background:${orangeMix(u.lv || 0)}"></i></span><small>${esc(tr(lvWord(u.lv)))}${trendIc(u.trend)}</small></div>
       ${tr3 ? `<p class="anb-s">${esc(tr(tr3))}</p>` : ''}
       ${inj}
@@ -827,8 +842,8 @@
       if (this.v) { slot.appendChild(this.cv); this.ready(slot); return; }
       if (this.loading) return;
       this.loading = true;
-      const cv = document.createElement('canvas'); cv.className = 'an-cv'; cv.setAttribute('aria-label', tr('3D-figur. Dra for å rotere, trykk på en muskel for detaljer.'));
-      Ex.load3d().then(() => window.PCEx3D.create(cv, { anat: true, bg: getComputedStyle(cv).getPropertyValue('--surface-2').trim(), onTap: (g, x, y) => this.tap(g, x, y), onRotate: (az) => { const r = $('#an-rot'); if (r) r.value = String(Math.round(((az % 360) + 540) % 360 - 180)); } }))
+      const cv = document.createElement('canvas'); cv.className = 'an-cv'; cv.setAttribute('aria-label', tr('3D-figur. Bruk glidebryteren for å rotere, trykk på en muskel for detaljer.'));
+      Ex.load3d().then(() => window.PCEx3D.create(cv, { anat: true, lockView: true, bg: getComputedStyle(cv).getPropertyValue('--surface-2').trim(), onTap: (g, x, y) => this.tap(g, x, y), onRotate: (az) => { const r = $('#an-rot'); if (r) r.value = String(Math.round(((az % 360) + 540) % 360 - 180)); } }))
         .then((v) => {
           this.loading = false;
           if (!v.body) { v.dispose(); this.failed = true; return; }
