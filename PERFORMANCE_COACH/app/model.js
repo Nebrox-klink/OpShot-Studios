@@ -66,6 +66,24 @@
     ['dans', 'Dans', 'teknikk', 'dance'], ['alpint', 'Alpint og snowboard', 'teknikk', 'slalåm'], ['yoga', 'Yoga og pilates', 'teknikk', 'pilates'],
     ['mosjon', 'Mosjon og helse', 'mosjon', 'trening generelt fitness'], ['turgaing', 'Turgåing', 'mosjon', 'gå tur fjelltur hiking'],
   ];
+  // Utøvertypen som vises på profilen og i feeden: «Fotballspiller», «Kickbokser», «Mosjonist».
+  const ATHLETE_NOUN = {
+    fotball: 'Fotballspiller', handball: 'Håndballspiller', basketball: 'Basketballspiller', ishockey: 'Ishockeyspiller', volleyball: 'Volleyballspiller',
+    innebandy: 'Innebandyspiller', bandy: 'Bandyspiller', rugby: 'Rugbyspiller', amfotball: 'Amerikansk fotball-spiller',
+    mma: 'MMA-utøver', bjj: 'Jiu-jitsu-utøver', boksing: 'Bokser', kickboksing: 'Kickbokser', muaythai: 'Thaibokser', judo: 'Judoka',
+    bryting: 'Bryter', karate: 'Karateka', taekwondo: 'Taekwondo-utøver', styrketrening: 'Styrkeutøver', styrkelaft: 'Styrkeløfter',
+    vektloft: 'Vektløfter', kroppsbygging: 'Kroppsbygger', crossfit: 'CrossFit-utøver', hyrox: 'Hyrox-utøver', lop: 'Løper',
+    maraton: 'Maratonløper', triatlon: 'Triatlet', sykling: 'Syklist', langrenn: 'Langrennsløper', svomming: 'Svømmer', roing: 'Roer',
+    orientering: 'Orienteringsløper', skoyter: 'Skøyteløper', tennis: 'Tennisspiller', padel: 'Padelspiller', badminton: 'Badmintonspiller',
+    squash: 'Squashspiller', bordtennis: 'Bordtennisspiller', golf: 'Golfspiller', klatring: 'Klatrer', turn: 'Turner', dans: 'Danser',
+    alpint: 'Alpinist', yoga: 'Yogautøver', mosjon: 'Mosjonist', turgaing: 'Turgåer',
+  };
+  const KIND_NOUN = { lag: 'Lagspiller', kamp: 'Kampsportutøver', styrke: 'Styrkeutøver', funksjonell: 'Funksjonell utøver', utholdenhet: 'Utholdenhetsutøver', racket: 'Racketspiller', teknikk: 'Utøver', mosjon: 'Mosjonist' };
+  function athleteType(id) {
+    if (!id) return null;
+    if (ATHLETE_NOUN[id]) return ATHLETE_NOUN[id];
+    const sp = SPORTS[id]; return sp ? KIND_NOUN[sp.kind] || 'Utøver' : null;
+  }
   const SPORTS = {};
   for (const [id, label, kind, aka] of SPORT_LIST) SPORTS[id] = { label, kind, aka, combat: kind === 'kamp', tests: KIND_TESTS[kind] };
   // Annen idrett: eget navn, men typen bestemmer rådene.
@@ -2709,7 +2727,7 @@
   }
 
   return {
-    TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, TESTS, TEST_CATS, PHASES,
+    TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, athleteType, TESTS, TEST_CATS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
     sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, sessionRegions, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,

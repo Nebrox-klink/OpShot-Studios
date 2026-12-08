@@ -145,7 +145,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '113'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '114'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2291,7 +2291,7 @@
   // Visualiseringen øverst i et innlegg: bilde, kroppen med musklene økta traff, intensitetsmåler eller store tall.
   function spVisual(x) {
     if (x.photo) return `<div class="spv spv-photo"><img src="${x.photo}" alt="${esc(tr('Bilde fra økta'))}" loading="lazy"></div>`;
-    const kind = x.cover || (x.regions && x.regions.length ? 'kropp' : x.rpe != null ? 'intensitet' : 'tall');
+    const kind = x.cover || (x.regions && x.regions.length ? 'kropp' : 'tall');
     const feel = x.feel ? `<span class="spv-feel" title="${esc(tr(FEEL_TEXT[x.feel]))}">${FEEL_FACE[x.feel]}<small>${esc(tr(FEEL_TEXT[x.feel]))}</small></span>` : '';
     if (kind === 'kropp' && x.regions && x.regions.length) {
       const lv = Object.fromEntries(x.regions.map((r, i) => [r, 1 - i * 0.22]));
@@ -2302,15 +2302,18 @@
     if (kind === 'intensitet' && x.rpe != null) {
       const a = Math.max(0, Math.min(10, x.rpe)) / 10;
       const deg = -90 + a * 180;
-      return `<div class="spv spv-int"><svg viewBox="0 0 120 70" aria-hidden="true"><defs><linearGradient id="spvg-${esc(x.id.replace(/\W/g, ''))}" x1="0" x2="1"><stop offset="0" stop-color="#a5f3ec"/><stop offset=".55" stop-color="#00b3ff"/><stop offset="1" stop-color="#f03e3e"/></linearGradient></defs>
+      return `<div class="spv spv-int"><svg viewBox="0 0 120 70" aria-hidden="true"><defs><linearGradient id="spvg-${esc(x.id.replace(/\W/g, ''))}" x1="0" x2="1"><stop offset="0" stop-color="#ffd6b0"/><stop offset=".55" stop-color="#f26a2e"/><stop offset="1" stop-color="#c92a2a"/></linearGradient></defs>
         <path d="M12 62a48 48 0 0 1 96 0" fill="none" stroke="rgba(127,127,127,.18)" stroke-width="10" stroke-linecap="round"/>
         <path d="M12 62a48 48 0 0 1 96 0" fill="none" stroke="url(#spvg-${esc(x.id.replace(/\W/g, ''))})" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.round(a * 100)} 100"/>
         <g style="transform:rotate(${deg}deg);transform-origin:60px 62px"><path d="M60 62 L60 22" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g><circle cx="60" cy="62" r="5" fill="currentColor"/></svg>
         <div class="spv-txt"><small>${esc(tr('Intensitet'))}</small><b>${x.rpe}/10</b><span>${esc(tr(RPE_TEXT[x.rpe] || ''))}</span>${feel}</div></div>`;
     }
-    return `<div class="spv spv-num"><b>${fmt(x.minutes, 0)}<small> min</small></b>${x.load != null ? `<span>${esc(tr('Belastning'))} ${fmt(x.load, 0)}</span>` : ''}${feel}</div>`;
+    // Varighet og intensitet står allerede øverst; her vises belastningen stort, ellers bare kroppsfølelsen.
+    if (x.load == null && !feel) return '';
+    return `<div class="spv spv-num">${x.load != null ? `<b>${fmt(x.load, 0)}<small> ${esc(tr('belastning'))}</small></b>` : ''}${feel}</div>`;
   }
 
+  const socDur = (m) => { m = Math.round(Number(m) || 0); return m >= 60 ? `${Math.floor(m / 60)} t${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`; };
   function socPostHtml(x, showOwner) {
     const o = x.owner || {};
     const head = showOwner !== false ? `<button type="button" class="sp-head" data-action="soc-user" data-id="${esc(o.id)}">
@@ -2322,11 +2325,17 @@
       body = `<div class="sp-title">${x.pr ? `<span class="pill ok">${glyph('star')} ${esc(tr('Personlig rekord'))}</span> ` : ''}${esc(tr(x.label))}</div>
         <div class="sp-big">${esc(socFmtVal(x.value, x.unit))}${x.delta != null && x.delta !== 0 ? ` <small class="${better ? 'up' : 'down'}">${x.delta > 0 ? '+' : ''}${esc(fmt(x.delta, x.unit === 's' ? 2 : 1))} ${esc(x.unit)}</small>` : ''}</div>`;
     } else {
-      const st = [[fmt(x.minutes, 0) + ' min', 'Tid'], x.km ? [fmt(x.km, 1) + ' km', 'Distanse'] : null, x.load != null ? [fmt(x.load, 0), 'Belastning'] : null,
-        x.rpe != null ? [x.rpe + '/10', 'Intensitet'] : null, x.hrAvg ? [x.hrAvg + ' bpm', 'Snittpuls'] : null,
-        x.rounds ? [String(x.rounds), 'Runder'] : null, x.sprints ? [String(x.sprints), 'Sprinter'] : null].filter(Boolean).slice(0, 4);
-      body = `${spVisual(x)}<div class="sp-title">${x.fromPlan ? `<span class="pill plan">${glyph('target')} ${esc(tr('Fra planen'))}</span>` : ''}<span>${esc(x.title || socType(x.type))}${x.title ? ` <small class="muted">${esc(socType(x.type))}</small>` : ''}</span></div>
-        <div class="sp-stats">${st.map(([v, l]) => `<div><b>${esc(v)}</b><small>${esc(tr(l))}</small></div>`).join('')}</div>`;
+      // Øverst: tittel, varighet og intensitet, så det er lett å se hva økta var. Visualiseringen og resten av tallene under.
+      const st = [x.km ? [fmt(x.km, 1) + ' km', 'Distanse'] : null, x.load != null && (x.cover === 'kropp' || x.cover === 'intensitet' || (!x.cover && x.regions && x.regions.length) || x.photo) ? [fmt(x.load, 0), 'Belastning'] : null,
+        x.hrAvg ? [x.hrAvg + ' bpm', 'Snittpuls'] : null, x.rounds ? [String(x.rounds), 'Runder'] : null, x.sprints ? [String(x.sprints), 'Sprinter'] : null].filter(Boolean).slice(0, 3);
+      const iz = x.rpe == null ? null : x.rpe <= 3 ? 'lett' : x.rpe <= 6 ? 'mod' : x.rpe <= 8 ? 'hard' : 'maks';
+      const izTxt = { lett: 'Lett', mod: 'Moderat', hard: 'Hard', maks: 'Maks' };
+      body = `<div class="sp-top"><b class="sp-tt">${esc(x.title || socType(x.type))}</b>
+          <div class="sp-meta"><span class="sp-dur">${glyph('watch', 'inl')} ${esc(socDur(x.minutes))}</span>
+            ${iz ? `<span class="sp-int i-${iz}"><span class="sp-ib">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= Math.ceil(x.rpe / 2) ? 'on' : ''}"></i>`).join('')}</span>${esc(tr(izTxt[iz]))} · ${x.rpe}/10</span>` : ''}
+            ${x.title ? `<span class="sp-type">${esc(socType(x.type))}</span>` : ''}${x.fromPlan ? `<span class="pill plan">${glyph('target')} ${esc(tr('Fra planen'))}</span>` : ''}</div></div>
+        ${spVisual(x)}
+        ${st.length ? `<div class="sp-stats">${st.map(([v, l]) => `<div><b>${esc(v)}</b><small>${esc(tr(l))}</small></div>`).join('')}</div>` : ''}`;
     }
     const by = x.kudosBy && x.kudosBy.length ? `<span class="muted small">${esc(x.kudosBy.join(', '))}${x.kudos > x.kudosBy.length ? ` ${esc(tr('og'))} ${x.kudos - x.kudosBy.length} ${esc(tr('til'))}` : ''}</span>` : '';
     const own = me && o.id === me.id;
@@ -2368,7 +2377,7 @@
     const s = p.stats || {};
     return `<section class="card soc-prof">
         <span class="avatar lg">${esc(initialsOf(p.name || '?'))}</span>
-        <div class="sp-who"><b>${esc(p.name)}</b><small>@${esc(p.username)}${p.sport ? ' · ' + esc(tr(p.sport)) : ''}</small>
+        <div class="sp-who"><b>${esc(p.name)}</b>${p.sport ? `<span class="soc-type">${glyph('run', 'inl')} ${esc(tr(p.sport))}</span>` : ''}<small>@${esc(p.username)}</small>
           ${p.bio ? `<p class="small" style="margin:6px 0 0">${esc(p.bio)}</p>` : ''}</div>
         <div class="soc-counts"><div><b>${p.followers}</b><small>${esc(tr('følgere'))}</small></div><div><b>${p.following}</b><small>${esc(tr('følger'))}</small></div>
           ${s.total ? `<div><b>${s.total.sessions}</b><small>${esc(tr('økter'))}</small></div>` : ''}</div>

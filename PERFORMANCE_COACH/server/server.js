@@ -1317,7 +1317,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const today = PC.dayKey(new Date());
       const prof = (id) => (db.social[id] && db.social[id].on ? db.social[id] : null);
       const userOf = (id) => db.users.find((x) => x.id === id);
-      const sport = (id) => { const a = (db.data[id] && db.data[id].athlete) || {}; return PC.SPORTS[a.sport] ? PC.SPORTS[a.sport].label : null; };
+      const sport = (id) => { const a = (db.data[id] && db.data[id].athlete) || {}; return PC.athleteType(a.sport); };
       const card = (id) => { const x = userOf(id); return x ? { id: x.id, name: x.name, username: x.username, sport: sport(id) } : null; };
       const rel = (from, to) => db.follows.find((f) => f.from === from && f.to === to) || null;
       const followingOk = (id) => db.follows.filter((f) => f.from === id && f.status === 'ok' && prof(f.to)).map((f) => f.to);

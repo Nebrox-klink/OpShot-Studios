@@ -2829,7 +2829,7 @@ button.en-day.today .en-l { text-decoration: underline; text-underline-offset: 3
 
 /* Feed: levende innlegg med visualisering eller bilde */
 .spv { margin: 12px -16px 0; position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 14px 18px;
-  background: radial-gradient(120% 140% at 0% 0%, rgba(0,179,255,.16), transparent 60%), linear-gradient(135deg, rgba(165,243,236,.10), rgba(0,179,255,.06)); }
+  background: radial-gradient(120% 140% at 0% 0%, rgba(242,106,46,.14), transparent 60%), linear-gradient(135deg, rgba(255,214,176,.16), rgba(242,106,46,.05)); }
 .spv-photo { padding: 0; display: block; background: var(--surface-2); }
 .spv-photo img { display: block; width: 100%; max-height: 360px; object-fit: cover; }
 .spv-fig { width: 78px; flex: none; }
@@ -2841,7 +2841,7 @@ button.en-day.today .en-l { text-decoration: underline; text-underline-offset: 3
 .spv-int svg { width: 120px; flex: none; color: var(--ink); }
 .spv-int .spv-txt b { font-size: 26px; }
 .spv-num { flex-direction: column; align-items: flex-start; gap: 4px; padding: 18px; }
-.spv-num b { font: 800 44px/1 var(--round, inherit); letter-spacing: -.02em; background: linear-gradient(90deg, #00b3ff, #a5f3ec); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.spv-num b { font: 800 44px/1 var(--round, inherit); letter-spacing: -.02em; background: linear-gradient(90deg, #d9480f, #f59a5b); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .spv-num b small { font-size: 16px; }
 .spv-num > span { color: var(--muted); font-size: 13px; }
 .spv-feel { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
@@ -3181,3 +3181,18 @@ button.en-day.today .en-l { text-decoration: underline; text-underline-offset: 3
 .fk-ava { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 800; font-size: 13px; border: 2px solid var(--surface); }
 .fk-ava + .fk-ava { margin-left: -8px; }
 @media (prefers-reduced-motion: reduce) { .fq-card, .fil *, .fring-v, .fq-n, .fq-tag i, .fk-chip i { animation: none !important; } .fring-v { stroke-dashoffset: var(--off); } .fil .il-draw { stroke-dashoffset: 0; } }
+
+/* Feed: tittel, varighet og intensitet øverst */
+.sp-top { display: grid; gap: 8px; margin: 10px 0 10px; }
+.sp-tt { font-size: 18px; line-height: 1.25; }
+.sp-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sp-meta > span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--surface-2); }
+.sp-meta .glyph.inl { width: 15px; height: 15px; }
+.sp-type { font-weight: 600 !important; color: var(--muted); }
+.sp-int.i-lett { color: #2b8a3e; } .sp-int.i-mod { color: #c47f12; } .sp-int.i-hard { color: var(--accent); } .sp-int.i-maks { color: #c92a2a; }
+.sp-ib { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
+.sp-ib i { width: 3px; border-radius: 2px; background: currentColor; opacity: .25; }
+.sp-ib i:nth-child(1) { height: 4px; } .sp-ib i:nth-child(2) { height: 6px; } .sp-ib i:nth-child(3) { height: 8px; } .sp-ib i:nth-child(4) { height: 10px; } .sp-ib i:nth-child(5) { height: 12px; }
+.sp-ib i.on { opacity: 1; }
+.soc-type { display: inline-flex; align-items: center; gap: 5px; margin: 4px 0 2px; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-deep); font-size: 13px; font-weight: 700; width: fit-content; }
+.soc-type .glyph.inl { width: 14px; height: 14px; }
