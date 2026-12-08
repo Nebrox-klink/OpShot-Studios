@@ -69,11 +69,17 @@ async function api() {
     state.sessions[state.sessions.length - 1].note = 'Vondt i kneet, privat';
     assert.equal((await call('PUT', '/api/data', state, kari.token)).status, 200);
 
-    // Uten sosial profil finnes man ikke.
+    // Profilen er på fra start, og nye brukere får forslag til venner.
+    assert.equal((await call('GET', '/api/social/me', null, ola.token)).data.profile.fresh, true);
+    assert.ok((await call('GET', '/api/social/users', null, ola.token)).data.users.some((x) => x.id === kari.user.id), 'forslag');
+    // Slått av: finnes ikke, og kan ikke følge andre.
+    await call('PUT', '/api/social/me', { on: false }, kari.token);
+    await call('PUT', '/api/social/me', { on: false }, ola.token);
     assert.equal((await call('GET', '/api/social/users?q=kari', null, ola.token)).data.users.length, 0);
     assert.equal((await call('POST', `/api/social/follow/${kari.user.id}`, null, ola.token)).status, 409, 'må slå på egen profil først');
     await call('PUT', '/api/social/me', { on: true }, kari.token);
     await call('PUT', '/api/social/me', { on: true }, ola.token);
+    assert.equal((await call('GET', '/api/social/me', null, ola.token)).data.profile.fresh, false);
     assert.equal((await call('GET', '/api/social/users?q=kar', null, ola.token)).data.users[0].id, kari.user.id);
 
     // Forespørsel som må godtas, ingen innlegg før godkjenning.

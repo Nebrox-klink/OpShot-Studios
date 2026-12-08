@@ -1344,7 +1344,9 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
     if (p.startsWith('/api/social/')) {
       const u = requireUser(req);
       const today = PC.dayKey(new Date());
-      const prof = (id) => (db.social[id] && db.social[id].on ? db.social[id] : null);
+      // Uten lagret valg er profilen på (standard). Den som har slått den av, er skjult.
+      const socOf = (id) => db.social[id] || SO.cleanProfile({}, null);
+      const prof = (id) => (userOf(id) && socOf(id).on ? socOf(id) : null);
       const userOf = (id) => db.users.find((x) => x.id === id);
       const sport = (id) => { const a = (db.data[id] && db.data[id].athlete) || {}; return PC.athleteType(a.sport); };
       const card = (id) => { const x = userOf(id); return x ? { id: x.id, name: x.name, username: x.username, sport: sport(id) } : null; };
@@ -1360,7 +1362,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       });
 
       if (m === 'GET' && p === '/api/social/me') {
-        const mine = db.social[u.id] || SO.cleanProfile({}, null);
+        const mine = Object.assign({}, socOf(u.id), { fresh: !db.social[u.id] });
         const requests = db.follows.filter((f) => f.to === u.id && f.status === 'pending' && userOf(f.from))
           .map((f) => ({ id: f.id, at: f.at, user: card(f.from) }));
         return send(res, 200, {
@@ -1387,6 +1389,12 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
           // Forslag: de som følger deg som du ikke følger, og coacher og utøvere du er koblet til.
           const ids = new Set(followersOk(u.id).filter((id) => !rel(u.id, id)));
           for (const l of db.links) if (l.status === 'approved') { if (l.athleteId === u.id) ids.add(l.followerId); if (l.followerId === u.id) ids.add(l.athleteId); }
+          // Så venners venner, deretter folk med samme idrettstype, og til slutt de sist aktive.
+          for (const f of followingOk(u.id)) for (const id of followingOk(f)) ids.add(id);
+          const mySport = sport(u.id), pool = db.users.filter((x) => x.id !== u.id);
+          const seen = (id) => { const d = db.data[id]; return (d && d.updatedAt) || ''; };
+          for (const x of pool.filter((x) => mySport && sport(x.id) === mySport).sort((a, b) => String(seen(b.id)).localeCompare(String(seen(a.id))))) ids.add(x.id);
+          for (const x of pool.slice().sort((a, b) => String(seen(b.id)).localeCompare(String(seen(a.id))))) ids.add(x.id);
           list = [...ids].filter((id) => id !== u.id && prof(id) && !rel(u.id, id)).map(userOf).filter(Boolean);
         }
         const users = list.slice(0, 20).map((x) => Object.assign(card(x.id), { status: (rel(u.id, x.id) || {}).status || null }));
@@ -1396,7 +1404,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       if (m === 'GET' && userMatch) {
         const id = userMatch[1];
         if (id !== u.id && !prof(id)) throw new HttpError(404, 'Fant ikke profilen');
-        const sp = db.social[id] || SO.cleanProfile({}, null);
+        const sp = socOf(id);
         const r = rel(u.id, id);
         const out = Object.assign(card(id) || {}, {
           bio: sp.bio, me: id === u.id, status: r ? r.status : null,
@@ -1456,7 +1464,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         const ids = [u.id, ...followingOk(u.id)];
         let all = [];
         for (const id of ids) {
-          const sp = id === u.id ? db.social[u.id] || SO.cleanProfile({}, null) : prof(id);
+          const sp = id === u.id ? socOf(u.id) : prof(id);
           if (!sp) continue;
           all = all.concat(decorate(id, SO.postsOf(db.data[id] || {}, sp.share, today, 30)));
         }

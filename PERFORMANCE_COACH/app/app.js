@@ -152,7 +152,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '133'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '134'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2488,6 +2488,22 @@
       render();
     },
     on() { return !!(this.me && this.me.profile && this.me.profile.on); },
+    // Første gang: be om å se over den sosiale profilen, så venneforslag. Venter til oppstarten er ferdig.
+    setupKey() { return 'pc.socSetup.' + (me ? me.id : ''); },
+    setupDue() {
+      return !!(token && me && !me.introPending && !isFollower() && this.me && this.me.profile && this.me.profile.fresh && this.me.profile.on
+        && localStorage.getItem(this.setupKey()) !== 'done');
+    },
+    maybeSetup() {
+      const idle = () => this.setupDue() && !this.isOpen && !Intro.on && !Kart.on && !$('#sheet-root').innerHTML.trim() && !$('#intro-root') && !$('#kart-root');
+      if (!idle() || this.setupT) return;
+      this.setupT = setTimeout(() => {
+        this.setupT = 0;
+        if (!idle()) return;
+        localStorage.setItem(this.setupKey(), 'done');
+        this.open('oppsett');
+      }, 1200);
+    },
     async loadMe() {
       if (!token || this.loadingMe) return;
       this.loadingMe = true;
@@ -2714,7 +2730,7 @@
       ${socSettingsForm(pr, true)}</section>`;
   }
 
-  function socSettingsForm(pr, first) {
+  function socSettingsForm(pr, first, label) {
     const sh = pr.share || {};
     const chk = (k, label, help) => `<label class="soc-chk"><input type="checkbox" name="share_${k}" ${sh[k] !== false ? 'checked' : ''}><span><b>${esc(tr(label))}</b><small>${esc(tr(help))}</small></span></label>`;
     return `<form data-form="soc-set" novalidate>
@@ -2730,7 +2746,7 @@
         <div><b>${glyph('users')} ${esc(tr('Venner'))}</b><span>${esc(tr('Sender forespørsel som du godtar. Ser bare treningen du deler her.'))}</span></div>
         <div><b>${glyph('target')} ${esc(tr('Coach'))}</b><span>${esc(tr('Kobles med kode du lager. Ser også innsjekk, kosthold, vekt, skader og plan.'))}</span></div></div>
       <label class="field"><span>${esc(tr('Om deg (valgfritt)'))}</span><input name="bio" maxlength="160" value="${esc(pr.bio || '')}" placeholder="${esc(tr('F.eks. Løper og bryter fra Bergen'))}"></label>
-      <button class="btn block" type="submit">${esc(tr(first ? 'Slå på profilen' : 'Lagre'))}</button>
+      <button class="btn block" type="submit">${esc(tr(label || (first ? 'Slå på profilen' : 'Lagre')))}</button>
       ${!first && pr.on ? `<button type="button" class="btn block danger" style="margin-top:10px" data-action="soc-off">${esc(tr('Slå av profilen'))}</button>
         <p class="muted small" style="margin:6px 2px 0">${esc(tr('Når profilen er av, ser ingen treningen din, og du vises ikke i søk. Følgerne beholdes til du slår den på igjen.'))}</p>` : ''}</form>`;
   }
@@ -2743,6 +2759,14 @@
     if (!token) return `${head}<p class="muted">${esc(tr('Venner og feed krever at du er logget inn.'))}</p>`;
     if (!Social.me) return `${head}<p class="muted">Laster …</p>`;
     if (!Social.on()) return head + socIntroHtml();
+    if (Social.view === 'oppsett') {
+      const pr = Social.me.profile;
+      return `${head}<section class="card soc-intro"><span class="eh-ic">${glyph('users')}</span>
+        <h3>${esc(tr('Din sosiale profil'))}</h3>
+        <p class="muted small">${esc(tr('Venner kan følge deg og se økter og fremgang, og dere kan heie på hverandre. Se over hva som deles og skriv litt om deg selv.'))}</p>
+        ${socSettingsForm(pr, true, 'Lagre og finn venner')}
+        <button type="button" class="btn block ghost" style="margin-top:8px" data-action="soc-view" data-id="finn">${esc(tr('Hopp over'))}</button></section>`;
+    }
     const reqs = Social.me.requests.length;
     const tabs = [['feed', 'Feed'], ['finn', 'Finn venner'], ['meg', 'Min profil']];
     const seg = `<div class="seg soc-seg" role="tablist">${tabs.map(([k, l]) => `<button type="button" data-action="soc-view" data-id="${k}" aria-pressed="${Social.view === k || (k === 'feed' && Social.view === 'profil')}">${esc(tr(l))}${k === 'finn' && reqs ? ` <span class="soc-badge">${reqs}</span>` : ''}</button>`).join('')}</div>`;
@@ -9397,9 +9421,9 @@
       const first = fd.get('first') === '1';
       await Social.save({ on: true, bio: String(fd.get('bio') || ''),
         share: { sessions: fd.get('share_sessions') === 'on', tests: fd.get('share_tests') === 'on', activity: fd.get('share_activity') === 'on' } });
-      if (first) Social.view = 'finn';
+      if (first) { Social.view = 'finn'; localStorage.setItem(Social.setupKey(), 'done'); }
       Social.users = null;
-      return [first ? 'Profilen er på. Finn venner å følge.' : 'Lagret'];
+      return [first ? 'Profilen er lagret. Her er noen du kanskje kjenner.' : 'Lagret'];
     },
     async 'coach-set'(fd) {
       const id = String(fd.get('id') || '');
@@ -11183,6 +11207,8 @@
       Social.homeTried = true;
       Social.loadMe().then(() => (Social.on() ? Social.loadFeed() : null)).then(render).catch(() => {});
     }
+    if (Social.me) Social.maybeSetup();
+    else if (token && me && !me.introPending && !isFollower() && localStorage.getItem(Social.setupKey()) !== 'done' && !Social.meTried) { Social.meTried = true; Social.loadMe().then(() => Social.maybeSetup()).catch(() => {}); }
     if ((tab === 'hjem' || tab === 'plan') && isFollower() && followed == null) loadFollowed().then(render);
     if (keep) { const el = document.getElementById(keep); if (el && el.focus) el.focus(); }
   }

@@ -17,7 +17,8 @@ const COVERS = ['kropp', 'intensitet', 'tall'];
 
 // Bare feltene som er med i b endres. Alle som vil følge, må godkjennes av brukeren, på samme måte som en coach.
 function cleanProfile(b, prev) {
-  const out = Object.assign({ on: false, bio: '', share: Object.assign({}, DEFAULT_SHARE) }, prev || {});
+  // Profilen er på fra start for alle. Den kan slås av under Venner.
+  const out = Object.assign({ on: true, bio: '', share: Object.assign({}, DEFAULT_SHARE) }, prev || {});
   out.private = true;
   if ('on' in b) out.on = b.on === true;
   if ('bio' in b) out.bio = str(b.bio, 160);

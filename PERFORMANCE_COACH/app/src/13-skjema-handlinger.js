@@ -342,9 +342,9 @@
       const first = fd.get('first') === '1';
       await Social.save({ on: true, bio: String(fd.get('bio') || ''),
         share: { sessions: fd.get('share_sessions') === 'on', tests: fd.get('share_tests') === 'on', activity: fd.get('share_activity') === 'on' } });
-      if (first) Social.view = 'finn';
+      if (first) { Social.view = 'finn'; localStorage.setItem(Social.setupKey(), 'done'); }
       Social.users = null;
-      return [first ? 'Profilen er på. Finn venner å følge.' : 'Lagret'];
+      return [first ? 'Profilen er lagret. Her er noen du kanskje kjenner.' : 'Lagret'];
     },
     async 'coach-set'(fd) {
       const id = String(fd.get('id') || '');
