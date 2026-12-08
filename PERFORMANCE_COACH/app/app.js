@@ -147,7 +147,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '122'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '123'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1268,11 +1268,12 @@
     return one ? one.days[0] : null;
   }
 
-  function energyCardHtml() {
+  // noScan: Hjem for Utøver har skanning i kapselen øverst, så knappen vises ikke to ganger.
+  function energyCardHtml(noScan) {
     Plan.ensure();
     const W = energyWeek();
-    const quick = `<div class="en-quick">
-        <button type="button" class="en-qb" data-action="food-scan">${SCAN_ICON}<span>Skann</span></button>
+    const quick = `<div class="en-quick${noScan ? ' two' : ''}">
+        ${noScan ? '' : `<button type="button" class="en-qb" data-action="food-scan">${SCAN_ICON}<span>Skann</span></button>`}
         <button type="button" class="en-qb" data-action="food-add">${glyph('search')}<span>Søk mat</span></button>
         <button type="button" class="en-qb" data-action="food-open">${glyph('food')}<span>Dagbok</span></button></div>`;
     if (!W) {
@@ -1647,14 +1648,16 @@
     const li = levelOf(v);
     const n = v == null ? 0 : Math.max(1, Math.min(10, Math.round(v / 10)));
     const segs = Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? 'on' : ''}" style="--i:${i}"></i>`).join('');
+    const z = zoneOf(v);
     const form = `<button type="button" class="hh-form ${v == null ? 'none' : HH_LV[li]}${anim}" data-open-sheet="form" aria-label="${esc(tr('Dagsform'))}: ${v == null ? esc(tr('ukjent')) : v}">
-      <span class="hh-top"><span class="hh-lab">${esc(tr('Dagsform'))}</span><span class="hh-tr t-${esc(S.traffic)}"><i></i>${esc(tr(TRAFFIC_TEXT[S.traffic]))}</span></span>
+      <span class="hh-top"><span class="hh-lab">${esc(tr('Dagsform'))}</span>
+        <span class="hh-ready">${z ? `${esc(tr('Klar for'))} <b>${esc(tr(z.act))}</b>` : esc(tr('Sjekk inn'))}<i aria-hidden="true">›</i></span></span>
       <span class="hh-mid"><b class="hh-num">${v == null ? '–' : `<span data-count="${v}">${v}</span>`}</b>
-        <span class="hh-lvl"><b>${esc(v == null ? tr('Ikke sjekket inn') : tr(LEVELS[li]))}</b><small>${esc(S.checkin ? tr('Fra dagens innsjekk') : tr('Gjør innsjekken for dagens tall'))}</small></span></span>
+        <span class="hh-lvl"><b>${esc(v == null ? tr('Ikke sjekket inn') : tr(LEVELS[li]))}<span class="hh-tr t-${esc(S.traffic)}"><i></i>${esc(tr(TRAFFIC_TEXT[S.traffic]))}</span></b>
+          <small>${esc(tip.t)}</small></span></span>
       <span class="hh-seg" aria-hidden="true">${segs}</span>
-      <span class="hh-tip"><b>${esc(tip.t)}</b><span>${esc(tip.p)}</span></span>
-      <span class="hh-more">${esc(tr('Se hva som påvirker formen'))}<i aria-hidden="true">›</i></span></button>
-      ${S.checkin ? '' : `<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-2px 0 12px">${esc(tr('Start innsjekk'))}</button>`}`;
+      <span class="hh-zones" aria-hidden="true">${ZONES.map((x) => `<span${z === x ? ' class="on"' : ''}>${esc(tr(x.act))}</span>`).join('')}</span></button>
+      ${S.checkin ? '' : `<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-2px 0 4px">${esc(tr('Start innsjekk'))}</button>`}`;
     // Mål og progresjon
     const goals = state.goals.filter((g) => !g.done);
     const allG = state.goals.length, doneG = allG - goals.length;
@@ -1666,29 +1669,29 @@
       <circle class="t-bg" cx="24" cy="24" r="${R}"/><circle class="t-v" cx="24" cy="24" r="${R}" stroke-dasharray="${C.toFixed(1)}" style="--off:${(C * (1 - gp)).toFixed(1)};--c:${C.toFixed(1)}" transform="rotate(-90 24 24)"/>
       <g class="t-rot"><circle cx="24" cy="24" r="11" class="t-o"/><circle cx="24" cy="24" r="4.5" class="t-c"/><path class="t-x" d="M24 8.5v6M24 33.5v6M8.5 24h6M33.5 24h6"/></g></svg></span>`;
     const goalCap = `<button type="button" class="fh-cap hh-cap c-goal" data-go="innsjekk" data-sub="mal"><span class="fh-chip">${esc(tr('Mål'))}</span>${target}
-      <span class="fh-foot"><b>${goals.length ? `${goals.length} ${esc(tr(goals.length === 1 ? 'aktivt' : 'aktive'))}` : esc(tr('Sett mål'))}</b>
-      <small>${trs.length ? `${nUp}/${trs.length} ${esc(tr('tester bedre'))}` : allG ? `${doneG} ${esc(tr('nådd'))}` : esc(tr('og følg fremgang'))}</small></span></button>`;
+      <span class="fh-foot"><b>${goals.length ? `${goals.length} ${esc(tr('mål'))}` : esc(tr('Sett mål'))}</b>
+      <small>${trs.length ? `${nUp}/${trs.length} ${esc(tr('bedre'))}` : allG ? `${doneG} ${esc(tr('nådd'))}` : esc(tr('Fremgang'))}</small></span></button>`;
     // Melding
     if (Chat.threads == null && token) Chat.loadThreads().then(() => { if (tab === 'hjem') render(); });
     const coaches = (Chat.threads || []).filter((x) => x.role === 'coach');
     const unread = coaches.reduce((a, x) => a + x.unread, 0);
     const c0 = coaches.find((x) => x.unread) || coaches[0];
     const mAttr = !c0 ? 'data-go="innsjekk" data-sub="folgere"' : coaches.filter((x) => x.unread).length > 1 ? 'data-open-sheet="chats"' : `data-action="chat-open" data-id="${esc(c0.linkId)}"`;
-    const last = c0 && unread && c0.last && !c0.last.deleted ? c0.last.text : '';
     const msgCap = `<button type="button" class="fh-cap hh-cap c-msg${unread ? ' has' : ''}" ${mAttr}><span class="fh-chip">${esc(tr('Melding'))}</span>
       <span class="hh-ic hh-bubble"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="b-b" d="M6 14a8 8 0 0 1 8-8h20a8 8 0 0 1 8 8v13a8 8 0 0 1-8 8H20l-8 7v-7.4A8 8 0 0 1 6 27z"/>
         <circle class="b-d" cx="16.5" cy="20.5" r="2.6"/><circle class="b-d d2" cx="24" cy="20.5" r="2.6"/><circle class="b-d d3" cx="31.5" cy="20.5" r="2.6"/></svg>
         ${unread ? `<b class="hh-badge">${unread > 9 ? '9+' : unread}</b>` : ''}</span>
-      <span class="fh-foot"><b>${c0 ? esc(String(c0.person).split(/\s+/)[0]) : esc(tr('Coach'))}</b><small>${esc(!c0 ? tr('Koble til') : unread ? (last ? last : tr('Ny melding')) : tr('Skriv'))}</small></span></button>`;
+      <span class="fh-foot"><b>${c0 ? esc(String(c0.person).split(/\s+/)[0]) : esc(tr('Coach'))}</b><small>${esc(!c0 ? tr('Koble til') : unread ? tr(unread === 1 ? 'Ny melding' : 'Nye meldinger') : tr('Skriv'))}</small></span></button>`;
     // Endre: økt og måltid
-    const t = today();
-    const nS = state.sessions.filter((x) => x.date === t).length;
-    const nM = new Set((state.foods || []).filter((x) => x.date === t).map((x) => x.meal)).size;
-    const editCap = `<button type="button" class="fh-cap hh-cap c-edit" data-open-sheet="today-edit"><span class="fh-chip">${esc(tr('Endre'))}</span>
+    const editCap = `<button type="button" class="fh-cap hh-cap c-edit" data-open-sheet="today-edit"><span class="fh-chip">${esc(tr('Logg'))}</span>
       <span class="hh-ic hh-quill"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="q-line" d="M6 40c4-3 6 2 10-1s5-4 8-1 5 1 8-1"/>
         <g class="q-pen"><path class="q-f" d="M40 4c-9 2-17 9-21 19l-3 9 9-4c9-5 15-13 15-24z"/><path class="q-s" d="M38 7 17 31"/><path class="q-v" d="M33 10l-4 1M30 15l-5 1M26 20l-5 1"/></g></svg></span>
-      <span class="fh-foot"><b>${esc(tr('Økt og mat'))}</b><small>${nS || nM ? esc([nS ? `${nS} ${tr(nS === 1 ? 'økt' : 'økter')}` : '', nM ? `${nM} ${tr(nM === 1 ? 'måltid' : 'måltider')}` : ''].filter(Boolean).join(' · ') + ' ' + tr('i dag')) : esc(tr('Rett opp i dag'))}</small></span></button>`;
-    return `<section class="fh hh">${form}<div class="hh-caps">${goalCap}${msgCap}${editCap}</div></section>`;
+      <span class="fh-foot"><b>${esc(tr('Endre'))}</b><small>${esc(tr('Økt og mat'))}</small></span></button>`;
+    const scanCap = `<button type="button" class="fh-cap hh-cap c-scan" data-action="food-scan"><span class="fh-chip">${esc(tr('Mat'))}</span>
+      <span class="hh-ic hh-scan"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s-fr" d="M7 16v-5a4 4 0 0 1 4-4h5M32 7h5a4 4 0 0 1 4 4v5M41 32v5a4 4 0 0 1-4 4h-5M16 41h-5a4 4 0 0 1-4-4v-5"/>
+        <path class="s-bc" d="M15 15v18M19 15v18M22.5 15v18M27 15v18M30 15v18M33.5 15v18"/><path class="s-las" d="M10 24h28"/></svg></span>
+      <span class="fh-foot"><b>${esc(tr('Skann'))}</b><small>${esc(tr('Strekkode'))}</small></span></button>`;
+    return `<section class="fh hh">${form}<div class="hh-caps">${goalCap}${msgCap}${editCap}${scanCap}</div></section>`;
   }
 
   // ---------- Endre: økter og måltider for en dag ----------
@@ -1972,7 +1975,7 @@
       ${coachSetCardHtml(true)}
       ${homeHero(S, anim)}
       ${profileFocusHtml()}
-      ${energyCardHtml()}
+      ${energyCardHtml(true)}
       ${topicTiles(S, true)}
       ${connectCard()}
       ${assessHtml()}

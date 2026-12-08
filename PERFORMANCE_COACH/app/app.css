@@ -3519,3 +3519,35 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .home .card:not(.coach-cta):not(.chat-home) { border-radius: 28px; border: 1px solid var(--line); box-shadow: var(--cap-hi), var(--cap-sh); }
 .home .card:where(:not([style*="background"])) { background-image: var(--cap-bg); }
 .home .tile { border-radius: 26px; box-shadow: var(--cap-hi), var(--cap-sh); }
+/* Hjem: kompakt topp (v123) */
+.hh { gap: 8px; margin-bottom: 12px; }
+.hh-form { gap: 9px; padding: 13px 15px 12px; border-radius: 24px; }
+.hh-lab { font-size: 9.5px; padding: 4px 9px; }
+.hh-ready { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.hh-ready b { color: var(--lv); font-weight: 900; text-transform: uppercase; letter-spacing: .05em; }
+.hh-ready i { font-style: normal; font-size: 17px; line-height: 1; }
+.hh-mid { gap: 12px; }
+.hh-num { font-size: 40px; }
+.hh-lvl { min-width: 0; }
+.hh-lvl b { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.hh-lvl .hh-tr { font-size: 11px; }
+.hh-lvl small { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hh-seg { height: 18px; padding: 3px; gap: 4px; border-radius: 9px; }
+.hh-seg i { border-radius: 4px; }
+.hh-zones { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: -3px; }
+.hh-zones span { text-align: center; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--faint); position: relative; padding-top: 5px; }
+.hh-zones span::before { content: ''; position: absolute; top: 0; left: 50%; width: 1px; height: 3px; background: currentColor; opacity: .6; }
+.hh-zones span.on { color: var(--lv); font-weight: 900; }
+.hh-zones span.on::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: -4px; height: 2px; border-radius: 2px; background: var(--lv); box-shadow: 0 0 8px var(--lv); }
+.hh-caps { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.hh-cap.hh-cap { height: 116px; border-radius: 26px; padding: 8px 3px 10px; }
+.hh-ic { width: 40px; height: 40px; }
+.hh-cap .fh-foot b { font-size: 13.5px; }
+.hh-cap .fh-foot small { font-size: 10px; -webkit-line-clamp: 1; padding: 0 4px; }
+.hh-badge { top: -5px; right: -8px; min-width: 18px; height: 18px; font-size: 10.5px; }
+.hh-scan { color: var(--accent); }
+.hh-scan .s-fr { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+.hh-scan .s-bc { stroke: var(--ink); stroke-width: 2; opacity: .75; }
+.hh-scan .s-las { stroke: #ff3b30; stroke-width: 2.4; stroke-linecap: round; filter: drop-shadow(0 0 4px #ff3b30); animation: hhLaser 2.2s ease-in-out infinite; }
+@keyframes hhLaser { 0%, 100% { transform: translateY(-8px); opacity: .5; } 50% { transform: translateY(8px); opacity: 1; } }
+.en-quick.two { grid-template-columns: repeat(2, 1fr); }

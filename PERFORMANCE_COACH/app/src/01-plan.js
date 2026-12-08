@@ -794,11 +794,12 @@
     return one ? one.days[0] : null;
   }
 
-  function energyCardHtml() {
+  // noScan: Hjem for Utøver har skanning i kapselen øverst, så knappen vises ikke to ganger.
+  function energyCardHtml(noScan) {
     Plan.ensure();
     const W = energyWeek();
-    const quick = `<div class="en-quick">
-        <button type="button" class="en-qb" data-action="food-scan">${SCAN_ICON}<span>Skann</span></button>
+    const quick = `<div class="en-quick${noScan ? ' two' : ''}">
+        ${noScan ? '' : `<button type="button" class="en-qb" data-action="food-scan">${SCAN_ICON}<span>Skann</span></button>`}
         <button type="button" class="en-qb" data-action="food-add">${glyph('search')}<span>Søk mat</span></button>
         <button type="button" class="en-qb" data-action="food-open">${glyph('food')}<span>Dagbok</span></button></div>`;
     if (!W) {
