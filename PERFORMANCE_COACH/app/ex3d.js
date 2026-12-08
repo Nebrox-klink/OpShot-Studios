@@ -589,21 +589,16 @@
   // ---------- Omgivelse: et treningsrom eller en løpebane, i dempede gråtoner ----------
   // Tåke i samme farge som bakgrunnen gjør at rommet nesten forsvinner. Det kommer fram når man snur figuren
   // og lyset fra taket eller lyskasterne treffer utstyret.
-  function isDark() {
-    var r = document.documentElement, t = r.getAttribute('data-theme');
-    if (t === 'dark') return true; if (t === 'light') return false;
-    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  }
   function environment(scene, kind, bgCss) {
-    var dark = isDark();
-    var bg = new T.Color(dark ? 0x15181c : 0xe9edf1);
-    if (bgCss) { try { bg = new T.Color().setStyle(bgCss); } catch (e) { /* behold standard */ } }
+    // Alltid mørkt rom, uansett tema: figuren står i lyset, rommet rundt er dempet.
+    var dark = true;
+    var bg = new T.Color(0x101215);
     scene.fog = new T.Fog(bg, 3.2, kind === 'track' ? 22 : 12.5);
     var g = new T.Group(); g.name = 'env'; scene.add(g);
     var tone = function (l, d) { return new T.MeshStandardMaterial({ color: dark ? d : l, roughness: 0.85, metalness: 0.05 }); };
-    var metal = new T.MeshStandardMaterial({ color: dark ? 0x5a6068 : 0xc3c9cf, roughness: 0.35, metalness: 0.7 });
-    var rubber = tone(0xbcc2c8, 0x24282d), pale = tone(0xe2e6ea, 0x3a3f45), mid = tone(0xcfd4d9, 0x2d3237);
-    var glow = new T.MeshBasicMaterial({ color: dark ? 0xc9ced4 : 0xffffff, fog: true });
+    var metal = new T.MeshStandardMaterial({ color: dark ? 0x474d55 : 0xc3c9cf, roughness: 0.35, metalness: 0.7 });
+    var rubber = tone(0xbcc2c8, 0x1a1d21), pale = tone(0xe2e6ea, 0x2e3237), mid = tone(0xcfd4d9, 0x23272c);
+    var glow = new T.MeshBasicMaterial({ color: dark ? 0xb8bec6 : 0xffffff, fog: true });
     function box(w, h, d, x, y, z, m, ry) { var o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; g.add(o); return o; }
     function cyl(r, h, x, y, z, m, axis) { var o = new T.Mesh(new T.CylinderGeometry(r, r, h, 20), m); o.position.set(x, y, z); if (axis === 'x') o.rotation.z = Math.PI / 2; if (axis === 'z') o.rotation.x = Math.PI / 2; g.add(o); return o; }
     function group(x, z, ry) { var k = new T.Group(); k.position.set(x, 0, z); k.rotation.y = ry || 0; g.add(k); return k; }

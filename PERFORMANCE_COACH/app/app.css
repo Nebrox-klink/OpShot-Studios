@@ -746,9 +746,7 @@ h4.sec { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-sp
 
 /* 3D-visning */
 .ex-layer { z-index: 12; }
-.ex3d-stage { position: relative; border-radius: 16px; overflow: hidden; background: radial-gradient(ellipse at 50% 35%, #fbfcfd, #e9edf1); aspect-ratio: 4 / 3.4; margin-bottom: 10px; }
-:root[data-theme="dark"] .ex3d-stage { background: radial-gradient(ellipse at 50% 35%, #2a2f36, #15181c); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ex3d-stage { background: radial-gradient(ellipse at 50% 35%, #2a2f36, #15181c); } }
+.ex3d-stage { position: relative; border-radius: 16px; overflow: hidden; background: radial-gradient(ellipse at 50% 35%, #22262c, #101215); aspect-ratio: 4 / 3.4; margin-bottom: 10px; }
 #ex3d-c { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .ex3d-load { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; }
 .ex3d-phase { position: absolute; left: 12px; top: 10px; font-weight: 700; font-size: 15px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 85%, transparent); backdrop-filter: blur(6px); }
@@ -2751,6 +2749,7 @@ button.en-day.today .en-l { text-decoration: underline; text-underline-offset: 3
   background: radial-gradient(110% 65% at 50% 38%, var(--surface), var(--surface-2) 75%); }
 .an-svg { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; gap: 6px; }
 .an-svg .fig { max-height: 340px; }
+.an3d.on { background: radial-gradient(110% 65% at 50% 38%, #22262c, #101215 75%); }
 .an3d.on .an-svg { display: none; }
 .an-slot { position: absolute; inset: 0; }
 .an-slot .an-cv { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
