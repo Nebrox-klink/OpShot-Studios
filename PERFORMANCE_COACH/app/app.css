@@ -3305,7 +3305,7 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 :root:not([data-theme="dark"]) :is(.fh, .fk-grid) { --cap-hi: inset 0 1px 0 rgba(255,255,255,.9), inset 0 -10px 22px rgba(0,0,0,.03); --cap-sh: 0 8px 22px rgba(30,20,40,.08); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.fh, .fk-grid) { --cap-hi: inset 0 1px 0 rgba(255,255,255,.07), inset 0 -10px 24px rgba(0,0,0,.18); --cap-sh: 0 10px 26px rgba(0,0,0,.22); } }
 .fh button { font: inherit; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.fh-pills { display: grid; grid-template-columns: 58px 58px 1fr; gap: 10px; }
+.fh-pills { display: grid; grid-template-columns: 58px 1fr; gap: 10px; }
 .fh-pill { position: relative; height: 58px; border-radius: 29px; border: 1px solid var(--line); background: var(--cap-bg); box-shadow: var(--cap-hi), var(--cap-sh); display: grid; place-items: center; padding: 0; transition: transform .15s; }
 .fh-pill:active, .fh-cap:active, .fh-week:active { transform: scale(.96); }
 .fh-pill > svg { width: 34px; height: 34px; overflow: visible; }
@@ -3315,12 +3315,8 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .fh-todo svg circle { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-dasharray: 4 4.8; animation: fhSpin 9s linear infinite; transform-origin: 20px 20px; }
 .fh-todo svg path { stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; }
 .fh-todo { animation: fhGlow 2.4s ease-in-out infinite; }
-.fh-msg svg path { fill: color-mix(in srgb, var(--green) 85%, #000 0%); }
-.fh-msg svg circle { fill: var(--surface); }
-.fh-msg.has svg { animation: fhBob 2.2s ease-in-out infinite; }
-.fh-msg:not(.has) svg path { fill: color-mix(in srgb, var(--muted) 55%, transparent); }
 .fh-badge { position: absolute; top: 5px; right: 5px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #ff3b30; color: #fff; font-size: 11px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--surface), 0 0 12px rgba(255,59,48,.55); animation: fhBadge 2.2s ease-in-out infinite; }
-.fh-wave { grid-template-columns: auto 1fr; justify-content: start; justify-items: start; gap: 12px; padding: 0 16px 0 18px; text-align: left; }
+.fh-wave { grid-template-columns: auto 1fr auto; justify-content: start; justify-items: start; gap: 12px; padding: 0 16px 0 18px; text-align: left; }
 .fh-bars { display: flex; align-items: center; gap: 4px; height: 30px; }
 .fh-bars i { width: 5px; height: var(--h); border-radius: 3px; background: var(--accent); transform-origin: center; animation: fhWave 1.6s calc(var(--i) * .12s) ease-in-out infinite; }
 .fh-bars i.g { background: var(--green); }
@@ -3381,3 +3377,15 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 @keyframes fhGrow { from { width: 0; } }
 @media (prefers-reduced-motion: reduce) { .fh *, .fh { animation: none !important; } .fh-ok-c, .fh-ok-p { stroke-dashoffset: 0; } .fh-orbit .o-v { stroke-dashoffset: var(--off); } }
 .fk .fw-ic { box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 28%, transparent); }
+
+.fh-cap .fh-badge { top: 8px; right: 8px; }
+.fh-inj { position: absolute; top: 40px; right: 10px; display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 800; color: #ff6b6b; }
+.fh-inj i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; animation: anPulse 1.6s ease-in-out infinite; }
+.fh-spark { width: 100%; height: 56px; display: grid; place-items: center; padding: 0 8px; color: var(--accent); }
+.fh-spark .spark { width: 100%; height: 44px; overflow: visible; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 50%, transparent)); }
+.fh-spark .spark polyline { fill: none; stroke: var(--accent); stroke-width: 2.4; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.fh-spark > .glyph { width: 26px; height: 26px; opacity: .7; }
+.c-goal .fh-orbit > .glyph { color: var(--accent); }
+.fk-friends { grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; min-height: 0; padding: 14px 18px; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.fk-friends .fk-s { padding-right: 0; }
+.fk-friends .chev { color: var(--muted); font-size: 20px; }

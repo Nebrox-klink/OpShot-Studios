@@ -147,7 +147,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '120'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '121'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -3005,7 +3005,6 @@
       ${folgWaitHtml(done)}
       ${checkin}
       ${coachSetCardHtml()}
-      <h2>${esc(tr('Følg opp'))}</h2>
       ${folgTrackHtml()}
       ${adviceCardHtml()}
       ${patternsCardHtml()}
@@ -3092,51 +3091,57 @@
     const coaches = (Chat.threads || []).filter((x) => x.role === 'coach');
     const unread = coaches.reduce((a, x) => a + x.unread, 0);
     const c0 = coaches.find((x) => x.unread) || coaches[0];
-    // Statuspiller
+    // Statuspiller: innsjekk og de siste sju dagene. Dagsform i dag vises på Hjem.
     const ckPill = done
       ? `<button type="button" class="fh-pill fh-ok" data-action="ci-open" aria-label="${esc(tr('Innsjekk gjort'))}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="fh-ok-c" cx="20" cy="20" r="15"/><path class="fh-ok-p" d="m13 20.5 5 5 9-10"/></svg></button>`
       : `<button type="button" class="fh-pill fh-todo" data-action="wiz-start" aria-label="${esc(tr('Gjør dagens innsjekk'))}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14"/><path d="M20 13v14M13 20h14"/></svg></button>`;
-    const msgAttr = !coaches.length ? 'data-open-sheet="chats"' : coaches.filter((x) => x.unread).length > 1 ? 'data-open-sheet="chats"' : `data-action="chat-open" data-id="${esc(c0.linkId)}"`;
-    const msgPill = `<button type="button" class="fh-pill fh-msg${unread ? ' has' : ''}" ${msgAttr} aria-label="${esc(tr('Meldinger'))}"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M31 19a11 11 0 0 1-16 9.8L8.5 31l2-6.2A11 11 0 1 1 31 19z"/><circle cx="14.5" cy="19" r="1.8"/><circle cx="20" cy="19" r="1.8"/><circle cx="25.5" cy="19" r="1.8"/></svg>${unread ? `<b class="fh-badge">${unread > 9 ? '9+' : unread}</b>` : ''}</button>`;
     const days = Array.from({ length: 7 }, (_, i) => PC.addDays(t, i - 6));
     const byDate = new Map(state.checkins.map((c) => [c.date, c]));
     const sc = days.map((d) => { const c = byDate.get(d); const r = c ? PC.readiness(c) : null; return r ? r.score : null; });
     const got = sc.filter((v) => v != null);
     const avg = got.length ? Math.round(got.reduce((a, b) => a + b, 0) / got.length) : null;
-    const bars = sc.map((v, i) => `<i class="${v == null ? 'off' : v >= 70 ? 'g' : v >= 50 ? 'm' : 'l'}" style="--h:${v == null ? 18 : Math.max(26, v)}%;--i:${i}"></i>`).join('');
-    const wave = `<button type="button" class="fh-pill fh-wave" data-sub="uke"><span class="fh-bars" aria-hidden="true">${bars}</span>
-      <span class="fh-wt"><b>${esc(tr('UKA'))}</b><span>${avg == null ? esc(tr('Ingen innsjekk')) : `${esc(tr('Snitt'))} ${avg}`}</span></span></button>`;
-    // Kapsler
-    const cap = (cls, attr, label, body, foot) => `<button type="button" class="fh-cap ${cls}" ${attr}><span class="fh-chip">${esc(tr(label))}</span>${body}<span class="fh-foot">${foot}</span></button>`;
-    const coachCap = c0
-      ? cap('c-coach', msgAttr, 'Coach', `<span class="fh-ava"><span>${esc(initialsOf(c0.person))}</span><i class="${unread ? 'on' : ''}"></i></span>`,
-        `<b>${esc(String(c0.person).split(/\s+/)[0])}</b><small>${esc(tr(unread ? 'Ny melding' : 'Skriv'))}</small>`)
-      : cap('c-coach', 'data-sub="folgere"', 'Coach', `<span class="fh-ava none">${glyph('users')}</span>`, `<b>${esc(tr('Ingen'))}</b><small>${esc(tr('Koble til'))}</small>`);
-    const score = done ? PC.computeState(state, t).readiness?.score : null;
-    const lv = score == null ? 'none' : score >= 70 ? 'good' : score >= 50 ? 'mid' : 'low';
     const streak = streakDays();
-    const formCap = cap(`c-form ${lv}`, done ? 'data-action="ci-open"' : 'data-action="wiz-start"', 'Dagsform',
-      `<span class="fh-big"><b>${score ?? '–'}</b><small>${score == null ? esc(tr('Sjekk inn')) : esc(tr(score >= 70 ? 'Klar' : score >= 50 ? 'Moderat' : 'Rolig'))}</small></span>`,
-      streak >= 2 ? `<span class="fh-gold">${streak} ${esc(tr('DAGER'))}</span>` : `<small>${esc(tr(done ? 'I dag' : 'Under 1 min'))}</small>`);
+    const bars = sc.map((v, i) => `<i class="${v == null ? 'off' : v >= 70 ? 'g' : v >= 50 ? 'm' : 'l'}" style="--h:${v == null ? 18 : Math.max(26, v)}%;--i:${i}"></i>`).join('');
+    const wave = `<button type="button" class="fh-pill fh-wave" ${done ? 'data-action="ci-open"' : 'data-action="wiz-start"'}><span class="fh-bars" aria-hidden="true">${bars}</span>
+      <span class="fh-wt"><b>${esc(tr('INNSJEKK'))}</b><span>${!done ? esc(tr('Ikke gjort i dag')) : avg != null ? `${esc(tr('Snitt'))} ${avg}` : esc(tr('Gjort i dag'))}</span></span>
+      ${streak >= 2 ? `<span class="fh-gold">${streak} ${esc(tr('DAGER'))}</span>` : ''}</button>`;
+    // Kapsler: det som bare følges opp her (coach, mål, tester, vekt).
+    const cap = (cls, attr, label, body, foot, badge) => `<button type="button" class="fh-cap ${cls}" ${attr}><span class="fh-chip">${esc(tr(label))}</span>${body}<span class="fh-foot">${foot}</span>${badge || ''}</button>`;
+    const coachAttr = unread ? (coaches.filter((x) => x.unread).length > 1 ? 'data-open-sheet="chats"' : `data-action="chat-open" data-id="${esc(c0.linkId)}"`) : 'data-sub="folgere"';
+    const coachCap = c0
+      ? cap('c-coach', coachAttr, 'Coach', `<span class="fh-ava"><span>${esc(initialsOf(c0.person))}</span><i class="${unread ? 'on' : ''}"></i></span>`,
+        `<b>${esc(String(c0.person).split(/\s+/)[0])}</b><small>${esc(tr(unread ? (unread === 1 ? 'Ny melding' : 'Nye meldinger') : coaches.length > 1 ? `${coaches.length} coacher` : 'Tilkoblet'))}</small>`,
+        unread ? `<b class="fh-badge">${unread > 9 ? '9+' : unread}</b>` : '')
+      : cap('c-coach', 'data-sub="folgere"', 'Coach', `<span class="fh-ava none">${glyph('adduser')}</span>`, `<b>${esc(tr('Ingen'))}</b><small>${esc(tr('Koble til'))}</small>`);
+    const goals = state.goals.filter((g) => !g.done);
+    const allG = state.goals.length, doneG = allG - goals.length;
+    const inj = state.injuries.filter((i) => i.status !== 'gjenopptatt');
+    const gR = 17, gC = 2 * Math.PI * gR, gp = allG ? doneG / allG : 0;
+    const goalCap = cap('c-goal', 'data-sub="mal"', 'Mål',
+      `<span class="fh-orbit"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="${gR}" class="o-bg"/><circle cx="22" cy="22" r="${gR}" class="o-v" stroke-dasharray="${gC.toFixed(1)}" style="--off:${(gC * (1 - gp)).toFixed(1)};--c:${gC.toFixed(1)}" transform="rotate(-90 22 22)"/><g class="o-spin"><circle cx="22" cy="5" r="2.6"/></g></svg>${glyph('target')}</span>`,
+      `<b>${goals.length}</b><small>${esc(tr(goals.length === 1 ? 'aktivt' : 'aktive'))}</small>`,
+      inj.length ? `<span class="fh-inj" title="${esc(tr('Skader'))}"><i></i>${inj.length}</span>` : '');
+    const tests = (state.tests || []).filter((x) => PC.TESTS[x.test] && Number(x.value) > 0).sort((x, y) => x.date.localeCompare(y.date));
+    const trs = [...new Set(tests.map((x) => x.test))].map(testTrend).filter((x) => x && x.d != null);
+    const nUp = trs.filter((x) => x.good).length;
+    const lt = tests[tests.length - 1];
+    const tSeries = lt ? tests.filter((x) => x.test === lt.test).slice(-8).map((x) => Number(x.value)) : [];
+    const testCap = cap('c-test', 'data-sub="progresjon"', 'Tester',
+      `<span class="fh-spark">${tSeries.length > 1 ? sparkline(tSeries) : glyph('trend')}</span>`,
+      trs.length ? `<b>${nUp}/${trs.length}</b><small>${esc(tr('bedre'))}</small>` : lt ? `<b>${fmt(Number(lt.value), 2)}</b><small>${esc(PC.TESTS[lt.test].unit)}</small>` : `<b>–</b><small>${esc(tr('Ny test'))}</small>`);
+    const ws = allWeighIns().slice(-14).map((x) => x.kg);
+    const kg = latestWeight();
+    const diff = ws.length > 1 ? ws[ws.length - 1] - ws[0] : null;
+    const weightCap = cap('c-weight', 'data-sub="vekt"', 'Vekt',
+      `<span class="fh-spark">${ws.length > 1 ? sparkline(ws) : glyph('scale')}</span>`,
+      kg ? `<b>${fmt(kg, 1)}</b><small>${diff != null && Math.abs(diff) >= 0.1 ? `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff), 1)} KG` : 'KG'}</small>` : `<b>–</b><small>${esc(tr('Logg'))}</small>`);
     const thisWeek = !Plan.athleteId && Plan.week === weekStartOf(t) && Plan.loadedKey === Plan.key();
     const wk = thisWeek ? Plan.items.filter((x) => x.kind !== 'notat') : [];
-    const todays = wk.filter((x) => x.date === t);
-    const tdone = todays.filter((x) => x.done).length;
-    const ringR = 17, ringC = 2 * Math.PI * ringR, rp = todays.length ? tdone / todays.length : 0;
-    const planCap = cap('c-plan', 'data-action="fw-plan"', 'Plan i dag',
-      `<span class="fh-orbit"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="${ringR}" class="o-bg"/><circle cx="22" cy="22" r="${ringR}" class="o-v" stroke-dasharray="${ringC.toFixed(1)}" style="--off:${(ringC * (1 - rp)).toFixed(1)};--c:${ringC.toFixed(1)}" transform="rotate(-90 22 22)"/><g class="o-spin"><circle cx="22" cy="5" r="2.6"/></g></svg>${glyph(todays.length ? 'strength' : 'moon')}</span>`,
-      todays.length ? `<b>${tdone}/${todays.length}</b><small>${esc(tr(todays.length === 1 ? 'økt' : 'økter'))}</small>` : `<b>${esc(tr('Fri'))}</b><small>${esc(tr('Hvile'))}</small>`);
-    const recent = sortDesc(state.checkins, 'date').filter((c) => PC.daysBetween(c.date, t) <= 7);
-    const pick = (k) => { const c = recent.find((x) => x[k] != null && x[k] !== ''); return c ? c[k] : null; };
-    const rhr = pick('restingHr'), hrv = pick('hrv');
-    const pulseCap = cap('c-pulse', Health.supported() ? 'data-go="mer" data-sub="helse"' : 'data-action="wiz-start"', rhr == null && hrv != null ? 'HRV' : 'Puls',
-      `<span class="fh-ecg">${heartArt(rhr)}</span>`,
-      rhr != null ? `<b>${esc(rhr)}</b><small>BPM</small>` : hrv != null ? `<b>${esc(hrv)}</b><small>MS</small>` : `<b>–</b><small>${esc(tr('Logg'))}</small>`);
     // Ukeprogresjon
     const wdone = wk.filter((x) => x.done);
     const wmin = wdone.reduce((a, x) => a + (Number(x.minutes) || 0), 0);
     const pct = wk.length ? Math.round((wdone.length / wk.length) * 100) : null;
-    const nxt = todays.find((x) => !x.done) || wk.filter((x) => !x.done && x.date > t).sort((a, b) => a.date.localeCompare(b.date))[0];
+    const nxt = wk.filter((x) => !x.done && x.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0];
     const weekCard = `<button type="button" class="fh-week" data-action="fw-plan">
       <span class="fh-wic" aria-hidden="true">${glyph('calendar')}</span>
       <span class="fh-wtx"><b>${esc(nxt ? nxt.title || tr((PLAN_KINDS[nxt.kind] || PLAN_KINDS.notat).label) : tr('Denne uka'))}</b>
@@ -3144,41 +3149,17 @@
         ${wk.length ? `<span class="fh-prog"><i style="--p:${pct}%"></i></span>` : ''}</span>
       <span class="fh-pct${pct === 100 ? ' full' : ''}">${pct == null ? esc(tr('Planlegg')) : pct + '%'}</span></button>`;
     return `<section class="fh">
-      <div class="fh-pills">${ckPill}${msgPill}${wave}</div>
-      <div class="fh-caps">${coachCap}${formCap}${planCap}${pulseCap}</div>
+      <div class="fh-pills">${ckPill}${wave}</div>
+      <div class="fh-caps">${coachCap}${goalCap}${testCap}${weightCap}</div>
       ${weekCard}</section>`;
   }
 
   // Følg opp: færre og større kort. Mål og tester side om side, vekt bredt, syklus, og folk (venner og coach) samlet.
   function folgTrackHtml() {
-    const goals = state.goals.filter((g) => !g.done);
-    const allG = state.goals.length;
-    const doneG = state.goals.filter((g) => g.done).length;
-    const inj = state.injuries.filter((i) => i.status !== 'gjenopptatt');
-    const tests = (state.tests || []).filter((t) => PC.TESTS[t.test] && Number(t.value) > 0).sort((x, y) => x.date.localeCompare(y.date));
-    const trs = [...new Set(tests.map((t) => t.test))].map(testTrend).filter((x) => x && x.d != null);
-    const nUp = trs.filter((x) => x.good).length;
-    const lt = tests[tests.length - 1];
     const card = (cls, attr, ic, label, body, add) => `<div class="fk ${cls}"><button type="button" class="fa-main" ${attr} aria-label="${esc(tr(label))}"></button>
         <span class="fk-h"><span class="fw-ic" aria-hidden="true">${glyph(ic)}</span><span>${esc(tr(label))}</span></span>${body}
         ${add ? `<button type="button" class="fa-add" ${add[0]} aria-label="${esc(tr(add[1]))}">+</button>` : ''}</div>`;
-    const ring = (p) => { const r = 20, c = 2 * Math.PI * r; return `<svg class="fk-ring" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="${r}" fill="none" stroke="currentColor" stroke-width="6" opacity=".12"/><circle class="fring-v" cx="25" cy="25" r="${r}" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" style="--off:${(c * (1 - p)).toFixed(1)};--c:${c.toFixed(1)}" transform="rotate(-90 25 25)"/></svg>`; };
     const out = [];
-    out.push(card('half', 'data-sub="mal"', 'target', 'Mål og skader',
-      `<div class="fk-row">${ring(allG ? doneG / allG : 0)}<b class="fk-v">${goals.length}<small> ${esc(tr(goals.length === 1 ? 'aktivt mål' : 'aktive mål'))}</small></b></div>
-       <span class="fk-s">${esc(goals[0] ? goals[0].text || '' : tr('Hva trener du mot?'))}</span>
-       ${inj.length ? `<span class="fk-chip inj"><i></i>${inj.length} ${esc(tr(inj.length === 1 ? 'skade' : 'skader'))}</span>` : ''}`, ['data-open-sheet="goal"', 'Nytt mål']));
-    out.push(card('half', 'data-sub="progresjon"', 'trend', 'Tester',
-      `<b class="fk-v">${trs.length ? `${nUp}<small> ${esc(tr('av'))} ${trs.length} ${esc(tr('bedre'))}</small>` : lt ? `${fmt(Number(lt.value), 2)}<small> ${esc(PC.TESTS[lt.test].unit)}</small>` : `<small>${esc(tr('Ingen ennå'))}</small>`}</b>
-       <span class="fk-s">${esc(lt ? tr(PC.TESTS[lt.test].label) : tr('Mål fremgangen din'))}</span>
-       ${lt ? sparkline(tests.filter((t) => t.test === lt.test).slice(-8).map((t) => Number(t.value))) : ''}`, ['data-open-sheet="test"', 'Ny test']));
-    const ws = allWeighIns().slice(-14).map((x) => x.kg);
-    const kg = latestWeight();
-    const diff = ws.length > 1 ? ws[ws.length - 1] - ws[0] : null;
-    out.push(card('wide', 'data-sub="vekt"', 'scale', 'Vekt',
-      `<div class="fk-wrow"><div><b class="fk-v">${kg ? `${fmt(kg, 1)}<small> kg</small>` : `<small>${esc(tr('Ikke registrert'))}</small>`}</b>
-        <span class="fk-s">${diff != null && Math.abs(diff) >= 0.1 ? `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff), 1)} kg ${esc(tr('siste veiinger'))}` : esc(tr('Vekt og kroppssammensetning'))}</span></div>
-        ${sparkline(ws)}</div>`, ['data-sub="vekt"', 'Logg vekt']));
     if (state.athlete.sex === 'kvinne') {
       const c = cycleNow();
       if (menoOn()) out.push(card('wide', 'data-sub="syklus"', 'moon', 'Overgangsalder', `<b class="fk-v"><small>${esc(tr((PC.MENO_STAGES[state.athlete.menoStage] || PC.MENO_STAGES.ukjent).label))}</small></b><span class="fk-s">${esc(tr('Logg hvordan du har det'))}</span>`));
@@ -3188,15 +3169,10 @@
           <div class="fk-cyc" aria-hidden="true">${Array.from({ length: len }, (_, i) => `<i class="${i + 1 === c.day ? 'on' : i < 5 ? 'm' : ''}"></i>`).join('')}</div></div>`, [`data-open-sheet="cycle-day" data-id="${today()}"`, 'Logg i dag']));
       } else out.push(card('wide', 'data-open-sheet="cycle-setup"', 'moon', 'Syklus', `<b class="fk-v"><small>${esc(tr('Sett opp'))}</small></b><span class="fk-s">${esc(tr('Tilpass treningen til syklusen'))}</span>`));
     }
-    // Folk: coach og venner i ett kort
-    const coaches = (Chat.threads || []).filter((t) => t.role === 'coach');
+    // Venner. Coach, mål, tester og vekt ligger i kapslene øverst.
     const nFr = Social.me && Array.isArray(Social.me.following) ? Social.me.following.length : 0;
-    const ava = (n) => `<span class="fk-ava">${esc(String(n || '?').trim().slice(0, 1).toUpperCase())}</span>`;
-    out.push(`<div class="fk wide fk-folk">
-        <button type="button" class="fk-half" data-sub="folgere"><span class="fk-h"><span class="fw-ic" aria-hidden="true">${glyph(coaches.length ? 'users' : 'adduser')}</span><span>${esc(tr('Coach'))}</span></span>
-          ${coaches.length ? `<span class="fk-avas">${coaches.slice(0, 3).map((t) => ava(t.person)).join('')}</span><span class="fk-s">${esc(coaches.map((t) => t.person.split(' ')[0]).join(', '))}</span>` : `<span class="fk-s">${esc(tr('Del en kode, så kan dere chatte'))}</span>`}</button>
-        <button type="button" class="fk-half" data-action="soc-open"><span class="fk-h"><span class="fw-ic" aria-hidden="true">${glyph('users')}</span><span>${esc(tr('Venner'))}</span></span>
-          <span class="fk-s">${esc(nFr ? `${nFr} ${tr('følger')}` : Social.on() ? tr('Se feeden') : tr('Følg økter og fremgang'))}</span></button></div>`);
+    out.push(`<button type="button" class="fk wide fk-friends" data-action="soc-open"><span class="fk-h"><span class="fw-ic" aria-hidden="true">${glyph('users')}</span><span>${esc(tr('Venner'))}</span></span>
+      <span class="fk-s">${esc(nFr ? `${nFr} ${tr('følger')}` : Social.on() ? tr('Se feeden') : tr('Følg økter og fremgang'))}</span><span class="chev" aria-hidden="true">›</span></button>`);
     return `<div class="fk-grid">${out.join('')}</div>`;
   }
 
@@ -7671,7 +7647,8 @@
   function connectCard() {
     if (isFollower()) return '';
     const M = PC.connectMetrics(connectSrc(), today());
-    const keys = chosenMetrics();
+    // Søvn, HRV og hvilepuls vises allerede i flisene på Hjem, så de tas ikke med to ganger.
+    const keys = chosenMetrics().filter((k) => !['sleep', 'hrv', 'rhr'].includes(k));
     const names = connectedNames();
     const has = keys.some((k) => M[k]);
     if (ccOpen && !keys.includes(ccOpen)) ccOpen = null;
@@ -7684,7 +7661,8 @@
         <span class="cc-srcs">${names.length ? names.map((n) => `<span>${srcDot(n)}${esc(n)}</span>`).join('') : `<span class="muted">${esc(tr('Apple Watch, Garmin, Polar, Samsung og alle andre klokker'))}</span>`}</span>
         <span class="chev" aria-hidden="true">›</span></button>
       ${has ? `<div class="cc-chips">${keys.map(chip).join('')}</div>${ccOpen ? ccDetail(ccOpen, M[ccOpen]) : ''}`
-        : `<p class="muted small" style="margin:2px 0 2px;text-align:left">${esc(tr('Hent søvn, HRV, hvilepuls og økter fra klokken eller appene du bruker, og velg fem tall som vises her.'))}</p>`}
+        : names.length || state.checkins.some((c) => c.hrv != null || c.restingHr != null) ? ''
+        : `<p class="muted small" style="margin:2px 0 2px;text-align:left">${esc(tr('Hent søvn, HRV, hvilepuls og økter fra klokken eller appene du bruker.'))}</p>`}
     </section>`;
   }
 

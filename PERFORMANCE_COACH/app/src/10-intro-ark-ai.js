@@ -763,7 +763,8 @@
   function connectCard() {
     if (isFollower()) return '';
     const M = PC.connectMetrics(connectSrc(), today());
-    const keys = chosenMetrics();
+    // Søvn, HRV og hvilepuls vises allerede i flisene på Hjem, så de tas ikke med to ganger.
+    const keys = chosenMetrics().filter((k) => !['sleep', 'hrv', 'rhr'].includes(k));
     const names = connectedNames();
     const has = keys.some((k) => M[k]);
     if (ccOpen && !keys.includes(ccOpen)) ccOpen = null;
@@ -776,7 +777,8 @@
         <span class="cc-srcs">${names.length ? names.map((n) => `<span>${srcDot(n)}${esc(n)}</span>`).join('') : `<span class="muted">${esc(tr('Apple Watch, Garmin, Polar, Samsung og alle andre klokker'))}</span>`}</span>
         <span class="chev" aria-hidden="true">›</span></button>
       ${has ? `<div class="cc-chips">${keys.map(chip).join('')}</div>${ccOpen ? ccDetail(ccOpen, M[ccOpen]) : ''}`
-        : `<p class="muted small" style="margin:2px 0 2px;text-align:left">${esc(tr('Hent søvn, HRV, hvilepuls og økter fra klokken eller appene du bruker, og velg fem tall som vises her.'))}</p>`}
+        : names.length || state.checkins.some((c) => c.hrv != null || c.restingHr != null) ? ''
+        : `<p class="muted small" style="margin:2px 0 2px;text-align:left">${esc(tr('Hent søvn, HRV, hvilepuls og økter fra klokken eller appene du bruker.'))}</p>`}
     </section>`;
   }
 
