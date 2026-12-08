@@ -424,9 +424,9 @@
       <section class="card fd-meals">${meals}</section>
       <div class="lg-lbl fd-sec">Mine retter</div>
       <section class="card fd-meals">
-        ${dishes.map((x) => `<button type="button" class="fd-item" data-open-sheet="dish" data-id="${esc(x.id)}">
+        ${moreRows(dishes.map((x) => `<button type="button" class="fd-item" data-open-sheet="dish" data-id="${esc(x.id)}">
           <span><b>${esc(x.name)}</b><small>${x.servings} porsjon${x.servings > 1 ? 'er' : ''} · ${(x.ingredients || []).length} ingredienser</small></span>
-          <em>${fmt((x.n.kcal || 0) * x.totalG / 100 / (x.servings || 1), 0)}</em></button>`).join('')}
+          <em>${fmt((x.n.kcal || 0) * x.totalG / 100 / (x.servings || 1), 0)}</em></button>`), '')}
         <button type="button" class="fd-new" data-action="rec-new"><span class="fd-add" aria-hidden="true">+</span><span><b>Ny rett</b><small>Fra ingrediensliste eller bilde</small></span></button>
       </section>
       <p class="muted small fd-src">Næringsinnhold fra Matvaretabellen (Mattilsynet), Livsmedelsverket, USDA FoodData Central, norske dagligvarer via Kassalapp og Open Food Facts. Merkevarer i Open Food Facts legges inn av frivillige og kan mangle vitaminer og mineraler.</p>`;
@@ -467,10 +467,10 @@
     const dishes = (state.dishes || []).map(dishItem);
     const q = (Food.query || '').trim().toLowerCase();
     const myHits = (q ? dishes.filter((d) => d.name.toLowerCase().includes(q)) : dishes).slice(0, 10);
-    const mine = myHits.length ? `<h4 class="sec">Mine retter</h4><div class="list">${myHits.map((x) => foodHitHtml(x, dishes.indexOf(x), 'dishes')).join('')}</div>` : '';
+    const mine = myHits.length ? `<h4 class="sec">Mine retter</h4><div class="list">${moreRows(myHits.map((x) => foodHitHtml(x, dishes.indexOf(x), 'dishes')), '', q ? 10 : 3)}</div>` : '';
     if (r == null) {
       const rec = Food.recent();
-      return mine + (rec.length ? `<h4 class="sec">Nylig brukt</h4><div class="list">${rec.slice(0, 15).map((x, i) => foodHitHtml(x, i, 'recent')).join('')}</div>`
+      return mine + (rec.length ? `<h4 class="sec">Nylig brukt</h4><div class="list">${moreRows(rec.slice(0, 15).map((x, i) => foodHitHtml(x, i, 'recent')), '')}</div>`
         : mine ? '' : '<p class="muted small" style="text-align:center;margin:18px 0">Skriv for eksempel «havregryn», «egg» eller et merke som «Tine».<br>Eller skann strekkoden på pakken.</p>');
     }
     if (r === 'loading') return mine + '<p class="muted small" style="text-align:center;margin:18px 0">Søker…</p>';

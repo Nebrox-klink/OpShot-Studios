@@ -2708,6 +2708,8 @@ window.PC_I18N_DATA = {
     ["Nivåene","The levels","Los niveles","Razine","Die Stufen"],
     ["Dine tall","Your numbers","Tus cifras","Tvoji brojevi","Deine Zahlen"],
     ["Ikke nok data","Not enough data","Datos insuficientes","Nedovoljno podataka","Nicht genug Daten"],
-    ["Ikke registrert i dag","Not logged today","No registrado hoy","Danas nije uneseno","Heute nicht erfasst"]
+    ["Ikke registrert i dag","Not logged today","No registrado hoy","Danas nije uneseno","Heute nicht erfasst"],
+    ["Vis flere","Show more","Ver más","Prikaži više","Mehr anzeigen"],
+    ["Vis færre","Show less","Ver menos","Prikaži manje","Weniger anzeigen"]
   ]
 };

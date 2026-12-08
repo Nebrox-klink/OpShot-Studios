@@ -585,10 +585,10 @@
     const dayIdx = (new Date(date + 'T12:00:00').getDay() + 6) % 7;
     return `<p class="muted small" style="margin-top:-4px">${esc(tr('Trykk for å legge inn i planen'))} <b>${esc(tr(DAY_NAMES[dayIdx]).toLowerCase())} ${esc(shortDate(date))}</b></p>
       <h4 class="sec">${esc(tr('Økter du har logget'))}</h4>
-      ${sess.length ? `<div class="ph-list">${sess.map(sessRow).join('')}</div>` : `<p class="muted small">${esc(tr('Ingen økter de siste seks ukene.'))}</p>`}
+      ${sess.length ? `<div class="ph-list">${moreRows(sess.map(sessRow), 'ph-list')}</div>` : `<p class="muted small">${esc(tr('Ingen økter de siste seks ukene.'))}</p>`}
       <h4 class="sec">${esc(tr('Måltider du har logget'))}</h4>
-      ${mealRows.length ? `<div class="ph-list">${mealRows.map(mealRow).join('')}</div>` : `<p class="muted small">${esc(tr('Ingen måltider de siste tre ukene.'))}</p>`}
-      ${dishes.length ? `<h4 class="sec">${esc(tr('Mine retter'))}</h4><div class="ph-list">${dishes.map(dishRow).join('')}</div>` : ''}`;
+      ${mealRows.length ? `<div class="ph-list">${moreRows(mealRows.map(mealRow), 'ph-list')}</div>` : `<p class="muted small">${esc(tr('Ingen måltider de siste tre ukene.'))}</p>`}
+      ${dishes.length ? `<h4 class="sec">${esc(tr('Mine retter'))}</h4><div class="ph-list">${moreRows(dishes.map(dishRow), 'ph-list')}</div>` : ''}`;
   }
   // Gjør en logget økt, et måltid eller en rett om til et planpunkt.
   function planHistItem(ref, date) {

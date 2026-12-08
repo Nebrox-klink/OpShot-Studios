@@ -93,6 +93,9 @@
     pause: '<rect x="6.5" y="5.5" width="3.6" height="13" rx="1" fill="currentColor" stroke="none"/><rect x="13.9" y="5.5" width="3.6" height="13" rx="1" fill="currentColor" stroke="none"/>',
     heart: '<path d="M12 20s-7.5-4.5-8.8-9.4C2.4 7.2 4.6 4.5 7.6 4.5c1.9 0 3.4 1 4.4 2.6 1-1.6 2.5-2.6 4.4-2.6 3 0 5.2 2.7 4.4 6.1C19.5 15.5 12 20 12 20z" fill="currentColor" stroke="none"/>',
   };
+  // Lange lister (nylig brukt, retter, logg): viser de første tre, resten ligger bak «Vis flere».
+  const moreRows = (rows, cls, n = 3) => rows.length <= n + 1 ? rows.join('')
+    : `${rows.slice(0, n).join('')}<details class="more-list"><summary><span class="ml-o">${tr('Vis flere')} (${rows.length - n})</span><span class="ml-c">${tr('Vis færre')}</span><i aria-hidden="true">›</i></summary><div class="${cls || ''}">${rows.slice(n).join('')}</div></details>`;
   const glyph = (k, cls) => `<svg class="glyph${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GLYPH[k] || GLYPH.dot}</svg>`;
   const TAB_LABEL = { hjem: 'Hjem', plan: 'Plan', innsjekk: 'Oppfølging', okter: 'Logg', mer: 'Mer' };
   // Sider som hører til Oppfølging (ikke Mer). Gamle lenker med data-go="mer" sendes hit.
@@ -147,7 +150,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '123'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '124'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1059,10 +1062,10 @@
     const dayIdx = (new Date(date + 'T12:00:00').getDay() + 6) % 7;
     return `<p class="muted small" style="margin-top:-4px">${esc(tr('Trykk for å legge inn i planen'))} <b>${esc(tr(DAY_NAMES[dayIdx]).toLowerCase())} ${esc(shortDate(date))}</b></p>
       <h4 class="sec">${esc(tr('Økter du har logget'))}</h4>
-      ${sess.length ? `<div class="ph-list">${sess.map(sessRow).join('')}</div>` : `<p class="muted small">${esc(tr('Ingen økter de siste seks ukene.'))}</p>`}
+      ${sess.length ? `<div class="ph-list">${moreRows(sess.map(sessRow), 'ph-list')}</div>` : `<p class="muted small">${esc(tr('Ingen økter de siste seks ukene.'))}</p>`}
       <h4 class="sec">${esc(tr('Måltider du har logget'))}</h4>
-      ${mealRows.length ? `<div class="ph-list">${mealRows.map(mealRow).join('')}</div>` : `<p class="muted small">${esc(tr('Ingen måltider de siste tre ukene.'))}</p>`}
-      ${dishes.length ? `<h4 class="sec">${esc(tr('Mine retter'))}</h4><div class="ph-list">${dishes.map(dishRow).join('')}</div>` : ''}`;
+      ${mealRows.length ? `<div class="ph-list">${moreRows(mealRows.map(mealRow), 'ph-list')}</div>` : `<p class="muted small">${esc(tr('Ingen måltider de siste tre ukene.'))}</p>`}
+      ${dishes.length ? `<h4 class="sec">${esc(tr('Mine retter'))}</h4><div class="ph-list">${moreRows(dishes.map(dishRow), 'ph-list')}</div>` : ''}`;
   }
   // Gjør en logget økt, et måltid eller en rett om til et planpunkt.
   function planHistItem(ref, date) {
@@ -4918,9 +4921,9 @@
       <section class="card fd-meals">${meals}</section>
       <div class="lg-lbl fd-sec">Mine retter</div>
       <section class="card fd-meals">
-        ${dishes.map((x) => `<button type="button" class="fd-item" data-open-sheet="dish" data-id="${esc(x.id)}">
+        ${moreRows(dishes.map((x) => `<button type="button" class="fd-item" data-open-sheet="dish" data-id="${esc(x.id)}">
           <span><b>${esc(x.name)}</b><small>${x.servings} porsjon${x.servings > 1 ? 'er' : ''} · ${(x.ingredients || []).length} ingredienser</small></span>
-          <em>${fmt((x.n.kcal || 0) * x.totalG / 100 / (x.servings || 1), 0)}</em></button>`).join('')}
+          <em>${fmt((x.n.kcal || 0) * x.totalG / 100 / (x.servings || 1), 0)}</em></button>`), '')}
         <button type="button" class="fd-new" data-action="rec-new"><span class="fd-add" aria-hidden="true">+</span><span><b>Ny rett</b><small>Fra ingrediensliste eller bilde</small></span></button>
       </section>
       <p class="muted small fd-src">Næringsinnhold fra Matvaretabellen (Mattilsynet), Livsmedelsverket, USDA FoodData Central, norske dagligvarer via Kassalapp og Open Food Facts. Merkevarer i Open Food Facts legges inn av frivillige og kan mangle vitaminer og mineraler.</p>`;
@@ -4961,10 +4964,10 @@
     const dishes = (state.dishes || []).map(dishItem);
     const q = (Food.query || '').trim().toLowerCase();
     const myHits = (q ? dishes.filter((d) => d.name.toLowerCase().includes(q)) : dishes).slice(0, 10);
-    const mine = myHits.length ? `<h4 class="sec">Mine retter</h4><div class="list">${myHits.map((x) => foodHitHtml(x, dishes.indexOf(x), 'dishes')).join('')}</div>` : '';
+    const mine = myHits.length ? `<h4 class="sec">Mine retter</h4><div class="list">${moreRows(myHits.map((x) => foodHitHtml(x, dishes.indexOf(x), 'dishes')), '', q ? 10 : 3)}</div>` : '';
     if (r == null) {
       const rec = Food.recent();
-      return mine + (rec.length ? `<h4 class="sec">Nylig brukt</h4><div class="list">${rec.slice(0, 15).map((x, i) => foodHitHtml(x, i, 'recent')).join('')}</div>`
+      return mine + (rec.length ? `<h4 class="sec">Nylig brukt</h4><div class="list">${moreRows(rec.slice(0, 15).map((x, i) => foodHitHtml(x, i, 'recent')), '')}</div>`
         : mine ? '' : '<p class="muted small" style="text-align:center;margin:18px 0">Skriv for eksempel «havregryn», «egg» eller et merke som «Tine».<br>Eller skann strekkoden på pakken.</p>');
     }
     if (r === 'loading') return mine + '<p class="muted small" style="text-align:center;margin:18px 0">Søker…</p>';

@@ -92,6 +92,9 @@
     pause: '<rect x="6.5" y="5.5" width="3.6" height="13" rx="1" fill="currentColor" stroke="none"/><rect x="13.9" y="5.5" width="3.6" height="13" rx="1" fill="currentColor" stroke="none"/>',
     heart: '<path d="M12 20s-7.5-4.5-8.8-9.4C2.4 7.2 4.6 4.5 7.6 4.5c1.9 0 3.4 1 4.4 2.6 1-1.6 2.5-2.6 4.4-2.6 3 0 5.2 2.7 4.4 6.1C19.5 15.5 12 20 12 20z" fill="currentColor" stroke="none"/>',
   };
+  // Lange lister (nylig brukt, retter, logg): viser de første tre, resten ligger bak «Vis flere».
+  const moreRows = (rows, cls, n = 3) => rows.length <= n + 1 ? rows.join('')
+    : `${rows.slice(0, n).join('')}<details class="more-list"><summary><span class="ml-o">${tr('Vis flere')} (${rows.length - n})</span><span class="ml-c">${tr('Vis færre')}</span><i aria-hidden="true">›</i></summary><div class="${cls || ''}">${rows.slice(n).join('')}</div></details>`;
   const glyph = (k, cls) => `<svg class="glyph${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GLYPH[k] || GLYPH.dot}</svg>`;
   const TAB_LABEL = { hjem: 'Hjem', plan: 'Plan', innsjekk: 'Oppfølging', okter: 'Logg', mer: 'Mer' };
   // Sider som hører til Oppfølging (ikke Mer). Gamle lenker med data-go="mer" sendes hit.
@@ -146,7 +149,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '123'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '124'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 

@@ -3551,3 +3551,14 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .hh-scan .s-las { stroke: #ff3b30; stroke-width: 2.4; stroke-linecap: round; filter: drop-shadow(0 0 4px #ff3b30); animation: hhLaser 2.2s ease-in-out infinite; }
 @keyframes hhLaser { 0%, 100% { transform: translateY(-8px); opacity: .5; } 50% { transform: translateY(8px); opacity: 1; } }
 .en-quick.two { grid-template-columns: repeat(2, 1fr); }
+/* «Vis flere» i lange lister */
+.more-list > summary { list-style: none; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 12px; font-size: 13.5px; font-weight: 700; color: var(--accent); cursor: pointer; }
+.more-list > summary::-webkit-details-marker { display: none; }
+.more-list > summary i { font-style: normal; font-size: 18px; line-height: 1; transform: rotate(90deg); transition: transform .2s; }
+.more-list[open] > summary i { transform: rotate(-90deg); }
+.more-list .ml-c, .more-list[open] .ml-o { display: none; }
+.more-list[open] .ml-c { display: inline; }
+.more-list[open] > summary { order: 2; }
+.more-list[open] { display: flex; flex-direction: column; }
+.more-list[open] > div { animation: fhIn .3s both; }
+.ph-list > .more-list > summary { border-radius: 14px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
