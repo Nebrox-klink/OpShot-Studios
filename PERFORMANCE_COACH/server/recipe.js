@@ -89,9 +89,25 @@ function titleOf(text) {
   return first.replace(/\(.*?\)/g, '').replace(/\s*[-–:]\s*\d+\s*(porsjoner|personer).*$/i, '').trim() || null;
 }
 
-function parseIngredients(text) {
+// Tekstgjenkjenning gir ofte støy: «Il ee .. mnr», «tl,r 3e». En ingredienslinje har mest bokstaver
+// og minst ett ord på tre bokstaver med vokal.
+function looksLikeText(name) {
+  const s = String(name || '');
+  const chars = s.replace(/\s/g, '');
+  if (!chars) return false;
+  const letters = (chars.match(/[a-zæøåäöüé]/gi) || []).length;
+  if (letters / chars.length < 0.75) return false;
+  const words = s.split(/\s+/).filter(Boolean);
+  if (!words.some((w) => /^[a-zæøåäöüé-]{3,}$/i.test(w) && /[aeiouyæøåäöüé]/i.test(w))) return false;
+  const tiny = words.filter((w) => w.replace(/[^a-zæøå]/gi, '').length <= 2).length;
+  if (words.length >= 3 && tiny / words.length > 0.5) return false;
+  return !/[bcdfghjklmnpqrstvwxz]{5,}/i.test(s);
+}
+
+function parseIngredients(text, opts = {}) {
   const t = titleOf(text);
   let lines = String(text || '').slice(0, 8000).split(/\r?\n|;|•/).map(parseLine).filter(Boolean);
+  if (opts.ocr) lines = lines.filter((l) => looksLikeText(l.name));
   if (t && lines.length && lines[0].qty == null) lines = lines.slice(1);
   return lines.filter((l) => !(l.qty == null && /porsjon|personer|servings?/i.test(l.name))).slice(0, 60);
 }
@@ -188,6 +204,8 @@ function scoreIngredient(f, qWords) {
   let s = 10;
   const first = tokens(name)[0] || '';
   if (stems(qWords[0]).some((st) => first.startsWith(st))) s += 20;
+  // Hele ordet vinner over et lengre ord som starter likt: «ris» → «Ris, kokt», ikke «Risnudler».
+  if (stems(qWords[0]).includes(first) || first === qWords[0]) s += 14;
   if (qWords.some((w) => stems(w).some((st) => hay.includes(st)))) s += 8;
   if (lc(name) === qWords.join(' ')) s += 50;
   if (/\brå\b/.test(name)) s += 10;
@@ -221,4 +239,4 @@ function matchIngredient(name, foods) {
 
 const gramsFor = (line, food) => PC.ingredientGrams(line, food);
 
-module.exports = { parseLine, parseIngredients, servingsOf, titleOf, cleanName, matchIngredient, gramsFor, stems };
+module.exports = { looksLikeText, parseLine, parseIngredients, servingsOf, titleOf, cleanName, matchIngredient, gramsFor, stems };

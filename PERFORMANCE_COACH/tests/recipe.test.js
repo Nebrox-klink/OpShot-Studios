@@ -116,6 +116,26 @@ const FOODS = [
     assert.equal(byName.drage.item, null, 'ukjent ingrediens');
     assert.ok(Array.isArray(byName.kyllingfilet.alts));
     assert.equal((await post({ text: '' })).status, 400);
+
+    // Tekstgjenkjenning: støylinjer og fremgangsmåte uten treff tas ikke med.
+    assert.equal(R.looksLikeText('Il ee .. mnr'), false);
+    assert.equal(R.looksLikeText('aromasopp'), true);
+    r = await post({ text: '600 g kyllingfilet\nIl ee .. mnr\ntl,r 3e\nRør godt og la det småkoke\n2 fedd hvitløk', ocr: true });
+    const ocr = (await r.json()).lines;
+    assert.equal(ocr[0].name, 'kyllingfilet'); assert.match(ocr[1].name, /hvitløk/);
+    assert.equal(ocr.length, 2, 'bare ekte ingredienser');
+
+    // AI-bildeanalyse: mengden som står vinner, ellers AI-ens anslag i gram.
+    const fd = createFood({ cacheFile, offline: true });
+    const items = await fd.recipeItems([
+      { name: 'kyllingfilet stekt', amount: '150 g', grams: 150, sure: true },
+      { name: 'hvitløk', amount: '2 fedd', grams: 10, sure: true },
+      { name: 'løk', amount: '', grams: 60, sure: false },
+    ]);
+    assert.equal(items[0].item.name, 'Kylling, filet, stekt i fett');
+    assert.equal(items[0].grams, 150);
+    assert.equal(items[1].grams, 6, '2 fedd à 3 g, ikke AI-anslaget');
+    assert.equal(items[2].grams, 60); assert.equal(items[2].estimated, true); assert.equal(items[2].unsure, true);
     assert.equal((await post({ text: 'x'.repeat(8001) })).status, 400);
     console.log('ok - retter: linjer, enheter, matching, gram, næringsinnhold og endepunkt');
   } finally {

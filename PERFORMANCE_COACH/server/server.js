@@ -530,7 +530,7 @@ function createServer(options = {}) {
   // AI-coach (Claude). ANTHROPIC_API_KEY som miljøvariabel. Grense per bruker og døgn, så kostnaden holdes nede.
   const ai = options.ai || createAi({ client: options.aiClient, env: options.env });
   const aiUse = new Map();
-  const AI_LIMITS = { insight: 12, ask: 60 };
+  const AI_LIMITS = { insight: 12, ask: 60, photo: 40 };
   function aiQuota(u, kind) {
     const day = new Date().toISOString().slice(0, 10);
     const key = `${u.id}:${kind}`;
@@ -630,7 +630,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         const text = String((b && b.text) || '');
         if (text.trim().length < 3) throw new HttpError(400, 'Lim inn ingrediensene først');
         if (text.length > 8000) throw new HttpError(400, 'Teksten er for lang. Ta bare med ingrediensene.');
-        return send(res, 200, await food.recipe(text));
+        return send(res, 200, await food.recipe(text, { ocr: b.ocr === true }));
       }
       const code = decodeURIComponent(p.slice('/api/food/barcode/'.length));
       if (!/^\d{6,14}$/.test(code)) throw new HttpError(400, 'Ugyldig strekkode');
@@ -698,6 +698,19 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       aiQuota(u, 'ask');
       const scope = ['exercise', 'food', 'all'].includes(b.scope) ? b.scope : 'all';
       return send(res, 200, await aiRun(() => ai.ask({ q: b.q, scope, summary: b.summary && typeof b.summary === 'object' ? b.summary : null, catalog: b.catalog, lang: String(b.lang || 'no') })));
+    }
+
+    // Bilde av maten eller av en ingrediensliste → ingredienser med matvare og gram. Pro og Coaching.
+    if (p === '/api/ai/food-photo' && m === 'POST') {
+      const u = requireUser(req);
+      if (aiLevel(u) === 'none') return send(res, 402, { error: 'Matbilde med AI er med i Pro og Coaching.', code: 'upgrade_required' });
+      const b = await readBody(req);
+      if (typeof b.image !== 'string' || !b.image.startsWith('data:image/')) throw new HttpError(400, 'Mangler bilde');
+      aiQuota(u, 'photo');
+      const mode = b.mode === 'plate' || b.mode === 'list' ? b.mode : null;
+      const r = await aiRun(() => ai.photo({ image: b.image, mode, lang: String(b.lang || 'no') }));
+      const lines = r.items.length ? await food.recipeItems(r.items) : [];
+      return send(res, 200, { kind: r.kind, title: r.title, servings: r.servings, lines });
     }
 
     if (m === 'POST' && p === '/api/register') {

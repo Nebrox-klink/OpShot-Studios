@@ -66,6 +66,32 @@ const ASK_SCHEMA = {
   },
 };
 
+const PHOTO_SYSTEM = `Du ser på et bilde fra en treningsapp sin matlogg. Bildet er enten mat på en tallerken/i en bolle (plate) eller en ingrediensliste: oppskrift, skjermbilde, emballasje eller håndskrift (list).
+- list: skriv av BARE ingrediensene som faktisk står i listen, i samme rekkefølge. Ikke legg til noe som ikke står der, ikke ta med fremgangsmåte, overskrifter, næringsinnhold eller tekst rundt. amount er mengden slik den står («2 dl», «1 boks», «400 g»), tom hvis ingen mengde står. Rett åpenbare lesefeil i navnet, men ikke bytt ingrediens. grams er ditt anslag i gram for mengden, 0 hvis du ikke kan anslå.
+- plate: del maten i synlige ingredienser (ikke retten som helhet), f.eks. kokt ris, stekt kyllingfilet, brokkoli, saus. Anslå vekten i gram for hver ut fra porsjonsstørrelse, tallerken og bestikk. amount er «<gram> g». Ta med olje/smør/saus bare når det synes. Si heller færre sikre ingredienser enn mange gjetninger.
+- name: et kort, vanlig navn på ingrediensen på språket brukeren ber om, slik man søker etter den i en matvaretabell («kyllingfilet stekt», «ris kokt», «aromasopp», «tomat hakket hermetisk»). Ikke merkenavn, ikke adjektiver som ikke påvirker næringen.
+- sure: false når du er usikker på hva det er eller mengden.
+- title: navnet på retten hvis det står, eller et kort beskrivende navn. servings: antall porsjoner hvis det står (list), ellers 1.
+- Er det ikke mat eller en ingrediensliste i bildet, sett kind til none og items tom.`;
+
+const PHOTO_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['kind', 'title', 'servings', 'items'],
+  properties: {
+    kind: { type: 'string', enum: ['plate', 'list', 'none'] },
+    title: { type: 'string' },
+    servings: { type: 'integer' },
+    items: {
+      type: 'array',
+      items: {
+        type: 'object', additionalProperties: false, required: ['name', 'amount', 'grams', 'sure'],
+        properties: { name: { type: 'string' }, amount: { type: 'string' }, grams: { type: 'number' }, sure: { type: 'boolean' } },
+      },
+    },
+  },
+};
+
 class AiError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
@@ -140,7 +166,26 @@ function createAi(options = {}) {
     };
   }
 
-  return { configured: () => !!client, insight, ask, model };
+  // Bilde av mat eller ingrediensliste → ingredienser med mengde. image: data-URL (jpeg/png/webp).
+  async function photo({ image, mode, lang }) {
+    const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(image || ''));
+    if (!m) throw new AiError(400, 'Ugyldig bilde');
+    if (m[2].length > 3.5 * 1024 * 1024) throw new AiError(413, 'Bildet er for stort');
+    const language = LANGS[lang] || LANGS.no;
+    const hint = mode === 'plate' ? 'Brukeren tok bilde av maten de skal spise.' : mode === 'list' ? 'Brukeren tok bilde av en ingrediensliste.' : '';
+    const out = await call(PHOTO_SYSTEM, null, [
+      { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } },
+      { type: 'text', text: `Språk for navnene: ${language}. ${hint}` },
+    ], PHOTO_SCHEMA, 3000);
+    const kind = ['plate', 'list', 'none'].includes(out.kind) ? out.kind : 'none';
+    const items = (Array.isArray(out.items) ? out.items : []).filter((x) => x && str(x.name, 60)).slice(0, 40).map((x) => ({
+      name: str(x.name, 60), amount: str(x.amount, 30), grams: Math.max(0, Math.min(5000, Math.round(Number(x.grams) || 0))), sure: x.sure !== false,
+    }));
+    const sv = Math.round(Number(out.servings) || 1);
+    return { kind, title: str(out.title, 60), servings: sv >= 1 && sv <= 50 ? sv : 1, items };
+  }
+
+  return { configured: () => !!client, insight, ask, photo, model };
 }
 
 module.exports = { createAi, AiError, MARKER_KEYS };

@@ -441,13 +441,11 @@ function createFood(options = {}) {
   }
 
   // Ingrediensliste → { title, servings, lines }. Linjer uten treff i Matvaretabellen prøves mot Open Food Facts (maks 6).
-  async function recipe(text) {
+  // Parsede linjer → matvare fra Matvaretabellen (ellers Open Food Facts) og gram.
+  async function matchLines(parsed) {
     const table = await loadMvt().catch(() => ({ foods: [] }));
     const strip = (f) => { if (!f) return null; const { kw, group, ...rest } = f; return rest; };
-    const lines = R.parseIngredients(text).map((l) => {
-      const m = R.matchIngredient(l.name, table.foods);
-      return { l, items: m.items };
-    });
+    const lines = parsed.map((l) => ({ l, items: R.matchIngredient(l.name, table.foods).items }));
     let off = 0;
     await Promise.all(lines.map(async (x) => {
       if (x.items.length || off >= 6 || offline) return;
@@ -457,21 +455,40 @@ function createFood(options = {}) {
       const hits = await searchOff(q).catch(() => []);
       x.items = hits.slice(0, 3);
     }));
-    return {
-      title: R.titleOf(text),
-      servings: R.servingsOf(text),
-      lines: lines.map(({ l, items }) => {
-        const item = strip(items[0]);
-        const g = item ? R.gramsFor(l, item) : { grams: l.grams || 0, estimated: !l.grams };
-        return {
-          raw: l.raw, name: l.name, qty: l.qty, unit: l.unit, optional: l.qty == null && !l.grams,
-          grams: Math.round(g.grams * 10) / 10, estimated: g.estimated, item, alts: items.slice(1, 5).map(strip),
-        };
-      }),
-    };
+    return lines.map(({ l, items }) => {
+      const item = strip(items[0]);
+      const g = l.grams ? { grams: l.grams, estimated: !!l.guess } : item ? R.gramsFor(l, item) : { grams: 0, estimated: true };
+      return {
+        raw: l.raw, name: l.name, qty: l.qty, unit: l.unit, optional: l.qty == null && !l.grams,
+        grams: Math.round(g.grams * 10) / 10, estimated: g.estimated, item, alts: items.slice(1, 5).map(strip),
+        ...(l.unsure ? { unsure: true } : {}),
+      };
+    });
   }
 
-  return { search, barcode, loadMvt, recipe };
+  // opts.ocr: teksten kommer fra tekstgjenkjenning. Linjer uten mengde som ikke finnes i noen
+  // matvaretabell er da nesten alltid støy (fremgangsmåte, feillesing), og tas ikke med.
+  async function recipe(text, opts = {}) {
+    let lines = await matchLines(R.parseIngredients(text, opts));
+    if (opts.ocr) lines = lines.filter((l) => l.item || l.qty != null || l.grams > 0);
+    return { title: R.titleOf(text), servings: R.servingsOf(text), lines };
+  }
+
+  // Ingredienser fra AI-bildeanalyse: [{ name, amount, grams, sure }]. Mengden som står (list)
+  // brukes når den kan tolkes, ellers AI-ens anslag i gram.
+  async function recipeItems(items) {
+    const parsed = (items || []).map((x) => {
+      const l = R.parseLine(`${x.amount || ''} ${x.name}`.trim()) || { raw: x.name, qty: null, unit: null, name: x.name, grams: null };
+      l.name = x.name;
+      l.raw = `${x.amount ? x.amount + ' ' : ''}${x.name}`;
+      if (!l.grams && !(l.qty && l.unit) && x.grams > 0) { l.grams = x.grams; l.guess = true; }
+      if (x.sure === false) l.unsure = true;
+      return l;
+    });
+    return matchLines(parsed);
+  }
+
+  return { search, barcode, loadMvt, recipe, recipeItems };
 }
 
 module.exports = { createFood, compactMvt, compactOff, compactFdc, processing, gtinVariants, loadSlv, MAP };

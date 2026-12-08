@@ -135,6 +135,17 @@ async function run() {
     assert.equal(res.status, 503);
     off.close();
 
+    // Matbilde: bildet sendes som bilde-blokk, og svaret matches mot matvaretabellen.
+    reply = { kind: 'plate', title: 'Middag', servings: 1, items: [{ name: 'hvitløk', amount: '20 g', grams: 20, sure: true }, { name: '', amount: '', grams: 0, sure: true }] };
+    const img = 'data:image/jpeg;base64,' + 'A'.repeat(400);
+    let ph = await call('POST', '/api/ai/food-photo', { image: img, mode: 'plate' }, admin.token);
+    assert.equal(ph.status, 200);
+    assert.equal(ph.data.kind, 'plate'); assert.equal(ph.data.lines.length, 1); assert.equal(ph.data.lines[0].grams, 20);
+    const content = sent[sent.length - 1].messages[0].content;
+    assert.equal(content[0].type, 'image'); assert.equal(content[0].source.media_type, 'image/jpeg');
+    assert.equal((await call('POST', '/api/ai/food-photo', { image: 'data:text/html;base64,AAAA' }, admin.token)).status, 400);
+    assert.equal((await call('POST', '/api/ai/food-photo', { image: img }, free.token)).status, 402, 'gratis har ikke matbilde');
+
     // Daglig grense
     let last;
     for (let i = 0; i < 14; i++) last = await call('POST', '/api/ai/insight', { summary: A.summary }, admin.token);
