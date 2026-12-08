@@ -405,6 +405,29 @@ test('fysikk og form: økter fordeles på muskelgrupper, forsømte områder merk
   assert.equal(PC.regionProgress({}, t).lv.hjerne, null);
 });
 
+test('fysikk og form: øvelse, sett, reps, innsats og kosthold gir effektive sett', () => {
+  const t = '2026-12-07';
+  const M = { squat: ['quads', 'glutes', 'adductors', 'core'], bench: ['chest', 'arms', 'shoulders'] };
+  const opt = { musclesOf: (e) => M[e.p], weightKg: 80, kcalNeed: 2800 };
+  // 4 harde sett knebøy (RPE 8): 4 sett for lår, 0,7 per sett for sete.
+  const hard = PC.exerciseStimulus({ p: 'squat', sets: 4, reps: '8', rpe: 8 }, M.squat);
+  assert.equal(hard.lar, 4); assert.ok(Math.abs(hard.sete - 2.8) < 1e-9);
+  // Lett innsats teller mindre, og over 30 reps teller mindre.
+  assert.ok(PC.exerciseStimulus({ p: 'squat', sets: 4, reps: '8', rpe: 5 }, M.squat).lar < 1.5);
+  assert.ok(PC.exerciseStimulus({ p: 'squat', sets: 4, reps: '40', rpe: 8 }, M.squat).lar < 4);
+  const s = (d) => ({ date: PC.addDays(t, -d), type: 'Styrke', rpe: 8, exercises: [{ p: 'squat', sets: 4, reps: '8-10', rpe: 8 }, { p: 'bench', sets: 3, reps: '8' }] });
+  const base = PC.regionProgress({ sessions: [s(1), s(3)] }, t, [], opt);
+  assert.equal(base.sets.lar, 8);
+  assert.equal(base.sets.bryst, 6, 'øktas RPE brukes når øvelsen mangler RPE');
+  assert.equal(base.contrib.lar.length, 2);
+  // Godt med protein og energi samme dag gir litt mer, lite gir litt mindre.
+  const good = [1, 3].map((d) => ({ date: PC.addDays(t, -d), grams: 1000, n: { kcal: 280, prot: 15 } }));
+  const poor = [1, 3].map((d) => ({ date: PC.addDays(t, -d), grams: 100, n: { kcal: 900, prot: 40 } }));
+  assert.ok(PC.regionProgress({ sessions: [s(1), s(3)], foods: good }, t, [], opt).sets.lar > 8);
+  assert.ok(PC.regionProgress({ sessions: [s(1), s(3)], foods: poor }, t, [], opt).sets.lar < 8);
+  assert.equal(PC.dayFuel({ foods: good }, PC.addDays(t, -1), opt).protPerKg, 1.9);
+});
+
 test('rundetimer: forberedelse, runder, pauser, varsel og ferdig', () => {
   const c = { rounds: 3, work: 180, rest: 60, warn: 10, prep: 10 };
   assert.equal(PC.roundPhase(c, 0).phase, 'prep');

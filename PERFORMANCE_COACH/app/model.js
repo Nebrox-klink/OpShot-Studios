@@ -917,30 +917,103 @@
     if (!any && REGION_GENERIC[0].test(t)) { any = true; Object.assign(out, REGION_GENERIC[1]); }
     return any ? out : null;
   }
-  function regionProgress(p, today, focus) {
+  // ---------- Hvor mye en økt lyser opp hver muskelgruppe ----------
+  // Enheten er «effektive sett»: et hardt sett (RPE 7–10, 5–30 reps) teller ett sett for hovedmuskelen.
+  // Forskningen på muskelvekst teller harde sett nær utmattelse (Schoenfeld mfl. 2017, Baz-Valle mfl. 2022);
+  // 10–20 slike sett i uka per muskel er et godt nivå, så 40 sett på fire uker gir full farge.
+  // Lette sett teller mindre, og protein og energi samme dag forsterker eller demper litt (Morton mfl. 2018: ~1,6 g/kg).
+  const MUSCLE_FIG = { quads: { lar: 1 }, adductors: { lar: 0.5 }, glutes: { sete: 1 }, hams: { baklar: 1 }, calves: { legger: 1 },
+    chest: { bryst: 1 }, back: { rygg: 1, korsrygg: 0.4 }, shoulders: { skuldre: 1, nakke: 0.3 }, arms: { armer: 1 }, fore: { underarmer: 1 }, core: { core: 1, mage: 0.8 } };
+  const FULL_SETS = 40;
+  function repsOf(r) {
+    const xs = String(r == null ? '' : r).match(/\d+(?:[.,]\d+)?/g);
+    if (!xs) return null;
+    const v = xs.slice(0, 2).map((x) => Number(x.replace(',', '.')));
+    return v.reduce((a, b) => a + b, 0) / v.length;
+  }
+  function effortFactor(rpe) { const r = num(rpe); return r == null ? 0.85 : clamp((r - 4) / 4, 0.3, 1.15); }
+  function repsFactor(reps) { if (reps == null) return 1; if (reps < 5) return 0.85; if (reps <= 30) return 1; return 0.7; }
+  // Bidrag fra én øvelse. muscles: muskelgruppene i øvelsesbanken, viktigst først.
+  function exerciseStimulus(e, muscles, rpeDefault) {
+    if (!e || e.sec || !Array.isArray(muscles) || !muscles.length) return null;
+    const timed = num(e.work) > 0;
+    const sets = Math.max(1, num(e.sets) || num(e.rounds) || (num(e.minutes) > 0 ? Math.max(1, Math.round(num(e.minutes) / 4)) : 1));
+    const reps = timed ? num(e.work) / 3 : repsOf(e.reps);
+    const base = Math.min(sets, 12) * effortFactor(e.rpe != null ? e.rpe : rpeDefault) * repsFactor(reps);
+    const out = {};
+    muscles.forEach((m, i) => {
+      const w = i === 0 ? 1 : i === 1 ? 0.7 : 0.5;
+      for (const [k, v] of Object.entries(MUSCLE_FIG[m] || {})) out[k] = Math.max(out[k] || 0, base * w * v);
+    });
+    return out;
+  }
+  // Kosthold samme dag: protein per kilo og energi mot behovet. Uten logget mat er faktoren 1 (ukjent).
+  function dayFuel(p, date, opt) {
+    const foods = (p.foods || []).filter((f) => f && f.date === date);
+    if (!foods.length) return { f: 1, known: false };
+    const sum = foodTotals(foods).sum;
+    const kg = num(opt && opt.weightKg) || num(p.athlete && p.athlete.weightKg);
+    const need = num(opt && opt.kcalNeed);
+    let f = 1, ppk = null, kp = null;
+    if (kg > 30 && sum.prot != null) { ppk = sum.prot / kg; f += ppk >= 1.6 ? 0.08 : ppk >= 1.2 ? 0.03 : ppk >= 0.8 ? 0 : -0.1; }
+    if (need > 800 && sum.kcal != null) { kp = sum.kcal / need; f += kp < 0.7 ? -0.08 : kp >= 0.9 ? 0.02 : 0; }
+    return { f: clamp(f, 0.85, 1.1), known: true, protPerKg: ppk == null ? null : r1(ppk), kcalPct: kp == null ? null : Math.round(kp * 100) };
+  }
+  // Hele økta: øvelsene hvis de finnes, ellers typen/tittelen (som før), regnet om til omtrent fem harde sett.
+  function sessionStimulus(s, opt) {
+    const exs = (opt && opt.exercisesOf ? opt.exercisesOf(s) : s.exercises) || [];
+    const out = {}, items = [];
+    let any = false;
+    for (const e of exs) {
+      const ms = opt && opt.musclesOf ? opt.musclesOf(e) : null;
+      const st = exerciseStimulus(e, ms, s.rpe);
+      if (!st) continue;
+      any = true;
+      for (const [k, v] of Object.entries(st)) out[k] = (out[k] || 0) + v;
+      items.push({ name: e.name || '', st });
+    }
+    const w = sessionRegions(s);
+    if (w) {
+      const rpe = num(s.rpe);
+      const f = (rpe != null ? clamp(rpe / 7, 0.6, 1.4) : 1) * 5 * (num(s.minutes) > 0 ? clamp(num(s.minutes) / 45, 0.5, 1.5) : 1);
+      // Med øvelser brukes typen bare for hjerte (kondisjon); ellers for alle områdene den treffer.
+      for (const [k, v] of Object.entries(w)) if (!any || k === 'hjerte') out[k] = (out[k] || 0) + v * f;
+      if (w && !any) any = true;
+    }
+    return any ? { st: out, items } : null;
+  }
+  function regionProgress(p, today, focus, opt) {
     p = p || {};
     const t = today || dayKey(new Date());
-    const sum = (from, to) => {
+    const fuelDays = {};
+    const contrib = {};
+    const sum = (from, to, keep) => {
       const acc = {};
       for (const s of p.sessions || []) {
         if (!s || s.date < from || s.date > to) continue;
-        const w = sessionRegions(s);
-        if (!w) continue;
-        const rpe = num(s.rpe);
-        const f = rpe != null ? clamp(rpe / 7, 0.6, 1.4) : 1;
-        for (const [k, v] of Object.entries(w)) acc[k] = (acc[k] || 0) + v * f;
+        const ss = sessionStimulus(s, opt);
+        if (!ss) continue;
+        const fu = fuelDays[s.date] || (fuelDays[s.date] = dayFuel(p, s.date, opt));
+        for (const [k, v] of Object.entries(ss.st)) {
+          const pts = v * fu.f;
+          acc[k] = (acc[k] || 0) + pts;
+          if (keep && pts > 0.05) (contrib[k] = contrib[k] || []).push({ date: s.date, title: s.title || s.type || '', pts: r1(pts), fuel: fu.known ? Math.round((fu.f - 1) * 100) : null,
+            ex: ss.items.filter((x) => x.st[k] > 0).sort((a, b) => b.st[k] - a.st[k]).slice(0, 2).map((x) => x.name).filter(Boolean) });
+        }
       }
       return acc;
     };
-    const now = sum(addDays(t, -27), t), before = sum(addDays(t, -55), addDays(t, -28));
-    // Skalert mot den mest trente gruppen (minst 10), så figuren viser fordelingen og ikke bare blir helt blå.
-    const top = Math.max(10, ...FIG_KEYS.map((k) => now[k] || 0));
-    const lv = {}, trend = {};
+    const now = sum(addDays(t, -27), t, true), before = sum(addDays(t, -55), addDays(t, -28));
+    // Full farge ved ca. 10 harde sett i uka; trener man mer, skaleres mot den mest trente gruppen.
+    const top = Math.max(FULL_SETS, ...FIG_KEYS.map((k) => now[k] || 0));
+    const lv = {}, trend = {}, sets = {};
     for (const k of FIG_KEYS) {
       lv[k] = Math.round(Math.min(1, (now[k] || 0) / top) * 100) / 100;
+      sets[k] = Math.round((now[k] || 0) * 10) / 10;
       const d = (now[k] || 0) - (before[k] || 0);
-      trend[k] = Math.abs(d) < 1 ? 0 : d > 0 ? 1 : -1;
+      trend[k] = Math.abs(d) < 3 ? 0 : d > 0 ? 1 : -1;
     }
+    for (const k of Object.keys(contrib)) contrib[k].sort((a, b) => b.pts - a.pts || b.date.localeCompare(a.date));
     // Hjerne og nerver: søvn, stress og humør siste 14 dager.
     const cs = (p.checkins || []).filter((c) => c && c.date >= addDays(t, -13) && c.date <= t);
     const parts = [];
@@ -958,9 +1031,9 @@
     for (const k of fc) if (lv[k] != null && lv[k] < 0.25) low[k] = 1;
     if (lv.hjerne != null && lv.hjerne < 0.45) low.hjerne = 1;
     const counted = (p.sessions || []).filter((s) => s && s.date >= addDays(t, -27) && s.date <= t);
-    const mapped = counted.filter((s) => sessionRegions(s)).length;
     const ranked = FIG_KEYS.filter((k) => lv[k] > 0).sort((a, b) => lv[b] - lv[a]);
-    return { lv, trend, low, top: ranked.slice(0, 3), sessions: counted.length, mapped };
+    const mapped = counted.filter((s) => sessionStimulus(s, opt)).length;
+    return { lv, trend, low, sets, contrib, fuel: fuelDays[t] || dayFuel(p, t, opt), top: ranked.slice(0, 3), sessions: counted.length, mapped };
   }
 
   // ---------- Rundetimer (som en bokseklokke) ----------
@@ -2922,7 +2995,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, athleteType, TESTS, TEST_CATS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, sessionRegions, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,

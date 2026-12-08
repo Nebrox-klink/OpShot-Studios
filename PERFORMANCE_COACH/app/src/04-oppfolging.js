@@ -819,6 +819,17 @@
     }
     return spec;
   }
+  // Hva som har lyst opp området: effektive sett siste 28 dager og de siste øktene som bidro, med kostholdet samme dag.
+  function anatWhyHtml(u) {
+    const d = Anat.data; if (!d || !d.sets) return '';
+    const total = Math.max(...u.r.map((k) => d.sets[k] || 0));
+    if (!(total > 0)) return '';
+    const k = u.r.reduce((a, b) => ((d.sets[b] || 0) > (d.sets[a] || 0) ? b : a));
+    const list = ((d.contrib || {})[k] || []).slice(0, 3);
+    const nf = (v) => String(v).replace('.', ',');
+    return `<div class="anb-why"><p class="anb-wt"><b>${nf(Math.round(total * 10) / 10)}</b> ${esc(tr('effektive sett siste 4 uker'))} <span>${esc(tr('mål 40'))}</span></p>
+      ${list.map((c) => `<div class="anb-wr"><span><b>${esc(c.ex.length ? c.ex.join(', ') : tr(SESSION_TYPES[c.title] || c.title))}</b><small>${esc(shortDate(c.date))}${c.fuel ? ` · ${esc(tr('kosthold'))} ${c.fuel > 0 ? '+' : ''}${c.fuel} %` : ''}</small></span><i>+${nf(c.pts)}</i></div>`).join('')}</div>`;
+  }
   function anatBubbleHtml(g) {
     const u = anatUnit(g); if (!u) return '';
     const pct = u.lv == null ? 0 : Math.round(u.lv * 100);
@@ -829,6 +840,7 @@
       <b class="anb-t">${esc(tr(u.n))}</b>
       ${AN_INFO[g] ? `<p class="anb-d">${esc(tr(AN_INFO[g]))}</p>` : ''}
       <div class="anb-lv"><span class="anb-bar"><i style="width:${Math.max(3, pct)}%;background:${orangeMix(u.lv || 0)}"></i></span><small>${esc(tr(lvWord(u.lv)))}${trendIc(u.trend)}</small></div>
+      ${anatWhyHtml(u)}
       ${tr3 ? `<p class="anb-s">${esc(tr(tr3))}</p>` : ''}
       ${inj}
       ${tips.length ? `<p class="anb-tip">${glyph('target', 'inl')} <span><b>${esc(tr(u.low.length ? 'Bør få mer fokus' : 'Tips'))}:</b> ${esc(tr(tips[0]))}</span></p>` : ''}`;
@@ -899,7 +911,16 @@
     if (!isTopp()) return `<div style="margin-top:14px">${proLock('3D-anatomi', 'Se hvilke muskler du har trent, hva som henger etter og hvor skadene sitter, på en kropp du kan rotere.', 'topp')}</div>`;
     const bg = bodyGoalOf();
     const focus = bg ? BODY_GOALS[bg].focus : ['lar', 'sete', 'rygg', 'bryst', 'skuldre', 'core', 'hjerte'];
-    const rp = PC.regionProgress(state, today(), focus);
+    // Øvelsene i hver økt (fra økta eller planpunktet den kom fra) og muskelgruppene fra øvelsesbanken.
+    const L = Ex.lib();
+    if (!L && !Anat.libTried) { Anat.libTried = true; Ex.load().then(render).catch(() => {}); }
+    const pats = L ? new Set(L.patternList()) : null;
+    const need = needFor();
+    const rp = PC.regionProgress(state, today(), focus, {
+      exercisesOf: (s) => s.exercises || ((s.planId && Plan.find(s.planId)) || {}).exercises,
+      musclesOf: (e) => (pats && e.p && pats.has(e.p) ? L.anim(e.p).muscles : null),
+      weightKg: latestWeight(), kcalNeed: need && need.kcal,
+    });
     const weak = bodyWeak();
     if (weak.hjerne) rp.low.hjerne = 1;
     Anat.data = rp;
@@ -915,7 +936,7 @@
         <i style="${cls === 'top' ? `background:${orangeMix(u.lv)}` : ''}"></i><span><b>${esc(tr(u.n))}</b><small>${esc(cls === 'inj' ? u.inj.map((i) => i.area).join(', ') : cls === 'focus' ? tr(FOCUS_TIP[u.low[0]] || '') : tr(lvWord(u.lv)))}</small></span>${cls === 'top' ? trendIc(u.trend) : ''}</button>`;
     const unmapped = rp.sessions - rp.mapped;
     return `<section class="card pf pf3">
-      <div class="pf-head"><div><h3>${esc(tr('Fysikk og form'))}</h3><p class="tiny muted">${esc(tr(rp.sessions ? 'Øktene dine siste 28 dager. Trykk på en muskel for detaljer.' : 'Logg øktene dine, så fylles figuren med farge der du har trent.'))}</p></div></div>
+      <div class="pf-head"><div><h3>${esc(tr('Fysikk og form'))}</h3><p class="tiny muted">${esc(tr(rp.sessions ? 'Regnes ut fra øvelse, sett og reps, innsats og kostholdet samme dag, siste 28 dager. Trykk på en muskel for detaljer.' : 'Logg øktene dine, så fylles figuren med farge der du har trent.'))}</p></div></div>
       <div class="an3d">
         <div class="an-svg">${bodyFig({ sex: state.athlete.sex, view: figView, lv: lvOn, low: rp.low, mark })}
           <div class="bp-view"><button type="button" data-action="fig-view" data-id="front" aria-pressed="${figView === 'front'}">${esc(tr('Forfra'))}</button><button type="button" data-action="fig-view" data-id="back" aria-pressed="${figView === 'back'}">${esc(tr('Bakfra'))}</button></div></div>

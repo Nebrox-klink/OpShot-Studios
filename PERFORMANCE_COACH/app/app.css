@@ -2771,6 +2771,15 @@ button.en-day.today .en-l { text-decoration: underline; text-underline-offset: 3
 .anb-lv small { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 12px; }
 .anb-bar { height: 8px; border-radius: 8px; background: rgba(127,127,127,.16); overflow: hidden; }
 .anb-bar i { display: block; height: 100%; border-radius: 8px; }
+.anb-why { display: grid; gap: 4px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); }
+.anb-wt { margin: 0 0 2px; font-size: 12.5px; color: var(--muted); }
+.anb-wt b { font-size: 16px; color: var(--ink); }
+.anb-wt span { float: right; font-size: 11px; }
+.anb-wr { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.anb-wr span { flex: 1; min-width: 0; display: grid; }
+.anb-wr span b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.anb-wr small { color: var(--muted); font-size: 11px; }
+.anb-wr i { font-style: normal; font-weight: 700; color: var(--accent); }
 .anb-d { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink); }
 .anb-s { margin: 0; font-size: 12px; color: var(--muted); }
 .anb-inj { display: grid; grid-template-columns: auto 1fr; gap: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(229,50,59,.08); border: 1px solid rgba(229,50,59,.35); color: var(--ink); }
