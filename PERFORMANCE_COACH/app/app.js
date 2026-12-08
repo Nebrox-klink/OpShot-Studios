@@ -47,6 +47,8 @@
   const HEART = '<svg class="hk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.6-9.3-9.6C1.6 7 4 4 7.2 4c2 0 3.6 1.1 4.8 2.9C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7 21.3 10.7c-1.5 5-9.3 9.6-9.3 9.6z"/></svg>';
   // Egne symboler i stedet for emoji: tynne konturer i samme stil som fanelinjen. Farge fra currentColor.
   const GLYPH = {
+    left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     doc: '<path d="M6.5 3h7.5l4.5 4.5V20a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4.5h4.5M8.5 12h7M8.5 15.5h7M8.5 9h3"/>',
     chat: '<path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4.5 19.5l1.3-4.2A7.5 7.5 0 1 1 20 11.5z"/>',
     calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.6h17M8 3v4M16 3v4"/>',
@@ -150,7 +152,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '128'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '129'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -8431,7 +8433,7 @@
       ${aiButton('exercise')}<div id="ai-exercise">${aiResultHtml('exercise')}</div>
       <div class="chips excats"><button type="button" class="chip${Ex.cat ? '' : ' on'}" data-ex-cat="">Alle</button>${L.cats.map((c) => `<button type="button" class="chip${Ex.cat === c[0] ? ' on' : ''}" data-ex-cat="${c[0]}">${esc(c[1 + Math.max(0, L.langs.indexOf(LANG))])}</button>`).join('')}</div>
       <div class="exres">${!Ex.cat && mine.length ? mine.slice(0, 8).map((m, i) => `<button type="button" class="exhit" data-ex-mine="${i}"><b>${esc(m.name)}</b><small>Egen øvelse</small><span>+</span></button>`).join('') : ''}
-        ${res.map((e) => `<button type="button" class="exhit" data-ex-add="${esc(e.id)}"><b>${esc(L.name(e, LANG))}</b><small>${esc(exDose(Ex.fromLib(e.id)))}</small><span>+</span></button>`).join('') || '<p class="muted small">Ingen treff. Lag en egen øvelse.</p>'}</div>
+        ${res.map((e, i) => `<div class="exhit-w"><button type="button" class="exhit" data-ex-add="${esc(e.id)}"><b>${esc(L.name(e, LANG))}</b><small>${esc(exDose(Ex.fromLib(e.id)))}</small><span>+</span></button><button type="button" class="exhit-v" data-ex-peek="${i}" aria-label="${esc(tr('Se øvelsen'))}">${glyph('eye')}</button></div>`).join('') || '<p class="muted small">Ingen treff. Lag en egen øvelse.</p>'}</div>
       <button type="button" class="btn small ghost block" data-ex-custom>+ Lag egen øvelse eller oppgave</button></div>`;
   }
   // Øvelsesbanken åpnes som eget lag over skjemaet, med søket låst øverst.
@@ -8563,21 +8565,78 @@
     View3D.raf = 0;
     if (View3D.v) { try { View3D.v.dispose(); View3D.v.renderer.forceContextLoss(); } catch (e) { /* */ } View3D.v = null; }
   }
-  // Vises i et eget lag over arket, så skjemaet under står urørt.
-  function openExercise(x) {
+  // Lignende øvelser: samme bevegelse først, så samme kategori med de samme musklene.
+  function exRelated(x) {
+    const L = Ex.lib(); if (!L) return [];
+    const me = x.ex && L.byId[x.ex];
+    const mus = ((L.patterns[x.p] || {}).muscles || []);
+    const score = (e) => (e.p === x.p ? 3 : 0) + (me && e.cat === me.cat ? 1 : 0) + ((L.patterns[e.p] || {}).muscles || []).filter((m) => mus.indexOf(m) >= 0).length * 0.6;
+    return L.list.filter((e) => e.id !== x.ex && (!x.name || L.name(e, LANG) !== x.name)).map((e) => [e, score(e)]).filter((r) => r[1] >= 2)
+      .sort((a, b) => b[1] - a[1]).slice(0, 10).map((r) => r[0]);
+  }
+  // Øvelsen vises i et eget lag over arket, så skjemaet under står urørt.
+  // ctx: listen man kom fra ({ items, i }), så man kan bla med pilene eller sveipe uten å søke på nytt.
+  const ExNav = { items: null, i: 0, lib: false };
+  function openExercise(x, ctx) {
     stopView3D();
+    if (ctx) { ExNav.items = ctx.items; ExNav.i = ctx.i; ExNav.lib = !!ctx.lib; } else if (ctx !== false) { ExNav.items = null; ExNav.lib = false; }
     Ex.load().then(() => {
       let root = $('#ex-root');
       if (!root) { root = document.createElement('div'); root.id = 'ex-root'; document.body.appendChild(root); }
+      const n = ExNav.items ? ExNav.items.length : 0;
+      const nav = n > 1 ? `<div class="exnav"><button type="button" class="iconbtn" data-ex-nav="-1" aria-label="${esc(tr('Forrige øvelse'))}"${ExNav.i <= 0 ? ' disabled' : ''}>${glyph('left')}</button>
+        <span class="tiny muted">${ExNav.i + 1} / ${n}</span>
+        <button type="button" class="iconbtn" data-ex-nav="1" aria-label="${esc(tr('Neste øvelse'))}"${ExNav.i >= n - 1 ? ' disabled' : ''}>${glyph('right')}</button></div>` : '';
+      const rel = exRelated(x);
+      const L = Ex.lib();
+      const take = ExNav.lib && Ex.picking && x.ex ? `<button type="button" class="btn block" data-ex-take="${esc(x.ex)}">+ ${esc(tr('Legg til i økta'))}</button>` : '';
       root.innerHTML = `<div class="sheet-backdrop ex-layer" data-ex-close-backdrop>
         <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(Ex.name(x))}">
           <div class="grab"></div>
           <div class="sheet-head"><h3>${esc(Ex.name(x) || 'Øvelse')}</h3><button class="iconbtn" data-ex-close aria-label="Lukk">✕</button></div>
-          ${exSheet(x)}</div></div>`;
+          ${nav}
+          ${exSheet(x)}
+          ${take}
+          ${rel.length ? `<h3 class="exrel-h">${esc(tr('Lignende øvelser'))}</h3><div class="exrel">${rel.map((e, i) => `<button type="button" class="exrel-c" data-ex-rel="${i}">${L.media(e.id) ? `<img src="${esc(L.media(e.id))}" alt="" loading="lazy" decoding="async">` : `<i>${glyph('body')}</i>`}<span>${esc(L.name(e, LANG))}</span></button>`).join('')}</div>` : ''}
+        </div></div>`;
+      ExNav.rel = rel.map((e) => e.id);
+      swipeNav(root.querySelector('.sheet'));
       startView3D(x);
     }).catch(() => toast('Fikk ikke lastet øvelsesbanken', true));
   }
+  function exGo(d) {
+    if (!ExNav.items) return;
+    const j = ExNav.i + d; if (j < 0 || j >= ExNav.items.length) return;
+    ExNav.i = j;
+    const it = ExNav.items[j];
+    openExercise(typeof it === 'string' ? Ex.fromLib(it) : it, false);
+    const sh = $('#ex-root .sheet'); if (sh) { sh.classList.add(d > 0 ? 'in-r' : 'in-l'); sh.scrollTop = 0; }
+  }
+  // Sveip til siden på arket (ikke på 3D-figuren, som roteres ved å dra) for å bla.
+  function swipeNav(el) {
+    if (!el) return;
+    let s = null;
+    el.addEventListener('touchstart', (e) => { if (e.target.closest('canvas, input, .exrel')) { s = null; return; } const t = e.touches[0]; s = { x: t.clientX, y: t.clientY }; }, { passive: true });
+    el.addEventListener('touchend', (e) => {
+      if (!s) return; const t = e.changedTouches[0]; const dx = t.clientX - s.x, dy = t.clientY - s.y; s = null;
+      if (Math.abs(dx) > 70 && Math.abs(dy) < 45) exGo(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
   function exViewClick(t) {
+    const nv = t.closest('[data-ex-nav]');
+    if (nv) { exGo(Number(nv.dataset.exNav)); return; }
+    const rl = t.closest('[data-ex-rel]');
+    if (rl && ExNav.rel) { const ids = ExNav.rel; openExercise(Ex.fromLib(ids[Number(rl.dataset.exRel)]), { items: ids, i: Number(rl.dataset.exRel), lib: ExNav.lib }); return; }
+    const tk = t.closest('[data-ex-take]');
+    if (tk) {
+      const h = Ex.into >= 0 && Ex.draft[Ex.into] && Ex.draft[Ex.into].sec ? Ex.into : -1;
+      const at = h >= 0 ? exBlkEnd(Ex.draft, h) : Ex.draft.length;
+      const x = Ex.fromLib(tk.dataset.exTake);
+      if (h >= 0 && exBlk(Ex.draft[h]).group && !x.work) x.rest = null;
+      Ex.draft.splice(at, 0, x); Ex.added = (Ex.added || 0) + 1;
+      toast('La til ' + Ex.name(x)); tk.disabled = true; tk.textContent = tr('Lagt til');
+      paintEx(); return;
+    }
     const v = View3D.v;
     const cam = t.closest('[data-cam]');
     if (cam && v) { if (cam.dataset.cam === 'top') { v.el = 70; } else { v.az = Number(cam.dataset.cam) + 0.0001; v.el = 10; } v.draw(); return; }
@@ -8595,7 +8654,16 @@
       const i = Number(view.dataset.exView);
       const pid = view.dataset.planId;
       const list = pid ? ((Plan.find(pid) || {}).exercises || []) : Ex.draft;
-      if (list[i]) openExercise(list[i]);
+      const items = list.filter((y) => !y.sec);
+      if (list[i]) openExercise(list[i], { items, i: Math.max(0, items.indexOf(list[i])) });
+      return true;
+    }
+    const peek = t.closest('[data-ex-peek]');
+    if (peek && L) {
+      e.preventDefault();
+      const ids = L.search(Ex.q, Ex.cat, LANG).slice(0, 120).map((r) => r.id);
+      const i = Number(peek.dataset.exPeek);
+      if (ids[i]) openExercise(Ex.fromLib(ids[i]), { items: ids, i, lib: true });
       return true;
     }
     if (t.matches('[data-exp-backdrop]') && e.target === t) { Ex.picking = false; paintEx(); return true; }

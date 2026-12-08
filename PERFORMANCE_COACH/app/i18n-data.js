@@ -2714,6 +2714,12 @@ window.PC_I18N_DATA = {
     ["Sikkert anslag","Reliable estimate","Estimación fiable","Pouzdana procjena","Verlässliche Schätzung"],
     ["Usikkert anslag","Uncertain estimate","Estimación incierta","Nesigurna procjena","Unsichere Schätzung"],
     ["Innenfor ±100 kcal. Juster gjerne mengdene hvis du vet dem.","Within ±100 kcal. Adjust the amounts if you know them.","Dentro de ±100 kcal. Ajusta las cantidades si las conoces.","Unutar ±100 kcal. Prilagodi količine ako ih znaš.","Innerhalb von ±100 kcal. Passe die Mengen an, wenn du sie kennst."],
-    ["Sjekk ingrediensene som er merket Usikker. Med riktig mengde på dem kommer du innenfor ±100 kcal.","Check the ingredients marked Uncertain. With the right amounts there, you will be within ±100 kcal.","Revisa los ingredientes marcados como Inseguro. Con las cantidades correctas estarás dentro de ±100 kcal.","Provjeri sastojke označene kao Nesigurno. S točnim količinama bit ćeš unutar ±100 kcal.","Prüfe die als Unsicher markierten Zutaten. Mit den richtigen Mengen liegst du innerhalb von ±100 kcal."]
+    ["Sjekk ingrediensene som er merket Usikker. Med riktig mengde på dem kommer du innenfor ±100 kcal.","Check the ingredients marked Uncertain. With the right amounts there, you will be within ±100 kcal.","Revisa los ingredientes marcados como Inseguro. Con las cantidades correctas estarás dentro de ±100 kcal.","Provjeri sastojke označene kao Nesigurno. S točnim količinama bit ćeš unutar ±100 kcal.","Prüfe die als Unsicher markierten Zutaten. Mit den richtigen Mengen liegst du innerhalb von ±100 kcal."],
+    ["Se øvelsen","View exercise","Ver ejercicio","Pogledaj vježbu","Übung ansehen"],
+    ["Forrige øvelse","Previous exercise","Ejercicio anterior","Prethodna vježba","Vorherige Übung"],
+    ["Neste øvelse","Next exercise","Siguiente ejercicio","Sljedeća vježba","Nächste Übung"],
+    ["Legg til i økta","Add to session","Añadir a la sesión","Dodaj u trening","Zum Training hinzufügen"],
+    ["Lagt til","Added","Añadido","Dodano","Hinzugefügt"],
+    ["Lignende øvelser","Similar exercises","Ejercicios similares","Slične vježbe","Ähnliche Übungen"]
   ]
 };
