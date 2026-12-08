@@ -142,7 +142,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '110'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '111'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -3079,33 +3079,156 @@
     core: 'Lite coretrening. Planke og sidehev etter økta holder.', legger: 'Leggene blir sjelden trent. Tåhev etter løping eller styrke.',
   };
   const FIG_KEYS_UI = ['nakke', 'skuldre', 'bryst', 'armer', 'underarmer', 'mage', 'core', 'rygg', 'korsrygg', 'sete', 'lar', 'baklar', 'legger', 'hjerte'];
+  // 3D-anatomi: muskelgruppene i 3D-modellen og hvilke områder i appen de svarer til.
+  const AN_UNITS = {
+    shoulders: { r: ['skuldre', 'nakke'], n: 'Skuldre og nakke' }, chest: { r: ['bryst'], n: 'Bryst' }, arms: { r: ['armer'], n: 'Armer' },
+    fore: { r: ['underarmer'], n: 'Underarmer og grep' }, core: { r: ['mage', 'core'], n: 'Mage og core' }, back: { r: ['rygg', 'korsrygg'], n: 'Rygg og korsrygg' },
+    glutes: { r: ['sete'], n: 'Sete' }, quads: { r: ['lar'], n: 'Forside lår' }, adductors: { r: ['lar'], n: 'Innside lår' },
+    hams: { r: ['baklar'], n: 'Bakside lår' }, calves: { r: ['legger'], n: 'Legger' },
+  };
+  // Hva som gir mer trening på hvert område, når det bør få mer fokus.
+  const FOCUS_TIP = {
+    skuldre: 'Legg inn skulderpress eller sidehev 2 ganger i uka.', nakke: 'Shrugs og ansiktstrekk et par ganger i uka.',
+    bryst: 'Benkpress eller armhevinger 2 ganger i uka.', armer: 'Curl og triceps etter overkroppsøkta.', underarmer: 'Markløft, bondegange eller heng i stanga.',
+    mage: '10 minutter mage etter to økter i uka holder.', core: 'Planke og sideplanke etter økta.', rygg: 'Roing og nedtrekk 2 ganger i uka.',
+    korsrygg: 'Rygghev og markløft med lett vekt.', sete: 'Hoftehev og utfall 2 ganger i uka.', lar: 'Knebøy eller utfall 2 ganger i uka.',
+    baklar: 'Rumensk markløft eller nordic curls.', legger: 'Tåhev etter løping eller styrke.', hjerte: 'Legg inn 2 rolige turer i uka.',
+    hjerne: 'Søvn og ro gjør at kroppen faktisk blir sterkere.',
+  };
+  // Oransje skala: lys fersken = lite trent, dyp oransje = mye trent.
+  const orangeMix = (t) => {
+    const a = [255, 214, 176], b = [226, 84, 10];
+    const c = a.map((v, i) => Math.round(v + (b[i] - v) * Math.max(0, Math.min(1, t))));
+    return `rgb(${c.join(',')})`;
+  };
+  const orangeHex = (t) => '#' + orangeMix(t).slice(4, -1).split(',').map((x) => Number(x).toString(16).padStart(2, '0')).join('');
+  const AN_FOCUS = '#3d8bfd', AN_INJ = '#e5323b';
+  const lvWord = (v) => v == null || v <= 0 ? 'Ikke trent siste 4 uker' : v < 0.25 ? 'Lite trent' : v < 0.5 ? 'Noe trent' : v < 0.8 ? 'Godt trent' : 'Mest trent';
+  function injOfRegion(regs) {
+    return (state.injuries || []).filter((i) => i.status !== 'gjenopptatt').filter((i) => { const hit = INJ_REGION.find(([re]) => re.test(i.area || '')); return hit && regs.includes(hit[1]); });
+  }
+  function anatUnit(g) {
+    const u = AN_UNITS[g]; const d = Anat.data; if (!u || !d) return null;
+    const lvs = u.r.map((k) => d.lv[k]).filter((v) => v != null);
+    const lv = lvs.length ? Math.max(...lvs) : null;
+    const low = u.r.filter((k) => d.low[k]);
+    const trend = u.r.map((k) => d.trend[k] || 0).find((x) => x) || 0;
+    return { g, n: u.n, r: u.r, lv, low, trend, inj: injOfRegion(u.r) };
+  }
+  function anatSpec() {
+    const spec = {};
+    for (const g of Object.keys(AN_UNITS)) {
+      const u = anatUnit(g); if (!u) continue;
+      if (u.inj.length) spec[g] = { c: AN_INJ, s: 1, pulse: 1 };
+      else if (u.low.length) spec[g] = { c: AN_FOCUS, s: 0.85, pulse: 0.55 };
+      else if (u.lv > 0) spec[g] = { c: orangeHex(u.lv), s: 0.5 + 0.5 * u.lv };
+    }
+    return spec;
+  }
+  function anatBubbleHtml(g) {
+    const u = anatUnit(g); if (!u) return '';
+    const pct = u.lv == null ? 0 : Math.round(u.lv * 100);
+    const tr3 = u.trend > 0 ? 'Mer enn de 4 ukene før' : u.trend < 0 ? 'Mindre enn de 4 ukene før' : '';
+    const tips = (u.low.length ? u.low : u.lv != null && u.lv < 0.35 ? u.r : []).map((k) => FOCUS_TIP[k]).filter(Boolean);
+    const inj = u.inj.map((i) => `<div class="anb-inj">${glyph('alert', 'inl')}<div><b>${esc(i.area)}</b><span>${esc(tr((INJ_STATUS.find(([v]) => v === i.status) || [0, i.status])[1]))}${i.severity ? ` · ${esc(tr('smerte'))} ${i.severity}/10` : ''}${i.startDate ? ` · ${esc(tr('siden'))} ${esc(shortDate(i.startDate))}` : ''}</span>${i.note ? `<em>${esc(i.note)}</em>` : ''}</div></div>`).join('');
+    return `<button type="button" class="anb-x" data-action="an-close" aria-label="${esc(tr('Lukk'))}">${glyph('close')}</button>
+      <b class="anb-t">${esc(tr(u.n))}</b>
+      <div class="anb-lv"><span class="anb-bar"><i style="width:${Math.max(3, pct)}%;background:${orangeMix(u.lv || 0)}"></i></span><small>${esc(tr(lvWord(u.lv)))}${trendIc(u.trend)}</small></div>
+      ${tr3 ? `<p class="anb-s">${esc(tr(tr3))}</p>` : ''}
+      ${inj}
+      ${tips.length ? `<p class="anb-tip">${glyph('target', 'inl')} <span><b>${esc(tr(u.low.length ? 'Bør få mer fokus' : 'Tips'))}:</b> ${esc(tr(tips[0]))}</span></p>` : ''}`;
+  }
+  // Holder på 3D-visningen mellom hver tegning av skjermen: lerretet flyttes inn i den nye plassen i stedet for å lages på nytt.
+  const Anat = { v: null, cv: null, loading: false, failed: false, sel: null, data: null, raf: 0, key: '',
+    mount() {
+      const slot = $('#an-slot');
+      if (!slot) { this.stop(); return; }
+      if (this.failed) return;
+      if (this.v) { slot.appendChild(this.cv); this.ready(slot); return; }
+      if (this.loading) return;
+      this.loading = true;
+      const cv = document.createElement('canvas'); cv.className = 'an-cv'; cv.setAttribute('aria-label', tr('3D-figur. Dra for å rotere, trykk på en muskel for detaljer.'));
+      Ex.load3d().then(() => window.PCEx3D.create(cv, { onTap: (g, x, y) => this.tap(g, x, y), onRotate: (az) => { const r = $('#an-rot'); if (r) r.value = String(Math.round(((az % 360) + 540) % 360 - 180)); } }))
+        .then((v) => {
+          this.loading = false;
+          if (!v.body) { v.dispose(); this.failed = true; return; }
+          this.v = v; this.cv = cv;
+          const s2 = $('#an-slot'); if (!s2) { this.stop(); return; }
+          s2.appendChild(cv); v.resize(); v.anatomy(); this.ready(s2);
+        }).catch(() => { this.loading = false; this.failed = true; });
+    },
+    ready(slot) {
+      const box = slot.closest('.an3d'); if (box) box.classList.add('on');
+      const rr = $('#an-rot'); if (rr) rr.value = String(Math.round(((this.v.az % 360) + 540) % 360 - 180));
+      this.v.resize();
+      const k = JSON.stringify(anatSpec());
+      if (k !== this.key) { this.key = k; this.v.body.paint(JSON.parse(k)); }
+      if (this.sel) this.show(this.sel, null, null, true);
+      if (!this.raf) {
+        const loop = (now) => {
+          if (!this.cv || !document.body.contains(this.cv)) { this.raf = 0; return; }
+          if (this.cv.clientWidth && this.cv.width !== Math.round(this.cv.clientWidth * Math.min(2, devicePixelRatio || 1))) this.v.resize();
+          this.v.tickAnat(now);
+          this.raf = requestAnimationFrame(loop);
+        };
+        this.raf = requestAnimationFrame(loop);
+      }
+    },
+    tap(g, x, y) {
+      if (!g || !AN_UNITS[g]) { this.close(); return; }
+      this.show(g, x, y);
+    },
+    show(g, x, y, keep) {
+      this.sel = g;
+      const b = $('#an-bub'); if (!b) return;
+      b.innerHTML = anatBubbleHtml(g); b.hidden = false;
+      b.classList.toggle('lo', y != null && y < (this.cv ? this.cv.clientHeight : 300) * 0.45);
+      if (!keep && this.v) this.v.focus(g);
+      $$('[data-an-g]').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.anG === g)));
+    },
+    close() {
+      this.sel = null;
+      const b = $('#an-bub'); if (b) { b.hidden = true; b.innerHTML = ''; }
+      if (this.v) this.v.focus(null);
+      $$('[data-an-g]').forEach((el) => el.setAttribute('aria-pressed', 'false'));
+    },
+    stop() {
+      if (this.raf) cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    },
+  };
   function progFigCard() {
     const bg = bodyGoalOf();
     const focus = bg ? BODY_GOALS[bg].focus : ['lar', 'sete', 'rygg', 'bryst', 'skuldre', 'core', 'hjerte'];
     const rp = PC.regionProgress(state, today(), focus);
     const weak = bodyWeak();
     if (weak.hjerne) rp.low.hjerne = 1;
+    Anat.data = rp;
     const lvOn = Object.fromEntries(Object.entries(rp.lv).filter(([k, v]) => v != null && v > 0 && !(k === 'hjerne' && rp.low.hjerne)));
     const mark = Object.fromEntries(Object.entries(weak).filter(([k]) => k !== '_sg' && k !== 'hjerne'));
     const name = (k) => esc(tr(FIG_REGIONS[k]));
-    const bar = (k) => `<div class="pf-row"><span class="pf-n">${name(k)}${trendIc(rp.trend[k])}</span><span class="pf-bar"><i style="width:${Math.max(4, Math.round(rp.lv[k] * 100))}%;background:${figMix(rp.lv[k])}"></i></span></div>`;
-    const lows = Object.keys(rp.low);
-    const least = FIG_KEYS_UI.filter((k) => focus.includes(k) && !rp.low[k] && rp.lv[k] > 0 && !rp.top.includes(k)).sort((a, b) => rp.lv[a] - rp.lv[b]).slice(0, 2);
-    const body = !rp.sessions ? `<p class="small muted">${esc(tr('Logg øktene dine, så fylles figuren med farge der du har trent.'))}</p>`
-      : `${rp.top.length ? `<small class="pf-h">${esc(tr('Mest trent'))}</small>${rp.top.map(bar).join('')}` : ''}
-        ${least.length ? `<small class="pf-h">${esc(tr('Kan få mer'))}</small>${least.map(bar).join('')}` : ''}
-        ${lows.length ? `<small class="pf-h warn">${esc(tr('Forsømt'))}</small>${(() => { const gen = lows.filter((k) => !LOW_WHY[k]); const own = lows.filter((k) => LOW_WHY[k]);
-          return (gen.length ? `<div class="pf-low"><b>${gen.map((k, i) => (i ? name(k).toLowerCase() : name(k))).join(', ')}</b><span>${esc(tr('Viktig for målet ditt, men lite trent siste 4 uker.'))}</span></div>` : '')
-            + own.map((k) => `<div class="pf-low"><b>${name(k)}</b><span>${esc(tr(LOW_WHY[k]))}</span></div>`).join(''); })()}` : ''}`;
+    const units = Object.keys(AN_UNITS).filter((g) => g !== 'adductors').map(anatUnit);
+    const focusU = units.filter((u) => u.low.length && !u.inj.length);
+    const injU = units.filter((u) => u.inj.length);
+    const topU = units.filter((u) => u.lv > 0 && !u.low.length && !u.inj.length).sort((a, b) => b.lv - a.lv).slice(0, 3);
+    const extra = ['hjerte', 'hjerne'].filter((k) => rp.lv[k] != null);
+    const chip = (u, cls) => `<button type="button" class="an-chip ${cls}" data-action="an-pick" data-an-g="${u.g}" aria-pressed="${Anat.sel === u.g}">
+        <i style="${cls === 'top' ? `background:${orangeMix(u.lv)}` : ''}"></i><span><b>${esc(tr(u.n))}</b><small>${esc(cls === 'inj' ? u.inj.map((i) => i.area).join(', ') : cls === 'focus' ? tr(FOCUS_TIP[u.low[0]] || '') : tr(lvWord(u.lv)))}</small></span>${cls === 'top' ? trendIc(u.trend) : ''}</button>`;
     const unmapped = rp.sessions - rp.mapped;
-    return `<section class="card pf">
-      <div class="pf-head"><div><h3>${esc(tr('Fysikk og form'))}</h3><p class="tiny muted">${esc(tr('Øktene dine siste 28 dager, fordelt på kroppen'))}</p></div></div>
-      <div class="pf-grid">
-        <div class="bp-fig">${bodyFig({ sex: state.athlete.sex, view: figView, lv: lvOn, low: rp.low, mark })}
+    return `<section class="card pf pf3">
+      <div class="pf-head"><div><h3>${esc(tr('Fysikk og form'))}</h3><p class="tiny muted">${esc(tr(rp.sessions ? 'Øktene dine siste 28 dager. Trykk på en muskel for detaljer.' : 'Logg øktene dine, så fylles figuren med farge der du har trent.'))}</p></div></div>
+      <div class="an3d">
+        <div class="an-svg">${bodyFig({ sex: state.athlete.sex, view: figView, lv: lvOn, low: rp.low, mark })}
           <div class="bp-view"><button type="button" data-action="fig-view" data-id="front" aria-pressed="${figView === 'front'}">${esc(tr('Forfra'))}</button><button type="button" data-action="fig-view" data-id="back" aria-pressed="${figView === 'back'}">${esc(tr('Bakfra'))}</button></div></div>
-        <div class="pf-side">${body}</div>
+        <div id="an-slot" class="an-slot"></div>
+        <div id="an-bub" class="an-bub" role="status" hidden></div>
+        <div class="an-ctl"><span class="an-rot-ic">${glyph('swap')}</span><input id="an-rot" type="range" min="-180" max="180" step="1" value="18" aria-label="${esc(tr('Roter figuren'))}"><button type="button" class="an-home" data-action="an-close">${esc(tr('Hele kroppen'))}</button></div>
       </div>
-      <div class="pf-key"><span>${esc(tr('Lite'))}</span><i></i><span>${esc(tr('Mye'))}</span><em class="pf-k-low">${esc(tr('Forsømt'))}</em>${Object.keys(mark).length ? `<em class="pf-k-weak">${esc(tr('Skade'))}</em>` : ''}</div>
+      <div class="an-key"><span class="an-k-sc"><small>${esc(tr('Lite'))}</small><i></i><small>${esc(tr('Mye trent'))}</small></span><span class="an-k-f"><i></i>${esc(tr('Mer fokus'))}</span>${Object.keys(mark).length ? `<span class="an-k-i"><i></i>${esc(tr('Skade'))}</span>` : ''}</div>
+      ${injU.length ? `<small class="pf-h inj">${esc(tr('Skade'))}</small><div class="an-chips">${injU.map((u) => chip(u, 'inj')).join('')}</div>` : ''}
+      ${focusU.length ? `<small class="pf-h fo">${esc(tr('Bør få mer fokus'))}</small><div class="an-chips">${focusU.map((u) => chip(u, 'focus')).join('')}</div>` : ''}
+      ${topU.length ? `<small class="pf-h">${esc(tr('Mest trent'))}</small><div class="an-chips">${topU.map((u) => chip(u, 'top')).join('')}</div>` : ''}
+      ${extra.length ? `<div class="an-extra">${extra.map((k) => `<div class="pf-row"><span class="pf-n">${name(k)}${trendIc(rp.trend[k])}</span><span class="pf-bar"><i style="width:${Math.max(4, Math.round(rp.lv[k] * 100))}%;background:${rp.low[k] ? AN_FOCUS : orangeMix(rp.lv[k])}"></i></span></div>${rp.low[k] ? `<p class="tiny muted an-x-tip">${esc(tr(FOCUS_TIP[k]))}</p>` : ''}`).join('')}</div>` : ''}
       ${unmapped > 0 ? `<p class="tiny muted pf-note">${unmapped} ${esc(tr(unmapped === 1 ? 'økt kunne ikke plasseres på kroppen. Skriv øvelsene i notatet, for eksempel «knebøy, benk», så blir figuren mer presis.' : 'økter kunne ikke plasseres på kroppen. Skriv øvelsene i notatet, for eksempel «knebøy, benk», så blir figuren mer presis.'))}</p>` : ''}
     </section>`;
   }
@@ -4872,8 +4995,8 @@
   };
   let figSeq = 0;
   const figMix = (t) => {
-    // Lys turkis #a5f3ec → neonblå #00b3ff
-    const a = [165, 243, 236], b = [0, 179, 255];
+    // Lys fersken → dyp oransje, samme skala som 3D-figuren
+    const a = [255, 214, 176], b = [226, 84, 10];
     const c = a.map((v, i) => Math.round(v + (b[i] - v) * Math.max(0, Math.min(1, t))));
     return `rgb(${c.join(',')})`;
   };
@@ -6519,6 +6642,9 @@
     Social.q = e.target.value;
     clearTimeout(Social.timer);
     Social.timer = setTimeout(() => { Social.loadUsers().then(() => { render(); const i = $('#soc-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }).catch((err) => toast(err.message, true)); }, 250);
+  });
+  document.addEventListener('input', (e) => {
+    if (e.target && e.target.id === 'an-rot' && Anat.v) { Anat.v.touched = true; Anat.v.goalAz = null; Anat.v.az = Number(e.target.value); Anat.v.draw(); }
   });
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'chat-in') { Chat.grow(); Chat.paintCtx(); } });
   document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('ptools')) planToolsOpen = e.target.open; }, true);
@@ -9147,6 +9273,8 @@
     if (action === 'sess-photo-del' && sessDraft) { delete sessDraft.photo; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     if (action === 'sess-back' && sessDraft) { sessDraft.step = 1; render(); return; }
     if (action === 'sess-rpe' && sessDraft) { sessDraft.rpe = Number(id); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+    if (action === 'an-pick') { if (Anat.sel === btn.dataset.anG) Anat.close(); else Anat.show(btn.dataset.anG); return; }
+    if (action === 'an-close') { Anat.close(); return; }
     if (action === 'fig-view') { figView = id === 'back' ? 'back' : 'front'; render(); return; }
     if (action === 'bg-pick') {
       const g = BODY_GOALS[id];
@@ -10087,6 +10215,7 @@
       : '';
     paint(app, mustChange + fn());
     paintSocial();
+    Anat.mount();
     lastPaintedTab = tab;
     countUp(app);
     Health.auto();

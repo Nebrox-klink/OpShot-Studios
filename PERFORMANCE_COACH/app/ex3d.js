@@ -351,20 +351,24 @@
       var isS = m === self.surface;
       m.material = new T.MeshStandardMaterial({ color: isS ? 0xdfe2e6 : 0xaeb5be, roughness: isS ? 0.48 : 0.4, metalness: isS ? 0.02 : 0.15 });
     });
-    this.uni = { uE: { value: 0.5 }, uHC: { value: new T.Color(0xe8432f) } };
+    this.uni = { uE: { value: 0.5 }, uHC: { value: new T.Color(0xe8432f) }, uT: { value: 0 } };
     var uni = this.uni;
+    // Hver hjørne har egen markeringsfarge (aCol), styrke (aHi) og puls (aPu), så hver muskelgruppe kan få sin farge.
     var patch = function (sh) {
-      sh.uniforms.uE = uni.uE; sh.uniforms.uHC = uni.uHC;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aHi;\nvarying float vHi;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHi = aHi;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uE;\nuniform vec3 uHC;\nvarying float vHi;')
-        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat hk = clamp(vHi, 0.0, 1.0) * (0.55 + 0.45 * uE);\ndiffuseColor.rgb = mix(diffuseColor.rgb, uHC, hk);')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uHC * clamp(vHi, 0.0, 1.0) * 0.22 * uE;');
+      sh.uniforms.uE = uni.uE; sh.uniforms.uHC = uni.uHC; sh.uniforms.uT = uni.uT;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aHi;\nattribute vec3 aCol;\nattribute float aPu;\nvarying float vHi;\nvarying vec3 vCol;\nvarying float vPu;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHi = aHi; vCol = aCol; vPu = aPu;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uE;\nuniform float uT;\nuniform vec3 uHC;\nvarying float vHi;\nvarying vec3 vCol;\nvarying float vPu;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat pz = 1.0 - vPu * 0.45 * (0.5 + 0.5 * sin(uT * 4.0));\nfloat hk = clamp(vHi, 0.0, 1.0) * (0.55 + 0.45 * uE) * pz;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vCol, hk);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vCol * clamp(vHi, 0.0, 1.0) * (0.22 * uE + vPu * 0.25 * (0.5 + 0.5 * sin(uT * 4.0)));');
     };
     // Muskelkart fra hvilestillingen: hver hjørne får en vekt per muskelgruppe. Leddkulene (magen, bekkenet) bare for kroppen.
     this.hiMeshes = meshes.map(function (m) {
       var allowed = m === self.surface ? null : ['core', 'glutes', 'back', 'chest'];
-      m.geometry.setAttribute('aHi', new T.BufferAttribute(new Float32Array(m.geometry.attributes.position.count), 1));
+      var nv = m.geometry.attributes.position.count;
+      m.geometry.setAttribute('aHi', new T.BufferAttribute(new Float32Array(nv), 1));
+      m.geometry.setAttribute('aCol', new T.BufferAttribute(new Float32Array(nv * 3), 3));
+      m.geometry.setAttribute('aPu', new T.BufferAttribute(new Float32Array(nv), 1));
       m.material.onBeforeCompile = patch;
       return { mesh: m, groups: self.muscleMap(m, wp), allowed: allowed };
     });
@@ -454,14 +458,70 @@
     return out;
   };
   Body.prototype.highlight = function (list) {
+    var c = this.uni.uHC.value;
     this.hiMeshes.forEach(function (h) {
       var hi = h.mesh.geometry.attributes.aHi; var a = hi.array; a.fill(0);
+      var col = h.mesh.geometry.attributes.aCol.array;
+      for (var i = 0; i < a.length; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+      h.mesh.geometry.attributes.aPu.array.fill(0);
       (list || []).forEach(function (k) {
         var g = h.groups[k]; if (!g || (h.allowed && h.allowed.indexOf(k) < 0)) return;
         for (var i = 0; i < a.length; i++) a[i] = Math.max(a[i], g[i]);
       });
-      hi.needsUpdate = true;
+      hi.needsUpdate = true; h.mesh.geometry.attributes.aCol.needsUpdate = true; h.mesh.geometry.attributes.aPu.needsUpdate = true;
     });
+  };
+  // Farger hver muskelgruppe for seg: spec[gruppe] = { c: '#rrggbb', s: 0–1, pulse: 0–1 }.
+  // Hver hjørne tar fargen til gruppen den hører mest til, så overgangene blir myke.
+  Body.prototype.paint = function (spec) {
+    var cols = {}; for (var k in spec) cols[k] = new T.Color(spec[k].c);
+    this.hiMeshes.forEach(function (h) {
+      var A = h.mesh.geometry.attributes, a = A.aHi.array, col = A.aCol.array, pu = A.aPu.array;
+      for (var i = 0; i < a.length; i++) {
+        var best = 0, bk = null;
+        for (var gk in h.groups) {
+          if (h.allowed && h.allowed.indexOf(gk) < 0) continue;
+          var w = h.groups[gk][i]; if (w > best) { best = w; bk = gk; }
+        }
+        var sp = bk && spec[bk];
+        if (!sp) { a[i] = 0; pu[i] = 0; continue; }
+        var c = cols[bk];
+        a[i] = best * (sp.s == null ? 1 : sp.s); pu[i] = sp.pulse || 0;
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      }
+      A.aHi.needsUpdate = true; A.aCol.needsUpdate = true; A.aPu.needsUpdate = true;
+    });
+  };
+  // Posisjon og normal for hver hjørne i stillingen kroppen står i nå (brukes til å finne hva som ble trykket på).
+  Body.prototype.snapshot = function () {
+    var out = []; var v = new T.Vector3(), nn = new T.Vector3();
+    this.hiMeshes.forEach(function (h) {
+      var m = h.mesh, g = m.geometry, pos = g.attributes.position, nor = g.attributes.normal, n = pos.count, M = m.matrixWorld;
+      m.skeleton.update();
+      var P = new Float32Array(n * 3), N = new Float32Array(n * 3);
+      for (var i = 0; i < n; i++) {
+        v.fromBufferAttribute(pos, i); nn.fromBufferAttribute(nor, i).multiplyScalar(0.02).add(v);
+        m.applyBoneTransform(i, v); m.applyBoneTransform(i, nn);
+        v.applyMatrix4(M); nn.applyMatrix4(M).sub(v).normalize();
+        P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; N[i * 3] = nn.x; N[i * 3 + 1] = nn.y; N[i * 3 + 2] = nn.z;
+      }
+      out.push({ h: h, P: P, N: N });
+    });
+    this.snap = out;
+    // Midtpunkt for hver gruppe, så kameraet kan zoome inn dit.
+    var acc = {};
+    out.forEach(function (o) {
+      for (var gk in o.h.groups) {
+        if (o.h.allowed && o.h.allowed.indexOf(gk) < 0) continue;
+        var g = o.h.groups[gk], s = acc[gk] || (acc[gk] = [0, 0, 0, 0, 1e9, -1e9]);
+        for (var i = 0; i < g.length; i++) if (g[i] > 0.5) {
+          s[0] += o.P[i * 3]; s[1] += o.P[i * 3 + 1]; s[2] += o.P[i * 3 + 2]; s[3]++;
+          s[4] = Math.min(s[4], o.P[i * 3 + 1]); s[5] = Math.max(s[5], o.P[i * 3 + 1]);
+        }
+      }
+    });
+    this.centers = {};
+    for (var k in acc) if (acc[k][3]) this.centers[k] = { p: new T.Vector3(acc[k][0] / acc[k][3], acc[k][1] / acc[k][3], acc[k][2] / acc[k][3]), h: acc[k][5] - acc[k][4] };
   };
   Body.prototype.pose = function (fig) {
     var bones = this.bones, gq = new T.Quaternion(), pw = new T.Quaternion(), tw = new T.Quaternion();
@@ -523,16 +583,25 @@
       catch (err) { this.body = null; scene.remove(this.opts.gltf.scene); if (window.console) console.warn('3D-modell', err); }
     }
     this.az = 35; this.el = 12; this.dist = 4.6; this.t = 0; this.playing = true; this.speed = 1; this.last = 0;
-    // Dra for å rotere
+    // Dra for å rotere. Et kort trykk uten bevegelse er et trykk (opts.onTap).
     var drag = null;
-    canvas.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, az: self.az, el: self.el }; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, az: self.az, el: self.el, moved: false }; self.touched = true; canvas.setPointerCapture(e.pointerId); });
     canvas.addEventListener('pointermove', function (e) {
       if (!drag) return;
+      if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 6) drag.moved = true;
+      if (!drag.moved) return;
       self.az = drag.az - (e.clientX - drag.x) * 0.5;
       self.el = Math.max(-5, Math.min(70, drag.el + (e.clientY - drag.y) * 0.3));
+      if (self.opts.onRotate) self.opts.onRotate(self.az);
       self.draw();
     });
-    var end = function () { drag = null; };
+    var end = function (e) {
+      var d = drag; drag = null;
+      if (d && !d.moved && e.type === 'pointerup' && self.opts.onTap) {
+        var r = canvas.getBoundingClientRect();
+        self.opts.onTap(self.pick(e.clientX - r.left, e.clientY - r.top), e.clientX - r.left, e.clientY - r.top);
+      }
+    };
     canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
     this.resize();
   }
@@ -633,6 +702,63 @@
     if (!this.last) this.last = now;
     var dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
     if (this.playing) this.setT(this.t + dt * this.speed / (this.anim.dur || 3));
+  };
+  // ---------- Anatomi: kroppen står stille, kameraet kan roteres og zoome inn på en muskelgruppe ----------
+  Viewer.prototype.anatomy = function () {
+    this.load({ keys: [[0, {}], [1, {}]], dur: 3 });
+    this.playing = false; this.anat = true;
+    if (this.body) this.body.snapshot();
+    this.home = { target: new T.Vector3(0, 0.93, 0), dist: 3.35, el: 6 };
+    this.target = this.home.target.clone(); this.dist = this.home.dist; this.el = this.home.el; this.az = 18;
+    this.goal = null; this.draw();
+  };
+  // Hvilken muskelgruppe ligger under punktet (x, y i piksler på lerretet)? Nærmeste synlige hjørne avgjør.
+  Viewer.prototype.pick = function (x, y) {
+    if (!this.body || !this.body.snap) return null;
+    var w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1;
+    var cam = this.cam; cam.updateMatrixWorld(true);
+    var v = new T.Vector3(), cp = cam.position, R = 26;
+    var best = null;
+    this.body.snap.forEach(function (o) {
+      var P = o.P, N = o.N, n = P.length / 3;
+      for (var i = 0; i < n; i += 2) {
+        var px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
+        if ((cp.x - px) * N[i * 3] + (cp.y - py) * N[i * 3 + 1] + (cp.z - pz) * N[i * 3 + 2] <= 0) continue;
+        v.set(px, py, pz).project(cam);
+        var sx = (v.x + 1) / 2 * w, sy = (1 - v.y) / 2 * h;
+        var d = Math.hypot(sx - x, sy - y); if (d > R) continue;
+        var depth = v.z + d * 0.00004;
+        if (!best || depth < best.depth) best = { depth: depth, o: o, i: i };
+      }
+    });
+    if (!best) return null;
+    var gs = best.o.h.groups, al = best.o.h.allowed, bk = null, bw = 0.2;
+    for (var k in gs) { if (al && al.indexOf(k) < 0) continue; if (gs[k][best.i] > bw) { bw = gs[k][best.i]; bk = k; } }
+    return bk;
+  };
+  // Zoom inn på en gruppe (eller tilbake til hele kroppen med null). Kameraet glir dit i tickAnat.
+  Viewer.prototype.focus = function (group) {
+    var c = group && this.body && this.body.centers && this.body.centers[group];
+    if (!c) { this.goal = { target: this.home.target.clone(), dist: this.home.dist }; return; }
+    var back = /hams|glutes|calves|back/.test(group), fr = /quads|chest|core|adductors/.test(group);
+    var az = ((this.az % 360) + 360) % 360;
+    var wantAz = back ? 180 : fr ? 0 : null;
+    if (wantAz != null) { var diff = ((wantAz - az + 540) % 360) - 180; if (Math.abs(diff) > 70) this.goalAz = this.az + diff * 0.85; }
+    var dd = Math.max(1.9, Math.min(2.6, 1.5 + c.h * 1.6));
+    // Litt over midtpunktet, så muskelen havner under forklaringsboblen øverst.
+    this.goal = { target: new T.Vector3(c.p.x * 0.5, c.p.y + dd * 0.13, 0), dist: dd };
+  };
+  Viewer.prototype.tickAnat = function (now) {
+    var dt = this.lastA ? Math.min(0.1, (now - this.lastA) / 1000) : 0; this.lastA = now;
+    if (this.body) this.body.uni.uT.value = now / 1000;
+    var k = 1 - Math.pow(0.002, dt);
+    if (this.goal) {
+      this.target.lerp(this.goal.target, k); this.dist += (this.goal.dist - this.dist) * k;
+      if (this.target.distanceTo(this.goal.target) < 0.002 && Math.abs(this.goal.dist - this.dist) < 0.002) this.goal = null;
+    }
+    if (this.goalAz != null) { this.az += (this.goalAz - this.az) * k; if (Math.abs(this.goalAz - this.az) < 0.3) this.goalAz = null; }
+    else if (!this.touched) this.az += dt * 9; // Roterer sakte til brukeren tar på den
+    this.draw();
   };
   Viewer.prototype.dispose = function () {
     this.renderer.dispose();
