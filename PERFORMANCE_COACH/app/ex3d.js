@@ -827,7 +827,7 @@
   Viewer.prototype.tick = function (now) {
     if (!this.last) this.last = now;
     var dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
-    if (this.playing) this.setT(this.t + dt * this.speed / (this.anim.dur || 3));
+    if (this.playing) this.setT(this.t + dt * this.speed / ((this.anim.dur || 3) * 2));
   };
   // ---------- Anatomi: kroppen står stille, kameraet kan roteres og zoome inn på en muskelgruppe ----------
   Viewer.prototype.anatomy = function () {

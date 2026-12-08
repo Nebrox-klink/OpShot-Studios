@@ -282,6 +282,14 @@
 
   // 3D-arket: øvelsen med tidslinje, avspilling, kameravinkler, muskler og instruksjon.
   const View3D = { v: null, raf: 0, x: null };
+  // Illustrasjon som bildestripe: halv fart (360 ms per bilde), fram og tilbake, unntatt løp og lignende som går i ring.
+  function exSprite(id, alt, still) {
+    const L = Ex.lib(), m = L && L.mediaInfo ? L.mediaInfo(id) : null;
+    if (!m) return '';
+    const ar = 384 / m.h, w = Math.min(100, ar / (4 / 3) * 100);
+    const n = m.n, st = m.loop ? `--s:${n};--to:${(n / (n - 1) * 100).toFixed(3)}%;--j:jump-end;--dir:normal;--d:${(n * 0.36).toFixed(2)}s` : `--s:${n - 1};--to:100%;--j:jump-none;--dir:alternate;--d:${((n - 1) * 0.36).toFixed(2)}s`;
+    return `<div class="exspr${still ? ' still' : ''}" role="img" aria-label="${esc(alt || '')}" style="background-image:url('${esc(m.src)}');background-size:${n * 100}% 100%;--n:${n};width:${w.toFixed(2)}%;aspect-ratio:${ar.toFixed(4)};${st}"></div>`;
+  }
   function exSheet(x) {
     const L = Ex.lib();
     const lid = Math.max(0, L ? L.langs.indexOf(LANG) : 0);
@@ -292,7 +300,7 @@
     const int = x.work ? protocolChart(x) : '';
     const img = L && x.ex ? L.media(x.ex) : null;
     const cr = L ? L.mediaCredit : null;
-    const stage = img ? `<div class="exillu"><img src="${esc(img)}" alt="${esc(Ex.name(x))}" loading="lazy" decoding="async"></div>
+    const stage = img ? `<div class="exillu">${exSprite(x.ex, Ex.name(x))}</div>
       <p class="exillu-cr">Illustrasjon: <a href="${esc(cr.url)}" target="_blank" rel="noopener">${esc(cr.name)}</a> av ${esc(cr.author)}, <a href="${esc(cr.licenseUrl)}" target="_blank" rel="noopener">${esc(cr.license)}</a>. Nedskalert.</p>` : null;
     return `<div class="ex3d">
       ${stage || `<div class="ex3d-stage"><canvas id="ex3d-c" aria-label="3D-animasjon av øvelsen"></canvas>
@@ -399,7 +407,7 @@
           ${nav}
           ${exSheet(x)}
           ${take}
-          ${rel.length ? `<h3 class="exrel-h">${esc(tr('Lignende øvelser'))}</h3><div class="exrel">${rel.map((e, i) => `<button type="button" class="exrel-c" data-ex-rel="${i}">${L.media(e.id) ? `<img src="${esc(L.media(e.id))}" alt="" loading="lazy" decoding="async">` : `<i>${glyph('body')}</i>`}<span>${esc(L.name(e, LANG))}</span></button>`).join('')}</div>` : ''}
+          ${rel.length ? `<h3 class="exrel-h">${esc(tr('Lignende øvelser'))}</h3><div class="exrel">${rel.map((e, i) => `<button type="button" class="exrel-c" data-ex-rel="${i}">${L.media(e.id) ? exSprite(e.id, '', true) : `<i>${glyph('body')}</i>`}<span>${esc(L.name(e, LANG))}</span></button>`).join('')}</div>` : ''}
         </div></div>`;
       ExNav.rel = rel.map((e) => e.id);
       swipeNav(root.querySelector('.sheet'));
