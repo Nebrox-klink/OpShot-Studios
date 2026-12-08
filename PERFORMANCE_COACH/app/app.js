@@ -150,7 +150,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '127'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '128'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -8483,7 +8483,7 @@
     const lid = Math.max(0, L ? L.langs.indexOf(LANG) : 0);
     const anim = L ? L.anim(x.p, x.eq || null) : null;
     const muscles = anim ? (anim.muscles || []).map((m) => L.muscles[m] ? L.muscles[m][lid] : m) : [];
-    const cues = L ? L.cues(x.p, LANG) : [];
+    const cues = L ? L.cues(x.p, LANG, x.ex) : [];
     const own = String(x.cue || '').split('\n').map((c) => c.trim()).filter(Boolean);
     const int = x.work ? protocolChart(x) : '';
     const img = L && x.ex ? L.media(x.ex) : null;

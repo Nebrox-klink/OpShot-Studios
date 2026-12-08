@@ -441,7 +441,7 @@ chinup|overkropp|pullup|-|Chin-up|Chin-up|Dominadas supinas|Zgibovi pothvatom|Kl
 dips|overkropp|dip|-|Dips|Dips|Fondos|Propadanja|Dips|3x10
 curl|overkropp|curl|-|Bicepscurl|Biceps curl|Curl de bíceps|Pregib za biceps|Bizepscurl|3x12
 hammercurl|overkropp|curl|-|Hammercurl|Hammer curl|Curl martillo|Hammer pregib|Hammercurl|3x12
-triceps|overkropp|triceps|-|Tricepsstrekk over hodet|Overhead triceps extension|Extensión de tríceps sobre la cabeza|Ekstenzija tricepsa iznad glave|Trizepsdrücken über Kopf|3x12
+triceps|overkropp|triceps|-|Tricepsekstensjon over hodet|Overhead triceps extension|Extensión de tríceps sobre la cabeza|Ekstenzija tricepsa iznad glave|Trizepsdrücken über Kopf|3x12
 sidehev|overkropp|lateralRaise|-|Sidehev|Lateral raise|Elevaciones laterales|Odručenje|Seitheben|3x15
 facepull|overkropp|facePull|-|Face pull|Face pull|Face pull|Face pull|Face Pull|3x15
 planke|kjerne|plank|-|Planke|Plank|Plancha|Plank|Unterarmstütz|3x40s
@@ -1061,7 +1061,7 @@ roing-maskin|maskin|seatedRow|-|Roing i maskin|Machine row|Remo en máquina|Vesl
 kabelroing-ettarm|maskin|seatedRow|-|Ettarms kabelroing|Single-arm cable row|Remo a una mano en polea|Jednoručno veslanje na sajli|Einarmiges Kabelrudern|3x10
 kabelcurl|maskin|curl|-|Bicepscurl i kabel|Cable curl|Curl en polea|Pregib na sajli|Kabelcurl|3x12
 tau-pushdown|maskin|pushdown|-|Pushdown med tau|Rope pushdown|Extensión de tríceps con cuerda|Potisak užetom|Trizepsdrücken mit Seil|3x12
-kabel-triceps|maskin|triceps|-|Tricepsstrekk over hodet i kabel|Cable overhead triceps extension|Extensión de tríceps en polea por encima de la cabeza|Ekstenzija tricepsa iznad glave na sajli|Überkopf-Trizeps am Kabel|3x12
+kabel-triceps|maskin|triceps|-|Tricepsekstensjon over hodet i kabel|Cable overhead triceps extension|Extensión de tríceps en polea por encima de la cabeza|Ekstenzija tricepsa iznad glave na sajli|Überkopf-Trizeps am Kabel|3x12
 kabel-vedhugger|maskin|woodchop|-|Vedhugger i kabel|Cable wood chop|Leñador en polea|Drvosječa na sajli|Holzhacker am Kabel|3x10
 kabelcrunch|maskin|crunch|-|Kabelcrunch|Cable crunch|Crunch en polea|Trbušnjaci na sajli|Kabel-Crunch|3x15
 pull-through|maskin|hinge|-|Pull-through i kabel|Cable pull-through|Pull-through en polea|Provlačenje sajle|Cable Pull-through|3x12
@@ -1103,7 +1103,7 @@ kabel-scottcurl|maskin|curl|-|Scottcurl i kabel|Cable preacher curl|Curl predica
 bayesian-curl|maskin|curl|-|Bayesian-curl i kabel|Bayesian cable curl|Curl bayesiano en polea|Bayesian pregib na sajli|Bayesian-Curl am Kabel|3x12
 triceps-maskin|maskin|pushdown|-|Tricepsmaskin|Machine triceps extension|Extensión de tríceps en máquina|Ekstenzija tricepsa na spravi|Trizepsmaschine|3x12
 ettarms-pushdown|maskin|pushdown|-|Ettarms pushdown|Single-arm cable pushdown|Extensión de tríceps a una mano|Jednoručno potiskivanje sajle|Einarmiges Trizepsdrücken|3x12
-kabel-kryss-triceps|maskin|pushdown|-|Kryssende tricepsstrekk i kabel|Cable cross-body triceps extension|Extensión cruzada de tríceps|Ukrižena ekstenzija tricepsa na sajli|Überkreuz-Trizepsstrecken am Kabel|3x12
+kabel-kryss-triceps|maskin|pushdown|-|Kryssende tricepsekstensjon i kabel|Cable cross-body triceps extension|Extensión cruzada de tríceps|Ukrižena ekstenzija tricepsa na sajli|Überkreuz-Trizepsstrecken am Kabel|3x12
 hipthrust-maskin|maskin|hipThrust|-|Hip thrust-maskin|Hip thrust machine|Máquina de hip thrust|Sprava za potisak kukovima|Hip-Thrust-Maschine|3x10
 glute-kickback-maskin|maskin|hipThrust|-|Glute kickback-maskin|Glute kickback machine|Máquina de patada de glúteo|Sprava za odnoženje|Gesäß-Kickback-Maschine|3x12
 pendulum-knebøy|maskin|squat|-|Pendulum-knebøy|Pendulum squat|Sentadilla péndulo|Pendulum čučanj|Pendelkniebeuge|3x10
@@ -1220,7 +1220,7 @@ sittende-rotasjon|eldre|thoracicRotation|-|Sittende rotasjon|Seated trunk rotati
 stol-hamstringstøy|eldre|hamstringStretch|-|Hamstringstøy på stol|Seated chair hamstring stretch|Estiramiento de isquios en silla|Istezanje stražnje lože na stolici|Beinrückseite dehnen auf dem Stuhl|2x30s
 stående-hofteabduksjon|eldre|sideLunge|-|Sidebeinløft stående med støtte|Standing hip abduction with support|Abducción de cadera de pie con apoyo|Odnoženje u stoju uz oslonac|Hüftabduktion im Stand mit Halt|3x10
 stående-hofteekstensjon|eldre|birdDog|-|Bakoverløft av bein med støtte|Standing hip extension with support|Extensión de cadera de pie con apoyo|Zanoženje u stoju uz oslonac|Hüftstreckung im Stand mit Halt|3x10
-stående-knebøy-kne|eldre|legCurl|-|Stående knebøy (hæl mot sete)|Standing knee curl|Flexión de rodilla de pie|Pregib koljena u stoju|Kniebeugen im Stand (Ferse zum Gesäß)|3x10
+stående-knebøy-kne|eldre|legCurl|-|Stående lårcurl (hæl mot sete)|Standing knee curl|Flexión de rodilla de pie|Pregib koljena u stoju|Stehender Beincurl (Ferse zum Gesäß)|3x10
 stående-kneløft|eldre|highKnees|-|Kneløft stående med støtte|Standing knee raise with support|Elevación de rodilla con apoyo|Podizanje koljena uz oslonac|Knieheben im Stand mit Halt|3x10
 tåhev-stol|eldre|calfRaise|-|Tåhev med stolstøtte|Calf raise with chair support|Elevación de talones con silla|Podizanje na prste uz stolicu|Wadenheben mit Stuhl|3x12
 tåløft-stående|eldre|calfRaise|-|Tåløft stående|Standing toe raise|Elevación de puntas de pie|Podizanje prstiju u stoju|Zehenheben im Stand|3x12
@@ -1254,7 +1254,7 @@ seniordans|eldre|sideLunge|-|Seniordans|Seniors' dance class|Baile para mayores|
     squat: [['Føttene i skulderbredde, tærne litt ut', 'Feet shoulder-width, toes slightly out', 'Pies a la anchura de hombros, puntas algo hacia fuera', 'Stopala u širini ramena, prsti malo van', 'Füße schulterbreit, Zehen leicht nach außen'],
       ['Knærne følger tærne, hælene i gulvet', 'Knees track over toes, heels down', 'Rodillas en línea con los pies, talones en el suelo', 'Koljena prate prste, pete na podu', 'Knie folgen den Zehen, Fersen am Boden'],
       ['Rett rygg og stram mage hele veien', 'Neutral spine and braced core throughout', 'Espalda neutra y abdomen firme todo el recorrido', 'Neutralna leđa i čvrst trup cijelo vrijeme', 'Neutraler Rücken, Rumpf durchgehend fest']],
-    hinge: [['Stanga nær kroppen hele veien', 'Keep the bar close the whole way', 'La barra pegada al cuerpo todo el recorrido', 'Šipka blizu tijela cijelo vrijeme', 'Stange die ganze Zeit nah am Körper'],
+    hinge: [['Vekten nær kroppen hele veien', 'Keep the weight close the whole way', 'El peso pegado al cuerpo todo el recorrido', 'Teret blizu tijela cijelo vrijeme', 'Gewicht die ganze Zeit nah am Körper'],
       ['Skyv hoften bakover, nøytral rygg', 'Push the hips back, neutral spine', 'Lleva la cadera atrás, espalda neutra', 'Gurni kukove unatrag, neutralna leđa', 'Hüfte nach hinten, Rücken neutral'],
       ['Press gulvet bort og lås ut med setet', 'Push the floor away and lock out with the glutes', 'Empuja el suelo y bloquea con los glúteos', 'Odgurni pod i zaključaj gluteusima', 'Boden wegdrücken, mit dem Gesäß strecken']],
     lunge: [['Langt nok steg til at fremre legg står loddrett', 'Step long enough for a vertical front shin', 'Paso lo bastante largo para que la tibia quede vertical', 'Dovoljno dug korak da prednja potkoljenica bude okomita', 'Schritt so lang, dass das vordere Schienbein senkrecht steht'],
@@ -1314,21 +1314,39 @@ seniordans|eldre|sideLunge|-|Seniordans|Seniors' dance class|Baile para mayores|
     grapple: [['Senk nivået med beina, ikke ryggen', 'Change level with the legs, not the back', 'Baja el nivel con las piernas, no con la espalda', 'Spusti razinu nogama, ne leđima', 'Ebene mit den Beinen wechseln, nicht mit dem Rücken'],
       ['Hodet opp og ryggen rett', 'Head up, back straight', 'Cabeza arriba, espalda recta', 'Glava gore, leđa ravna', 'Kopf hoch, Rücken gerade'],
       ['Eksplosivt inn og ut', 'Explosive in and out', 'Entrada y salida explosivas', 'Eksplozivno ulaz i izlaz', 'Explosiv rein und raus']],
+    calf: [['Hele foten i gulvet før du løfter', 'Whole foot down before you rise', 'Todo el pie en el suelo antes de subir', 'Cijelo stopalo na podu prije podizanja', 'Ganzer Fuß am Boden, bevor du hochgehst'],
+      ['Løft høyt opp på stortåa og hold et sekund', 'Rise high onto the big toe and pause', 'Sube alto sobre el dedo gordo y pausa', 'Podigni se visoko na palac i zadrži', 'Hoch auf den großen Zeh und kurz halten'],
+      ['Senk sakte, 2–3 sekunder', 'Lower slowly, 2–3 seconds', 'Baja despacio, 2–3 segundos', 'Spuštaj polako, 2–3 sekunde', 'Langsam absenken, 2–3 Sekunden']],
+    raise: [['Lett bøy i albuen, løft til skulderhøyde', 'Slight bend in the elbow, lift to shoulder height', 'Codo algo flexionado, sube hasta la altura del hombro', 'Lagano savijen lakat, podigni do visine ramena', 'Ellbogen leicht gebeugt, bis Schulterhöhe heben'],
+      ['Led med albuene, skuldrene ned fra ørene', 'Lead with the elbows, shoulders away from the ears', 'Guía con los codos, hombros lejos de las orejas', 'Vodi laktovima, ramena dalje od ušiju', 'Mit den Ellbogen führen, Schultern weg von den Ohren'],
+      ['Ingen sving, senk sakte', 'No swinging, lower slowly', 'Sin balanceo, baja despacio', 'Bez zamaha, spuštaj polako', 'Kein Schwung, langsam absenken']],
+    olympic: [['Stanga nær kroppen hele veien', 'Keep the bar close the whole way', 'La barra pegada al cuerpo todo el recorrido', 'Šipka blizu tijela cijelo vrijeme', 'Stange die ganze Zeit nah am Körper'],
+      ['Eksplosiv strekk i hofte, knær og ankler', 'Explosive extension of hips, knees and ankles', 'Extensión explosiva de cadera, rodillas y tobillos', 'Eksplozivno opružanje kukova, koljena i gležnjeva', 'Explosive Streckung von Hüfte, Knie und Sprunggelenk'],
+      ['Kom raskt under stanga og ta imot stabilt', 'Get under the bar fast and catch it stable', 'Métete rápido bajo la barra y recíbela estable', 'Brzo se spusti pod šipku i stabilno je primi', 'Schnell unter die Stange und stabil annehmen']],
+    nordic: [['Rett linje fra knærne til hodet', 'Straight line from knees to head', 'Línea recta de rodillas a cabeza', 'Ravna linija od koljena do glave', 'Gerade Linie von den Knien bis zum Kopf'],
+      ['Senk deg så sakte du klarer', 'Lower yourself as slowly as you can', 'Baja tan despacio como puedas', 'Spuštaj se što sporije možeš', 'So langsam wie möglich absenken'],
+      ['Ta imot med hendene og skyv deg opp igjen', 'Catch yourself with the hands and push back up', 'Recíbete con las manos y empuja para subir', 'Dočekaj se rukama i odgurni natrag', 'Mit den Händen abfangen und wieder hochdrücken']],
+    walk: [['Rett og avslappet holdning, blikket frem', 'Tall, relaxed posture, eyes forward', 'Postura erguida y relajada, mirada al frente', 'Uspravno i opušteno, pogled naprijed', 'Aufrecht und locker, Blick nach vorn'],
+      ['Sett ned hælen og rull over foten', 'Land on the heel and roll through the foot', 'Apoya el talón y rueda sobre el pie', 'Spusti petu i prevali preko stopala', 'Auf der Ferse aufsetzen und über den Fuß abrollen'],
+      ['La armene svinge naturlig', 'Let the arms swing naturally', 'Deja que los brazos se balanceen', 'Neka ruke prirodno njišu', 'Arme natürlich mitschwingen lassen']],
+    yoga: [['Pust rolig og jevnt gjennom nesen', 'Breathe slowly and evenly through the nose', 'Respira lento y regular por la nariz', 'Diši polako i ravnomjerno kroz nos', 'Ruhig und gleichmäßig durch die Nase atmen'],
+      ['Finn stabilitet før du går dypere', 'Find stability before going deeper', 'Busca estabilidad antes de profundizar', 'Pronađi stabilnost prije nego odeš dublje', 'Erst Stabilität finden, dann tiefer gehen'],
+      ['Hold stillingen i 3–5 rolige pust', 'Hold the pose for 3–5 calm breaths', 'Mantén la postura 3–5 respiraciones', 'Zadrži položaj 3–5 mirnih udaha', 'Die Haltung 3–5 ruhige Atemzüge halten']],
     mobility: [['Rolig og kontrollert, ingen smerte', 'Slow and controlled, no pain', 'Lento y controlado, sin dolor', 'Polako i kontrolirano, bez boli', 'Langsam und kontrolliert, ohne Schmerz'],
       ['Pust ut og gå litt lenger', 'Exhale and go a little further', 'Exhala y avanza un poco más', 'Izdahni i idi malo dalje', 'Ausatmen und etwas weiter gehen'],
       ['Like mye på begge sider', 'Equal on both sides', 'Igual en ambos lados', 'Jednako s obje strane', 'Beide Seiten gleich']],
   };
   var CUE_OF = {
-    squat: 'squat', squatBar: 'squat', frontSquat: 'squat', goblet: 'squat', stepUp: 'lunge', sideLunge: 'lunge', calfRaise: 'arm',
-    hinge: 'hinge', rdl: 'hinge', goodMorning: 'hinge', nordic: 'core', lunge: 'lunge', splitSquat: 'lunge', bulgarian: 'lunge', hipThrust: 'hipThrust',
+    squat: 'squat', squatBar: 'squat', frontSquat: 'squat', goblet: 'squat', stepUp: 'lunge', sideLunge: 'lunge', calfRaise: 'calf',
+    hinge: 'hinge', rdl: 'hinge', goodMorning: 'hinge', nordic: 'nordic', lunge: 'lunge', splitSquat: 'lunge', bulgarian: 'lunge', hipThrust: 'hipThrust',
     bench: 'press', benchDb: 'press', inclineDb: 'press', pushup: 'press', ohp: 'press', dbPress: 'press', dip: 'press',
-    row: 'pull', dbRow: 'pull', pullup: 'pull', facePull: 'pull', curl: 'arm', triceps: 'arm', lateralRaise: 'arm',
+    row: 'pull', dbRow: 'pull', pullup: 'pull', facePull: 'pull', curl: 'arm', triceps: 'arm', lateralRaise: 'raise',
     plank: 'core', sidePlank: 'core', crunch: 'core', legRaise: 'core', deadBug: 'core', russianTwist: 'core', woodchop: 'core', catCow: 'mobility', birdDog: 'core', mountainClimber: 'core',
     squatJump: 'jump', boxJump: 'jump', broadJump: 'jump', jumpingJack: 'jump', burpee: 'jump', skater: 'jump', jumpRope: 'jump',
-    kbSwing: 'swing', clean: 'swing', ballSlam: 'swing',
-    run: 'run', sprint: 'run', highKnees: 'run', walk: 'carry', bike: 'machine', rower: 'machine',
+    kbSwing: 'swing', clean: 'olympic', ballSlam: 'swing',
+    run: 'run', sprint: 'run', highKnees: 'run', walk: 'walk', bike: 'machine', rower: 'machine',
     guard: 'strike', jab: 'strike', cross: 'strike', hook: 'strike', uppercut: 'strike', frontKick: 'kick', roundhouse: 'kick', kneeStrike: 'kick', sprawl: 'grapple', shot: 'grapple',
-    sumoDl: 'hinge', singleLegRdl: 'hinge', pushPress: 'press', thruster: 'squat', wallBall: 'squat', skiErg: 'machine', latPulldown: 'pull', seatedRow: 'pull', reverseFly: 'pull',
+    sumoDl: 'hinge', singleLegRdl: 'hinge', pushPress: 'press', thruster: 'squat', wallBall: 'squat', skiErg: 'machine', latPulldown: 'pull', seatedRow: 'pull', reverseFly: 'raise',
     legExtension: 'isolation', legCurl: 'isolation', fly: 'isolation', skullcrusher: 'arm', pushdown: 'arm', hangingLegRaise: 'core', toesToBar: 'core', abRollout: 'core', superman: 'core', pallof: 'core',
     sledPush: 'sled', golfSwing: 'golf', tennisForehand: 'racket', tennisServe: 'racket', swim: 'swim', aSkip: 'run',
     hamstringStretch: 'mobility', hipFlexorStretch: 'mobility', legSwing: 'mobility', worldsGreatest: 'mobility', thoracicRotation: 'mobility',
@@ -1351,7 +1369,16 @@ seniordans|eldre|sideLunge|-|Seniordans|Seniors' dance class|Baile para mayores|
   var BY = {}; LIST.forEach(function (x) { BY[x.id] = x; });
   function li(lang) { var i = LANGS.indexOf(lang); return i < 0 ? 0 : i; }
   function name(ex, lang) { return ex.names ? ex.names[li(lang)] || ex.names[0] : ex.name || ''; }
-  function cues(pattern, lang) { return (CUES[CUE_OF[pattern]] || []).map(function (c) { return c[li(lang)] || c[0]; }); }
+  // Noen øvelser låner bevegelsen fra et annet mønster. Da passer ikke mønsterets råd, og øvelsen får sin egen gruppe.
+  var CUE_ID = { gange: 'carry', farmers: 'carry', koffertbæring: 'carry', yoke: 'carry', 'sandsekk-bæring': 'carry', 'handlepose-bæring': 'carry',
+    'kabel-oppreist-roing': 'pull', 'kabel-skuldertrekk': 'isolation', 'kabel-utadrotasjon': 'isolation', 'stående-hofteabduksjon': 'isolation', 'kabel-abduksjon': 'isolation', 'kabel-adduksjon': 'isolation',
+    'sittende-armhev': 'raise', rekkevidde: 'mobility', ankelpumpe: 'mobility', 'tåløft-stående': 'calf', 'sittende-tåhev': 'calf', 'eksentrisk-tåsenk': 'calf',
+    'kb-markløft': 'swing', 'løft-fra-gulv': 'swing', 'markløft-manualer': 'swing', 'b-stance-rdl': 'swing', 'kabel-rdl': 'swing', 'stående-knebøy-kne': 'isolation',
+    tandemstand: 'mobility', 'ettbein-støtte': 'mobility', balanse: 'mobility', balansepute: 'mobility', 'y-balanse': 'mobility', hoftefly: 'mobility', 'tai-chi': 'yoga' };
+  function cues(pattern, lang, id) {
+    var x = id && BY[id], g = (id && CUE_ID[id]) || (x && x.cat === 'yoga' ? 'yoga' : CUE_OF[pattern]);
+    return (CUES[g] || []).map(function (c) { return c[li(lang)] || c[0]; });
+  }
   // Bevegelsen for en øvelse: mønsteret, med øvelsens eget utstyr.
   function anim(pattern, eq) {
     var a = P[pattern] || P.squat; var o = {}; for (var k in a) o[k] = a[k];
