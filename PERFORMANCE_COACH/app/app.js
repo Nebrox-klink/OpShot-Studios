@@ -147,7 +147,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '121'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '122'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1638,6 +1638,109 @@
     ${S.checkin ? '' : '<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-4px 0 16px">Start innsjekk</button>'}`;
   }
 
+  // ---------- Hjem: toppen ----------
+  // Dagsformen fylles opp blokk for blokk. Under: mål og progresjon, melding og «endre» (økt og måltid).
+  // Samme kapselstil som Oppfølging. Egne SVG-symboler, ingen emojier.
+  const HH_LV = ['l0', 'l1', 'l2', 'l3', 'l4'];
+  function homeHero(S, anim) {
+    const F = S.form; const v = F.total; const tip = formTip(S);
+    const li = levelOf(v);
+    const n = v == null ? 0 : Math.max(1, Math.min(10, Math.round(v / 10)));
+    const segs = Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? 'on' : ''}" style="--i:${i}"></i>`).join('');
+    const form = `<button type="button" class="hh-form ${v == null ? 'none' : HH_LV[li]}${anim}" data-open-sheet="form" aria-label="${esc(tr('Dagsform'))}: ${v == null ? esc(tr('ukjent')) : v}">
+      <span class="hh-top"><span class="hh-lab">${esc(tr('Dagsform'))}</span><span class="hh-tr t-${esc(S.traffic)}"><i></i>${esc(tr(TRAFFIC_TEXT[S.traffic]))}</span></span>
+      <span class="hh-mid"><b class="hh-num">${v == null ? '–' : `<span data-count="${v}">${v}</span>`}</b>
+        <span class="hh-lvl"><b>${esc(v == null ? tr('Ikke sjekket inn') : tr(LEVELS[li]))}</b><small>${esc(S.checkin ? tr('Fra dagens innsjekk') : tr('Gjør innsjekken for dagens tall'))}</small></span></span>
+      <span class="hh-seg" aria-hidden="true">${segs}</span>
+      <span class="hh-tip"><b>${esc(tip.t)}</b><span>${esc(tip.p)}</span></span>
+      <span class="hh-more">${esc(tr('Se hva som påvirker formen'))}<i aria-hidden="true">›</i></span></button>
+      ${S.checkin ? '' : `<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-2px 0 12px">${esc(tr('Start innsjekk'))}</button>`}`;
+    // Mål og progresjon
+    const goals = state.goals.filter((g) => !g.done);
+    const allG = state.goals.length, doneG = allG - goals.length;
+    const tests = (state.tests || []).filter((x) => PC.TESTS[x.test] && Number(x.value) > 0);
+    const trs = [...new Set(tests.map((x) => x.test))].map(testTrend).filter((x) => x && x.d != null);
+    const nUp = trs.filter((x) => x.good).length;
+    const R = 19, C = 2 * Math.PI * R, gp = allG ? doneG / allG : 0;
+    const target = `<span class="hh-ic hh-target"><svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="t-bg" cx="24" cy="24" r="${R}"/><circle class="t-v" cx="24" cy="24" r="${R}" stroke-dasharray="${C.toFixed(1)}" style="--off:${(C * (1 - gp)).toFixed(1)};--c:${C.toFixed(1)}" transform="rotate(-90 24 24)"/>
+      <g class="t-rot"><circle cx="24" cy="24" r="11" class="t-o"/><circle cx="24" cy="24" r="4.5" class="t-c"/><path class="t-x" d="M24 8.5v6M24 33.5v6M8.5 24h6M33.5 24h6"/></g></svg></span>`;
+    const goalCap = `<button type="button" class="fh-cap hh-cap c-goal" data-go="innsjekk" data-sub="mal"><span class="fh-chip">${esc(tr('Mål'))}</span>${target}
+      <span class="fh-foot"><b>${goals.length ? `${goals.length} ${esc(tr(goals.length === 1 ? 'aktivt' : 'aktive'))}` : esc(tr('Sett mål'))}</b>
+      <small>${trs.length ? `${nUp}/${trs.length} ${esc(tr('tester bedre'))}` : allG ? `${doneG} ${esc(tr('nådd'))}` : esc(tr('og følg fremgang'))}</small></span></button>`;
+    // Melding
+    if (Chat.threads == null && token) Chat.loadThreads().then(() => { if (tab === 'hjem') render(); });
+    const coaches = (Chat.threads || []).filter((x) => x.role === 'coach');
+    const unread = coaches.reduce((a, x) => a + x.unread, 0);
+    const c0 = coaches.find((x) => x.unread) || coaches[0];
+    const mAttr = !c0 ? 'data-go="innsjekk" data-sub="folgere"' : coaches.filter((x) => x.unread).length > 1 ? 'data-open-sheet="chats"' : `data-action="chat-open" data-id="${esc(c0.linkId)}"`;
+    const last = c0 && unread && c0.last && !c0.last.deleted ? c0.last.text : '';
+    const msgCap = `<button type="button" class="fh-cap hh-cap c-msg${unread ? ' has' : ''}" ${mAttr}><span class="fh-chip">${esc(tr('Melding'))}</span>
+      <span class="hh-ic hh-bubble"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="b-b" d="M6 14a8 8 0 0 1 8-8h20a8 8 0 0 1 8 8v13a8 8 0 0 1-8 8H20l-8 7v-7.4A8 8 0 0 1 6 27z"/>
+        <circle class="b-d" cx="16.5" cy="20.5" r="2.6"/><circle class="b-d d2" cx="24" cy="20.5" r="2.6"/><circle class="b-d d3" cx="31.5" cy="20.5" r="2.6"/></svg>
+        ${unread ? `<b class="hh-badge">${unread > 9 ? '9+' : unread}</b>` : ''}</span>
+      <span class="fh-foot"><b>${c0 ? esc(String(c0.person).split(/\s+/)[0]) : esc(tr('Coach'))}</b><small>${esc(!c0 ? tr('Koble til') : unread ? (last ? last : tr('Ny melding')) : tr('Skriv'))}</small></span></button>`;
+    // Endre: økt og måltid
+    const t = today();
+    const nS = state.sessions.filter((x) => x.date === t).length;
+    const nM = new Set((state.foods || []).filter((x) => x.date === t).map((x) => x.meal)).size;
+    const editCap = `<button type="button" class="fh-cap hh-cap c-edit" data-open-sheet="today-edit"><span class="fh-chip">${esc(tr('Endre'))}</span>
+      <span class="hh-ic hh-quill"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="q-line" d="M6 40c4-3 6 2 10-1s5-4 8-1 5 1 8-1"/>
+        <g class="q-pen"><path class="q-f" d="M40 4c-9 2-17 9-21 19l-3 9 9-4c9-5 15-13 15-24z"/><path class="q-s" d="M38 7 17 31"/><path class="q-v" d="M33 10l-4 1M30 15l-5 1M26 20l-5 1"/></g></svg></span>
+      <span class="fh-foot"><b>${esc(tr('Økt og mat'))}</b><small>${nS || nM ? esc([nS ? `${nS} ${tr(nS === 1 ? 'økt' : 'økter')}` : '', nM ? `${nM} ${tr(nM === 1 ? 'måltid' : 'måltider')}` : ''].filter(Boolean).join(' · ') + ' ' + tr('i dag')) : esc(tr('Rett opp i dag'))}</small></span></button>`;
+    return `<section class="fh hh">${form}<div class="hh-caps">${goalCap}${msgCap}${editCap}</div></section>`;
+  }
+
+  // ---------- Endre: økter og måltider for en dag ----------
+  let teDay = 0;
+  const TYPE_GLYPH = { styrke: 'strength', kraft: 'jump', kondisjon: 'run', teknikk: 'target', sparring: 'users', kamp: 'star' };
+  function todayEditHtml() {
+    const d = PC.addDays(today(), -teDay);
+    const wd2 = new Date(PC.addDays(today(), -2) + 'T12:00:00').toLocaleDateString(LOC, { weekday: 'long' });
+    const dayBtn = (i, l) => `<button type="button" class="te-day${teDay === i ? ' on' : ''}" data-action="te-day" data-id="${i}">${esc(tr(l))}</button>`;
+    const row = (attr, ic, title, meta, tag) => `<button type="button" class="te-row" ${attr}><span class="te-ic" aria-hidden="true">${glyph(ic)}</span>
+      <span class="te-tx"><b>${esc(title)}</b><small>${esc(meta)}</small></span>${tag ? `<span class="te-tag">${esc(tr(tag))}</span>` : ''}<span class="chev" aria-hidden="true">›</span></button>`;
+    const sess = state.sessions.filter((x) => x.date === d);
+    const used = new Set(sess.map((x) => x.planId).filter(Boolean));
+    const thisWeek = !Plan.athleteId && Plan.loadedKey === Plan.key();
+    const planned = thisWeek ? Plan.items.filter((x) => x.date === d && x.kind === 'trening' && !x.done && !used.has(x.id)) : [];
+    const sRows = sess.map((s) => row(`data-open-sheet="sess-edit" data-id="${esc(s.id)}"`, TYPE_GLYPH[s.type] || 'spark', s.title || tr(SESSION_TYPES[s.type] || s.type || 'Økt'),
+      `${s.minutes} min · RPE ${s.rpe}${s.rpe != null ? ' · ' + tr(rpeWord(s.rpe)) : ''}`, ''))
+      .concat(planned.map((x) => row(`data-open-sheet="plan-item" data-id="${esc(x.id)}"`, 'calendar', x.title || tr('Økt'), planMeta(x) || tr('Ikke gjennomført ennå'), 'Planlagt')));
+    const foods = (state.foods || []).filter((x) => x.date === d);
+    const meals = Object.keys(PC.MEALS).filter((m) => foods.some((x) => x.meal === m));
+    const mHtml = meals.map((m) => {
+      const list = foods.filter((x) => x.meal === m);
+      const kcal = Math.round(PC.foodTotals(list).sum.kcal || 0);
+      return `<div class="te-meal"><div class="te-mh"><span>${esc(tr(PC.MEALS[m]))}</span><small>${kcal} kcal</small></div>
+        ${list.map((x) => { const a = PC.foodAmount(x); return row(`data-open-sheet="food-entry" data-id="${esc(x.id)}"`, 'food', x.name, `${x.portion || fmt(x.grams, 0) + ' g'} · ${Math.round(a.kcal || 0)} kcal`, ''); }).join('')}</div>`;
+    }).join('');
+    return `<div class="te">
+      <div class="te-days">${dayBtn(0, 'I dag')}${dayBtn(1, 'I går')}${dayBtn(2, wd2.charAt(0).toUpperCase() + wd2.slice(1))}</div>
+      <div class="te-sec"><div class="te-h"><span class="te-hic" aria-hidden="true">${glyph('strength')}</span><b>${esc(tr('Økter'))}</b><button type="button" class="te-add" data-action="te-log" data-id="okt">+ ${esc(tr('Logg økt'))}</button></div>
+        ${sRows.length ? sRows.join('') : `<p class="te-empty">${esc(tr('Ingen økter denne dagen.'))}</p>`}</div>
+      <div class="te-sec"><div class="te-h"><span class="te-hic" aria-hidden="true">${glyph('food')}</span><b>${esc(tr('Måltider'))}</b><button type="button" class="te-add" data-action="te-log" data-id="mat">+ ${esc(tr('Legg til mat'))}</button></div>
+        ${mHtml || `<p class="te-empty">${esc(tr('Ingen mat logget denne dagen.'))}</p>`}</div>
+      <p class="te-hint">${esc(tr('Trykk på en økt eller matvare for å endre den.'))}</p></div>`;
+  }
+
+  // Endre en logget økt: type, dato, varighet, innsats (RPE) og notat.
+  function sessEditSheet(s) {
+    const types = Object.assign({}, SESSION_TYPES);
+    if (s.type && !types[s.type]) types[s.type] = s.type;
+    const rpe = Array.from({ length: 10 }, (_, i) => `<label><input type="radio" name="rpe" value="${i + 1}"${Number(s.rpe) === i + 1 ? ' checked' : ''}><span>${i + 1}</span></label>`).join('');
+    return `<form data-form="sess-edit" class="se" novalidate><input type="hidden" name="id" value="${esc(s.id)}">
+      <div class="se-grid"><div class="field"><span>${esc(tr('Type'))}</span><select name="type">${optionHtml(types, s.type)}</select></div>
+        <div class="field"><span>${esc(tr('Dato'))}</span><input type="date" name="date" value="${esc(s.date)}" max="${today()}"></div></div>
+      <div class="field"><span>${esc(tr('Varighet'))}</span><div class="se-min"><button type="button" class="se-step" data-action="se-min" data-id="-5" aria-label="${esc(tr('5 minutter mindre'))}">−</button>
+        <input type="number" inputmode="numeric" name="minutes" min="1" max="600" value="${esc(s.minutes)}"><em>min</em>
+        <button type="button" class="se-step" data-action="se-min" data-id="5" aria-label="${esc(tr('5 minutter mer'))}">+</button></div></div>
+      <div class="field"><span>${esc(tr('Hvor hardt (RPE)'))}</span><div class="se-rpe">${rpe}</div><div class="se-rpe-l"><span>${esc(tr('Lett'))}</span><span>${esc(tr('Hardt'))}</span><span>${esc(tr('Maks'))}</span></div></div>
+      <div class="field"><span>${esc(tr('Notat'))}</span><textarea name="note" rows="2" maxlength="500" placeholder="${esc(tr('Hvordan gikk det?'))}">${esc(s.note || '')}</textarea></div>
+      <button class="btn block" type="submit">${esc(tr('Lagre endringene'))}</button>
+      <button type="button" class="btn block danger" style="margin-top:10px" data-action="sess-del" data-id="${esc(s.id)}">${esc(tr('Slett økta'))}</button></form>`;
+  }
+
   // Ukebelastning, 12 uker: siste uke (kort sikt) mot snittet av de fire siste (lang sikt).
   function loadCard(S, anim) {
     const F = S.form; const W = 320, H = 120, P = 6;
@@ -1866,9 +1969,8 @@
       </div>
       ${socStoriesHtml()}
       ${newUser ? `<div class="ok-note"><b>Velkommen!</b> Start med innsjekk, logg en økt, og legg inn en test når du er klar.</div>` : ''}
-      ${Chat.homeHtml()}
       ${coachSetCardHtml(true)}
-      ${formHero(S, anim)}
+      ${homeHero(S, anim)}
       ${profileFocusHtml()}
       ${energyCardHtml()}
       ${topicTiles(S, true)}
@@ -8763,6 +8865,15 @@
     } else if (kind === 'form') {
       title = 'Formen din';
       body = formSheet();
+    } else if (kind === 'today-edit') {
+      title = 'Endre økt og måltid';
+      teDay = 0;
+      body = `<div id="te-root">${todayEditHtml()}</div>`;
+    } else if (kind === 'sess-edit') {
+      const x = state.sessions.find((q) => q.id === extra);
+      if (!x) return;
+      title = x.title || tr(SESSION_TYPES[x.type] || x.type || 'Økt');
+      body = sessEditSheet(x);
     } else if (kind === 'hr') {
       const x = state.sessions.find((q) => q.id === extra);
       if (!x || !x.hr) return;
@@ -8899,6 +9010,25 @@
       tab = 'okter';
       logMode = 'mat';
       return [`${item.name} er lagt til`];
+    },
+    'sess-edit'(fd) {
+      const s = state.sessions.find((x) => x.id === String(fd.get('id')));
+      if (!s) return ['Fant ikke økta', true];
+      const minutes = numOrNull(fd.get('minutes'));
+      const rpe = numOrNull(fd.get('rpe'));
+      const date = String(fd.get('date') || s.date);
+      if (!(minutes >= 1 && minutes <= 600)) return ['Skriv inn varighet mellom 1 og 600 minutter', true];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today()) return ['Velg en dato som ikke er fram i tid', true];
+      s.type = String(fd.get('type') || s.type);
+      s.minutes = Math.round(minutes);
+      if (rpe >= 1 && rpe <= 10) s.rpe = rpe;
+      s.date = date;
+      s.note = String(fd.get('note') || '').trim().slice(0, 500);
+      touch();
+      // Planpunktet utøveren selv eier, følger med.
+      const x = s.planId && !isFollower() ? Plan.find(s.planId) : null;
+      if (x && (Plan.local() || Plan.mine(x))) Plan.update(x.id, { minutes: s.minutes, rpe: s.rpe }).then(() => { Plan.loadedKey = null; render(); }).catch(() => {});
+      return ['Økta er oppdatert · belastning ' + Math.round(PC.sessionLoad(s))];
     },
     'food-edit'(fd) {
       const x = (state.foods || []).find((f) => f.id === String(fd.get('id')));
@@ -9989,6 +10119,32 @@
     if (action === 'food-day') {
       const d = PC.addDays(Food.date || today(), Number(id));
       Food.date = d > today() ? today() : d;
+      render();
+      return;
+    }
+    if (action === 'te-day') { teDay = Number(id) || 0; const r = $('#te-root'); if (r) r.innerHTML = todayEditHtml(); return; }
+    if (action === 'te-log') {
+      const d = PC.addDays(today(), -teDay);
+      closeSheet();
+      tab = 'okter'; sub = null; logMode = id === 'mat' ? 'mat' : 'okt';
+      if (logMode === 'mat') Food.date = d;
+      render(); window.scrollTo(0, 0);
+      return;
+    }
+    if (action === 'se-min') {
+      const i = btn.closest('form') && btn.closest('form').elements.minutes;
+      if (i) i.value = Math.max(1, Math.min(600, (Number(i.value) || 0) + Number(id)));
+      return;
+    }
+    if (action === 'sess-del') {
+      const s = state.sessions.find((x) => x.id === id);
+      if (!s || !confirm(tr('Slette økta fra loggen?'))) return;
+      state.sessions = state.sessions.filter((x) => x.id !== id);
+      touch();
+      const x = s.planId && !isFollower() ? Plan.find(s.planId) : null;
+      if (x && x.sessionId === s.id) Plan.update(x.id, { done: false, sessionId: null }).then(() => { Plan.loadedKey = null; render(); }).catch(() => {});
+      closeSheet();
+      toast('Økta er slettet');
       render();
       return;
     }

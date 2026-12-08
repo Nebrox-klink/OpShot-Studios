@@ -67,6 +67,25 @@
       logMode = 'mat';
       return [`${item.name} er lagt til`];
     },
+    'sess-edit'(fd) {
+      const s = state.sessions.find((x) => x.id === String(fd.get('id')));
+      if (!s) return ['Fant ikke økta', true];
+      const minutes = numOrNull(fd.get('minutes'));
+      const rpe = numOrNull(fd.get('rpe'));
+      const date = String(fd.get('date') || s.date);
+      if (!(minutes >= 1 && minutes <= 600)) return ['Skriv inn varighet mellom 1 og 600 minutter', true];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today()) return ['Velg en dato som ikke er fram i tid', true];
+      s.type = String(fd.get('type') || s.type);
+      s.minutes = Math.round(minutes);
+      if (rpe >= 1 && rpe <= 10) s.rpe = rpe;
+      s.date = date;
+      s.note = String(fd.get('note') || '').trim().slice(0, 500);
+      touch();
+      // Planpunktet utøveren selv eier, følger med.
+      const x = s.planId && !isFollower() ? Plan.find(s.planId) : null;
+      if (x && (Plan.local() || Plan.mine(x))) Plan.update(x.id, { minutes: s.minutes, rpe: s.rpe }).then(() => { Plan.loadedKey = null; render(); }).catch(() => {});
+      return ['Økta er oppdatert · belastning ' + Math.round(PC.sessionLoad(s))];
+    },
     'food-edit'(fd) {
       const x = (state.foods || []).find((f) => f.id === String(fd.get('id')));
       const grams = numOrNull(fd.get('grams'));

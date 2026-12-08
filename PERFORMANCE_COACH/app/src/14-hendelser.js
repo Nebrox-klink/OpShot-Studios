@@ -619,6 +619,32 @@
       render();
       return;
     }
+    if (action === 'te-day') { teDay = Number(id) || 0; const r = $('#te-root'); if (r) r.innerHTML = todayEditHtml(); return; }
+    if (action === 'te-log') {
+      const d = PC.addDays(today(), -teDay);
+      closeSheet();
+      tab = 'okter'; sub = null; logMode = id === 'mat' ? 'mat' : 'okt';
+      if (logMode === 'mat') Food.date = d;
+      render(); window.scrollTo(0, 0);
+      return;
+    }
+    if (action === 'se-min') {
+      const i = btn.closest('form') && btn.closest('form').elements.minutes;
+      if (i) i.value = Math.max(1, Math.min(600, (Number(i.value) || 0) + Number(id)));
+      return;
+    }
+    if (action === 'sess-del') {
+      const s = state.sessions.find((x) => x.id === id);
+      if (!s || !confirm(tr('Slette økta fra loggen?'))) return;
+      state.sessions = state.sessions.filter((x) => x.id !== id);
+      touch();
+      const x = s.planId && !isFollower() ? Plan.find(s.planId) : null;
+      if (x && x.sessionId === s.id) Plan.update(x.id, { done: false, sessionId: null }).then(() => { Plan.loadedKey = null; render(); }).catch(() => {});
+      closeSheet();
+      toast('Økta er slettet');
+      render();
+      return;
+    }
     if (action === 'food-del') {
       state.foods = (state.foods || []).filter((x) => x.id !== id);
       touch();

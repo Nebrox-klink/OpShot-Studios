@@ -688,6 +688,15 @@
     } else if (kind === 'form') {
       title = 'Formen din';
       body = formSheet();
+    } else if (kind === 'today-edit') {
+      title = 'Endre økt og måltid';
+      teDay = 0;
+      body = `<div id="te-root">${todayEditHtml()}</div>`;
+    } else if (kind === 'sess-edit') {
+      const x = state.sessions.find((q) => q.id === extra);
+      if (!x) return;
+      title = x.title || tr(SESSION_TYPES[x.type] || x.type || 'Økt');
+      body = sessEditSheet(x);
     } else if (kind === 'hr') {
       const x = state.sessions.find((q) => q.id === extra);
       if (!x || !x.hr) return;
