@@ -8,7 +8,8 @@
   },
   "scripts": {
     "start": "node server/server.js",
-    "test": "node tests/model.test.js && node tests/api.test.js && node tests/deploy.test.js && node tests/coach.test.js && node tests/coachtools.test.js && node tests/social.test.js && node tests/plan.test.js && node tests/notify.test.js && node tests/template.test.js && node tests/food.test.js && node tests/recipe.test.js && node tests/i18n.test.js && node tests/exercises.test.js && node tests/connect.test.js && node tests/ai.test.js && node tests/amount.test.js && node tests/hr.test.js && node tests/chat.test.js && node tests/purge.test.js && node tests/activity.test.js"
+    "test": "node scripts/build-app.js --check && node tests/model.test.js && node tests/api.test.js && node tests/deploy.test.js && node tests/coach.test.js && node tests/coachtools.test.js && node tests/social.test.js && node tests/plan.test.js && node tests/notify.test.js && node tests/template.test.js && node tests/food.test.js && node tests/recipe.test.js && node tests/i18n.test.js && node tests/exercises.test.js && node tests/connect.test.js && node tests/ai.test.js && node tests/amount.test.js && node tests/hr.test.js && node tests/chat.test.js && node tests/purge.test.js && node tests/activity.test.js",
+    "build": "node scripts/build-app.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

@@ -1,3 +1,4 @@
+// GENERERT FIL. Rediger delene i app/src/ og kjør «npm run build».
 (function () {
   'use strict';
 
