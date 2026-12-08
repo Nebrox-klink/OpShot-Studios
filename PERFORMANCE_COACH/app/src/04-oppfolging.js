@@ -839,11 +839,14 @@
       const slot = $('#an-slot');
       if (!slot) { this.stop(); return; }
       if (this.failed) return;
+      const sex = state.athlete.sex === 'kvinne' ? 'kvinne' : '';
+      if (this.v && this.sex !== sex) { this.stop(); this.v.dispose(); this.v = null; if (this.cv) this.cv.remove(); this.cv = null; this.key = ''; }
+      this.sex = sex;
       if (this.v) { slot.appendChild(this.cv); this.ready(slot); return; }
       if (this.loading) return;
       this.loading = true;
       const cv = document.createElement('canvas'); cv.className = 'an-cv'; cv.setAttribute('aria-label', tr('3D-figur. Bruk glidebryteren for å rotere, trykk på en muskel for detaljer.'));
-      Ex.load3d().then(() => window.PCEx3D.create(cv, { anat: true, lockView: true, bg: getComputedStyle(cv).getPropertyValue('--surface-2').trim(), onTap: (g, x, y) => this.tap(g, x, y), onRotate: (az) => { const r = $('#an-rot'); if (r) r.value = String(Math.round(((az % 360) + 540) % 360 - 180)); } }))
+      Ex.load3d().then(() => window.PCEx3D.create(cv, { anat: true, lockView: true, sex, bg: getComputedStyle(cv).getPropertyValue('--surface-2').trim(), onTap: (g, x, y) => this.tap(g, x, y), onRotate: (az) => { const r = $('#an-rot'); if (r) r.value = String(Math.round(((az % 360) + 540) % 360 - 180)); } }))
         .then((v) => {
           this.loading = false;
           if (!v.body) { v.dispose(); this.failed = true; return; }

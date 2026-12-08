@@ -1,5 +1,5 @@
-// Bygger app/vendor/anatomy/anatomy.glb fra BodyParts3D (CC BY-SA 2.1 JP).
-// Én mesh per muskelgruppe i appen, pluss hud for hode, hender og føtter.
+// Bygger app/vendor/anatomy/anatomy2.glb fra BodyParts3D (CC BY-SA 2.1 JP).
+// Én mesh per muskelgruppe i appen, pluss skjelett, hånd- og fotmuskler og et skjult hode til plassering.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { MeshoptSimplifier } from 'meshoptimizer';
@@ -8,7 +8,7 @@ import { quantize } from '@gltf-transform/functions';
 import { KHRMeshQuantization } from '@gltf-transform/extensions';
 const require = createRequire(import.meta.url);
 const G = require('./anatomy-groups.cjs');
-// Kjør: node scripts/build-anatomy.mjs <bodyparts3d/assets/BodyParts3D_data> app/vendor/anatomy/anatomy.glb
+// Kjør: node scripts/build-anatomy.mjs <bodyparts3d/assets/BodyParts3D_data> app/vendor/anatomy/anatomy2.glb
 // Krever npm-pakkene meshoptimizer, @gltf-transform/core, /functions og /extensions (ikke en del av appen).
 const SRC = process.argv[2].replace(/\/$/, '');
 const D = SRC + '/stl/';
@@ -38,17 +38,20 @@ function readStl(id, keep) {
 }
 // Huden: bare hodet, hendene og føttene.
 const cz = (v) => (v[0][2] + v[1][2] + v[2][2]) / 3, cx = (v) => (v[0][0] + v[1][0] + v[2][0]) / 3;
-const SKIN = {
-  head: (v) => cz(v) > 1440,
-  hands: (v) => cz(v) < 845 && Math.abs(cx(v)) > 185,
-  feet: (v) => cz(v) < 78,
-};
+// Huden på hodet brukes bare til å plassere det tegnede hodet i appen (skjult).
+const SKIN = { head: (v) => cz(v) > 1440 };
 
+// Skjelettet under musklene fyller hullene mellom dem. Hodeskallen er med ikke, hodet tegnes i appen.
+const BONE = /\b(bone|vertebra|rib|sternum|manubrium|xiphoid|sacrum|coccyx|femur|tibia|fibula|patella|humerus|radius|ulna|scapula|clavicle|phalanx|calcaneus|talus|atlas|axis|costal cartilage|disk|sesamoid|trapezium|trapezoid|capitate|hamate|lunate|pisiform|triquetral|scaphoid|cuneiform|cuboid|navicular)\b/;
+const NOT_BONE = /tibialis|fibularis|ulnaris|radialis|head of|muscle|tract|levator|subscapularis|ligament|frontal bone|parietal|occipital bone|temporal bone|maxilla|mandible|nasal|lacrimal|zygomatic|palatine|sphenoid|ethmoid|vomer|hyoid|concha|malleus|incus|stapes/;
 const groups = {};
 for (const [id, name] of rows) {
   if (!name || name === 'skin') continue;
-  const g = (G.find(([, re]) => re.test(name)) || ['none'])[0];
-  if (['none', 'skip', 'hand', 'foot', 'face', 'other'].includes(g)) continue;
+  if (BONE.test(name) && !NOT_BONE.test(name)) { (groups.skeleton = groups.skeleton || []).push(id); continue; }
+  let g = (G.find(([, re]) => re.test(name)) || ['none'])[0];
+  // Hånd- og fotmusklene vises i stedet for hud, men er ikke en egen muskelgruppe i appen.
+  if (g === 'hand' || g === 'foot') g = 'hands_feet';
+  if (['none', 'skip', 'face', 'other'].includes(g)) continue;
   (groups[g] = groups[g] || []).push(id);
 }
 const raw = {};
@@ -71,7 +74,7 @@ const totalIn = Object.values(raw).reduce((a, p) => a + p.length / 9, 0);
 const doc = new Document();
 const buf = doc.createBuffer();
 const scene = doc.createScene('anatomy');
-const TARGET = { chest: 9000, core: 13000, back: 14000, shoulders: 12000, arms: 10000, fore: 14000, glutes: 7000, quads: 12000, hams: 8000, adductors: 6000, calves: 14000, skin_head: 11000, skin_hands: 6000, skin_feet: 5000 };
+const TARGET = { chest: 9000, core: 13000, back: 14000, shoulders: 12000, arms: 10000, fore: 14000, glutes: 7000, quads: 12000, hams: 8000, adductors: 6000, calves: 14000, skin_head: 800, skeleton: 30000, hands_feet: 9000 };
 let tot = 0;
 for (const g of Object.keys(raw)) {
   const w = weldArr(raw[g]);

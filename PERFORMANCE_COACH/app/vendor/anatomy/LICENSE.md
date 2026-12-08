@@ -1,6 +1,6 @@
-# anatomy.glb
+# anatomy2.glb
 
-Musklene og huden (hode, hender og føtter) er hentet fra BodyParts3D, versjon 3.0 (20110915):
+Musklene, skjelettet og huden på hodet er hentet fra BodyParts3D, versjon 3.0 (20110915):
 
 "BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution-Share Alike 2.1 Japan"
 https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
@@ -10,7 +10,7 @@ Mitsuhashi N, Fujieda K, Tamura T, Kawamoto S, Takagi T, Okubo K. BodyParts3D: 3
 anatomical concepts. Nucleic Acids Res. 2009;37(Database issue):D782-5. https://doi.org/10.1093/nar/gkn613
 
 Endringer: musklene er slått sammen til én mesh per muskelgruppe i appen, forenklet til ca. 140 000 trekanter,
-flyttet til meter med y opp, og komprimert (KHR_mesh_quantization). Huden er klippet til hode, hender og føtter.
+flyttet til meter med y opp, og komprimert (KHR_mesh_quantization). Skjelettet (uten hodeskalle) og hånd- og fotmusklene ligger under musklene. Huden er klippet til hodet og brukes bare til å plassere et tegnet hode.
 Skriptet ligger i `scripts/build-anatomy.mjs`.
 
-Denne filen (anatomy.glb) deles videre under samme lisens, CC BY-SA 2.1 Japan.
+Denne filen (anatomy2.glb) deles videre under samme lisens, CC BY-SA 2.1 Japan.
