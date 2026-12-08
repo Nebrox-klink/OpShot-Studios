@@ -147,7 +147,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '119'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '120'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -3001,9 +3001,8 @@
           ${done.note ? `<p class="small ci-note">«${esc(done.note)}»</p>` : ''}
           <button class="btn block ghost" data-action="wiz-start">Gå gjennom hele på nytt</button></details>` : '';
     return `${head}
+      ${folgHeroHtml(done)}
       ${folgWaitHtml(done)}
-      <h2>${esc(tr('I dag'))}</h2>
-      ${folgTodayHtml(done)}
       ${checkin}
       ${coachSetCardHtml()}
       <h2>${esc(tr('Følg opp'))}</h2>
@@ -3043,13 +3042,6 @@
     };
     return `<svg class="fil" viewBox="0 0 86 80" aria-hidden="true">${S[k] || S.done}</svg>`;
   }
-  // Ring for dagsform: fylles opp når siden åpnes.
-  function formRing(score, lv) {
-    const r = 34, c = 2 * Math.PI * r, p = score == null ? 0 : Math.max(0, Math.min(100, score)) / 100;
-    return `<svg class="fring ${lv}" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="${r}" fill="none" stroke="currentColor" stroke-width="8" opacity=".12"/>
-      <circle class="fring-v" cx="42" cy="42" r="${r}" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" style="--off:${(c * (1 - p)).toFixed(1)};--c:${c.toFixed(1)}" transform="rotate(-90 42 42)"/></svg>`;
-  }
-
   // Det som venter på brukeren, i rekkefølge etter hvor viktig det er.
   function folgWaiting(done) {
     if (Chat.threads == null && token) Chat.loadThreads().then(() => { if (tab === 'innsjekk' && !sub) render(); });
@@ -3086,30 +3078,75 @@
   function folgWaitHtml(done) {
     const w = folgWaiting(done);
     const urgent = w.filter((x) => !x.soft).length;
-    if (!w.length) {
-      return `<section class="fq-calm">${folgIll('done')}<div><b>${esc(tr('Alt er i orden'))}</b><span>${esc(tr('Ingen meldinger, frister eller oppgaver venter på deg nå.'))}</span></div></section>`;
-    }
+    if (!w.length) return '';
     return `<div class="fq-h"><h2>${esc(tr('Venter på deg'))}</h2>${urgent ? `<span class="fq-n">${urgent}</span>` : ''}</div>
       <div class="fq${w.length === 1 ? ' one' : ''}">${w.map((x, i) => `<button type="button" class="fq-card k-${x.k}${x.soft ? ' soft' : ''}" ${x.attr} style="--i:${i}">
         <span class="fq-tx"><span class="fq-tag">${x.soft ? '' : '<i></i>'}${esc(tr(x.tag))}</span><b>${esc(x.t)}</b><small>${esc(x.s)}</small><span class="fq-btn">${esc(tr(x.btn))}</span></span>
         ${folgIll(x.k)}</button>`).join('')}</div>`;
   }
 
-  // I dag: dagsform og plan side om side.
-  function folgTodayHtml(done) {
-    const score = done ? PC.computeState(state, today()).readiness?.score : null;
+  // Toppen av Oppfølging: statuspiller, fire høye kapsler og ukeprogresjon.
+  // Mørke, avrundede flater med glød og små bevegelser. Egne SVG-symboler, ingen emojier.
+  function folgHeroHtml(done) {
+    const t = today();
+    const coaches = (Chat.threads || []).filter((x) => x.role === 'coach');
+    const unread = coaches.reduce((a, x) => a + x.unread, 0);
+    const c0 = coaches.find((x) => x.unread) || coaches[0];
+    // Statuspiller
+    const ckPill = done
+      ? `<button type="button" class="fh-pill fh-ok" data-action="ci-open" aria-label="${esc(tr('Innsjekk gjort'))}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="fh-ok-c" cx="20" cy="20" r="15"/><path class="fh-ok-p" d="m13 20.5 5 5 9-10"/></svg></button>`
+      : `<button type="button" class="fh-pill fh-todo" data-action="wiz-start" aria-label="${esc(tr('Gjør dagens innsjekk'))}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14"/><path d="M20 13v14M13 20h14"/></svg></button>`;
+    const msgAttr = !coaches.length ? 'data-open-sheet="chats"' : coaches.filter((x) => x.unread).length > 1 ? 'data-open-sheet="chats"' : `data-action="chat-open" data-id="${esc(c0.linkId)}"`;
+    const msgPill = `<button type="button" class="fh-pill fh-msg${unread ? ' has' : ''}" ${msgAttr} aria-label="${esc(tr('Meldinger'))}"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M31 19a11 11 0 0 1-16 9.8L8.5 31l2-6.2A11 11 0 1 1 31 19z"/><circle cx="14.5" cy="19" r="1.8"/><circle cx="20" cy="19" r="1.8"/><circle cx="25.5" cy="19" r="1.8"/></svg>${unread ? `<b class="fh-badge">${unread > 9 ? '9+' : unread}</b>` : ''}</button>`;
+    const days = Array.from({ length: 7 }, (_, i) => PC.addDays(t, i - 6));
+    const byDate = new Map(state.checkins.map((c) => [c.date, c]));
+    const sc = days.map((d) => { const c = byDate.get(d); const r = c ? PC.readiness(c) : null; return r ? r.score : null; });
+    const got = sc.filter((v) => v != null);
+    const avg = got.length ? Math.round(got.reduce((a, b) => a + b, 0) / got.length) : null;
+    const bars = sc.map((v, i) => `<i class="${v == null ? 'off' : v >= 70 ? 'g' : v >= 50 ? 'm' : 'l'}" style="--h:${v == null ? 18 : Math.max(26, v)}%;--i:${i}"></i>`).join('');
+    const wave = `<button type="button" class="fh-pill fh-wave" data-sub="uke"><span class="fh-bars" aria-hidden="true">${bars}</span>
+      <span class="fh-wt"><b>${esc(tr('UKA'))}</b><span>${avg == null ? esc(tr('Ingen innsjekk')) : `${esc(tr('Snitt'))} ${avg}`}</span></span></button>`;
+    // Kapsler
+    const cap = (cls, attr, label, body, foot) => `<button type="button" class="fh-cap ${cls}" ${attr}><span class="fh-chip">${esc(tr(label))}</span>${body}<span class="fh-foot">${foot}</span></button>`;
+    const coachCap = c0
+      ? cap('c-coach', msgAttr, 'Coach', `<span class="fh-ava"><span>${esc(initialsOf(c0.person))}</span><i class="${unread ? 'on' : ''}"></i></span>`,
+        `<b>${esc(String(c0.person).split(/\s+/)[0])}</b><small>${esc(tr(unread ? 'Ny melding' : 'Skriv'))}</small>`)
+      : cap('c-coach', 'data-sub="folgere"', 'Coach', `<span class="fh-ava none">${glyph('users')}</span>`, `<b>${esc(tr('Ingen'))}</b><small>${esc(tr('Koble til'))}</small>`);
+    const score = done ? PC.computeState(state, t).readiness?.score : null;
     const lv = score == null ? 'none' : score >= 70 ? 'good' : score >= 50 ? 'mid' : 'low';
-    const thisWeek = !Plan.athleteId && Plan.week === weekStartOf(today()) && Plan.loadedKey === Plan.key();
-    const todays = thisWeek ? Plan.items.filter((x) => x.date === today() && x.kind !== 'notat') : [];
-    const form = `<button type="button" class="ft-card ft-form ${lv}" ${done ? 'data-action="ci-open"' : 'data-action="wiz-start"'}>
-        <span class="ft-l">${esc(tr('Dagsform'))}</span>
-        <span class="ft-ring">${formRing(score, lv)}<b>${score ?? '–'}</b></span>
-        <small>${esc(tr(score == null ? 'Gjør innsjekken' : score >= 70 ? 'Klar for å trene hardt' : score >= 50 ? 'Moderat i dag' : 'Ta det rolig i dag'))}</small></button>`;
-    const plan = `<button type="button" class="ft-card ft-plan" data-action="fw-plan">
-        <span class="ft-l">${esc(tr('Plan i dag'))}</span>
-        ${todays.length ? `<ul class="ft-tl">${todays.slice(0, 3).map((x) => `<li><i></i><span>${esc(x.title || tr((PLAN_KINDS[x.kind] || PLAN_KINDS.notat).label))}</span></li>`).join('')}</ul>${todays.length > 3 ? `<small>+${todays.length - 3} ${esc(tr('til'))}</small>` : ''}`
-          : `${folgIll('plan')}<small>${esc(tr('Fri. Ingenting planlagt i dag.'))}</small>`}</button>`;
-    return `<div class="ft">${form}${plan}</div>`;
+    const streak = streakDays();
+    const formCap = cap(`c-form ${lv}`, done ? 'data-action="ci-open"' : 'data-action="wiz-start"', 'Dagsform',
+      `<span class="fh-big"><b>${score ?? '–'}</b><small>${score == null ? esc(tr('Sjekk inn')) : esc(tr(score >= 70 ? 'Klar' : score >= 50 ? 'Moderat' : 'Rolig'))}</small></span>`,
+      streak >= 2 ? `<span class="fh-gold">${streak} ${esc(tr('DAGER'))}</span>` : `<small>${esc(tr(done ? 'I dag' : 'Under 1 min'))}</small>`);
+    const thisWeek = !Plan.athleteId && Plan.week === weekStartOf(t) && Plan.loadedKey === Plan.key();
+    const wk = thisWeek ? Plan.items.filter((x) => x.kind !== 'notat') : [];
+    const todays = wk.filter((x) => x.date === t);
+    const tdone = todays.filter((x) => x.done).length;
+    const ringR = 17, ringC = 2 * Math.PI * ringR, rp = todays.length ? tdone / todays.length : 0;
+    const planCap = cap('c-plan', 'data-action="fw-plan"', 'Plan i dag',
+      `<span class="fh-orbit"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="${ringR}" class="o-bg"/><circle cx="22" cy="22" r="${ringR}" class="o-v" stroke-dasharray="${ringC.toFixed(1)}" style="--off:${(ringC * (1 - rp)).toFixed(1)};--c:${ringC.toFixed(1)}" transform="rotate(-90 22 22)"/><g class="o-spin"><circle cx="22" cy="5" r="2.6"/></g></svg>${glyph(todays.length ? 'strength' : 'moon')}</span>`,
+      todays.length ? `<b>${tdone}/${todays.length}</b><small>${esc(tr(todays.length === 1 ? 'økt' : 'økter'))}</small>` : `<b>${esc(tr('Fri'))}</b><small>${esc(tr('Hvile'))}</small>`);
+    const recent = sortDesc(state.checkins, 'date').filter((c) => PC.daysBetween(c.date, t) <= 7);
+    const pick = (k) => { const c = recent.find((x) => x[k] != null && x[k] !== ''); return c ? c[k] : null; };
+    const rhr = pick('restingHr'), hrv = pick('hrv');
+    const pulseCap = cap('c-pulse', Health.supported() ? 'data-go="mer" data-sub="helse"' : 'data-action="wiz-start"', rhr == null && hrv != null ? 'HRV' : 'Puls',
+      `<span class="fh-ecg">${heartArt(rhr)}</span>`,
+      rhr != null ? `<b>${esc(rhr)}</b><small>BPM</small>` : hrv != null ? `<b>${esc(hrv)}</b><small>MS</small>` : `<b>–</b><small>${esc(tr('Logg'))}</small>`);
+    // Ukeprogresjon
+    const wdone = wk.filter((x) => x.done);
+    const wmin = wdone.reduce((a, x) => a + (Number(x.minutes) || 0), 0);
+    const pct = wk.length ? Math.round((wdone.length / wk.length) * 100) : null;
+    const nxt = todays.find((x) => !x.done) || wk.filter((x) => !x.done && x.date > t).sort((a, b) => a.date.localeCompare(b.date))[0];
+    const weekCard = `<button type="button" class="fh-week" data-action="fw-plan">
+      <span class="fh-wic" aria-hidden="true">${glyph('calendar')}</span>
+      <span class="fh-wtx"><b>${esc(nxt ? nxt.title || tr((PLAN_KINDS[nxt.kind] || PLAN_KINDS.notat).label) : tr('Denne uka'))}</b>
+        <small>${wk.length ? `${wdone.length} ${esc(tr('av'))} ${wk.length} ${esc(tr('økter fullført'))}${wmin ? ` · ${wmin} min` : ''}` : esc(tr('Ingen økter planlagt ennå'))}</small>
+        ${wk.length ? `<span class="fh-prog"><i style="--p:${pct}%"></i></span>` : ''}</span>
+      <span class="fh-pct${pct === 100 ? ' full' : ''}">${pct == null ? esc(tr('Planlegg')) : pct + '%'}</span></button>`;
+    return `<section class="fh">
+      <div class="fh-pills">${ckPill}${msgPill}${wave}</div>
+      <div class="fh-caps">${coachCap}${formCap}${planCap}${pulseCap}</div>
+      ${weekCard}</section>`;
   }
 
   // Følg opp: færre og større kort. Mål og tester side om side, vekt bredt, syklus, og folk (venner og coach) samlet.
