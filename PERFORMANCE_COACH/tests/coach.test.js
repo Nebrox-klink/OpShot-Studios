@@ -51,7 +51,7 @@ async function run() {
     let r = await connect(athletes[0], coach.token);
     assert.equal(r.status, 402);
     assert.equal(r.data.code, 'upgrade_required');
-    assert.match(r.data.error, /Coaching/);
+    assert.match(r.data.error, /Trener/);
 
     // Familie finnes ikke lenger: registreres som utøver og kan ikke følge andre
     const fam = (await reg('mamma', 'folger')).data;

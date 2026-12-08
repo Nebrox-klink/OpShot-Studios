@@ -60,7 +60,7 @@ Navnet ditt vises som utgiver. Du kan flytte appen til et firma senere.
 - [ ] Play Console → Create app (norsk, app, gratis) → Testing → **Internal testing** → last opp `.aab` → legg til testere (e-post).
 - [ ] **Closed testing** → lag en test og inviter **minst 12 personer** som faktisk installerer appen.
       14-dagersklokken starter først når 12 har meldt seg på. Dette er det som avgjør når Android-appen kommer ut.
-- [ ] Monetize → Subscriptions → `pro_monthly` (19,90 kr) og `coaching_monthly` (39,90 kr), månedlig, auto-fornyelse.
+- [ ] Monetize → Subscriptions → `pro_monthly` (Utøver, 20,99 kr), `topp_monthly` (Toppidrettsutøver, 23,99 kr) og `coaching_monthly` (Trener, 37,99 kr), månedlig, auto-fornyelse.
 - [ ] Setup → Payments profile: bank og skatt (kreves for å selge abonnement).
 
 ## 4. iPhone til TestFlight (1 time, når Apple har godkjent kontoen)
@@ -70,22 +70,23 @@ Navnet ditt vises som utgiver. Du kan flytte appen til et firma senere.
 - [ ] App Store Connect → **Agreements, Tax, and Banking** → godta **Paid Apps** og fyll inn bank og skatt.
       **Uten dette kan ingen kjøpe abonnement, og gjennomgangen stopper.**
 - [ ] Appen → Subscriptions → gruppe «Tenata»:
-      - `coaching_monthly`, 39,90 kr, nivå 1
-      - `pro_monthly`, 19,90 kr, nivå 2
-      Norsk navn og beskrivelse på begge, og et skjermbilde av abonnementssiden (kreves for gjennomgang).
+      - `coaching_monthly` (Trener), 37,99 kr, nivå 1
+      - `topp_monthly` (Toppidrettsutøver), 23,99 kr, nivå 2
+      - `pro_monthly` (Utøver), 20,99 kr, nivå 3
+      Norsk navn og beskrivelse på alle tre, og et skjermbilde av abonnementssiden (kreves for gjennomgang).
 - [ ] TestFlight → legg til deg selv → installer på iPhonen.
 
 ## 5. RevenueCat (30 min)
 
 - [ ] [revenuecat.com](https://www.revenuecat.com) → nytt prosjekt → legg til App Store-appen og Play Store-appen.
-- [ ] Entitlements `pro` og `coaching`. Offerings `pro` (current) og `coaching`, én «Monthly»-pakke hver.
+- [ ] Entitlements `pro`, `topp` og `coaching`. Offerings `pro` (current), `topp` og `coaching`, én «Monthly»-pakke hver.
 - [ ] Integrations → Webhooks → `https://<din-server>/api/billing/revenuecat`, Authorization = verdien fra steg 1.
 - [ ] Send meg de to offentlige SDK-nøklene (`appl_…` og `goog_…`). De er laget for å ligge i appen, så de kan sendes i chat.
       Jeg legger dem inn og bygger på nytt.
 
 ## 6. Test kjøp (30 min)
 
-- [ ] iPhone (TestFlight, sandbox-bruker) og Android (lisenstester): kjøp Pro → score vises. Kjøp Coaching → følg en utøver.
+- [ ] iPhone (TestFlight, sandbox-bruker) og Android (lisenstester): kjøp Utøver → score vises. Kjøp Toppidrettsutøver → 3D-anatomi og videohopp åpnes. Kjøp Trener → følg en utøver.
 - [ ] «Gjenopprett kjøp» etter ny installasjon.
 
 ## 7. Butikktekst og innsending (1–2 timer)

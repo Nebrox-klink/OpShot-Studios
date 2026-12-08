@@ -12,9 +12,10 @@ fungerer uten nett for daglig registrering. Den krever ingen app-butikk.
 
 | Abonnement | Hva | Pris |
 |---|---|---|
-| Gratis | Alle funksjoner, men ingenting lagres: data med dato før i dag slettes, ingen synk, ingen score eller resultater. | 0 kr |
-| Pro | Lagrer og synker alt. Dagsformscore, trafikklys, trender, progresjon, ukesummer og råd. | 19,90 kr/mnd |
-| Coaching | Alt i Pro + personlig oppfølging av ubegrenset antall utøvere (teamoversikt og ukeplaner). Utøverne får Pro inkludert. | 39,90 kr/mnd |
+| Gratis | All logging lagres og synkes (økter, mat, innsjekk, plan). Ingen dagsform, trender, progresjon eller AI. | 0 kr |
+| Utøver (`pro`) | Alt i Gratis + dagsformscore, trafikklys, trender, progresjon, klokker og AI-vurdering. | 20,99 kr/mnd |
+| Toppidrettsutøver (`topp`) | Alt i Utøver + videohopp, 3D-anatomi, mønstre, full AI-coach og dobbel AI-kvote. | 23,99 kr/mnd |
+| Trener (`coaching`) | Alt + personlig oppfølging av ubegrenset antall utøvere. Utøverne får Utøver inkludert. | 37,99 kr/mnd |
 
 Roller: **Utøver** og **Coach**. Familiemedlemmer bruker en vanlig utøverkonto (eldre «Familie»-kontoer er gjort om til utøvere).
 Coacher trenger Coaching for å følge utøvere.

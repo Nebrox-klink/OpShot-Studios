@@ -148,7 +148,7 @@ async function run() {
 
     // Daglig grense
     let last;
-    for (let i = 0; i < 14; i++) last = await call('POST', '/api/ai/insight', { summary: A.summary }, admin.token);
+    for (let i = 0; i < 26; i++) last = await call('POST', '/api/ai/insight', { summary: A.summary }, admin.token); // moderator har dobbel grense (24)
     assert.equal(last.status, 429);
   } finally {
     server.close();

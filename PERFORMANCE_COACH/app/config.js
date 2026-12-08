@@ -6,7 +6,8 @@ window.PC_CONFIG = Object.assign({
   revenuecat: { ios: '', android: '' }, // offentlige SDK-nøkler fra RevenueCat
   // Abonnementer: navnet på tilgangen (entitlement) og tilbudet (offering) i RevenueCat, og prisen som vises.
   plans: {
-    pro: { entitlement: 'pro', offering: 'pro', price: '19,90 kr/mnd' },
-    coaching: { entitlement: 'coaching', offering: 'coaching', price: '39,90 kr/mnd' },
+    pro: { entitlement: 'pro', offering: 'pro', price: '20,99 kr/mnd' },          // Utøver
+    topp: { entitlement: 'topp', offering: 'topp', price: '23,99 kr/mnd' },        // Toppidrettsutøver
+    coaching: { entitlement: 'coaching', offering: 'coaching', price: '37,99 kr/mnd' }, // Trener
   },
 }, window.PC_CONFIG || {});

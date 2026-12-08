@@ -74,7 +74,7 @@ async function run() {
 
     // Sletting av konto fjerner bruker, data, innlogginger og koblinger
     const kidState = { version: 1, sessions: [], checkins: [], tests: [], injuries: [], goals: [] };
-    assert.equal((await call('PUT', '/api/data', kidState, kid2)).status, 402, 'gratis lagrer ikke');
+    assert.equal((await call('PUT', '/api/data', kidState, kid2)).status, 200, 'gratis lagrer loggingen');
     await call('POST', `/api/admin/users/${(await call('GET', '/api/me', null, kid2)).data.user.id}/pro`, { plan: 'pro', days: 30 }, adminToken);
     assert.equal((await call('PUT', '/api/data', kidState, kid2)).status, 200);
     const inv = await call('POST', '/api/invites', null, kid2);

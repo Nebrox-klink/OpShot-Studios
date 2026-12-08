@@ -36,7 +36,7 @@ async function run() {
     await call('POST', `/api/admin/users/${coach.user.id}/pro`, { plan: 'coaching', days: 30 }, admin.token);
     let n = await notes(coach);
     assert.equal(n.unread, 1);
-    assert.equal(n.items[0].title, 'Du har fått Coaching');
+    assert.equal(n.items[0].title, 'Du har fått Trener');
     assert.deepEqual(n.items[0].target, { tab: 'mer', sub: 'pro' });
     assert.ok(!('userId' in n.items[0]));
 
@@ -105,9 +105,9 @@ async function run() {
     // Webhook-kjøp og utløp
     const in30 = Date.now() + 30 * 864e5;
     await call('POST', '/api/billing/revenuecat', { event: { type: 'INITIAL_PURCHASE', app_user_id: ath.user.id, product_id: 'pro_monthly', expiration_at_ms: in30 } }, null, { Authorization: 'Bearer w' });
-    assert.equal((await notes(ath)).items[0].title, 'Pro er aktiv');
+    assert.equal((await notes(ath)).items[0].title, 'Utøver er aktiv');
     await call('POST', '/api/billing/revenuecat', { event: { type: 'EXPIRATION', app_user_id: ath.user.id, product_id: 'pro_monthly', expiration_at_ms: Date.now() - 1 } }, null, { Authorization: 'Bearer w' });
-    assert.equal((await notes(ath)).items[0].title, 'Pro er utløpt');
+    assert.equal((await notes(ath)).items[0].title, 'Utøver er utløpt');
 
     // Maks 100 per bruker
     for (let i = 0; i < 110; i++) await call('PATCH', `/api/plan/${item.id}`, { athleteNote: 'n' + i }, ath.token);

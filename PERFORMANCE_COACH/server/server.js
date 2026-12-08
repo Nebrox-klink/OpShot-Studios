@@ -30,8 +30,8 @@ const MAX_BODY = 4 * 1024 * 1024;
 const FOOD_WINDOW_MS = 60 * 1000;
 const FOOD_MAX_PER_MIN = 90;
 // Roller: utøver og coach. Admin (PC_ADMINS) er moderator: kan alt en utøver og en coach kan, med Coaching inkludert.
-// Abonnement: Gratis (ingenting lagres), Pro 19,90 (lagrer alt, score og resultater),
-// Coaching 39,90 (alt i Pro + personlig oppfølging av ubegrenset antall utøvere).
+// Abonnement: Gratis (all logging lagres, ingen analyse), Utøver/pro 20,99 (score, trender, progresjon),
+// Toppidrettsutøver/topp 23,99 (avansert analyse), Trener/coaching 37,99 (personlig oppfølging av ubegrenset antall utøvere).
 // Utøvere som følges av en coach med Coaching får Pro inkludert.
 const DAY_MS = 24 * 3600 * 1000;
 // Opprinnelser som mobilappen (Capacitor) bruker. Kan utvides med PC_CORS_ORIGINS.
@@ -464,18 +464,21 @@ function createServer(options = {}) {
     }
     return null;
   };
-  // 'coaching' | 'pro' | 'free'
-  const tierOf = (u) => (hasCoaching(u) ? 'coaching' : (u.proUntil || 0) > Date.now() || sponsorOf(u) ? 'pro' : 'free');
+  // 'coaching' (Trener) | 'topp' (Toppidrettsutøver) | 'pro' (Utøver) | 'free' (Gratis).
+  // Gratis lagrer all logging; analysene (dagsform, trender, progresjon, AI) krever Utøver eller høyere.
+  const hasTopp = (u) => (u.toppUntil || 0) > Date.now();
+  const PLAN_NAME = { pro: 'Utøver', topp: 'Toppidrettsutøver', coaching: 'Trener' };
+  const tierOf = (u) => (hasCoaching(u) ? 'coaching' : hasTopp(u) ? 'topp' : (u.proUntil || 0) > Date.now() || sponsorOf(u) ? 'pro' : 'free');
   const isPro = (u) => tierOf(u) !== 'free';
-  // AI-coach: 'full' (Coaching, utøvere som følges av en coach med Coaching, og moderatorer): søk, spørsmål og helhetsvurdering.
-  // 'tracking' (Pro): bare helhetsvurderingen av restitusjon, kosthold og aktivitet. 'none' (Gratis).
-  const aiLevel = (u) => (isAdmin(u) || hasCoaching(u) || sponsorOf(u) ? 'full' : isPro(u) ? 'tracking' : 'none');
+  // AI-coach: 'full' (Trener, Toppidrettsutøver, utøvere som følges av en coach med Trener, og moderatorer): søk, spørsmål og helhetsvurdering.
+  // 'tracking' (Utøver): bare helhetsvurderingen av restitusjon, kosthold og aktivitet. 'none' (Gratis).
+  const aiLevel = (u) => (isAdmin(u) || hasCoaching(u) || hasTopp(u) || sponsorOf(u) ? 'full' : isPro(u) ? 'tracking' : 'none');
   const publicUser = (u) => ({
     id: u.id, username: u.username, name: u.name, role: u.role, admin: isAdmin(u), moderator: isAdmin(u),
     mustChangePassword: !!u.mustChangePassword,
     introPending: u.introPending === true,
     tier: tierOf(u), pro: isPro(u), coaching: hasCoaching(u),
-    proUntil: u.proUntil || null, coachingUntil: u.coachingUntil || null,
+    proUntil: u.proUntil || null, toppUntil: u.toppUntil || null, coachingUntil: u.coachingUntil || null,
     proVia: !(u.proUntil > Date.now()) && !hasCoaching(u) && sponsorOf(u) ? sponsorOf(u).name : null,
     limit: Number.isFinite(limitOf(u)) ? limitOf(u) : null,
     ai: aiLevel(u), aiReady: ai.configured(),
@@ -536,7 +539,9 @@ function createServer(options = {}) {
     const key = `${u.id}:${kind}`;
     const cur = aiUse.get(key);
     const n = cur && cur.day === day ? cur.n : 0;
-    if (n >= AI_LIMITS[kind]) throw new HttpError(429, 'Du har brukt AI-coachen mye i dag. Prøv igjen i morgen.');
+    // Toppidrettsutøver, Trener og moderatorer får dobbelt så mange per dag.
+    const max = AI_LIMITS[kind] * (isAdmin(u) || hasCoaching(u) || hasTopp(u) ? 2 : 1);
+    if (n >= max) throw new HttpError(429, 'Du har brukt AI-coachen mye i dag. Prøv igjen i morgen.');
     aiUse.set(key, { day, n: n + 1 });
   }
   const aiRun = async (fn) => { try { return await fn(); } catch (e) { if (e instanceof AiError) throw new HttpError(e.status, e.message); throw e; } };
@@ -685,7 +690,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
     }
     if (p === '/api/ai/insight' && m === 'POST') {
       const u = requireUser(req);
-      if (aiLevel(u) === 'none') return send(res, 402, { error: 'AI-vurderingen er med i Pro og Coaching.', code: 'upgrade_required' });
+      if (aiLevel(u) === 'none') return send(res, 402, { error: 'AI-vurderingen er med i Utøver og høyere.', code: 'upgrade_required' });
       const b = await readBody(req);
       if (!b.summary || typeof b.summary !== 'object') throw new HttpError(400, 'Mangler sammendrag');
       aiQuota(u, 'insight');
@@ -693,7 +698,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
     }
     if (p === '/api/ai/ask' && m === 'POST') {
       const u = requireUser(req);
-      if (aiLevel(u) !== 'full') return send(res, 402, { error: 'AI-søk og spørsmål er med i Coaching. Pro har AI-vurdering av restitusjon, kosthold og aktivitet.', code: 'upgrade_required' });
+      if (aiLevel(u) !== 'full') return send(res, 402, { error: 'AI-søk og spørsmål er med i Toppidrettsutøver. Utøver har AI-vurdering av restitusjon, kosthold og aktivitet.', code: 'upgrade_required' });
       const b = await readBody(req);
       aiQuota(u, 'ask');
       const scope = ['exercise', 'food', 'all'].includes(b.scope) ? b.scope : 'all';
@@ -703,7 +708,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
     // Bilde av maten eller av en ingrediensliste → ingredienser med matvare og gram. Pro og Coaching.
     if (p === '/api/ai/food-photo' && m === 'POST') {
       const u = requireUser(req);
-      if (aiLevel(u) === 'none') return send(res, 402, { error: 'Matbilde med AI er med i Pro og Coaching.', code: 'upgrade_required' });
+      if (aiLevel(u) === 'none') return send(res, 402, { error: 'Matbilde med AI er med i Utøver og høyere.', code: 'upgrade_required' });
       const b = await readBody(req);
       if (typeof b.image !== 'string' || !b.image.startsWith('data:image/')) throw new HttpError(400, 'Mangler bilde');
       aiQuota(u, 'photo');
@@ -836,21 +841,22 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const target = db.users.find((x) => ids.includes(x.id));
       if (!target) return send(res, 200, { ok: true, ignored: 'ukjent bruker' });
       const exp = Number(ev.expiration_at_ms) || 0;
-      // Coaching-produktet/-tilgangen gir coachingUntil, alt annet proUntil.
+      // Trener (coaching) gir coachingUntil, Toppidrettsutøver (topp) toppUntil, alt annet (Utøver) proUntil.
       const product = String(ev.new_product_id || ev.product_id || '');
       const ents = Array.isArray(ev.entitlement_ids) ? ev.entitlement_ids : ev.entitlement_id ? [ev.entitlement_id] : [];
-      const field = ents.includes('coaching') || /coach/i.test(product) ? 'coachingUntil' : 'proUntil';
+      const field = ents.includes('coaching') || /coach/i.test(product) ? 'coachingUntil'
+        : ents.includes('topp') || /topp|elite/i.test(product) ? 'toppUntil' : 'proUntil';
       if (['INITIAL_PURCHASE', 'RENEWAL', 'PRODUCT_CHANGE', 'UNCANCELLATION', 'NON_RENEWING_PURCHASE', 'SUBSCRIPTION_EXTENDED', 'TEMPORARY_ENTITLEMENT_GRANT'].includes(ev.type)) {
         if (exp > (target[field] || 0)) target[field] = exp;
       } else if (ev.type === 'EXPIRATION') {
         target[field] = Math.min(target[field] || 0, exp || Date.now());
       } // CANCELLATION og BILLING_ISSUE: abonnementet gjelder til utløpsdato, som kommer som EXPIRATION.
       target.billingEvent = { type: ev.type, at: Date.now() };
-      const planName = field === 'coachingUntil' ? 'Coaching' : 'Pro';
+      const planName = PLAN_NAME[field.replace('Until', '')];
       if (ev.type === 'INITIAL_PURCHASE' || ev.type === 'PRODUCT_CHANGE') {
         notify(target.id, 'billing', `${planName} er aktiv`, 'Takk! Alle funksjonene er låst opp.', { tab: 'mer', sub: 'pro' });
       } else if (ev.type === 'EXPIRATION') {
-        notify(target.id, 'billing', `${planName} er utløpt`, 'Dataene dine er tatt vare på. Forny for å lagre nye data og se score igjen.', { tab: 'mer', sub: 'pro' });
+        notify(target.id, 'billing', `${planName} er utløpt`, 'Alt du har logget er tatt vare på, og du kan fortsette å logge. Forny for å se dagsform og progresjon igjen.', { tab: 'mer', sub: 'pro' });
       }
       save();
       return send(res, 200, { ok: true });
@@ -871,7 +877,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
     if (m === 'GET' && p === '/api/admin/users') {
       const u = requireUser(req);
       if (!isAdmin(u)) throw new HttpError(403, 'Bare moderator');
-      const users = db.users.map((x) => ({ id: x.id, username: x.username, name: x.name, role: x.role, moderator: isAdmin(x), fixedModerator: isEnvAdmin(x), createdAt: x.createdAt, tier: tierOf(x), proUntil: x.proUntil || null, coachingUntil: x.coachingUntil || null, proVia: !(x.proUntil > Date.now()) && !hasCoaching(x) && sponsorOf(x) ? sponsorOf(x).name : null }));
+      const users = db.users.map((x) => ({ id: x.id, username: x.username, name: x.name, role: x.role, moderator: isAdmin(x), fixedModerator: isEnvAdmin(x), createdAt: x.createdAt, tier: tierOf(x), proUntil: x.proUntil || null, toppUntil: x.toppUntil || null, coachingUntil: x.coachingUntil || null, proVia: !(x.proUntil > Date.now()) && !hasCoaching(x) && sponsorOf(x) ? sponsorOf(x).name : null }));
       return send(res, 200, { users });
     }
 
@@ -895,18 +901,18 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
 
     const proMatch = /^\/api\/admin\/users\/([\w-]+)\/pro$/.exec(p);
     if (m === 'POST' && proMatch) {
-      // Gi Pro eller Coaching manuelt (testing, gaver, samarbeid, Apples gjennomgang). days = 0 fjerner.
+      // Gi Utøver, Toppidrettsutøver eller Trener manuelt (testing, gaver, samarbeid, Apples gjennomgang). days = 0 fjerner.
       const u = requireUser(req);
       if (!isAdmin(u)) throw new HttpError(403, 'Bare moderator');
       const target = db.users.find((x) => x.id === proMatch[1]);
       if (!target) throw new HttpError(404, 'Fant ikke brukeren');
       const b = await readBody(req);
-      const plan = b.plan === 'coaching' || (b.plan == null && target.role === 'coach') ? 'coaching' : 'pro';
+      const plan = b.plan === 'coaching' || (b.plan == null && target.role === 'coach') ? 'coaching' : b.plan === 'topp' ? 'topp' : 'pro';
       const days = Math.max(0, Math.min(3650, Number(b.days) || 0));
-      const field = plan === 'coaching' ? 'coachingUntil' : 'proUntil';
+      const field = plan + 'Until';
       target[field] = days ? Date.now() + days * DAY_MS : 0;
       if (days && target.id !== u.id) {
-        notify(target.id, 'billing', `Du har fått ${plan === 'coaching' ? 'Coaching' : 'Pro'}`, `Gjelder til ${new Date(target[field]).toLocaleDateString('no-NO')}.`, { tab: 'mer', sub: 'pro' });
+        notify(target.id, 'billing', `Du har fått ${PLAN_NAME[plan]}`, `Gjelder til ${new Date(target[field]).toLocaleDateString('no-NO')}.`, { tab: 'mer', sub: 'pro' });
       }
       save();
       return send(res, 200, { plan, until: target[field], tier: tierOf(target) });
@@ -957,7 +963,6 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
 
     if (p === '/api/data' && m === 'PUT') {
       const u = requireUser(req);
-      if (!isPro(u)) return send(res, 402, { error: 'Gratisversjonen lagrer ingenting. Oppgrader til Pro for å lagre og synke.', code: 'upgrade_required' });
       const b = await readBody(req);
       if (!b || b.version !== 1 || !Array.isArray(b.sessions) || !Array.isArray(b.checkins)) {
         throw new HttpError(400, 'Ugyldig datastruktur');
@@ -1010,7 +1015,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         throw new HttpError(409, 'Du har allerede en forespørsel til denne utøveren');
       }
       if (linksOf(u).length >= limitOf(u)) {
-        return send(res, 402, { error: 'Personlig oppfølging krever Coaching (39,90 kr/mnd). Da kan du følge så mange utøvere du vil.', code: 'upgrade_required' });
+        return send(res, 402, { error: 'Personlig oppfølging krever Trener (37,99 kr/mnd). Da kan du følge så mange utøvere du vil.', code: 'upgrade_required' });
       }
       invite.used = true;
       const link = { id: crypto.randomUUID(), athleteId: invite.athleteId, followerId: u.id, status: 'pending', createdAt: new Date().toISOString() };
@@ -1071,7 +1076,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const list = db.templates[u.id] || (db.templates[u.id] = []);
       const id = tplMatch[1];
       if (m === 'GET' && !id) return send(res, 200, { templates: list });
-      if (!isPro(u)) return send(res, 402, { error: 'Gratisversjonen lagrer ingenting. Oppgrader til Pro for å lagre ukesmaler.', code: 'upgrade_required' });
+      if (!isPro(u)) return send(res, 402, { error: 'Ukesmaler er med i Utøver.', code: 'upgrade_required' });
       if (m === 'POST' && !id) {
         const b = await readBody(req);
         const name = str(b.name, 60);
@@ -1108,7 +1113,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       if (planMatch[1] && planMatch[1] !== u.id) {
         const link = db.links.find((l) => l.athleteId === athleteId && l.followerId === u.id && l.status === 'approved');
         if (!link) throw new HttpError(403, 'Utøveren har ikke godkjent tilgang til deg');
-        if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Coaching for å se denne utøveren.');
+        if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Trener for å se denne utøveren.');
         canWrite = canFollow(u);
       }
       const list = db.plans[athleteId] || (db.plans[athleteId] = []);
@@ -1120,9 +1125,6 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         return send(res, 200, { items: planRange(list, from, to), canWrite });
       }
       if (!canWrite) throw new HttpError(403, 'Bare utøveren og coacher kan endre planen');
-      if (athleteId === u.id && !isPro(u)) {
-        return send(res, 402, { error: 'Gratisversjonen lagrer ingenting. Oppgrader til Pro for å lagre planen.', code: 'upgrade_required' });
-      }
 
       if (m === 'POST' && !itemId) {
         const b = await readBody(req);
@@ -1206,7 +1208,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const u = requireUser(req);
       const link = db.links.find((l) => l.id === chatMatch[1] && l.status === 'approved' && (l.athleteId === u.id || l.followerId === u.id));
       if (!link) throw new HttpError(404, 'Fant ikke samtalen');
-      if (!chatOpen(u, link)) throw new HttpError(402, 'Chat med utøvere krever Coaching.');
+      if (!chatOpen(u, link)) throw new HttpError(402, 'Chat med utøvere krever Trener.');
       const other = link.athleteId === u.id ? link.followerId : link.athleteId;
       const msgId = chatMatch[2];
       const view = (x) => ({ id: x.id, from: x.from, text: x.deleted ? '' : x.text, ref: x.deleted ? null : x.ref || null, at: x.at, editedAt: x.editedAt || null, deleted: !!x.deleted });
@@ -1265,7 +1267,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const athleteId = coachMatch[1];
       const link = db.links.find((l) => l.athleteId === athleteId && l.followerId === u.id && l.status === 'approved');
       if (!link) throw new HttpError(403, 'Utøveren har ikke godkjent tilgang til deg');
-      if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Coaching for å se denne utøveren.');
+      if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Trener for å se denne utøveren.');
       if (m !== 'GET' && !canFollow(u)) throw new HttpError(403, 'Bare coacher kan gjøre dette');
       if (coachMatch[2] === 'settings') {
         if (m === 'GET') return send(res, 200, { settings: db.coachSet[athleteId] || {} });
@@ -1466,7 +1468,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const u = requireUser(req);
       const link = db.links.find((l) => l.athleteId === sumMatch[1] && l.followerId === u.id && l.status === 'approved');
       if (!link) throw new HttpError(403, 'Utøveren har ikke godkjent tilgang til deg');
-      if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Coaching for å se denne utøveren.');
+      if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Trener for å se denne utøveren.');
       return send(res, 200, { summary: summaryOf(db, sumMatch[1]) });
     }
 
@@ -1552,7 +1554,7 @@ if (require.main === module) {
       console.log(`Tenata kjører på http://localhost:${port}`);
       console.log(`Data: ${DATA_FILE}${pg ? ' (kopi i Postgres)' : ''}`);
       if (!process.env.PC_SIGNUP_CODE) console.warn('ADVARSEL: PC_SIGNUP_CODE er ikke satt. Hvem som helst kan lage konto.');
-      if (!process.env.PC_RC_WEBHOOK_AUTH) console.warn('MERK: PC_RC_WEBHOOK_AUTH er ikke satt. Kjøp i appen oppdaterer ikke Pro og Coaching.');
+      if (!process.env.PC_RC_WEBHOOK_AUTH) console.warn('MERK: PC_RC_WEBHOOK_AUTH er ikke satt. Kjøp i appen oppdaterer ikke abonnementene.');
       if (!pg && storageKind(DATA_FILE) !== 'varig') console.warn('ADVARSEL: Databasen ligger ikke på varig lagring. Alle kontoer slettes ved omstart. Sett DATABASE_URL (Postgres) eller bruk en disk (PC_DATA).');
       if (!process.env.PC_ADMINS) console.warn('ADVARSEL: PC_ADMINS er ikke satt. Ingen kan nullstille glemte passord.');
     });

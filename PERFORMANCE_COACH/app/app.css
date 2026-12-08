@@ -3196,3 +3196,13 @@ button.en-day.today .en-l { text-decoration: underline; text-underline-offset: 3
 .sp-ib i.on { opacity: 1; }
 .soc-type { display: inline-flex; align-items: center; gap: 5px; margin: 4px 0 2px; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-deep); font-size: 13px; font-weight: 700; width: fit-content; }
 .soc-type .glyph.inl { width: 14px; height: 14px; }
+
+/* Abonnement: fire nivåer */
+.seg.seg4.plan-seg { display: grid; margin: 4px 0 12px; }
+.seg.seg4.plan-seg button { font-size: 13px; padding-left: 2px; padding-right: 2px; }
+.cmp th, .cmp td { padding-left: 2px; padding-right: 2px; }
+.cmp td:first-child { font-size: 13px; padding-right: 6px; }
+.cmp th { font-size: 11px; }
+.plan-card.p-topp { border-color: color-mix(in srgb, #f07a28 55%, transparent); box-shadow: 0 10px 30px -18px #f07a28; }
+.lockcard.lk-topp .lk { background: color-mix(in srgb, #f07a28 16%, transparent); color: #e0661a; }
+.lockcard.lk-topp .pill.pro { background: color-mix(in srgb, #f07a28 16%, transparent); color: #c4550f; }

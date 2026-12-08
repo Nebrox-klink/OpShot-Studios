@@ -62,11 +62,17 @@ async function run() {
     let d = await call('GET', '/api/data', null, athleteToken);
     assert.equal(d.data.state, null, 'ingen data ennå');
     const state = PC.makeDemo(PC.dayKey(new Date()));
-    // Gratis lagrer ingenting på serveren
+    // Gratis lagrer loggingen på serveren
     r = await call('PUT', '/api/data', state, athleteToken);
-    assert.equal(r.status, 402);
-    assert.equal(r.data.code, 'upgrade_required');
+    assert.equal(r.status, 200);
     assert.equal(me.data.user.tier, 'free');
+    // Gratis har ikke AI
+    assert.equal((await call('POST', '/api/ai/insight', {}, athleteToken)).status, 402);
+    // Toppidrettsutøver: eget nivå med full AI
+    r = await call('POST', `/api/admin/users/${me.data.user.id}/pro`, { plan: 'topp', days: 30 }, adminToken);
+    assert.equal(r.data.tier, 'topp');
+    assert.equal((await call('GET', '/api/me', null, athleteToken)).data.user.ai, 'full');
+    await call('POST', `/api/admin/users/${me.data.user.id}/pro`, { plan: 'topp', days: 0 }, adminToken);
     r = await call('POST', `/api/admin/users/${me.data.user.id}/pro`, { plan: 'pro', days: 30 }, adminToken);
     assert.equal(r.data.tier, 'pro');
     r = await call('PUT', '/api/data', state, athleteToken);

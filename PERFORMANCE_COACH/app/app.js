@@ -145,7 +145,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '114'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '115'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -180,16 +180,21 @@
   const roleText = (u) => (u && (u.moderator || u.admin) ? 'Moderator' : ROLE_TEXT[u && u.role] || 'Utøver');
   const CFG = window.PC_CONFIG || {};
   CFG.plans = Object.assign({
-    pro: { entitlement: 'pro', offering: 'pro', price: '19,90 kr/mnd' },
-    coaching: { entitlement: 'coaching', offering: 'coaching', price: '39,90 kr/mnd' },
+    pro: { entitlement: 'pro', offering: 'pro', price: '20,99 kr/mnd' },
+    topp: { entitlement: 'topp', offering: 'topp', price: '23,99 kr/mnd' },
+    coaching: { entitlement: 'coaching', offering: 'coaching', price: '37,99 kr/mnd' },
   }, CFG.plans || {});
-  // Abonnement: 'free' (ingenting lagres, ingen score), 'pro' (lagrer alt, score og resultater),
-  // 'coaching' (alt i Pro + personlig oppfølging). Uten konto er man på Gratis.
+  // Abonnement: 'free' = Gratis (all logging lagres, men ingen score, progresjon, trender eller AI),
+  // 'pro' = Utøver (alt analyseres), 'topp' = Toppidrettsutøver (Utøver + avansert analyse),
+  // 'coaching' = Trener (alt + personlig oppfølging av utøvere). Uten konto er man på Gratis.
   const tier = () => (me ? me.tier || (me.pro ? 'pro' : 'free') : 'free');
   const isPaid = () => tier() !== 'free';
-  // Gratis: Logg og Plan. Resten (innsjekk, oppfølging, trender, tilkoblinger, AI) krever Pro.
+  // Gratis: all logging (økter, mat, innsjekk, plan). Analysene (dagsform, trender, progresjon, AI) krever Utøver.
   const unlocked = () => isPaid() || isMod();
-  const TIER_TEXT = { free: 'Gratis', pro: 'Pro', coaching: 'Coaching' };
+  // Avansert analyse: videohopp, 3D-anatomi og mønstre krever Toppidrettsutøver (Trener har alt).
+  const isTopp = () => tier() === 'topp' || tier() === 'coaching' || isMod();
+  const TIER_TEXT = { free: 'Gratis', pro: 'Utøver', topp: 'Toppidrettsutøver', coaching: 'Trener' };
+  const TIER_SHORT = { free: 'Gratis', pro: 'Utøver', topp: 'Topp', coaching: 'Trener' };
   const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const hasData = (s) => (s.sessions.length + s.checkins.length + s.tests.length + s.goals.length + s.injuries.length) > 0;
   const sortDesc = (arr, key) => [...arr].sort((a, b) => String(b[key]).localeCompare(String(a[key])));
@@ -207,27 +212,6 @@
 
   function saveLocal() {
     localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
-  }
-
-  // Gratis lagrer ingenting: alt med dato før i dag slettes fra enheten, planen etter 24 timer, og ingenting synkes.
-  function pruneFree() {
-    if (isPaid()) return;
-    const t = today();
-    const wk = weekStartOf(t);
-    let changed = false;
-    for (const k of ['sessions', 'checkins', 'tests']) {
-      const keep = (state[k] || []).filter((x) => !x.date || x.date >= t);
-      if (keep.length !== (state[k] || []).length) { state[k] = keep; changed = true; }
-    }
-    const rev = (state.reviews || []).filter((r) => !r.weekStart || r.weekStart >= wk);
-    if (rev.length !== (state.reviews || []).length) { state.reviews = rev; changed = true; }
-    // Matdagboken lagres ikke på Gratis. Matvaresøket og vurderingen virker likevel.
-    if ((state.foods || []).length || (state.foodRecent || []).length || (state.dishes || []).length) { state.foods = []; state.foodRecent = []; state.dishes = []; changed = true; }
-    // Planen slettes 24 timer etter at den ble lagt inn (og alltid når dagen er passert).
-    const plan = (state.plan || []).filter((x) => x.date >= t && !(x.createdAt && Date.now() - x.createdAt > 864e5));
-    if (plan.length !== (state.plan || []).length) { state.plan = plan; changed = true; }
-    if (!state._free) { state._free = true; changed = true; }
-    if (changed) saveLocal();
   }
 
   // Når en gratisbruker oppgraderer: slå sammen det som ligger på serveren fra før med det som er på enheten.
@@ -289,7 +273,7 @@
   }
 
   function scheduleSync() {
-    if (!token || !isPaid()) return;
+    if (!token) return;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(pushData, 1500);
     setSync('Venter på synk…');
@@ -303,7 +287,7 @@
   }
 
   async function pushData() {
-    if (!token || !isPaid()) return;
+    if (!token) return;
     const payload = Object.assign({}, state);
     delete payload._pending;
     try {
@@ -322,12 +306,11 @@
 
   async function pullData() {
     if (!token) return;
-    if (!isPaid()) { setSync('Gratis: lagres ikke'); return; }
     try {
       const r = await api('GET', '/api/data');
       const remote = r.state;
       if (state._free) {
-        // Første synk etter oppgradering: ta vare på både serverens og enhetens data.
+        // Første synk etter at Gratis begynte å lagre: ta vare på både serverens og enhetens data.
         state = remote ? mergeStates(remote, state) : state;
         delete state._free;
         state._pending = true;
@@ -472,7 +455,7 @@
             <button type="button" class="chip" data-auth-role="utover" aria-pressed="${authRole === 'utover'}">Utøver</button>
             <button type="button" class="chip" data-auth-role="coach" aria-pressed="${authRole === 'coach'}">Coach</button>
           </div>
-          <p class="muted small" style="margin-top:6px">${esc({ utover: 'Du logger trening og helse, og velger selv hvem som får se.', coach: `Personlig oppfølging av utøvere med Coaching (${CFG.plans.coaching.price}). Utøverne dine får Pro inkludert.` }[authRole])}</p></div>
+          <p class="muted small" style="margin-top:6px">${esc({ utover: 'Du logger trening og helse, og velger selv hvem som får se.', coach: `Personlig oppfølging av utøvere med Trener (${CFG.plans.coaching.price}). Utøverne dine får Utøver inkludert.` }[authRole])}</p></div>
           <label class="row" style="justify-content:flex-start;gap:10px;margin:6px 0 14px;align-items:flex-start;cursor:pointer">
             <input type="checkbox" name="consent" value="1" style="width:22px;height:22px;flex:none;margin-top:2px">
             <span class="small">Jeg er minst 13 år. Er jeg under 18, vet en foresatt om kontoen. Jeg godtar <a href="personvern.html" target="_blank" rel="noopener" style="color:var(--accent)">personvern og vilkår</a>.</span>
@@ -578,7 +561,7 @@
     loading: null,
     error: null,
     reset() { this.items = []; this.loadedKey = null; this.athleteId = null; this.error = null; },
-    local() { return !token || (!isPaid() && !this.athleteId); },
+    local() { return !token; },
     base() { return this.athleteId ? `/api/athletes/${this.athleteId}/plan` : '/api/plan'; },
     key() { return `${token ? 'srv' : 'local'}:${this.athleteId || 'me'}:${this.week}`; },
     range() { return [this.week, PC.addDays(this.week, 6)]; },
@@ -624,7 +607,7 @@
     // Planpunkter laget i lokal modus flyttes til kontoen ved første innlogging.
     async migrate() {
       const local = (state.plan || []).slice();
-      if (!local.length || isFollower() || !isPaid()) return;
+      if (!local.length || isFollower()) return;
       for (let i = 0; i < local.length; i += 60) {
         await api('POST', '/api/plan', { items: local.slice(i, i + 60).map((x) => this.clean(x)) });
       }
@@ -838,7 +821,7 @@
           : `<button class="setting" data-action="plan-copy-prev"><span>Hent fra forrige uke</span><span>›</span></button>`}
       </div></details>` : ''}
       ${follower && !Plan.canWrite ? '<p class="muted small" style="margin-top:14px">Du kan se planen. Bare utøveren og coacher kan endre den.</p>' : ''}
-      ${!follower && !unlocked() ? `<p class="muted small" style="margin-top:14px;text-align:center">Gratis: planen slettes 24 timer etter at den er lagt inn. <button class="back small" data-go="mer" data-sub="pro">Lagre den med Pro ›</button></p>` : ''}`;
+`;
   }
 
   // Dagvisning: én dag med alt, oppsummering og bla til forrige/neste dag.
@@ -1103,7 +1086,7 @@
     const e = PC.foodTotals(list).sum;
     const eaten = { kcal: e.kcal || 0, prot: e.prot || 0, carb: e.carb || 0, fat: e.fat || 0 };
     const tip = !isToday ? null : isPaid() ? PC.intakeReminder(eaten, D, new Date().getHours(), { logged: list.length > 0 })
-      : { tone: 'info', text: 'Med Pro logger du maten og får beskjed om hva du mangler gjennom dagen.' };
+      : { tone: 'info', text: 'Med Utøver får du beskjed om hva du mangler gjennom dagen.' };
     const pct = Math.min(100, Math.round(eaten.kcal / D.kcal * 100));
     const dayLabel = D.sessions ? `${D.planned || future ? 'Planlagt treningsdag' : 'Treningsdag'} · ${D.sessions} ${D.sessions === 1 ? 'økt' : 'økter'}` : 'Hviledag';
     const wname = (d) => new Date(d + 'T12:00').toLocaleDateString(LOC, { weekday: 'long' });
@@ -1223,10 +1206,11 @@
 
   const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.4" fill="currentColor"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   // Kort som viser at noe krever Pro, med vei videre til abonnementssiden.
-  function proLock(title, text) {
-    return `<button type="button" class="card tap lockcard" data-go="mer" data-sub="pro">
+  function proLock(title, text, plan) {
+    const pl = plan || 'pro';
+    return `<button type="button" class="card tap lockcard${pl === 'topp' ? ' lk-topp' : ''}" data-go="mer" data-sub="pro" data-plan-pick="${pl}">
       <span class="lk">${LOCK}</span>
-      <div><div class="row" style="justify-content:flex-start;gap:8px"><b>${esc(title)}</b><span class="pill pro">Pro</span></div>
+      <div><div class="row" style="justify-content:flex-start;gap:8px"><b>${esc(title)}</b><span class="pill pro">${esc(TIER_SHORT[pl])}</span></div>
       <div class="muted small">${esc(text)}</div></div><span class="chev">›</span></button>`;
   }
 
@@ -1246,9 +1230,9 @@
     return `<button type="button" class="card tap upgrade-card" data-go="mer" data-sub="pro">
       <span class="uc-glow" aria-hidden="true"></span>
       <span class="uc-eyebrow"><i></i>Du bruker Gratis</span>
-      <span class="uc-title">Få hele Tenata med Pro</span>
-      <span class="uc-sub">Alt lagres over tid, og du får daglig innsjekk, dagsform og trender.</span>
-      <span class="uc-foot">${priceTag('pro')}<span class="uc-cta">Se Pro</span></span>
+      <span class="uc-title">Se hva treningen gjør med deg</span>
+      <span class="uc-sub">Du logger alt gratis. Med Utøver får du dagsform, trender, progresjon og AI-coach.</span>
+      <span class="uc-foot">${priceTag('pro')}<span class="uc-cta">Se Utøver</span></span>
     </button>`;
   }
 
@@ -1269,10 +1253,10 @@
       ${profileDone() ? profileFocusHtml() : profileCardHtml()}
       <button type="button" class="formhero t-ukjent locked${anim}" data-go="mer" data-sub="pro">
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div class="fh-top"><span class="fh-chip"><i></i>Pro</span><span class="fh-src">${c ? 'Innsjekk gjort i dag' : 'Ikke sjekket inn i dag'}</span></div>
+        <div class="fh-top"><span class="fh-chip"><i></i>Utøver</span><span class="fh-src">${c ? 'Innsjekk gjort i dag' : 'Ikke sjekket inn i dag'}</span></div>
         <div class="fh-tip"><b>Tren som planlagt</b><span>Dagens råd tilpasset formen og målet ditt.</span></div>
         ${formScale({ total: 68, short: 74, long: 58 })}
-        <div class="fh-sum">Formscore, trafikklys og råd med Pro ›</div>
+        <div class="fh-sum">Formscore, trafikklys og råd med Utøver ›</div>
       </button>
       ${topicTiles(S, false)}
       ${energyCardHtml()}
@@ -2439,7 +2423,7 @@
       body = `<button type="button" class="back small" data-action="soc-view" data-id="feed" style="margin-bottom:8px">‹ ${esc(tr('Feed'))}</button>${socProfileHtml(Social.profile)}`;
     } else if (Social.view === 'meg') {
       const hasData = Social.me.hasData;
-      body = `${!hasData ? `<div class="ok-note">${esc(tr(isPaid() ? 'Øktene dine vises når de er synket.' : 'Med gratisversjonen lagres ikke øktene på serveren, så de vises ikke for andre. Med Pro deles de automatisk.'))}</div>` : ''}
+      body = `${!hasData ? `<div class="ok-note">${esc(tr('Øktene dine vises når de er synket.'))}</div>` : ''}
         ${socProfileHtml(Social.profile)}`;
     } else if (Social.view === 'finn') {
       const m = Social.me;
@@ -2515,7 +2499,7 @@
     const unread = th && th.unread ? `<span class="cr-badge">${th.unread > 9 ? '9+' : th.unread}</span>` : '';
     if (f.locked) {
       return `<button class="card tap ath" data-go="mer" data-sub="pro"><span class="avatar">${esc(initialsOf(s.name))}</span>
-        <span class="ath-main"><b>${esc(s.name)}</b><span class="ath-status muted">Låst: krever Coaching</span></span><span class="chev">›</span></button>`;
+        <span class="ath-main"><b>${esc(s.name)}</b><span class="ath-status muted">Låst: krever Trener</span></span><span class="chev">›</span></button>`;
     }
     const t = traffOf(s);
     const meta = s.empty ? ['Har ikke synket data ennå']
@@ -2531,7 +2515,7 @@
   function viewFolgerHjem() {
     if (sub) return SUB[sub] ? SUB[sub]() : (sub = null, viewFolgerHjem());
     if (Chat.threads == null) Chat.loadThreads().then(() => { if (tab === 'hjem' && !sub) render(); });
-    const head = `<div class="screen-head"><div><div class="greet">${isMod() ? 'Moderator' : me.coaching ? 'Coaching' : 'Coach'}</div><h1>Oppfølging</h1></div>
+    const head = `<div class="screen-head"><div><div class="greet">${isMod() ? 'Moderator' : me.coaching ? 'Trener' : 'Coach'}</div><h1>Oppfølging</h1></div>
       <div class="head-right"><button class="iconbtn" data-action="refresh-follow" aria-label="Oppdater">↻</button>${Notif.bell()}</div></div>`;
     const addCard = `<section class="card add-ath"><h3>Legg til utøver</h3>
         <p class="muted small">Utøveren lager en kode under <b>Oppfølging → Coach og tilgang</b> og godkjenner deg etterpå.</p>
@@ -2539,7 +2523,7 @@
           <input type="text" name="code" autocapitalize="characters" placeholder="Kode, f.eks. 1A2B3C4D" maxlength="8" required style="flex:1">
           <button class="btn" type="submit">Legg til</button></form></section>`;
     const upsell = isCoach() && !me.coaching && !isMod()
-      ? `<button class="card tap upsell" data-go="mer" data-sub="pro"><b>Start personlig oppfølging</b><span class="muted small">Coaching (${esc(CFG.plans.coaching.price)}): følg så mange utøvere du vil, chat 1:1, lag ukeplaner og se dagsformen deres. Utøverne får Pro inkludert.</span></button>` : '';
+      ? `<button class="card tap upsell" data-go="mer" data-sub="pro"><b>Start personlig oppfølging</b><span class="muted small">Trener (${esc(CFG.plans.coaching.price)}): følg så mange utøvere du vil, chat 1:1, lag ukeplaner og se dagsformen deres. Utøverne får Utøver inkludert.</span></button>` : '';
     if (followed == null) return `${head}<p class="muted">Laster…</p>`;
     if (!followed.length) {
       return `${head}${upsell}
@@ -2611,7 +2595,7 @@
         <button data-action="coach-assess" data-id="${id}" data-kind="uke">${glyph('week')}<span>Vurder</span>${s.due && (s.due.coachWeek || s.due.coachMonth) ? '<i class="qdot"></i>' : ''}</button>
         <button data-action="coach-adjust-menu" data-id="${id}">${glyph('target')}<span>Juster</span></button></div>
       ${s.empty ? '' : `<div class="seg ath-tabs" role="tablist">${[['oversikt', 'Oversikt'], ['kost', 'Kosthold'], ['trening', 'Trening'], ['vurdering', 'Vurdering']].map(([k, l]) => `<button type="button" role="tab" aria-pressed="${athTab === k}" data-action="ath-tab" data-id="${k}">${l}</button>`).join('')}</div>`}`;
-    if (s.empty) return `${head}<div class="empty">${esc(s.name)} har ikke synket data ennå. Data vises når utøveren har Pro (eller får det gjennom deg) og har sjekket inn eller logget en økt.</div>`;
+    if (s.empty) return `${head}<div class="empty">${esc(s.name)} har ikke synket data ennå. Data vises når utøveren har Utøver (eller får det gjennom deg) og har sjekket inn eller logget en økt.</div>`;
     const ref = (kind, label) => `data-action="chat-ref" data-id="${id}" data-kind="${esc(kind)}" data-label="${esc(label)}"`;
     const c = s.checkin && s.checkin.date === s.lastCheckin ? s.checkin : null;
     const status = `<section class="card ath-status-card t-${esc(t)}">
@@ -2765,7 +2749,7 @@
 
   function viewInnsjekk() {
     if (sub) return SUB[sub] && (unlocked() || sub === 'folgere' || sub === 'kartlegging' || sub === 'sosial') ? SUB[sub]() : viewFolg();
-    if (wiz && unlocked()) return viewWizard();
+    if (wiz) return viewWizard();
     wiz = null;
     return viewFolg();
   }
@@ -2780,14 +2764,16 @@
       return `${head}
         <button type="button" class="card tap lockhero" data-go="mer" data-sub="pro">
           <span class="lk">${LOCK}</span>
-          <b>Oppfølging er med i Pro</b>
-          <span class="muted small">Daglig innsjekk med dagsform, chat med coachen, mål og skader, tester, vekt, syklus og klokker. Gratis gir Logg og Plan.</span>
+          <b>Dagsform og oppfølging er med i Utøver</b>
+          <span class="muted small">Innsjekken lagres også på Gratis. Med Utøver blir svarene til dagsform, trafikklys, trender, mål, tester og AI-coach.</span>
           <span class="btn block" style="margin-top:12px">Se hva som er med ›</span>
         </button>
+        ${state.checkins.some((c) => c.date === today()) ? `<div class="ok-note">${esc(tr('Innsjekken for i dag er lagret.'))}</div>`
+          : `<button class="btn block" style="margin:2px 0 14px" data-action="wiz-start">${esc(tr('Gjør dagens innsjekk'))}</button>`}
         ${profileCardHtml()}
         <h2>Coach</h2>
         <section class="card" style="padding:6px 16px">${coachRow}</section>
-        <p class="muted small">Følger en coach deg med Coaching, får du Pro inkludert.</p>
+        <p class="muted small">Følger en coach deg med Trener-abonnementet, får du Utøver inkludert.</p>
         ${socRowHtml(row)}`;
     }
     const done = state.checkins.find((c) => c.date === today());
@@ -2980,6 +2966,7 @@
   const PAT_IC = { sovn: 'moon', hode: 'bulb', kropp: 'heart', plan: 'target' };
   function patternsCardHtml() {
     if (isFollower()) return '';
+    if (!isTopp()) return proLock('Mønstre i dine data', 'Appen finner sammenhenger mellom søvn, form, kosthold og hvordan øktene kjennes.', 'topp');
     if (token && !Pop.loading && Date.now() - Pop.at > 3600e3) {
       Pop.loading = true;
       api('GET', '/api/insights/population').then((d) => { Pop.data = d; }).catch(() => {}).finally(() => { Pop.loading = false; Pop.at = Date.now(); if (tab === 'innsjekk' && !sub) render(); });
@@ -3291,6 +3278,7 @@
     },
   };
   function progFigCard() {
+    if (!isTopp()) return `<div style="margin-top:14px">${proLock('3D-anatomi', 'Se hvilke muskler du har trent, hva som henger etter og hvor skadene sitter, på en kropp du kan rotere.', 'topp')}</div>`;
     const bg = bodyGoalOf();
     const focus = bg ? BODY_GOALS[bg].focus : ['lar', 'sete', 'rygg', 'bryst', 'skuldre', 'core', 'hjerte'];
     const rp = PC.regionProgress(state, today(), focus);
@@ -3678,48 +3666,54 @@
   let proPick = null;
   const PLAN_INFO = {
     free: {
-      who: 'For å prøve appen', tag: 'Logg økter og mat og planlegg uken. Ingenting lagres over tid.',
-      groups: [['Med i Gratis', ['Logg økter med type, tid og hvor hardt det var (RPE)', 'Opptak av økt med live puls og pulssoner over Bluetooth', 'Matdagbok med matvaresøk og strekkodeskanner', 'Ukeplan med økter, måltider og restitusjon (slettes etter 24 timer)']]],
-      locked: ['Lagring og synk: alt med dato før i dag slettes', 'Daglig innsjekk, dagsform og trafikklys', 'Oppfølging: mål, skader, tester, vekt, syklus og ukeoppfølging', 'Klokker og apper, AI-coach og chat med coach'],
+      who: 'For deg som vil logge', tag: 'Logg alt du gjør. Alt lagres og vises i planen og i ernæringsmåleren, men appen regner ikke på det for deg.',
+      groups: [['Med i Gratis', ['Logg økter med type, tid og hvor hardt det var (RPE)', 'Opptak av økt med live puls og pulssoner over Bluetooth', 'Matdagbok med matvaresøk, strekkodeskanner og ernæringsmåler', 'Daglig innsjekk, vekt og tester lagres', 'Ukeplan som lagres og synkes mellom enhetene']]],
+      locked: ['Dagsform, trafikklys og dagens råd', 'Trender, belastning og progresjon over tid', 'AI-coach og klokker', 'Avansert analyse for toppidrett'],
     },
     pro: {
-      who: 'For deg som trener selv', tag: 'Alt lagres, og du får hele oppfølgingen: dagsform, trender, mål og syklus, koblet til klokka di.',
+      who: 'For deg som trener selv', tag: 'Appen regner på alt du logger: dagsform, trender, belastning og progresjon, koblet til klokka di.',
       groups: [
-        ['Alt i Gratis, pluss', ['Alt lagres og synkes mellom enhetene dine', 'Ukeplan som lagres, med ukesmaler og kopiering']],
-        ['Daglig oppfølging', ['Innsjekk på under ett minutt, med dagsform 0–100 og trafikklys', 'Belastning og belastningsforhold (ACWR) med dagens råd', 'Trender over 14 dager, tester og progresjon']],
-        ['Oppfølging over tid', ['Mål og skader med smertelogg', 'Vekt og kroppssammensetning med vektplan', 'Ukeoppfølging med vurdering og historikk', 'Syklus: fase, råd, kalender, prognose og symptomer']],
+        ['Alt i Gratis, pluss', ['Dagsform 0–100 med trafikklys og dagens råd', 'Belastning og belastningsforhold (ACWR)', 'Trender over 14 dager, tester og progresjon med grafer']],
+        ['Oppfølging over tid', ['Mål og skader med smertelogg', 'Vekt og kroppssammensetning med vektplan', 'Ukeoppfølging med vurdering og historikk', 'Syklus: fase, råd, kalender, prognose og symptomer', 'Ukesmaler og kopiering av planen']],
         ['Koblet sammen', ['Apple Helse, Health Connect og alle klokker: Garmin, Polar, Samsung, Huawei, Suunto, Coros, Fitbit og flere', 'Strava og Whoop', 'AI-coach: helhetsvurdering av restitusjon, kosthold og aktivitet', 'Chat med coachen din, og coachen kan følge deg']],
+      ],
+    },
+    topp: {
+      who: 'For deg som satser', tag: 'Alt i Utøver, pluss analysene toppidrettsutøvere bruker for å styre treningen.',
+      groups: [
+        ['Alt i Utøver, pluss', ['Hopphøyde målt med video fra mobilen', '3D-anatomi: hvilke muskler som er trent, hva som henger etter og hvor skadene sitter', 'Mønstre appen finner i dine data: søvn, form, kosthold og hvordan øktene kjennes']],
+        ['Mer AI', ['Full AI-coach med spørsmål og søk', 'Dobbelt så mange AI-vurderinger per dag']],
       ],
     },
     coaching: {
       who: 'For trenere og coacher', tag: 'Personlig 1:1-oppfølging av så mange utøvere du vil, med chat, planer og full oversikt.',
       groups: [
-        ['Alt i Pro, pluss', ['Følg så mange utøvere du vil', 'Utøverne dine får Pro inkludert']],
+        ['Alt i Toppidrettsutøver, pluss', ['Følg så mange utøvere du vil', 'Utøverne dine får Utøver inkludert']],
         ['Oversikt', ['Lagoversikt sortert etter hvem som trenger deg nå', 'Utøverprofil: dagsform forklart i klartekst, dagens innsjekk, 14-dagers trend, belastning, skader, mål og ukeoppfølging', 'Varsler ved rødt lys, nye notater i innsjekken, fullførte økter og kommentarer']],
         ['1:1-oppfølging', ['Chat med hver utøver: endre og slett meldinger, ferdige svar og «sett»', 'Kommenter økter, innsjekker, skader og ukeoppfølging rett i chatten', 'Minn utøveren på innsjekken med ett trykk']],
-        ['Planlegging', ['Lag ukeplaner med økter, øvelser, måltider og restitusjon for hver utøver', 'Ukesmaler du kan bruke på alle utøverne', 'Se hva som er gjort og hva utøveren har kommentert', 'Full AI-coach med søk og spørsmål']],
+        ['Planlegging', ['Lag ukeplaner med økter, øvelser, måltider og restitusjon for hver utøver', 'Ukesmaler du kan bruke på alle utøverne', 'Se hva som er gjort og hva utøveren har kommentert']],
       ],
     },
   };
   const COMPARE = [
-    ['Logg og plan'],
-    ['Logg økter og mat', true, true, true],
-    ['Puls-opptak med soner', true, true, true],
-    ['Ukeplan', '24 t', true, true],
-    ['Lagring og synk', false, true, true],
-    ['Oppfølging'],
-    ['Innsjekk og dagsform', false, true, true],
-    ['Trender og belastning', false, true, true],
-    ['Mål, skader, tester og vekt', false, true, true],
-    ['Syklus', false, true, true],
-    ['Klokker, Strava og Whoop', false, true, true],
-    ['AI-coach', false, 'Vurdering', 'Full'],
-    ['Chat med coach', false, true, true],
-    ['For coacher'],
-    ['Følg utøvere', false, false, 'Ubegrenset'],
-    ['Utøverprofil og lagoversikt', false, false, true],
-    ['Lag planer for utøvere', false, false, true],
-    ['Utøverne får Pro', false, false, true],
+    ['Logging'],
+    ['Logg økter, mat og innsjekk', true, true, true, true],
+    ['Puls-opptak med soner', true, true, true, true],
+    ['Ukeplan og ernæringsmåler', true, true, true, true],
+    ['Lagring og synk', true, true, true, true],
+    ['Analyse'],
+    ['Dagsform og trafikklys', false, true, true, true],
+    ['Trender, belastning og progresjon', false, true, true, true],
+    ['Mål, skader, vekt og syklus', false, true, true, true],
+    ['Klokker, Strava og Whoop', false, true, true, true],
+    ['AI-coach', false, 'Vurdering', 'Full', 'Full'],
+    ['Toppidrett'],
+    ['Videohopp og 3D-anatomi', false, false, true, true],
+    ['Mønstre i dine data', false, false, true, true],
+    ['For trenere'],
+    ['Følg utøvere', false, false, false, 'Ubegrenset'],
+    ['Lagoversikt og planer for utøvere', false, false, false, true],
+    ['Utøverne får Utøver', false, false, false, true],
   ];
 
   const SUB = {
@@ -3881,14 +3875,14 @@
           <section class="card">
             <h3>Følg en utøver</h3>
             <p class="muted small">Skriv inn koden du har fått. Utøveren må godkjenne forespørselen før du ser noe.
-              ${me.limit == null ? 'Coaching: ingen grense.' : 'Personlig oppfølging krever Coaching.'}</p>
+              ${me.limit == null ? 'Trener: ingen grense.' : 'Personlig oppfølging krever Trener.'}</p>
             <form data-form="accept-code" novalidate class="field" style="margin-top:10px">
               <input type="text" name="code" autocapitalize="characters" placeholder="F.eks. 1A2B3C4D" maxlength="8" required>
               <button class="btn block" type="submit" style="margin-top:10px">Send forespørsel</button>
             </form>
           </section>
           <h2>Utøvere du følger</h2>
-          <div class="list">${mine.length ? mine.map((l) => `<div class="item"><div><div class="t">${esc(l.person)}</div><div class="s">${l.locked ? 'Låst – krever Coaching' : l.status === 'approved' ? 'Godkjent' : 'Venter på godkjenning'}</div></div>
+          <div class="list">${mine.length ? mine.map((l) => `<div class="item"><div><div class="t">${esc(l.person)}</div><div class="s">${l.locked ? 'Låst – krever Trener' : l.status === 'approved' ? 'Godkjent' : 'Venter på godkjenning'}</div></div>
               <button class="btn small danger" data-action="unlink" data-id="${esc(l.id)}">${l.status === 'approved' ? 'Slutt å følge' : 'Trekk tilbake'}</button></div>`).join('') : '<div class="empty">Ingen ennå.</div>'}</div>`;
       }
       const asA = links ? links.asAthlete : [];
@@ -3961,6 +3955,7 @@
       const cur = tier();
       const until = (ms) => (ms ? new Date(ms).toLocaleDateString(LOC) : null);
       const pick = proPick || (cur !== 'free' ? cur : isCoach() ? 'coaching' : 'pro');
+      const PLAN_KEYS = ['free', 'pro', 'topp', 'coaching'];
       const P = PLAN_INFO[pick];
       const buyBtn = (plan, label) => !me
         ? `<button class="btn block" data-action="auth-open">Lag konto for å velge ${esc(label)}</button>`
@@ -3969,20 +3964,21 @@
       const cta = pick === cur ? `<div class="ok-note" style="margin:0"><b>Dette er abonnementet ditt.</b></div>`
         : pick === 'free' ? ''
         : isMod() ? ''
-        : pick === 'pro' ? (isCoach() ? '<p class="muted small" style="text-align:center">Pro er for utøvere. Som coach velger du Coaching.</p>' : buyBtn('pro', 'Pro'))
-        : isCoach() ? buyBtn('coaching', 'Coaching') : '<p class="muted small" style="text-align:center">Coaching er for trenere: lag en coach-konto for å følge utøvere. Følger en coach deg med Coaching, får du Pro inkludert.</p>';
-      const via = me && me.proVia ? `<div class="ok-note"><b>Pro er inkludert</b> fordi ${esc(me.proVia)} følger deg med Coaching.</div>` : '';
+        : pick === 'pro' || pick === 'topp' ? (isCoach() ? `<p class="muted small" style="text-align:center">${esc(TIER_TEXT[pick])} er for utøvere. Som coach velger du Trener.</p>` : buyBtn(pick, TIER_TEXT[pick]))
+        : isCoach() ? buyBtn('coaching', 'Trener') : '<p class="muted small" style="text-align:center">Trener er for coacher: lag en coach-konto for å følge utøvere. Følger en coach deg med Trener, får du Utøver inkludert.</p>';
+      const via = me && me.proVia ? `<div class="ok-note"><b>Utøver er inkludert</b> fordi ${esc(me.proVia)} følger deg med Trener.</div>` : '';
       const status = isMod() ? 'Du er moderator: alle funksjoner er inkludert, uten abonnement.'
-        : cur === 'coaching' ? `Coaching gjelder til ${esc(until(me.coachingUntil))}. Fornyes automatisk til du avslutter.`
-        : cur === 'pro' && !me.proVia ? `Pro gjelder til ${esc(until(me.proUntil))}. Fornyes automatisk til du avslutter.`
-        : cur === 'free' ? 'Du bruker Gratis: Logg og Plan. Oppgrader for å lagre alt og låse opp oppfølgingen.' : '';
+        : cur === 'coaching' ? `Trener gjelder til ${esc(until(me.coachingUntil))}. Fornyes automatisk til du avslutter.`
+        : cur === 'topp' ? `Toppidrettsutøver gjelder til ${esc(until(me.toppUntil))}. Fornyes automatisk til du avslutter.`
+        : cur === 'pro' && !me.proVia ? `Utøver gjelder til ${esc(until(me.proUntil))}. Fornyes automatisk til du avslutter.`
+        : cur === 'free' ? 'Du bruker Gratis: alt du logger lagres. Oppgrader for å se dagsform, trender og progresjon.' : '';
       const cell = (v) => (v === true ? '<span class="yes" aria-label="Med">✓</span>' : v === false ? '<span class="no" aria-label="Ikke med">–</span>' : `<span class="txt">${esc(v)}</span>`);
       return `${subHead('Abonnement')}
         ${via}
         <section class="card plan-now"><div class="row"><span class="muted small">Ditt abonnement</span><span class="pill ${cur === 'free' ? 'warn' : 'pro'}">${esc(isMod() ? 'Moderator' : TIER_TEXT[cur])}</span></div>
           ${status ? `<p class="small" style="margin:6px 0 0">${status}</p>` : ''}</section>
-        <div class="seg seg3 plan-seg" role="tablist" aria-label="Velg abonnement">
-          ${['free', 'pro', 'coaching'].map((k) => `<button type="button" role="tab" data-action="pro-pick" data-id="${k}" aria-pressed="${pick === k}">${esc(TIER_TEXT[k])}</button>`).join('')}</div>
+        <div class="seg seg4 plan-seg" role="tablist" aria-label="Velg abonnement">
+          ${PLAN_KEYS.map((k) => `<button type="button" role="tab" data-action="pro-pick" data-id="${k}" aria-pressed="${pick === k}">${esc(TIER_SHORT[k])}</button>`).join('')}</div>
         <section class="card plan-card p-${pick}">
           <div class="pc-top"><div><h3 style="margin:0">${esc(TIER_TEXT[pick])}</h3><span class="muted small">${esc(P.who)}</span></div>
             ${pick === 'free' ? '<span class="price-tag"><span class="amt">0 kr</span><span class="per">uten abonnement</span></span>' : priceTag(pick)}</div>
@@ -3993,9 +3989,9 @@
         </section>
         <h2>Sammenlign</h2>
         <section class="card cmp-card"><table class="cmp">
-          <thead><tr><th></th><th>Gratis</th><th>Pro</th><th>Coaching</th></tr></thead>
-          <tbody>${COMPARE.map((r) => (r.length === 1 ? `<tr class="cmp-h"><td colspan="4">${esc(r[0])}</td></tr>`
-            : `<tr><td>${esc(r[0])}</td><td>${cell(r[1])}</td><td>${cell(r[2])}</td><td>${cell(r[3])}</td></tr>`)).join('')}</tbody></table></section>
+          <thead><tr><th></th>${PLAN_KEYS.map((k) => `<th>${esc(TIER_SHORT[k])}</th>`).join('')}</tr></thead>
+          <tbody>${COMPARE.map((r) => (r.length === 1 ? `<tr class="cmp-h"><td colspan="5">${esc(r[0])}</td></tr>`
+            : `<tr><td>${esc(r[0])}</td>${r.slice(1).map((v) => `<td>${cell(v)}</td>`).join('')}</tr>`)).join('')}</tbody></table></section>
         ${isNative() && me ? `<button class="btn block ghost" style="margin-top:4px" data-action="pro-restore">Gjenopprett kjøp</button>
           <button class="btn block ghost" style="margin-top:10px" data-action="pro-manage">Administrer abonnement</button>` : ''}
         <p class="muted small" style="margin-top:14px">Abonnementene fornyes hver måned til de avsluttes, senest 24 timer før ny periode. Betales gjennom App Store eller Google Play. Se <a href="personvern.html" target="_blank" rel="noopener" style="color:var(--accent)">vilkår</a>.</p>`;
@@ -4021,9 +4017,10 @@
         <section class="card"><div class="grid2" style="margin:0">
           <div><div class="muted small">Brukere</div><b style="font-size:22px">${count(() => true)}</b></div>
           <div><div class="muted small">Coacher</div><b style="font-size:22px">${count((u) => u.role === 'coach')}</b></div>
-          <div><div class="muted small">Pro</div><b style="font-size:22px">${count((u) => u.tier === 'pro')}</b></div>
-          <div><div class="muted small">Coaching</div><b style="font-size:22px">${count((u) => u.tier === 'coaching')}</b></div></div></section>
-        <p class="muted small">Trykk på en bruker for å gi Pro eller Coaching, endre rolle, gjøre til moderator eller nullstille passord.</p>
+          <div><div class="muted small">Utøver</div><b style="font-size:22px">${count((u) => u.tier === 'pro')}</b></div>
+          <div><div class="muted small">Topp</div><b style="font-size:22px">${count((u) => u.tier === 'topp')}</b></div>
+          <div><div class="muted small">Trener</div><b style="font-size:22px">${count((u) => u.tier === 'coaching')}</b></div></div></section>
+        <p class="muted small">Trykk på en bruker for å gi Utøver, Toppidrettsutøver eller Trener, endre rolle, gjøre til moderator eller nullstille passord.</p>
         <div class="field" style="margin-top:8px"><input type="search" id="admin-q" placeholder="Søk etter navn eller brukernavn" value="${esc(adminQuery)}" autocomplete="off"></div>
         <div class="list" id="admin-list">${rows}</div>
         <section class="card" style="margin-top:24px"><h3>Nullstill appen</h3>
@@ -4269,7 +4266,6 @@
       return Object.assign({}, x, { portions: (r && r.portions) || [] });
     },
     add(item, grams, meal, date, portion, amt) {
-      if (!isPaid()) return null; // Gratis: ingenting lagres
       const entry = {
         id: uid(), date, meal, grams: Math.round(grams * 10) / 10,
         name: item.name, brand: item.brand || '', source: item.source, ref: item.id, n: item.n, proc: item.proc || undefined,
@@ -4315,7 +4311,7 @@
     async photo(file, mode) {
       if (!file) return;
       if (!Recipe.aiOn()) {
-        if (mode === 'plate') { toast(AI.level() === 'none' ? 'Matbilde med AI er med i Pro.' : 'AI er ikke satt opp på serveren ennå.', true); return; }
+        if (mode === 'plate') { toast(AI.level() === 'none' ? 'Matbilde med AI er med i Utøver.' : 'AI er ikke satt opp på serveren ennå.', true); return; }
         await Recipe.ocrImage(file);
         return;
       }
@@ -4390,7 +4386,6 @@
       return dish;
     },
     build(fallbackName) {
-      if (!isPaid()) return null;
       const T = Recipe.totals();
       const name = Recipe.name.trim() || fallbackName || '';
       if (!name) { toast('Gi retten et navn', true); return null; }
@@ -4497,11 +4492,6 @@
   }
 
   function foodHomeCard() {
-    if (!isPaid()) {
-      return `<h2>Kosthold</h2>
-      <button class="card tap" data-action="food-open"><b>Hva er i maten?</b>
-        <div class="muted small">Søk eller skann strekkoden, og se om den har mye protein, fiber, sukker eller umettet fett, med alle vitaminer og mineraler.</div></button>`;
-    }
     const t = today();
     const list = Food.entries(t);
     return `<h2>Kosthold i dag</h2>
@@ -4515,23 +4505,7 @@
       <button type="button" data-action="log-mode" data-id="mat" aria-pressed="${logMode === 'mat'}">Mat</button></div>`;
   }
 
-  function viewMatFree() {
-    return `<div class="screen-head"><h1>Logg</h1></div>
-      ${logSeg()}
-      <div class="row" style="gap:10px;margin-bottom:12px">
-        <button class="btn" style="flex:1" data-action="food-add">Søk etter mat</button>
-        <button class="btn ghost scanbtn" data-action="food-scan" aria-label="Skann strekkode eller QR-kode">${SCAN_ICON}<span>Skann</span></button></div>
-      <section class="card"><h3>Sjekk hva som er i maten</h3>
-        <p class="muted small">Søk på navn eller skann strekkoden. Du får en kort vurdering av protein, karbohydrater, fett og salt,
-          og kan trykke på pilen for alle vitaminer og mineraler.</p></section>
-      <button type="button" class="card tap" data-action="rec-new" style="width:100%;text-align:left"><h3>Sjekk en hel rett</h3>
-        <p class="muted small" style="margin:0">Lim inn ingredienslisten eller ta bilde av den, og se hva en porsjon inneholder.</p></button>
-      ${proLock('Matdagbok og dagsinntak', 'Lagre det du spiser og se kalorier, makro og vitaminer for hele dagen mot målet ditt.')}
-      <p class="muted small" style="margin-top:16px">Næringsinnhold fra Matvaretabellen (Mattilsynet), Livsmedelsverket, USDA FoodData Central, norske dagligvarer via Kassalapp og Open Food Facts.</p>`;
-  }
-
   function viewMat() {
-    if (!isPaid()) return viewMatFree();
     const d = Food.date || today();
     const entries = Food.entries(d);
     const label = d === today() ? 'I dag' : d === PC.addDays(today(), -1) ? 'I går'
@@ -4604,12 +4578,12 @@
 
   function foodResultsHtml() {
     const r = Food.results;
-    const dishes = isPaid() ? (state.dishes || []).map(dishItem) : [];
+    const dishes = (state.dishes || []).map(dishItem);
     const q = (Food.query || '').trim().toLowerCase();
     const myHits = (q ? dishes.filter((d) => d.name.toLowerCase().includes(q)) : dishes).slice(0, 10);
     const mine = myHits.length ? `<h4 class="sec">Mine retter</h4><div class="list">${myHits.map((x) => foodHitHtml(x, dishes.indexOf(x), 'dishes')).join('')}</div>` : '';
     if (r == null) {
-      const rec = isPaid() ? Food.recent() : [];
+      const rec = Food.recent();
       return mine + (rec.length ? `<h4 class="sec">Nylig brukt</h4><div class="list">${rec.slice(0, 15).map((x, i) => foodHitHtml(x, i, 'recent')).join('')}</div>`
         : mine ? '' : '<p class="muted small" style="text-align:center;margin:18px 0">Skriv for eksempel «havregryn», «egg» eller et merke som «Tine».<br>Eller skann strekkoden på pakken.</p>');
     }
@@ -4792,7 +4766,7 @@
   function foodAmountSheet(item, meal, grams) {
     const portions = (item.portions || []).filter((p) => p.g > 0);
     const g = grams || item.lastGrams || (portions[0] && portions[0].g) || 100;
-    const paid = isPaid();
+    const paid = true;
     return `<form data-form="food-add" novalidate>
       <p class="muted small" style="margin-top:-6px">${esc(item.brand ? item.brand + ' · ' : '')}${esc(SOURCE_TEXT[item.source] || '')} · ${kcalText(item)}</p>
       ${amountFieldHtml(item, g, grams ? null : item.lastAmt || (!item.lastGrams && portions[0] ? { k: PC.unitsFor(item).find((u) => u.g === portions[0].g && u.k !== 'g')?.k, q: 1 } : null))}
@@ -4932,8 +4906,7 @@
       <div class="rec-list">${Recipe.lines.map(recipeRowHtml).join('')}</div>
       <button type="button" class="addrow" data-action="rec-addline">+ ${esc(tr('Legg til ingrediens'))}</button>
       ${T.count && !plate ? `<h4 class="sec">Vurdering</h4><p class="muted small" style="margin:-4px 2px 8px">Energi og mettet fett gjelder én porsjon. Øvrige tall er per 100 g.</p><div id="rec-ins">${foodInsightsHtml(T.n, T.totalG / serv)}</div>` : ''}
-      ${!isPaid() ? proLock('Lagre retter', 'Lagre retten og logg den med ett trykk neste gang. Vurderingen over er gratis.')
-    : plate ? `<button type="button" class="btn block" style="margin-top:14px" data-action="rec-log">${esc(tr('Logg måltidet'))}</button>
+      ${plate ? `<button type="button" class="btn block" style="margin-top:14px" data-action="rec-log">${esc(tr('Logg måltidet'))}</button>
          <button type="button" class="btn block ghost" style="margin-top:10px" data-action="rec-save-log">${esc(tr('Lagre som rett og logg'))}</button>`
       : `<button type="button" class="btn block" style="margin-top:14px" data-action="rec-save">${Recipe.editId ? 'Lagre endringene' : 'Lagre retten'}</button>
          <button type="button" class="btn block ghost" style="margin-top:10px" data-action="rec-save-log">Lagre og logg én porsjon</button>`}
@@ -6659,7 +6632,7 @@
       return !isFollower() && !localStorage.getItem(this.key() + '.v2');
     },
     build() {
-      const pro = unlocked() ? '' : ' <span class="pill pro">Pro</span>';
+      const pro = unlocked() ? '' : ' <span class="pill pro">Utøver</span>';
       if (isFollower()) {
         return [
           { ic: 'hei', t: 'Velkommen, coach', p: 'Tenata gjør det enkelt å følge utøverne dine 1:1: se hvordan de har det, lag planer og skriv sammen. Her er det viktigste på ett minutt.' },
@@ -7043,7 +7016,7 @@
 
   // ---------- Ark (bottom sheet) ----------
 
-  // Moderator: én bruker. Gi eller fjern Pro/Coaching, endre rolle, moderator og passord.
+  // Moderator: én bruker. Gi eller fjern Utøver/Toppidrettsutøver/Trener, endre rolle, moderator og passord.
   function adminUserSheet(u) {
     const until = (t) => (t && t > Date.now() ? 'til ' + new Date(t).toLocaleDateString(LOC) : '');
     const plan = (key, label, desc) => {
@@ -7053,11 +7026,11 @@
         <div class="row"><h3 style="margin:0">${label}</h3>${has ? `<span class="pill pro">Aktiv ${esc(until(t))}</span>` : '<span class="pill">Ikke gitt</span>'}</div>
         <p class="muted small" style="margin:6px 0 10px">${desc}</p>
         <div class="chips">${[[30, '1 måned'], [90, '3 måneder'], [365, '1 år'], [3650, 'Uten slutt']].map(([d, l]) =>
-          `<button type="button" class="chip" data-action="admin-pro" data-id="${esc(u.id)}" data-plan="${key === 'coaching' ? 'coaching' : 'pro'}" data-days="${d}">${l}</button>`).join('')}
-          ${has ? `<button type="button" class="chip" style="color:var(--red)" data-action="admin-pro" data-id="${esc(u.id)}" data-plan="${key === 'coaching' ? 'coaching' : 'pro'}" data-days="0">Fjern</button>` : ''}</div></section>`;
+          `<button type="button" class="chip" data-action="admin-pro" data-id="${esc(u.id)}" data-plan="${key}" data-days="${d}">${l}</button>`).join('')}
+          ${has ? `<button type="button" class="chip" style="color:var(--red)" data-action="admin-pro" data-id="${esc(u.id)}" data-plan="${key}" data-days="0">Fjern</button>` : ''}</div></section>`;
     };
     const self = u.id === me.id;
-    return `<p class="muted small" style="margin-top:-6px">@${esc(u.username)} · ${esc(TIER_TEXT[u.tier] || 'Gratis')}${u.proVia ? ` (Pro via ${esc(u.proVia)})` : ''}${u.createdAt ? ' · med siden ' + new Date(u.createdAt).toLocaleDateString(LOC) : ''}</p>
+    return `<p class="muted small" style="margin-top:-6px">@${esc(u.username)} · ${esc(TIER_TEXT[u.tier] || 'Gratis')}${u.proVia ? ` (Utøver via ${esc(u.proVia)})` : ''}${u.createdAt ? ' · med siden ' + new Date(u.createdAt).toLocaleDateString(LOC) : ''}</p>
       <section class="card" style="padding:14px"><h3 style="margin:0 0 10px">Rolle</h3>
         <div class="seg" role="group" aria-label="Rolle" style="margin:0">
           <button type="button" data-action="admin-role" data-id="${esc(u.id)}" data-role="utover" aria-pressed="${u.role !== 'coach'}">Utøver</button>
@@ -7065,8 +7038,9 @@
         <div class="setting" style="cursor:default;padding:12px 0 0"><span>Moderator<br><span class="muted small">Alle funksjoner, kan gi tilgang til andre</span></span>
           ${u.fixedModerator ? '<span class="pill">Fast</span>' : self ? '<span class="pill">Deg</span>'
             : `<button type="button" class="btn small ${u.moderator ? 'danger' : 'ghost'}" data-action="admin-mod" data-id="${esc(u.id)}" data-on="${u.moderator ? '0' : '1'}">${u.moderator ? 'Fjern' : 'Gjør til moderator'}</button>`}</div></section>
-      ${plan('pro', 'Pro', 'Lagrer alt, score, resultater og matdagbok.')}
-      ${plan('coaching', 'Coaching', 'Alt i Pro og personlig oppfølging av utøvere. Utøverne coachen følger får Pro inkludert.')}
+      ${plan('pro', 'Utøver', 'Dagsform, trender, progresjon og AI-vurdering.')}
+      ${plan('topp', 'Toppidrettsutøver', 'Alt i Utøver, pluss videohopp, 3D-anatomi, mønstre og full AI-coach.')}
+      ${plan('coaching', 'Trener', 'Alt, og personlig oppfølging av utøvere. Utøverne treneren følger får Utøver inkludert.')}
       ${self ? '' : `<button type="button" class="btn block ghost" data-action="admin-reset" data-id="${esc(u.id)}" data-name="${esc(u.name)}">Nullstill passord</button>`}`;
   }
 
@@ -7220,7 +7194,7 @@
   function cycleNow() { return cycleOn() && !menoOn() ? PC.cycleInfo(state.periods, today(), { cycleLen: state.athlete.cycleLen, periodLen: state.athlete.periodLen }) : null; }
 
   // ---------- AI-coach (Claude på serveren) ----------
-  // Nivå fra serveren: 'full' (Coaching og utøvere med coach), 'tracking' (Pro: bare vurdering), 'none' (Gratis).
+  // Nivå fra serveren: 'full' (Toppidrettsutøver, Trener og utøvere med coach), 'tracking' (Utøver: bare vurdering), 'none' (Gratis).
   // Vurderingen regnes alltid ut lokalt (PC.assessAthlete). AI-rådene hentes på toppen, høyst hver 6. time automatisk.
   const AI_INS_KEY = 'pc.ai.ins';
   const AI = {
@@ -7256,7 +7230,7 @@
     },
     async run(scope, q) {
       q = String(q || '').trim();
-      if (this.level() !== 'full') { toast(this.level() === 'tracking' ? 'AI-søk er med i Coaching. Pro har AI-vurdering av kosthold og restitusjon.' : 'AI-søk er med i Coaching', true); return; }
+      if (this.level() !== 'full') { toast(this.level() === 'tracking' ? 'AI-søk er med i Toppidrettsutøver. Utøver har AI-vurdering av kosthold og restitusjon.' : 'AI-søk er med i Toppidrettsutøver', true); return; }
       if (q.length < 2) { toast('Skriv hva du leter etter først', true); return; }
       if (!this.ready()) { toast('AI-coachen er ikke satt opp ennå', true); return; }
       if (scope !== 'food') await Ex.load().catch(() => {});
@@ -7284,7 +7258,7 @@
         <summary><span class="sdot st-${m.status}"></span><b>${esc(tr(m.label))}</b><span class="as-v st-${m.status}">${esc(tr(m.verdict))}</span></summary>
         <p>${esc(m.tip)}</p>${ai && ai.markers[m.k] && m.status !== 'unknown' ? `<p class="ai-tip"><span class="ai-mark">${glyph('spark')}</span> ${esc(ai.markers[m.k])}</p>` : ''}</details>`).join('');
     let foot = '';
-    if (lvl === 'none') foot = `<button class="ai-lock" data-go="mer" data-sub="pro"><span class="ai-mark">${glyph('spark')}</span> ${esc(tr('Personlige AI-råd er med i Pro og Coaching'))}</button>`;
+    if (lvl === 'none') foot = `<button class="ai-lock" data-go="mer" data-sub="pro"><span class="ai-mark">${glyph('spark')}</span> ${esc(tr('Personlige AI-råd er med i Utøver og Toppidrettsutøver'))}</button>`;
     else if (!AI.ready()) foot = `<p class="muted small">${esc(tr('AI-coachen er ikke satt opp på serveren ennå. Rådene over er appens egne.'))}</p>`;
     else {
       const status = AI.loading ? tr('AI-coachen ser på tallene…') : AI.err ? AI.err : ai ? `${tr('AI-råd oppdatert')} ${new Date(c.at).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}` : tr('Personlige råd fra AI-coachen');
@@ -7328,7 +7302,7 @@
   function aiButton(scope) {
     const lvl = AI.level();
     if (lvl === 'none' || isFollower()) return '';
-    return `<button type="button" class="ai-btn${lvl === 'full' ? '' : ' locked'}" data-action="ai-ask" data-scope="${scope}"><span class="ai-mark">${glyph('spark')}</span> ${esc(tr(scope === 'food' ? 'Spør AI hva du bør spise' : 'Spør AI om øvelser'))}${lvl === 'full' ? '' : ' · Coaching'}</button>`;
+    return `<button type="button" class="ai-btn${lvl === 'full' ? '' : ' locked'}" data-action="ai-ask" data-scope="${scope}"><span class="ai-mark">${glyph('spark')}</span> ${esc(tr(scope === 'food' ? 'Spør AI hva du bør spise' : 'Spør AI om øvelser'))}${lvl === 'full' ? '' : ' · Topp'}</button>`;
   }
   function connectSrc() {
     return { health: Health.enabled() ? Health.data : null, healthName: Health.name(), whoop: Connect.get('whoop'), strava: Connect.get('strava'), cycle: cycleNow(), cycleSource: 'Syklus', checkins: state.checkins };
@@ -8597,7 +8571,6 @@
       const item = Food.pick;
       const grams = numOrNull(fd.get('grams'));
       if (!item) return ['Velg en matvare', true];
-      if (!isPaid()) return ['Matdagboken krever Pro', true];
       if (!(grams > 0 && grams <= 5000)) return ['Skriv inn mengden, f.eks. 2 ss eller 150 g', true];
       const meal = String(fd.get('meal') || 'snacks');
       const d = Food.date || today();
@@ -8675,7 +8648,7 @@
       else if (sessDraft.sprints) s.sprints = sessDraft.sprints;
       logSession(s, planId);
       sessDraft = null;
-      return [isPaid() ? 'Økt lagret i loggen og planen · belastning ' + Math.round(PC.sessionLoad(s)) : 'Økt lagret for i dag'];
+      return [isPaid() ? 'Økt lagret i loggen og planen · belastning ' + Math.round(PC.sessionLoad(s)) : 'Økt lagret i loggen og planen'];
     },
     test(fd) {
       const value = numOrNull(fd.get('value'));
@@ -9167,6 +9140,7 @@
       if (go.dataset.go !== tab) AI.reset();
       tab = go.dataset.go;
       sub = go.dataset.sub || null;
+      if (go.dataset.planPick) proPick = go.dataset.planPick;
       if (FOLG_SUBS.includes(sub)) tab = isFollower() ? 'hjem' : 'innsjekk';
       if (tab === 'innsjekk') wiz = null;
       if (sub === 'folgere') loadLinks().then(render);
@@ -9537,7 +9511,6 @@
     }
     if (action === 'wiz-start' || action === 'wiz-edit') {
       tab = 'innsjekk'; sub = null;
-      if (!unlocked()) { wiz = null; render(); return; }
       startWizard();
       if (action === 'wiz-edit') { const i = wizSteps().findIndex((x) => x.id === id); if (i >= 0) { wiz.step = i; wiz.single = true; } }
       render(); window.scrollTo(0, 0); return;
@@ -9632,7 +9605,7 @@
     if (action === 'sess-photo-del' && sessDraft) { delete sessDraft.photo; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     if (action === 'sess-back' && sessDraft) { sessDraft.step = 1; render(); return; }
     if (action === 'sess-rpe' && sessDraft) { sessDraft.rpe = Number(id); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-    if (action === 'jump-video') { Jump.open(id); return; }
+    if (action === 'jump-video') { if (!isTopp()) { proPick = 'topp'; tab = 'mer'; sub = 'pro'; render(); window.scrollTo(0, 0); toast(tr('Hopp målt med video er med i Toppidrettsutøver')); return; } Jump.open(id); return; }
     if (action === 'jv-close') { Jump.close(); return; }
     if (action === 'jv-run') { Jump.run(); return; }
     if (action === 'jv-fps') { Jump.fps = Number(id); if (Jump.frames) { Jump.frames = null; Jump.run(); } else { const c = $('#jv-ctl .jv-fps'); if (c) c.outerHTML = Jump.fpsHtml(); } return; }
@@ -10303,7 +10276,7 @@
       await this.init();
       const P = this.plugin();
       const offerings = await P.getOfferings();
-      // Én «offering» per abonnement i RevenueCat: «pro» og «coaching».
+      // Én «offering» per abonnement i RevenueCat: «pro» (Utøver), «topp» og «coaching» (Trener).
       const off = (offerings.all && offerings.all[CFG.plans[plan].offering]) || null;
       const pkg = off && off.availablePackages && off.availablePackages[0];
       if (!pkg) throw new Error('Fant ikke abonnementet i butikken. Prøv igjen senere.');
@@ -10326,7 +10299,7 @@
       // Webhooken kommer vanligvis innen sekunder.
       for (let i = 0; i < 10; i++) {
         await refreshMe();
-        if (plan === 'coaching' ? me.coaching : isPaid()) return;
+        if (plan === 'coaching' ? me.coaching : plan === 'topp' ? isTopp() : isPaid()) return;
         await new Promise((r) => setTimeout(r, 1500));
       }
     },
@@ -10575,7 +10548,6 @@
     }
     if (isFollower() && !coachStartShown) { coachStartShown = true; if (tab === 'hjem' && !sub) tab = 'start'; }
     if (!tabsFor().includes(tab)) tab = isFollower() ? 'start' : 'hjem';
-    pruneFree();
     renderTabbar();
     const fn = VIEWS[tab] || viewHjem;
     const keep = document.activeElement && document.activeElement.id;

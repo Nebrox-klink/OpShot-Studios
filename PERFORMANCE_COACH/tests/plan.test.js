@@ -34,9 +34,10 @@ async function run() {
     const coach = await reg('trener', 'coach');
     const fam = await reg('mamma', 'utover'); // admin = moderator
 
-    // Gratis: planen lagres bare på enheten
+    // Gratis: planen lagres også
     let r = await call('POST', '/api/plan', { date: '2026-12-07', title: 'x' }, ath.token);
-    assert.equal(r.status, 402);
+    assert.equal(r.status, 201);
+    await call('DELETE', `/api/plan/${r.data.item ? r.data.item.id : (r.data.items || [])[0].id}`, null, ath.token);
     await call('POST', `/api/admin/users/${ath.user.id}/pro`, { plan: 'pro', days: 30 }, fam.token);
 
     // Egen plan (Pro)
