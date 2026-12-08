@@ -2911,3 +2911,26 @@ button.en-day.today .en-l { text-decoration: underline; text-underline-offset: 3
 @keyframes rpSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .rp-spin { animation-duration: 2.4s; } }
 .rp-shot { display: block; width: 100%; max-height: 200px; object-fit: cover; border-radius: 16px; margin: 0 0 12px; }
+
+/* Energiuka: boks per dag. Høyde = mål, oransje fyll = spist, full = målet er nådd. Tallet står inne i boksen. */
+.en-week { height: 132px; align-items: stretch; gap: 5px; }
+.en-week .en-day { justify-content: flex-end; min-width: 0; }
+.en-week .en-bar { position: relative; width: 100%; max-width: 44px; height: auto; display: block; border-radius: 10px; overflow: hidden;
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface-2)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 34%, transparent); }
+.en-week .en-day:not(.train) .en-bar { background: color-mix(in srgb, var(--accent) 7%, var(--surface-2)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 20%, transparent); }
+.en-week .en-day.fut.planned .en-bar { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, var(--surface-2)) 0 5px, color-mix(in srgb, var(--accent) 9%, var(--surface-2)) 5px 10px); }
+.en-week .en-day .en-bar .en-fill { position: absolute; left: 0; right: 0; bottom: 0; display: block; border-radius: 0; background: linear-gradient(to top, var(--accent), color-mix(in srgb, var(--accent) 78%, #ffb36b)); transition: height .5s cubic-bezier(.2,.8,.2,1); }
+.en-week .en-day.part .en-bar .en-fill { border-top: 2px solid color-mix(in srgb, #fff 55%, var(--accent)); }
+.en-week .en-n { position: absolute; left: 0; right: 0; top: 6px; text-align: center; font: 700 10.5px/1 var(--round); font-variant-numeric: tabular-nums; color: var(--ink); letter-spacing: -0.02em; }
+.en-week .en-day.full .en-n { color: #fff; }
+.en-week .en-ok { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); color: #fff; display: grid; }
+.en-week .en-ok .glyph { width: 15px; height: 15px; stroke-width: 2.6; }
+.en-week .en-day.on .en-bar { outline: 2px solid var(--ink); outline-offset: 2px; }
+.en-week .en-day.on .en-bar i { outline: 0; }
+.en-leg { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0 2px; font-size: 12px; color: var(--muted); }
+.en-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.en-leg i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+.en-leg .lg-f { background: var(--accent); }
+.en-leg .lg-t { background: color-mix(in srgb, var(--accent) 13%, var(--surface-2)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 34%, transparent); }
+.en-leg .lg-p { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 40%, var(--surface-2)) 0 3px, color-mix(in srgb, var(--accent) 12%, var(--surface-2)) 3px 6px); }
+@media (prefers-reduced-motion: reduce) { .en-week .en-fill { transition: none; } }

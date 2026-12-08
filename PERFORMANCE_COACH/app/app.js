@@ -142,7 +142,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '109'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '110'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1110,14 +1110,20 @@
     const max = Math.max(...W.days.map((x) => x.kcal));
     const min = Math.min(...W.days.map((x) => x.kcal));
     const letters = ['M', 'T', 'O', 'T', 'F', 'L', 'S'];
+    // Hver dag er en boks: høyden er målet, oransje fyll er det som er spist (helt full når målet er nådd).
+    // Tallet inne i boksen er målet i kcal. Dager fremover er bare omrisset (stripet når trening er planlagt).
     const bars = W.days.map((x, i) => {
-      const h = max === min ? 70 : 38 + Math.round((x.kcal - min) / (max - min) * 62);
-      return `<button type="button" data-action="en-day" data-id="${x.date}" class="en-day${x.date === t ? ' on' : ''}${x.date === t0 ? ' today' : ''}${x.sessions ? ' train' : ''}${x.planned ? ' planned' : ''}" title="${fmt(x.kcal, 0)} kcal">
-        <span class="en-k">${fmt(Math.round(x.kcal / 100) / 10, 1)}k</span>
-        <span class="en-bar"><i style="height:${h}%"></i></span>
+      const h = max === min ? 78 : 56 + Math.round((x.kcal - min) / (max - min) * 44);
+      const ate = x.date <= t0 ? PC.foodTotals(Food.entries(x.date)).sum.kcal || 0 : 0;
+      const p = x.kcal ? Math.min(100, Math.round(ate / x.kcal * 100)) : 0;
+      const st = x.date > t0 ? 'fut' : p >= 100 ? 'full' : p > 0 ? 'part' : 'none';
+      const lbl = `${wname(x.date)}: mål ${fmt(x.kcal, 0)} kcal${x.date <= t0 ? `, spist ${fmt(ate, 0)} kcal` : ''}${x.sessions ? `, ${x.sessions} ${x.sessions === 1 ? 'økt' : 'økter'}` : ', hviledag'}`;
+      return `<button type="button" data-action="en-day" data-id="${x.date}" class="en-day ${st}${x.date === t ? ' on' : ''}${x.date === t0 ? ' today' : ''}${x.sessions ? ' train' : ''}${x.planned ? ' planned' : ''}" aria-label="${esc(lbl)}" aria-pressed="${x.date === t}">
+        <span class="en-bar" style="height:${h}%"><i class="en-fill" style="height:${p}%"></i><span class="en-n">${Math.round(x.kcal)}</span>${st === 'full' ? `<span class="en-ok">${glyph('ok')}</span>` : ''}</span>
         <span class="en-dots">${'<b></b>'.repeat(Math.min(3, x.sessions))}</span>
         <span class="en-l">${letters[i]}</span></button>`;
     }).join('');
+    const legend = `<div class="en-leg"><span><i class="lg-f"></i>Spist</span><span><i class="lg-t"></i>Mål</span><span><i class="lg-p"></i>Planlagt trening</span></div>`;
     const tipIc = !tip ? '' : tip.tone === 'warn' ? 'alert' : tip.tone === 'ok' ? 'ok' : 'bulb';
     const miss = W.need.missing && W.need.missing.length ? `<p class="muted small en-miss">Legg inn ${esc(PC.joinList ? PC.joinList(W.need.missing) : W.need.missing.join(', '))} under <button type="button" class="back small" data-open-sheet="onboard-profile">Profil</button> for et riktigere tall.</p>` : '';
     return `<section class="card energy-card">
@@ -1135,6 +1141,7 @@
         ${isToday ? quick : `<button type="button" class="back small en-back" data-action="en-day" data-id="${t0}">Tilbake til i dag</button>`}
         ${tip ? `<div class="en-tip t-${tip.tone}">${glyph(tipIc)}<p>${esc(tip.text)}</p></div>` : ''}
         <div class="en-week" role="group" aria-label="Energibehov denne uken, velg dag">${bars}</div>
+        ${legend}
         <p class="muted small en-foot">Sveip eller trykk på en dag for å se målet. Snitt ${fmt(W.avg, 0)} kcal per dag denne uken. Treningsdager får mer energi og karbohydrater, hviledager mindre. Protein er likt hver dag.${W.custom ? ' Bygger på målet du har satt under Kosthold.' : ''}</p>
         ${W.need.lowEA ? `<p class="small en-warn">${glyph('alert', 'inl')} Svarene i kartleggingen kan tyde på at kroppen får for lite energi. Målet viser derfor ikke underskudd.</p>` : ''}
         ${miss}
