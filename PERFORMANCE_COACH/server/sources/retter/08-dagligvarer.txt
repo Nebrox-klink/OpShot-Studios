@@ -1,0 +1,10 @@
+# Vanlige dagligvarer som mangler i de offisielle tabellene. Typiske verdier fra varedeklarasjoner i norske butikker.
+kyllingkjottdeig|Kyllingkjøttdeig, rå|kylling kjøttdeig kyllingdeig|130,20,0,5.5,1.6,0,0,0.2|pakke:400;porsjon:150
+kalkunkjottdeig|Kalkunkjøttdeig, rå|kalkun kjøttdeig kalkundeig|135,20,0,6,1.8,0,0,0.2|pakke:400;porsjon:150
+proteinpulver|Proteinpulver, myseprotein (whey)|proteinpulver myseprotein whey protein shake|380,75,8,6,3,5,1,0.6|1 skje:30
+proteinbar|Proteinbar|proteinbar protein bar|360,33,35,12,6,4,8,0.6|1 bar:55
+proteinpudding|Proteinpudding|protein pudding proteinpudding|75,10,6,1.3,0.8,4,0.3,0.2|1 beger:200
+proteinyoghurt|Proteinyoghurt, naturell|protein yoghurt proteinyoghurt|60,10,4,0.3,0.2,4,0,0.1|1 beger:150
+sportsdrikk|Sportsdrikk (isotonisk)|sportsdrikk isotonisk elektrolytt|26,0,6.4,0,0,6,0,0.12|flaske 0,5 l:500
+sriracha|Sriracha (chilisaus)|sriracha chilisaus hot sauce|95,2,19,1,0.2,16,1,5.5|ts:5;ss:15
+risvafler|Riskaker, naturell|riskake riskaker risvaffel risvafler|385,8,81,3,0.6,0.5,4,0.1|1 stk:8

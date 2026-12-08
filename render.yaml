@@ -22,6 +22,8 @@ services:
         sync: false
       - key: FDC_API_KEY      # gratis nøkkel fra fdc.nal.usda.gov/api-key-signup (USDA-matvarer og strekkoder)
         sync: false
+      - key: KASSAL_API_KEY   # gratis nøkkel fra kassal.app/api (alle norske dagligvarekjeder, søk og strekkoder)
+        sync: false
       - key: WHOOP_CLIENT_ID  # fra developer.whoop.com (Koble til Whoop)
         sync: false
       - key: WHOOP_CLIENT_SECRET

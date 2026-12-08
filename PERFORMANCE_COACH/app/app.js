@@ -142,7 +142,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '108'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '109'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -3736,7 +3736,7 @@
   // Hver loggført matvare lagrer næringsinnhold per 100 g, så dagbok og summer virker uten nett.
 
   const SCAN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8V5.5a2 2 0 0 1 2-2H8M16 3.5h2.5a2 2 0 0 1 2 2V8M20.5 16v2.5a2 2 0 0 1-2 2H16M8 20.5H5.5a2 2 0 0 1-2-2V16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 8v8M10 8v8M12.5 8v8M15 8v8M17.5 8v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-  const SOURCE_TEXT = { mvt: 'Matvaretabellen', slv: 'Livsmedelsverket (Sverige)', fdc: 'USDA (USA)', off: 'Open Food Facts', est: 'Estimat for en typisk rett', egen: 'Egen', dish: 'Egen rett' };
+  const SOURCE_TEXT = { mvt: 'Matvaretabellen', slv: 'Livsmedelsverket (Sverige)', fdc: 'USDA (USA)', off: 'Open Food Facts', kassal: 'Norsk dagligvare (Kassalapp)', est: 'Estimat for en typisk rett', egen: 'Egen', dish: 'Egen rett' };
   const NUT = Object.fromEntries(PC.NUTRIENTS.map((x) => [x.k, x]));
 
   const Food = {
@@ -4048,7 +4048,7 @@
       <button type="button" class="card tap" data-action="rec-new" style="width:100%;text-align:left"><h3>Sjekk en hel rett</h3>
         <p class="muted small" style="margin:0">Lim inn ingredienslisten eller ta bilde av den, og se hva en porsjon inneholder.</p></button>
       ${proLock('Matdagbok og dagsinntak', 'Lagre det du spiser og se kalorier, makro og vitaminer for hele dagen mot målet ditt.')}
-      <p class="muted small" style="margin-top:16px">Næringsinnhold fra Matvaretabellen (Mattilsynet), Livsmedelsverket, USDA FoodData Central og Open Food Facts.</p>`;
+      <p class="muted small" style="margin-top:16px">Næringsinnhold fra Matvaretabellen (Mattilsynet), Livsmedelsverket, USDA FoodData Central, norske dagligvarer via Kassalapp og Open Food Facts.</p>`;
   }
 
   function viewMat() {
@@ -4090,7 +4090,7 @@
           <em>${fmt((x.n.kcal || 0) * x.totalG / 100 / (x.servings || 1), 0)}</em></button>`).join('')}
         <button type="button" class="fd-new" data-action="rec-new"><span class="fd-add" aria-hidden="true">+</span><span><b>Ny rett</b><small>Fra ingrediensliste eller bilde</small></span></button>
       </section>
-      <p class="muted small fd-src">Næringsinnhold fra Matvaretabellen (Mattilsynet), Livsmedelsverket, USDA FoodData Central og Open Food Facts. Merkevarer i Open Food Facts legges inn av frivillige og kan mangle vitaminer og mineraler.</p>`;
+      <p class="muted small fd-src">Næringsinnhold fra Matvaretabellen (Mattilsynet), Livsmedelsverket, USDA FoodData Central, norske dagligvarer via Kassalapp og Open Food Facts. Merkevarer i Open Food Facts legges inn av frivillige og kan mangle vitaminer og mineraler.</p>`;
   }
 
   // Hva hver matvare i dagboken viser: kcal, kJ eller makro (protein, karbo, fett). Lagres på enheten.

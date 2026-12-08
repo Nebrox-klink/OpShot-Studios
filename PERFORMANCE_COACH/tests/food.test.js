@@ -346,7 +346,34 @@ async function run() {
   const noKey = [];
   await createFood({ fetch: async (url) => { noKey.push(url); return { ok: false, status: 404, json: async () => null }; }, fdcKey: '', slv: false, cacheFile: path.join(dir, 'nk.json') }).barcode('12345678905');
   assert.ok(noKey.every((u) => !u.includes('nal.usda')));
+
+  // Kassalapp: norske dagligvarer fra alle kjedene, bare med nøkkel. Nøkkelen sendes i header.
+  const kp = { id: 7, name: 'Aromasopp 250g', brand: 'Bama', ean: '7039610000318', weight: 250, weight_unit: 'g',
+    nutrition: [{ code: 'energi_kj', amount: 92 }, { code: 'energi_kcal', amount: 22 }, { code: 'protein', amount: 3.1 }, { code: 'karbohydrater', amount: 0.3 }, { code: 'fett_totalt', amount: 0.3 }, { code: 'mettet_fett', amount: 0.1 }, { code: 'salt', amount: 0 }] };
+  const ck = SO_compact(kp);
+  assert.deepEqual([ck.id, ck.source, ck.n.kcal, ck.n.prot, ck.n.fat, ck.n.sat, ck.portions[0].g], ['kassal:7039610000318', 'kassal', 22, 3.1, 0.3, 0.1, 250]);
+  assert.equal(SO_compact({ name: 'Tom', nutrition: [{ code: 'energi_kcal', amount: 0 }] }), null, 'uten næringsinnhold vises ikke');
+  const kcalls = [];
+  const kFetch = async (url, opt) => {
+    kcalls.push({ url, auth: opt.headers.Authorization });
+    const u = new URL(url);
+    if (u.hostname === 'kassal.app' && u.pathname === '/api/v1/products') return { ok: true, status: 200, json: async () => ({ data: [kp, Object.assign({}, kp, { id: 8 })] }) };
+    if (u.hostname === 'kassal.app' && u.pathname.startsWith('/api/v1/products/ean/')) return { ok: true, status: 200, json: async () => ({ data: { ean: kp.ean, products: [kp], nutrition: kp.nutrition } }) };
+    return { ok: false, status: 404, json: async () => null };
+  };
+  const kFile = path.join(dir, 'kassal-mvt.json');
+  fs.writeFileSync(kFile, JSON.stringify({ v: 2, at: Date.now(), foods: [{ id: 's', name: 'Sjampinjong, champignon, rå', kw: '', group: '6.2', source: 'mvt', n: { kcal: 22, prot: 3 }, portions: [] }] }));
+  const kFood = createFood({ fetch: kFetch, kassalKey: 'k-nøkkel', fdcKey: '', slv: false, cacheFile: kFile });
+  const ks = await kFood.search('aromasopp');
+  assert.equal(ks.items[0].name, 'Sjampinjong, champignon, rå', 'butikknavn finner matvaren i Matvaretabellen');
+  assert.equal(ks.items.filter((x) => x.source === 'kassal').length, 1, 'samme strekkode fra flere kjeder vises én gang');
+  assert.equal((await kFood.barcode(kp.ean)).id, 'kassal:' + kp.ean);
+  assert.ok(kcalls.filter((c) => c.url.includes('kassal.app')).every((c) => c.auth === 'Bearer k-nøkkel' && !c.url.includes('k-nøkkel')));
+  const noK = [];
+  await createFood({ fetch: async (url) => { noK.push(url); return { ok: false, status: 404, json: async () => null }; }, kassalKey: '', fdcKey: '', slv: false, cacheFile: kFile }).search('aromasopp');
+  assert.ok(noK.every((u) => !u.includes('kassal.app')), 'uten nøkkel spørres ikke Kassalapp');
   console.log('food: alle tester bestått');
 }
 
+const SO_compact = (p) => require('../server/food.js').compactKassal(p);
 run().catch((e) => { console.error(e); process.exit(1); });

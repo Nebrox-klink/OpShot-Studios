@@ -13,9 +13,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const R = require('./recipe.js');
 const { DISHES } = require('./sources/retter.js');
+const { withAliases } = require('./aliases.js');
 
 const MVT_URL = 'https://www.matvaretabellen.no/api/nb/foods.json';
 const OFF_SEARCH = 'https://search.openfoodfacts.org/search';
+const KASSAL = 'https://kassal.app/api/v1/';
 const OFF_PRODUCT = 'https://world.openfoodfacts.org/api/v2/product/';
 const OFF_FIELDS = 'code,product_name,product_name_nb,product_name_no,brands,nutriments,serving_quantity,serving_size,quantity,additives_tags,additives_original_tags,nova_group,ingredients_text,ingredients_text_nb,ingredients_text_no,ingredients_text_en';
 const USER_AGENT = 'Tenata/1.0 (treningsapp; matvaresok)';
@@ -184,6 +186,37 @@ function compactOff(p) {
   return item;
 }
 
+// ---------- Kassalapp (norske dagligvarer) ----------
+// Varer fra alle de store norske dagligvarekjedene, med næringsinnhold fra varedeklarasjonen.
+// Brukes bare når serveren har KASSAL_API_KEY.
+const KASSAL_CODES = [
+  ['kcal', /^energi_kcal$|kalorier|kcal/], ['prot', /^protein/], ['carb', /^karbohydrat/], ['sat', /^mettet/],
+  ['fat', /^fett/], ['sugar', /^sukker/], ['fiber', /^kostfiber|^fiber/], ['salt', /^salt/],
+];
+function compactKassal(p, nutrition) {
+  if (!p || !p.name) return null;
+  const ean = String(p.ean || '').replace(/\D/g, '');
+  const n = {};
+  for (const x of nutrition || p.nutrition || []) {
+    const code = String(x.code || x.display_name || '').toLowerCase();
+    const v = Number(x.amount);
+    if (!isFinite(v) || v < 0) continue;
+    if (/kj/.test(code) && !/kcal/.test(code)) { if (n.kcal == null) n.kj = v; continue; }
+    const hit = KASSAL_CODES.find(([, re]) => re.test(code));
+    if (hit && n[hit[0]] == null) n[hit[0]] = round(v);
+  }
+  if (n.kcal == null && n.kj != null) n.kcal = round(n.kj / 4.184);
+  delete n.kj;
+  if (n.kcal == null || ![n.kcal, n.prot, n.carb, n.fat].some((v) => v > 0)) return null;
+  const portions = [];
+  const w = Number(p.weight);
+  const unit = String(p.weight_unit || '').toLowerCase();
+  const g = unit === 'kg' || unit === 'l' ? w * 1000 : unit === 'g' || unit === 'ml' ? w : 0;
+  if (g > 0 && g <= 3000) portions.push({ name: 'hele pakken', g: round(g) });
+  const brand = String(p.brand || p.vendor || '').slice(0, 40);
+  return { id: 'kassal:' + (ean || p.id), code: ean || undefined, name: String(p.name).trim().slice(0, 80), brand, source: 'kassal', n, portions };
+}
+
 // ---------- Søk ----------
 
 function scoreMvt(f, q, qWords) {
@@ -193,6 +226,8 @@ function scoreMvt(f, q, qWords) {
   let s = 10;
   if (name === q) s += 100;
   if (name.startsWith(q)) s += 40;
+  // Butikknavnet er nøyaktig det man søkte på («lompe» → «Potetlompe»): like godt som navnet.
+  if (f.alias && words(f.alias).includes(q)) s += 70;
   const first = name.split(/[ ,]+/)[0];
   if (first === qWords[0]) s += 25;
   else if (first.startsWith(qWords[0])) s += 10;
@@ -296,6 +331,8 @@ function createFood(options = {}) {
   const searchCache = new Map();
   const fdcCache = new Map();
   const fdcKey = options.fdcKey !== undefined ? options.fdcKey : (process.env.FDC_API_KEY || '');
+  const kassalKey = options.kassalKey !== undefined ? options.kassalKey : (process.env.KASSAL_API_KEY || '');
+  const kassalCache = new Map();
   // Livsmedelsverket: egen liste i tester, false slår den av.
   const slvList = () => (options.slv === false ? [] : Array.isArray(options.slv) ? options.slv : loadSlv());
 
@@ -400,19 +437,44 @@ function createFood(options = {}) {
     return list;
   }
 
+  // Kassalapp: søk på navn. Samme vare selges i flere kjeder, så like strekkoder slås sammen.
+  async function searchKassal(q) {
+    if (offline || !kassalKey) return [];
+    const hit = kassalCache.get('q:' + q);
+    if (hit && Date.now() - hit.at < 6 * 3600 * 1000) return hit.value;
+    const u = new URL(KASSAL + 'products');
+    u.searchParams.set('search', q);
+    u.searchParams.set('size', '40');
+    const j = await getJson(u.toString(), { Authorization: 'Bearer ' + kassalKey });
+    const seen = new Set();
+    const list = ((j && j.data) || []).map((p) => compactKassal(p)).filter((x) => x && !seen.has(x.code || x.id) && seen.add(x.code || x.id));
+    remember(kassalCache, 'q:' + q, list);
+    return list;
+  }
+  async function barcodeKassal(code) {
+    if (offline || !kassalKey) return null;
+    const j = await getJson(KASSAL + 'products/ean/' + code, { Authorization: 'Bearer ' + kassalKey });
+    const d = j && j.data;
+    if (!d) return null;
+    const p = (d.products || [])[0];
+    return p ? compactKassal(Object.assign({ ean: d.ean || code }, p), d.nutrition && d.nutrition.length ? d.nutrition : p.nutrition) : null;
+  }
+
   async function search(query) {
     const q = norm(query).slice(0, 60);
     const qWords = words(q);
     if (q.length < 2 || !qWords.length) return { items: [] };
-    const [table, branded, fdc] = await Promise.all([
+    const [table, branded, fdc, shop] = await Promise.all([
       loadMvt().catch(() => ({ foods: [] })),
       searchOff(q).catch((e) => { console.warn('Open Food Facts:', e.message); return null; }),
       searchFdc(q).catch((e) => { console.warn('USDA FoodData Central:', e.message); return []; }),
+      searchKassal(q).catch((e) => { console.warn('Kassalapp:', e.message); return []; }),
     ]);
-    const strip = ([, f]) => { const { kw, group, en, ...rest } = f; return rest; };
+    const foods = withAliases(table.foods);
+    const strip = ([, f]) => { const { kw, group, en, alias, ...rest } = f; return rest; };
     const rank = (list, max) => list.map((f) => [scoreMvt(f, q, qWords), f]).filter(([x]) => x != null).sort((a, b) => b[0] - a[0]).slice(0, max).map(strip);
     // Offisielle kilder først: Matvaretabellen, så Livsmedelsverket og USDA. Open Food Facts (dugnad) til slutt.
-    const mvtHits = rank(table.foods, 12);
+    const mvtHits = rank(foods, 12);
     const slvHits = rank(slvList(), mvtHits.length >= 8 ? 4 : 8);
     const fdcGeneric = fdc.filter((x) => !x.code).slice(0, mvtHits.length + slvHits.length >= 8 ? 3 : 6);
     const fdcBranded = fdc.filter((x) => x.code).slice(0, 10);
@@ -420,8 +482,15 @@ function createFood(options = {}) {
     // Rettene kommer først bare når de treffer minst like godt som beste matvare i tabellen.
     const best = (list) => list.reduce((m, f) => { const x = scoreMvt(f, q, qWords); return x != null && x > m ? x : m; }, -Infinity);
     const estHits = rank(DISHES, 10).map((f) => Object.assign({}, f, { n: Object.assign({}, f.n), portions: f.portions.slice() }));
-    const estFirst = estHits.length && best(DISHES) >= best(table.foods);
-    const items = (estFirst ? estHits.concat(mvtHits) : mvtHits.concat(estHits)).concat(slvHits, fdcGeneric, fdcBranded, (branded || []).slice(0, 12));
+    const estFirst = estHits.length && best(DISHES) >= best(foods);
+    // Merkevarer: norske butikkvarer (Kassalapp) først, så Open Food Facts uten dem vi alt har.
+    // Varer uten energi, protein, karbo og fett er som regel feil registrert og vises sist.
+    const shopRanked = rank(shop, 15);
+    const codes = new Set(shopRanked.map((x) => x.code).filter(Boolean));
+    const empty = (x) => ![x.n.kcal, x.n.prot, x.n.carb, x.n.fat].some((v) => v > 0);
+    const offList = (branded || []).filter((x) => !codes.has(x.code));
+    const offSorted = offList.filter((x) => !empty(x)).concat(offList.filter(empty)).slice(0, 12);
+    const items = (estFirst ? estHits.concat(mvtHits) : mvtHits.concat(estHits)).concat(slvHits, shopRanked, fdcGeneric, fdcBranded, offSorted);
     return { items, brandedUnavailable: branded == null };
   }
 
@@ -431,7 +500,8 @@ function createFood(options = {}) {
     const hit = productCache.get(code);
     if (hit && Date.now() - hit.at < 24 * 3600 * 1000) return hit.value;
     if (offline) return null;
-    let item = await barcodeFdc(code).catch((e) => { console.warn('USDA FoodData Central:', e.message); return null; });
+    let item = await barcodeKassal(code).catch((e) => { console.warn('Kassalapp:', e.message); return null; });
+    if (!item) item = await barcodeFdc(code).catch((e) => { console.warn('USDA FoodData Central:', e.message); return null; });
     if (!item) {
       const j = await getJson(OFF_PRODUCT + code + '.json?fields=' + OFF_FIELDS);
       item = j && j.status === 1 && j.product ? compactOff(Object.assign({ code }, j.product)) : null;
@@ -444,8 +514,9 @@ function createFood(options = {}) {
   // Parsede linjer → matvare fra Matvaretabellen (ellers Open Food Facts) og gram.
   async function matchLines(parsed) {
     const table = await loadMvt().catch(() => ({ foods: [] }));
-    const strip = (f) => { if (!f) return null; const { kw, group, ...rest } = f; return rest; };
-    const lines = parsed.map((l) => ({ l, items: R.matchIngredient(l.name, table.foods).items }));
+    const strip = (f) => { if (!f) return null; const { kw, group, alias, ...rest } = f; return rest; };
+    const foods = withAliases(table.foods).concat(DISHES.filter((d) => /^est:(kylling|kalkun|protein|sportsdrikk|sriracha|risvafler)/.test(d.id)));
+    const lines = parsed.map((l) => ({ l, items: R.matchIngredient(l.name, foods).items }));
     let off = 0;
     await Promise.all(lines.map(async (x) => {
       if (x.items.length || off >= 6 || offline) return;
@@ -491,4 +562,4 @@ function createFood(options = {}) {
   return { search, barcode, loadMvt, recipe, recipeItems };
 }
 
-module.exports = { createFood, compactMvt, compactOff, compactFdc, processing, gtinVariants, loadSlv, MAP };
+module.exports = { createFood, compactKassal, compactMvt, compactOff, compactFdc, processing, gtinVariants, loadSlv, MAP };
