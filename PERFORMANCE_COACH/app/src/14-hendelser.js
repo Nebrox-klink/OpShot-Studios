@@ -176,6 +176,8 @@
       toast({ system: 'Følger telefonen', light: 'Lys modus', dark: 'Mørk modus' }[themeBtn.dataset.themeSet]);
       return;
     }
+    const advBtn = t.closest('[data-adv-day]');
+    if (advBtn) { const i = Number(advBtn.dataset.advDay); advDay = advDay === i ? null : i; render(); return; }
     const ccBtn = t.closest('[data-cc]');
     if (ccBtn) { ccOpen = ccOpen === ccBtn.dataset.cc ? null : ccBtn.dataset.cc; render(); return; }
     const trendBtn = t.closest('[data-home-trend]');
@@ -497,6 +499,7 @@
     }
     if (action === 'export') { exportJson(); return; }
     if (action === 'log-mode') { logMode = id === 'mat' ? 'mat' : 'okt'; render(); window.scrollTo(0, 0); return; }
+    if (action === 'adv-plan') { advToPlan(); return; }
     if (action === 'food-open') { tab = 'okter'; logMode = 'mat'; Food.date = today(); render(); window.scrollTo(0, 0); return; }
     if (action === 'food-add') { Food.meal = id || PC.mealFor(); openSheet('food-search'); return; }
     if (action === 'rec-new') { Recipe.start(); openSheet('recipe'); return; }

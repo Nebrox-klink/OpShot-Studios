@@ -338,6 +338,30 @@ test('signaler: alle svar samles og påvirker form, råd og ernæring', () => {
   assert.equal(PC.signals({}, t).flags.sick, false);
 });
 
+test('ukestruktur: mange harde økter i underskudd gir færre harde dager og delt program', () => {
+  const t = '2026-12-07';
+  const sessions = [];
+  for (let i = 0; i < 28; i++) if (i % 7 < 6) sessions.push({ date: PC.addDays(t, -i), type: 'styrke', title: 'Fullkropp', minutes: 60, rpe: 8 });
+  const athlete = { goal: 'vektned', weightKg: 82, heightCm: 180, birthYear: 1995, sex: 'mann', activity: 'lav' };
+  const a = PC.trainingAdvice({ athlete, sessions, checkins: [] }, t);
+  assert.ok(a.deficit);
+  assert.equal(a.hardMax, 3);
+  assert.equal(a.split.name, 'Overkropp og underkropp');
+  assert.equal(a.week.filter((d) => d.intensity === 'hard').length, 3);
+  assert.ok(a.week.some((d) => d.kind === 'hvile'));
+  assert.equal(a.items[0].key, 'deficit-hard');
+  assert.ok(a.evidence.some((e) => e.key === 'deficit' && /Murphy/.test(e.src)));
+  // Ingen harde dager rett etter hverandre i forslaget.
+  for (let i = 0; i < 6; i++) assert.ok(!(a.week[i].intensity === 'hard' && a.week[i + 1].intensity === 'hard'));
+  // Utholdenhet: de fleste øktene rolige.
+  const b = PC.trainingAdvice({ athlete: { goal: 'utholdenhet' }, sessions: sessions.map((s) => Object.assign({}, s, { type: 'kondisjon', title: 'Intervaller' })) }, t);
+  assert.ok(b.week.filter((d) => d.intensity === 'hard').length <= 3);
+  assert.ok(b.items.some((x) => x.key === 'polar'));
+  // For lite data: ingen forslag.
+  assert.equal(PC.trainingAdvice({ sessions: sessions.slice(0, 3) }, t), null);
+  assert.ok(PC.computeState({ athlete, sessions, checkins: [] }, t).recs.some((x) => /harde dager/.test(x)));
+});
+
 test('smart minne: mønstre i egne data og anonyme fellesmønstre', () => {
   const t = '2026-12-07';
   const sessions = [], checkins = [];

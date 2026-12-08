@@ -468,6 +468,7 @@
       out.push(`Vektkutt, risiko ${s.weight.risk}: ${detail}. Diskuter plan med lege eller ernæringsfysiolog før videre kutt.`);
     }
     if (s.signals) out.push(...signalTips(s.signals));
+    if (s.advice && s.advice.headline) out.push(s.advice.headline);
     if (s.patterns && s.patterns.length) { const w = s.patterns.find((x) => !x.good) || s.patterns[0]; out.push(`Mønster i dataene dine: ${w.text} ${w.tip}`); }
     if (!out.length) out.push('Ingen varsler. Gjennomfør planlagt økt og registrer RPE etterpå.');
     return out;
@@ -631,6 +632,23 @@
       if (r && r.d > 0) out.push({ key: 'sleep-sore', area: 'sovn', good: false, n: r.n, strength: r.d,
         text: 'Netter under 6,5 timer gir en stivere kropp dagen etter.', tip: 'Søvn er den billigste restitusjonen du har.' });
     }
+    // 9. Uker med mange harde økter og hvordan øktene kjennes uka etter.
+    {
+      const wk = {};
+      const mon = (d) => addDays(d, -((new Date(d + 'T12:00:00').getDay() + 6) % 7));
+      for (const s of ss) { const w = mon(s.date); const o = wk[w] = wk[w] || { hard: 0, feel: [] }; if (num(Number(s.rpe)) >= 7) o.hard++; if (num(s.feel) > 0) o.feel.push(num(s.feel)); }
+      const heavy = [], light = [];
+      for (const w of Object.keys(wk)) {
+        const nx = wk[addDays(w, 7)];
+        if (!nx || !nx.feel.length) continue;
+        const f = mean(nx.feel);
+        if (wk[w].hard >= 4) heavy.push(f); else if (wk[w].hard <= 2) light.push(f);
+      }
+      const r = splitDiff(light, heavy, 3, 0.3);
+      if (r && r.d > 0) out.push({ key: 'hard-weeks', area: 'plan', good: false, n: r.n, strength: r.d,
+        text: `Uka etter en uke med fire eller flere harde økter kjennes øktene ${nf(r.d)} poeng tyngre (av 5).`,
+        tip: 'To eller tre harde økter i uka og resten rolige passer deg bedre.' });
+    }
     // 8. Det samme som går igjen i ukeoppfølgingen.
     {
       const rv = (p.reviews || []).slice().sort((a, b) => b.weekStart.localeCompare(a.weekStart)).slice(0, 6);
@@ -644,6 +662,180 @@
       }
     }
     return out.sort((a, b) => b.strength - a.strength);
+  }
+
+  // ---------- Ukestruktur: evidensbaserte forslag ----------
+  // Ser på de siste fire ukene: hvor mange økter og harde økter, hvordan styrketreningen er delt opp,
+  // energibalansen og formen. Foreslår en uke med færre harde og flere rolige dager når det trengs,
+  // og et oppsett (fullkropp, overkropp/underkropp eller push/pull/bein) som passer antall styrkedager.
+  const UPPER_R = ['bryst', 'rygg', 'skuldre', 'armer'], LOWER_R = ['lar', 'sete', 'baklar', 'legger'];
+  function strengthFocus(s) {
+    const w = sessionRegions(s);
+    if (!w) return 'ukjent';
+    const u = UPPER_R.reduce((a, k) => a + (w[k] || 0), 0), l = LOWER_R.reduce((a, k) => a + (w[k] || 0), 0);
+    if (u >= 1 && l >= 1) return 'full';
+    return u > l ? 'over' : l > u ? 'under' : 'ukjent';
+  }
+  const EVIDENCE = {
+    deficit: { text: 'I et kaloriunderskudd bygger du mindre muskler, mens styrken kan holdes godt. Behold de tunge løftene, men kutt antall sett og antall harde dager.', src: 'Murphy og Koehler 2022, Helms mfl. 2014' },
+    reds: { text: 'For lite energi over tid gir dårligere restitusjon og flere sykdommer og skader.', src: 'IOC-konsensus om RED-S 2023' },
+    freq: { text: 'Hver muskelgruppe trent to ganger i uka gir mer muskelvekst enn én gang.', src: 'Schoenfeld, Ogborn og Krieger 2016' },
+    split: { text: 'Fullkropp og delt program gir like god fremgang når den ukentlige mengden er lik. Velg oppsettet som passer uka og restitusjonen din.', src: 'Schoenfeld, Grgic og Krieger 2019, Ramos-Campo mfl. 2024' },
+    rest48: { text: 'Samme muskelgruppe trenger omtrent 48 timer mellom harde økter.', src: 'ACSM 2009' },
+    polar: { text: 'Utholdenhetsutøvere i verdenstoppen gjør rundt 80 prosent av treningen rolig og 20 prosent hardt.', src: 'Seiler 2010, Stöggl og Sperlich 2014' },
+    concurrent: { text: 'Harde intervaller rett før tung beintrening svekker styrkeøkta. Legg dem samme dag med noen timers mellomrom, eller med en rolig dag mellom.', src: 'Wilson mfl. 2012' },
+    strength2: { text: 'Voksne anbefales styrketrening minst to dager i uka. Det tar vare på muskler og skjelett og gjør også utholdenhetsutøvere bedre.', src: 'WHO 2020, Rønnestad og Mujika 2014' },
+    rest: { text: 'Minst én hel hviledag i uka gir kroppen tid til å hente seg inn.', src: 'ACSM 2009' },
+  };
+  const SPLITS = {
+    2: { name: 'Fullkropp', list: ['Fullkropp A', 'Fullkropp B'] },
+    3: { name: 'Fullkropp', list: ['Fullkropp A', 'Fullkropp B', 'Fullkropp A'] },
+    4: { name: 'Overkropp og underkropp', list: ['Overkropp', 'Underkropp', 'Overkropp', 'Underkropp'] },
+    5: { name: 'Push, pull, bein', list: ['Push', 'Pull', 'Bein', 'Overkropp', 'Underkropp'] },
+    6: { name: 'Push, pull, bein', list: ['Push', 'Pull', 'Bein', 'Push', 'Pull', 'Bein'] },
+  };
+  const SPLIT_EX = {
+    'Fullkropp A': 'Knebøy, benkpress, roing, planke', 'Fullkropp B': 'Markløft, skulderpress, pull-ups, utfall',
+    Overkropp: 'Benkpress, roing, skulderpress, nedtrekk', Underkropp: 'Knebøy, rumensk markløft, utfall, tåhev',
+    Push: 'Benkpress, skulderpress, dips, triceps', Pull: 'Roing, pull-ups, nedtrekk, biceps', Bein: 'Knebøy, rumensk markløft, utfall, tåhev',
+  };
+  const mondayOf = (d) => addDays(d, -((new Date(d + 'T12:00:00').getDay() + 6) % 7));
+  function trainingAdvice(p, today) {
+    p = p || {};
+    // Tar både hele tilstanden (med athlete) og et ferdig sammenslått utøverobjekt.
+    if (p.athlete) {
+      const lw = (p.checkins || []).filter((c) => Number(c.bodyMassKg) > 0).sort((a, b) => b.date.localeCompare(a.date))[0];
+      p = Object.assign({}, p.athlete, { weightKg: lw ? Number(lw.bodyMassKg) : p.athlete.weightKg, sessions: p.sessions, checkins: p.checkins,
+        profileAnswers: p.profile && p.profile.answers, reviews: p.reviews, foods: p.foods, injuries: p.injuries });
+    }
+    const t = today || dayKey(new Date());
+    const ss = (p.sessions || []).filter((s) => s && s.date >= addDays(t, -27) && s.date <= t);
+    if (ss.length < 4) return null;
+    const first = ss.reduce((a, s) => (s.date < a ? s.date : a), t);
+    const weeks = Math.max(2, (daysBetween(first, t) + 1) / 7);
+    const per = (n) => Math.round(n / weeks * 10) / 10;
+    const rpe = (s) => num(Number(s.rpe)) || 0;
+    const hard = (s) => rpe(s) >= 7;
+    const isStr = (s) => s.type === 'styrke' || s.type === 'kraft';
+    const isSport = (s) => s.type === 'teknikk' || s.type === 'sparring' || s.type === 'kamp';
+    const days = new Set(ss.map((s) => s.date));
+    const cur = { sessions: per(ss.length), days: per(days.size), hard: per(ss.filter(hard).length),
+      strength: per(ss.filter(isStr).length), endurance: per(ss.filter((s) => s.type === 'kondisjon').length), sport: per(ss.filter(isSport).length) };
+    // Harde styrkeøkter på samme muskler to dager på rad.
+    const strByDate = {};
+    for (const s of ss) if (isStr(s) && hard(s)) (strByDate[s.date] = strByDate[s.date] || []).push(strengthFocus(s));
+    let backToBack = 0;
+    for (const d of Object.keys(strByDate)) {
+      const nx = strByDate[addDays(d, 1)];
+      if (nx && strByDate[d].some((a) => nx.some((b) => a === b || a === 'full' || b === 'full'))) backToBack++;
+    }
+    const foci = ss.filter(isStr).map(strengthFocus);
+    const fullShare = foci.length ? foci.filter((x) => x === 'full').length / foci.length : 0;
+    const goal = goalOf(p);
+    const need = energyNeeds(p, t);
+    const sg = signals(p, t);
+    const deficitPlan = !!(need && need.cutOk);
+    const deficitEaten = !!(need && sg.intakeKcal != null && sg.intakeDays >= 4 && sg.intakeKcal < (need.base + need.training) * 0.9);
+    const deficit = deficitPlan || deficitEaten;
+    const strained = !!(sg.flags.sick || sg.flags.lowFeel || sg.flags.lowSleep || sg.flags.tired);
+    let H = goal === 'utholdenhet' ? 3 : goal === 'helse' ? 3 : 4;
+    if (deficit) H = Math.min(H, 3);
+    if (strained) H -= 1;
+    H = Math.max(2, H);
+    // Hvor mange økter av hvert slag uka skal ha. Antall økter holdes omtrent som nå, men høyst seks.
+    let S = Math.max(2, Math.min(deficit ? 4 : 6, Math.round(cur.strength)));
+    let K = Math.min(4, Math.round(cur.sport));
+    let E = Math.round(cur.endurance);
+    if (goal === 'utholdenhet') E = Math.max(3, E);
+    if (deficit && goal === 'vektned') E = Math.max(2, E);
+    // Kuttes i denne rekkefølgen til uka har høyst seks økter: rolig kondisjon først, så det som ikke er hovedtreningen.
+    const minE = goal === 'utholdenhet' ? 3 : 1, endu = goal === 'utholdenhet';
+    const strFirst = cur.strength >= cur.sport;
+    const steps = [() => E > minE && E--].concat(strFirst
+      ? [() => K > 2 && K--, () => !endu && E > 0 && E--, () => S > 2 && S--]
+      : [() => S > 2 && S--, () => K > 2 && K--, () => !endu && E > 0 && E--], [() => E > 0 && E--, () => K > 0 && K--]);
+    while (S + K + E > 6) { for (const f of steps) if (f()) break; }
+    const split = SPLITS[S];
+    // Prioritet for de harde dagene følger målet.
+    const slots = [];
+    for (let i = 0; i < K; i++) slots.push({ type: 'sport' });
+    for (let i = 0; i < S; i++) slots.push({ type: 'styrke' });
+    for (let i = 0; i < E; i++) slots.push({ type: 'kondisjon' });
+    const order = goal === 'utholdenhet' ? ['kondisjon', 'styrke', 'sport'] : goal === 'prestasjon' && K ? ['sport', 'styrke', 'kondisjon'] : ['styrke', 'sport', 'kondisjon'];
+    const maxHard = { kondisjon: goal === 'utholdenhet' ? 2 : 1, styrke: S >= 4 ? (goal === 'utholdenhet' ? 1 : 3) : (goal === 'utholdenhet' ? 1 : 2), sport: 2 };
+    let left = Math.min(H, slots.length);
+    for (const ty of order) {
+      let n = 0;
+      for (const sl of slots) if (sl.type === ty && left > 0 && n < maxHard[ty] && !sl.hard) { sl.hard = true; n++; left--; }
+    }
+    for (const ty of order) for (const sl of slots) if (sl.type === ty && left > 0 && !sl.hard) { sl.hard = true; left--; }
+    const hardSlots = slots.filter((x) => x.hard), easySlots = slots.filter((x) => !x.hard);
+    const HD = { 1: [2], 2: [0, 3], 3: [0, 2, 4], 4: [0, 2, 4, 6], 5: [0, 1, 3, 4, 6], 6: [0, 1, 2, 3, 4, 5] }[hardSlots.length] || [];
+    const week = Array.from({ length: 7 }, (_, i) => ({ day: i, slot: null }));
+    hardSlots.forEach((sl, i) => { week[HD[i]].slot = sl; });
+    const free = week.filter((d) => !d.slot);
+    // Rolige økter rett etter en hard dag, hviledagen sist i uka eller før en hard dag.
+    free.sort((a, b) => (week[(b.day + 6) % 7].slot && week[(b.day + 6) % 7].slot.hard ? 1 : 0) - (week[(a.day + 6) % 7].slot && week[(a.day + 6) % 7].slot.hard ? 1 : 0) || a.day - b.day);
+    easySlots.forEach((sl, i) => { if (free[i]) free[i].slot = sl; });
+    let si = 0;
+    const sportName = (p.sport && sportOf(p.sport).label) || 'Idrettsøkt';
+    const SHORT = { 'Fullkropp A': 'Full A', 'Fullkropp B': 'Full B', Overkropp: 'Over', Underkropp: 'Under', Intervaller: 'Intervall', 'Rolig kondisjon': 'Rolig' };
+    const out = week.map((d) => {
+      const sl = d.slot;
+      if (!sl) return { day: d.day, kind: 'hvile', title: 'Hvile', intensity: 'hvile', details: 'Gåtur eller lett mobilitet hvis du vil.' };
+      if (sl.type === 'styrke') {
+        const name = split.list[si++ % split.list.length];
+        return { day: d.day, kind: 'trening', sessionType: 'styrke', title: name, intensity: sl.hard ? 'hard' : 'moderat',
+          minutes: sl.hard ? 60 : 45, rpe: sl.hard ? 8 : 6,
+          details: `${SPLIT_EX[name]}. ${sl.hard ? 'Tunge sett, 1–2 repetisjoner i reserve.' : 'Samme vekter, færre sett (2–3). Stopp 3 repetisjoner før det stopper.'}` };
+      }
+      if (sl.type === 'kondisjon') return { day: d.day, kind: 'trening', sessionType: 'kondisjon', title: sl.hard ? 'Intervaller' : 'Rolig kondisjon',
+        intensity: sl.hard ? 'hard' : 'lett', minutes: sl.hard ? 45 : 40, rpe: sl.hard ? 8 : 3,
+        details: sl.hard ? 'For eksempel 4 x 4 minutter hardt med 3 minutter rolig pause.' : 'Så rolig at du kan snakke hele veien (sone 1–2).' };
+      return { day: d.day, kind: 'trening', sessionType: sl.hard ? 'sparring' : 'teknikk', title: sl.hard ? `${sportName}: hard økt` : `${sportName}: teknikk`,
+        intensity: sl.hard ? 'hard' : 'moderat', minutes: sl.hard ? 75 : 60, rpe: sl.hard ? 8 : 5,
+        details: sl.hard ? 'Kamp, sparring eller spillform i høyt tempo.' : 'Teknikk og taktikk i rolig tempo.' };
+    });
+    for (const d of out) d.short = d.kind === 'hvile' ? 'Hvile' : SHORT[d.title] || (d.sessionType === 'teknikk' ? 'Idrett' : d.sessionType === 'sparring' ? 'Kamp' : d.title);
+    // Funn, viktigst først.
+    const items = [], ev = new Set();
+    if (deficit && cur.hard >= 4) {
+      items.push({ key: 'deficit-hard', warn: true, text: `Du har hatt ${nf(cur.hard)} harde økter i uka samtidig som du ${deficitPlan ? 'har et mål med kaloriunderskudd' : 'har spist mindre enn du forbruker'}.`,
+        tip: `Gå ned til ${H} harde dager og gjør resten rolige. Behold de tunge løftene, men kutt antall sett.` });
+      ev.add('deficit'); ev.add('reds');
+    } else if (strained && cur.hard >= 3) {
+      items.push({ key: 'strained', warn: true, text: 'Søvnen, formen eller øktfølelsen tyder på at du ikke henter deg helt inn.', tip: `Hold deg til ${H} harde dager denne uka, og gjør resten rolige.` });
+    } else if (!deficit && cur.hard > H + 0.5) {
+      items.push({ key: 'many-hard', warn: true, text: `Du har hatt ${nf(cur.hard)} harde økter i uka.`, tip: `${H} harde dager og resten rolige gir bedre restitusjon og mer igjen for de harde.` });
+    }
+    if (deficit && !items.length) ev.add('deficit');
+    if (backToBack >= 2) {
+      items.push({ key: 'back-to-back', warn: true, text: `Du har trent hardt på de samme musklene to dager på rad ${backToBack} ganger de siste fire ukene.`, tip: 'La det gå to døgn før de samme musklene tas hardt igjen.' });
+      ev.add('rest48');
+    }
+    if (cur.strength >= 3.5 && fullShare >= 0.6) {
+      items.push({ key: 'split', text: `Du trener fullkropp rundt ${Math.round(cur.strength)} ganger i uka.`, tip: S >= 4 ? `Bytt til ${split.name.toLowerCase()} med ${S} styrkedager, så får hver muskelgruppe tid til å hente seg inn mellom de harde øktene.`
+          : `Gå ned til ${S} fullkroppsøkter med minst én dag mellom, så får musklene hentet seg inn.` });
+      ev.add('split'); ev.add('rest48');
+    }
+    if (cur.strength < 1.5) {
+      items.push({ key: 'strength', text: `Du styrketrener ${cur.strength ? nf(cur.strength) + ' gang' + (cur.strength === 1 ? '' : 'er') : 'ikke'} i uka.`,
+        tip: deficit ? 'To styrkeøkter i uka tar vare på musklene mens vekten går ned.' : 'To styrkeøkter i uka holder for å ta vare på og bygge muskler.' });
+      ev.add('strength2'); ev.add('freq');
+    } else ev.add('freq');
+    if ((goal === 'utholdenhet' || cur.endurance >= 3) && cur.sessions && cur.hard / cur.sessions > 0.35) {
+      items.push({ key: 'polar', text: `${Math.round(cur.hard / cur.sessions * 100)} prosent av øktene dine er harde.`, tip: 'Gjør de fleste øktene rolige, så får du mer ut av de harde.' });
+      ev.add('polar');
+    }
+    if (cur.days >= 6.5) { items.push({ key: 'rest', text: 'Du trener nesten hver dag.', tip: 'Legg inn minst én hel hviledag i uka.' }); ev.add('rest'); }
+    if (E && S && out.some((d) => d.sessionType === 'kondisjon' && d.intensity === 'hard')) ev.add('concurrent');
+    ev.add('split');
+    return {
+      cur, weeks: Math.round(weeks * 10) / 10, goal, deficit, deficitSrc: deficitPlan ? 'mål' : deficitEaten ? 'logget' : null, strained,
+      hardMax: H, split: { name: split.name, days: S }, week: out, items,
+      evidence: [...ev].map((k) => Object.assign({ key: k }, EVIDENCE[k])),
+      headline: items.length ? items[0].text + ' ' + items[0].tip : null,
+    };
   }
 
   // Bidraget én bruker gir til fellesmønstrene: bare gjennomsnitt per gruppe, aldri datoer eller enkeltverdier.
@@ -934,12 +1126,13 @@
     const trafficLight = traffic({ readiness: r ? r.score : null, maxPain, ratio: load.ratio });
     const sg = signals(state, todayK);
     const pats = patterns(state, todayK);
-    const recs = recommendations({ readiness: r, maxPain, load, monotony: mono, weight, signals: sg, patterns: pats });
+    const advice = trainingAdvice(state, todayK);
+    const recs = recommendations({ readiness: r, maxPain, load, monotony: mono, weight, signals: sg, patterns: pats, advice });
     const form = formScore(state, todayK, byDate, hrvBase, rhrBase, enoughHistory, sg);
 
     return {
       today: todayK,
-      signals: sg, patterns: pats,
+      signals: sg, patterns: pats, advice,
       keys,
       loads,
       load,
@@ -2729,7 +2922,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, athleteType, TESTS, TEST_CATS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, sessionRegions, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, sessionRegions, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,

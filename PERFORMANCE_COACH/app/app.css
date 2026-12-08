@@ -3283,3 +3283,35 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .tile:active { transform: scale(.96); }
 .home .card.tap { transition: transform .18s cubic-bezier(.2,.8,.2,1); }
 .home .card.tap:active { transform: scale(.985); }
+
+/* Ukestruktur */
+.adv-card { padding: 16px; }
+.adv-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 8px; }
+.adv-stat { background: var(--surface-2); border-radius: 12px; padding: 8px 6px; text-align: center; }
+.adv-stat b { display: block; font-family: var(--round); font-size: 18px; font-weight: 700; }
+.adv-stat span { font-size: 11px; color: var(--muted); }
+.adv-stat.warn b { color: #d98a06; }
+.adv-h { display: flex; flex-direction: column; gap: 2px; margin: 14px 0 8px; font-size: 15px; }
+.adv-h small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.adv-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.adv-day { border: 1px solid transparent; background: var(--surface-2); border-radius: 12px; padding: 7px 2px 8px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  font-family: inherit; color: var(--ink); cursor: pointer; min-width: 0; transition: transform .18s ease, border-color .2s ease;
+  animation: ccIn .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 50ms); }
+.adv-day:active { transform: scale(.94); }
+.adv-day[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.adv-dn { font-size: 11px; font-weight: 700; color: var(--muted); }
+.adv-bar { width: 70%; height: 34px; border-radius: 7px; background: var(--ic, var(--line)); transform-origin: bottom; animation: grow .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 50ms + .15s); }
+.adv-dt { font-size: 10.5px; font-weight: 600; line-height: 1.15; text-align: center; color: var(--muted); max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+.adv-day.i-hard { --ic: #ef4444; } .adv-day.i-moderat { --ic: #f59e0b; } .adv-day.i-lett { --ic: #10b981; }
+.adv-day.i-moderat .adv-bar { height: 22px; margin-top: 12px; } .adv-day.i-lett .adv-bar { height: 12px; margin-top: 22px; }
+.adv-day.i-hvile .adv-bar { height: 4px; margin-top: 30px; opacity: .5; }
+.adv-sel { margin: 10px 0 2px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: 13px; animation: ccOpen .3s cubic-bezier(.2,.8,.2,1) both; }
+.adv-sel p { margin: 4px 0 0; color: var(--ink); opacity: .82; line-height: 1.4; }
+.adv-tap { margin: 8px 0 2px; text-align: center; }
+.adv-card .btn.block { margin-top: 12px; }
+.adv-ev { margin-top: 10px; font-size: 13px; }
+.adv-ev summary { cursor: pointer; font-weight: 600; color: var(--accent); padding: 4px 0; }
+.adv-ev ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 8px; }
+.adv-ev li { line-height: 1.4; }
+.adv-ev small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+@media (prefers-reduced-motion: reduce) { .adv-day, .adv-bar, .adv-sel { animation: none; } }

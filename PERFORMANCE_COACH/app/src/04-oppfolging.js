@@ -333,6 +333,7 @@
       ${coachSetCardHtml()}
       <h2>${esc(tr('Følg opp'))}</h2>
       ${folgTrackHtml()}
+      ${adviceCardHtml()}
       ${patternsCardHtml()}
       ${healthCard()}
       ${profileCardHtml()}`;
@@ -525,6 +526,49 @@
     return `<section class="card pat-card"><div class="pat-head"><span class="pat-logo" aria-hidden="true">${glyph('pattern')}</span><div><h3>${esc(tr('Mønstre appen har funnet'))}</h3><p class="tiny muted">${esc(tr('Lærer av dine egne data, siste 120 dager'))}</p></div></div>
       ${rows ? `<ul class="pat-list">${rows}</ul>` : ''}${empty}
       ${pop ? `<p class="pat-pop"><span aria-hidden="true">${glyph('users')}</span>${esc(tr(pop))}</p>` : ''}</section>`;
+  }
+
+  // Ukestruktur: hva de siste fire ukene viser, og en foreslått uke som kan legges rett inn i planen.
+  const ADV_LBL = { hard: 'Hard', moderat: 'Moderat', lett: 'Rolig', hvile: 'Hvile' };
+  const ADV_DAYS = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
+  function adviceCardHtml() {
+    if (isFollower()) return '';
+    if (!isPaid()) return proLock('Ukestruktur', 'Appen ser på treningen, energien og formen din og foreslår hvor mange harde og rolige dager du bør ha.', 'pro');
+    const a = PC.trainingAdvice(state, today());
+    if (!a) return `<section class="card adv-card"><div class="pat-head"><span class="pat-logo" aria-hidden="true">${glyph('target')}</span><div><h3>${esc(tr('Ukestruktur'))}</h3>
+      <p class="tiny muted">${esc(tr('Logg minst fire økter, så foreslår appen hvordan uka di bør se ut.'))}</p></div></div></section>`;
+    const c = a.cur;
+    const stat = (v, l) => `<div class="adv-stat"><b>${fmt(v)}</b><span>${esc(tr(l))}</span></div>`;
+    const days = a.week.map((d, i) => `<button type="button" class="adv-day i-${d.intensity}" data-adv-day="${i}" aria-pressed="${advDay === i}" style="--i:${i}">
+      <span class="adv-dn">${esc(tr(ADV_DAYS[d.day]))}</span><span class="adv-bar" aria-hidden="true"></span><span class="adv-dt">${esc(tr(d.short))}</span></button>`).join('');
+    const sel = advDay != null ? a.week[advDay] : null;
+    const rows = a.items.map((x) => `<li class="pat-row${x.warn ? ' warn' : ''}"><span class="pat-ic" aria-hidden="true">${glyph(x.warn ? 'pain' : 'bulb')}</span>
+      <span class="pat-tx"><b>${esc(tr(x.text))}</b><small>${esc(tr(x.tip))}</small></span></li>`).join('');
+    return `<section class="card adv-card"><div class="pat-head"><span class="pat-logo" aria-hidden="true">${glyph('target')}</span><div><h3>${esc(tr('Ukestruktur'))}</h3>
+      <p class="tiny muted">${esc(tr('Siste fire uker, snitt per uke'))}</p></div></div>
+      <div class="adv-stats">${stat(c.sessions, 'økter')}${stat(c.hard, 'harde')}${stat(c.strength, 'styrke')}
+        <div class="adv-stat${a.deficit ? ' warn' : ''}"><b>${esc(tr(a.deficit ? 'Under' : 'Balanse'))}</b><span>${esc(tr('energi'))}</span></div></div>
+      ${rows ? `<ul class="pat-list">${rows}</ul>` : `<p class="small muted">${esc(tr('Treningsuka di ser balansert ut. Fortsett slik.'))}</p>`}
+      <h4 class="adv-h">${esc(tr('Foreslått uke'))}<small>${esc(tr(a.split.name))} · ${a.hardMax} ${esc(tr('harde dager'))}</small></h4>
+      <div class="adv-week" role="group" aria-label="${esc(tr('Foreslått uke'))}">${days}</div>
+      ${sel ? `<div class="adv-sel"><b>${esc(tr(ADV_DAYS[sel.day]))}: ${esc(tr(sel.title))}</b>${sel.minutes ? ` <span class="muted">· ${sel.minutes} min · RPE ${sel.rpe}</span>` : ''}<p>${esc(tr(sel.details))}</p></div>`
+        : `<p class="tiny muted adv-tap">${esc(tr('Trykk på en dag for å se hva økta inneholder.'))}</p>`}
+      <button type="button" class="btn block" data-action="adv-plan">${esc(tr('Legg inn neste uke i planen'))}</button>
+      <details class="adv-ev"><summary>${esc(tr('Hva forskningen sier'))}</summary>
+        <ul>${a.evidence.map((e) => `<li>${esc(tr(e.text))}<small>${esc(e.src)}</small></li>`).join('')}</ul></details></section>`;
+  }
+  let advDay = null;
+  async function advToPlan() {
+    const a = PC.trainingAdvice(state, today());
+    if (!a) return;
+    const mon = PC.addDays(weekStartOf(today()), 7);
+    const items = a.week.filter((d) => d.kind === 'trening').map((d) => ({ date: PC.addDays(mon, d.day), kind: 'trening', title: tr(d.title), details: tr(d.details), minutes: d.minutes, rpe: d.rpe, sessionType: d.sessionType }));
+    try {
+      await Plan.add(items);
+      Plan.week = mon; Plan.loadedKey = null;
+      toast(tr('Uka er lagt inn i planen'));
+      tab = 'plan'; sub = null; render(); window.scrollTo(0, 0);
+    } catch (e) { toast(e.message || tr('Fikk ikke lagt inn uka')); }
   }
 
   function socRowHtml(row) {
