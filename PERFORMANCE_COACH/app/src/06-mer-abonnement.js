@@ -176,6 +176,7 @@
       };
       const inj = sortDesc(state.injuries, 'startDate').sort((x, y) => (x.status === 'gjenopptatt') - (y.status === 'gjenopptatt'));
       return `${subHead('Mål og skader')}
+        ${progFigCard()}
         <div class="sec-h"><h2>${esc(tr('Mål'))}</h2><button type="button" class="sec-add" data-open-sheet="goal">+ ${esc(tr('Nytt mål'))}</button></div>
         ${open.length ? `<section class="card gl-list">${open.map(goalRow).join('')}</section>`
           : `<button type="button" class="card tap empty-cta" data-open-sheet="goal"><span class="ec-ic">${glyph('target')}</span><b>${esc(tr('Sett deg et mål'))}</b><span class="muted small">${esc(tr('Et mål gjør det lettere å se fremgangen. Det tar ti sekunder.'))}</span></button>`}

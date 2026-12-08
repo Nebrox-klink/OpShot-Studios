@@ -276,7 +276,6 @@
       <div class="tcats" role="tablist">${cats.map(([k, l]) => `<button type="button" role="tab" class="tcat" data-action="test-cat" data-id="${k}" aria-selected="${progCat === k}">${TEST_CAT_IC[k] ? glyph(TEST_CAT_IC[k]) : ''}${esc(tr(l))}</button>`).join('')}</div>
       <div class="tcards" id="tcards">${list.map(testCardHtml).join('')}<p class="empty tq-none" hidden>${esc(tr('Ingen tester passer søket.'))}</p></div>
       ${progTest ? testDetailHtml(progTest) : ''}
-      ${progFigCard()}
       <p class="muted small" style="margin-top:14px">${esc(tr('Test i samme forhold hver gang: samme underlag, oppvarming og tidspunkt på dagen.'))}</p>`;
   }
 

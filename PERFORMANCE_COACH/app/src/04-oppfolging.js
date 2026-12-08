@@ -815,7 +815,7 @@
       if (this.loading) return;
       this.loading = true;
       const cv = document.createElement('canvas'); cv.className = 'an-cv'; cv.setAttribute('aria-label', tr('3D-figur. Dra for å rotere, trykk på en muskel for detaljer.'));
-      Ex.load3d().then(() => window.PCEx3D.create(cv, { onTap: (g, x, y) => this.tap(g, x, y), onRotate: (az) => { const r = $('#an-rot'); if (r) r.value = String(Math.round(((az % 360) + 540) % 360 - 180)); } }))
+      Ex.load3d().then(() => window.PCEx3D.create(cv, { anat: true, onTap: (g, x, y) => this.tap(g, x, y), onRotate: (az) => { const r = $('#an-rot'); if (r) r.value = String(Math.round(((az % 360) + 540) % 360 - 180)); } }))
         .then((v) => {
           this.loading = false;
           if (!v.body) { v.dispose(); this.failed = true; return; }

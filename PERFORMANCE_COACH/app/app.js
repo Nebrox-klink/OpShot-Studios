@@ -147,7 +147,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '118'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '119'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -3490,7 +3490,7 @@
       if (this.loading) return;
       this.loading = true;
       const cv = document.createElement('canvas'); cv.className = 'an-cv'; cv.setAttribute('aria-label', tr('3D-figur. Dra for å rotere, trykk på en muskel for detaljer.'));
-      Ex.load3d().then(() => window.PCEx3D.create(cv, { onTap: (g, x, y) => this.tap(g, x, y), onRotate: (az) => { const r = $('#an-rot'); if (r) r.value = String(Math.round(((az % 360) + 540) % 360 - 180)); } }))
+      Ex.load3d().then(() => window.PCEx3D.create(cv, { anat: true, onTap: (g, x, y) => this.tap(g, x, y), onRotate: (az) => { const r = $('#an-rot'); if (r) r.value = String(Math.round(((az % 360) + 540) % 360 - 180)); } }))
         .then((v) => {
           this.loading = false;
           if (!v.body) { v.dispose(); this.failed = true; return; }
@@ -3854,7 +3854,6 @@
       <div class="tcats" role="tablist">${cats.map(([k, l]) => `<button type="button" role="tab" class="tcat" data-action="test-cat" data-id="${k}" aria-selected="${progCat === k}">${TEST_CAT_IC[k] ? glyph(TEST_CAT_IC[k]) : ''}${esc(tr(l))}</button>`).join('')}</div>
       <div class="tcards" id="tcards">${list.map(testCardHtml).join('')}<p class="empty tq-none" hidden>${esc(tr('Ingen tester passer søket.'))}</p></div>
       ${progTest ? testDetailHtml(progTest) : ''}
-      ${progFigCard()}
       <p class="muted small" style="margin-top:14px">${esc(tr('Test i samme forhold hver gang: samme underlag, oppvarming og tidspunkt på dagen.'))}</p>`;
   }
 
@@ -4036,6 +4035,7 @@
       };
       const inj = sortDesc(state.injuries, 'startDate').sort((x, y) => (x.status === 'gjenopptatt') - (y.status === 'gjenopptatt'));
       return `${subHead('Mål og skader')}
+        ${progFigCard()}
         <div class="sec-h"><h2>${esc(tr('Mål'))}</h2><button type="button" class="sec-add" data-open-sheet="goal">+ ${esc(tr('Nytt mål'))}</button></div>
         ${open.length ? `<section class="card gl-list">${open.map(goalRow).join('')}</section>`
           : `<button type="button" class="card tap empty-cta" data-open-sheet="goal"><span class="ec-ic">${glyph('target')}</span><b>${esc(tr('Sett deg et mål'))}</b><span class="muted small">${esc(tr('Et mål gjør det lettere å se fremgangen. Det tar ti sekunder.'))}</span></button>`}

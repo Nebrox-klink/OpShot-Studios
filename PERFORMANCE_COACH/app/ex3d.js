@@ -319,13 +319,31 @@
     if (!o) { var p = key.split('.'); o = fig[p[0]][p[1]][p[2]]; }
     return o.getWorldQuaternion(out);
   }
-  var bodyBuf = null, bodyWait = null;
+  var bodyWait = {};
   function loadBody(url) {
-    if (bodyBuf) return Promise.resolve(bodyBuf);
-    if (!bodyWait) bodyWait = fetch(url).then(function (r) { if (!r.ok) throw new Error('body ' + r.status); return r.arrayBuffer(); }).then(function (b) { bodyBuf = b; return b; });
-    return bodyWait;
+    if (!bodyWait[url]) bodyWait[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error('body ' + r.status); return r.arrayBuffer(); })
+      .catch(function (e) { delete bodyWait[url]; throw e; });
+    return bodyWait[url];
   }
   function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+  // Hver hjørne har egen markeringsfarge (aCol), styrke (aHi) og puls (aPu), så hver muskelgruppe kan få sin farge.
+  function hiPatch(uni) {
+    return function (sh) {
+        sh.uniforms.uE = uni.uE; sh.uniforms.uHC = uni.uHC; sh.uniforms.uT = uni.uT;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aHi;\nattribute vec3 aCol;\nattribute float aPu;\nvarying float vHi;\nvarying vec3 vCol;\nvarying float vPu;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHi = aHi; vCol = aCol; vPu = aPu;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uE;\nuniform float uT;\nuniform vec3 uHC;\nvarying float vHi;\nvarying vec3 vCol;\nvarying float vPu;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\nfloat pz = 1.0 - vPu * 0.45 * (0.5 + 0.5 * sin(uT * 4.0));\nfloat hk = clamp(vHi, 0.0, 1.0) * (0.55 + 0.45 * uE) * pz;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vCol, hk);')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vCol * clamp(vHi, 0.0, 1.0) * (0.22 * uE + vPu * 0.25 * (0.5 + 0.5 * sin(uT * 4.0)));');
+    };
+  }
+  function hiAttrs(m) {
+    var nv = m.geometry.attributes.position.count;
+    m.geometry.setAttribute('aHi', new T.BufferAttribute(new Float32Array(nv), 1));
+    m.geometry.setAttribute('aCol', new T.BufferAttribute(new Float32Array(nv * 3), 3));
+    m.geometry.setAttribute('aPu', new T.BufferAttribute(new Float32Array(nv), 1));
+  }
 
   function Body(scene, gltf, fig) {
     var self = this;
@@ -352,23 +370,11 @@
       m.material = new T.MeshStandardMaterial({ color: isS ? 0xdfe2e6 : 0xaeb5be, roughness: isS ? 0.48 : 0.4, metalness: isS ? 0.02 : 0.15 });
     });
     this.uni = { uE: { value: 0.5 }, uHC: { value: new T.Color(0xe8432f) }, uT: { value: 0 } };
-    var uni = this.uni;
-    // Hver hjørne har egen markeringsfarge (aCol), styrke (aHi) og puls (aPu), så hver muskelgruppe kan få sin farge.
-    var patch = function (sh) {
-      sh.uniforms.uE = uni.uE; sh.uniforms.uHC = uni.uHC; sh.uniforms.uT = uni.uT;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aHi;\nattribute vec3 aCol;\nattribute float aPu;\nvarying float vHi;\nvarying vec3 vCol;\nvarying float vPu;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHi = aHi; vCol = aCol; vPu = aPu;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uE;\nuniform float uT;\nuniform vec3 uHC;\nvarying float vHi;\nvarying vec3 vCol;\nvarying float vPu;')
-        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat pz = 1.0 - vPu * 0.45 * (0.5 + 0.5 * sin(uT * 4.0));\nfloat hk = clamp(vHi, 0.0, 1.0) * (0.55 + 0.45 * uE) * pz;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vCol, hk);')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vCol * clamp(vHi, 0.0, 1.0) * (0.22 * uE + vPu * 0.25 * (0.5 + 0.5 * sin(uT * 4.0)));');
-    };
+    var patch = hiPatch(this.uni);
     // Muskelkart fra hvilestillingen: hver hjørne får en vekt per muskelgruppe. Leddkulene (magen, bekkenet) bare for kroppen.
     this.hiMeshes = meshes.map(function (m) {
       var allowed = m === self.surface ? null : ['core', 'glutes', 'back', 'chest'];
-      var nv = m.geometry.attributes.position.count;
-      m.geometry.setAttribute('aHi', new T.BufferAttribute(new Float32Array(nv), 1));
-      m.geometry.setAttribute('aCol', new T.BufferAttribute(new Float32Array(nv * 3), 3));
-      m.geometry.setAttribute('aPu', new T.BufferAttribute(new Float32Array(nv), 1));
+      hiAttrs(m);
       m.material.onBeforeCompile = patch;
       return { mesh: m, groups: self.muscleMap(m, wp), allowed: allowed };
     });
@@ -497,11 +503,12 @@
     var out = []; var v = new T.Vector3(), nn = new T.Vector3();
     this.hiMeshes.forEach(function (h) {
       var m = h.mesh, g = m.geometry, pos = g.attributes.position, nor = g.attributes.normal, n = pos.count, M = m.matrixWorld;
-      m.skeleton.update();
+      var sk = !!m.isSkinnedMesh;
+      if (sk) m.skeleton.update();
       var P = new Float32Array(n * 3), N = new Float32Array(n * 3);
       for (var i = 0; i < n; i++) {
-        v.fromBufferAttribute(pos, i); nn.fromBufferAttribute(nor, i).multiplyScalar(0.02).add(v);
-        m.applyBoneTransform(i, v); m.applyBoneTransform(i, nn);
+        v.fromBufferAttribute(pos, i); nn.fromBufferAttribute(nor, i).normalize().multiplyScalar(0.02).add(v);
+        if (sk) { m.applyBoneTransform(i, v); m.applyBoneTransform(i, nn); }
         v.applyMatrix4(M); nn.applyMatrix4(M).sub(v).normalize();
         P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; N[i * 3] = nn.x; N[i * 3 + 1] = nn.y; N[i * 3 + 2] = nn.z;
       }
@@ -548,6 +555,36 @@
   };
   Body.prototype.shift = function (d) { this.model.position.add(d); this.model.updateMatrixWorld(true); };
 
+  // ---------- Anatomimodell (vendor/anatomy/anatomy.glb) ----------
+  // Musklene fra BodyParts3D, én mesh per muskelgruppe (navnet på meshen er gruppen), pluss hud for hode, hender og føtter.
+  // Står stille: brukes bare i anatomivisningen, ikke til øvelsene.
+  function AnatBody(scene, gltf, fig) {
+    var self = this;
+    var model = gltf.scene; this.model = model; this.fig = fig; scene.add(model);
+    this.uni = { uE: { value: 0.5 }, uHC: { value: new T.Color(0xe8432f) }, uT: { value: 0 } };
+    var patch = hiPatch(this.uni);
+    var muscle = new T.MeshStandardMaterial({ color: 0xdca596, roughness: 0.52, metalness: 0, side: T.DoubleSide });
+    var skin = new T.MeshStandardMaterial({ color: 0xe6c2b4, roughness: 0.62, metalness: 0 });
+    this.hiMeshes = [];
+    model.traverse(function (o) {
+      if (!o.isMesh) return;
+      o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+      if (/^skin/.test(o.name)) { o.material = skin; return; }
+      o.material = muscle.clone(); o.material.onBeforeCompile = patch;
+      hiAttrs(o);
+      var groups = {}; groups[o.name] = new Float32Array(o.geometry.attributes.position.count).fill(1);
+      self.hiMeshes.push({ mesh: o, groups: groups, allowed: null });
+    });
+    if (!this.hiMeshes.length) throw new Error('anatomy: ingen muskler');
+    model.updateMatrixWorld(true);
+  }
+  AnatBody.prototype.highlight = function (list) { Body.prototype.highlight.call(this, list); };
+  AnatBody.prototype.paint = function (spec) { Body.prototype.paint.call(this, spec); };
+  AnatBody.prototype.snapshot = function () { Body.prototype.snapshot.call(this); };
+  AnatBody.prototype.pose = function () {};
+  AnatBody.prototype.points = function () { return this.fig.points(); };
+  AnatBody.prototype.shift = function () {};
+
   // ---------- Visning ----------
   var MUSCLE_PARTS = {
     quads: ['thighL', 'thighR'], hams: ['thighL', 'thighR'], glutes: ['glutes'], calves: ['calfL', 'calfR'], core: ['core'],
@@ -579,7 +616,7 @@
     });
     this.fig = new Figure(scene);
     if (this.opts.gltf) {
-      try { this.body = new Body(scene, this.opts.gltf, this.fig); this.fig.root.visible = false; }
+      try { this.body = this.opts.anat ? new AnatBody(scene, this.opts.gltf, this.fig) : new Body(scene, this.opts.gltf, this.fig); this.fig.root.visible = false; }
       catch (err) { this.body = null; scene.remove(this.opts.gltf.scene); if (window.console) console.warn('3D-modell', err); }
     }
     this.az = 35; this.el = 12; this.dist = 4.6; this.t = 0; this.playing = true; this.speed = 1; this.last = 0;
@@ -708,7 +745,7 @@
     this.load({ keys: [[0, {}], [1, {}]], dur: 3 });
     this.playing = false; this.anat = true;
     if (this.body) this.body.snapshot();
-    this.home = { target: new T.Vector3(0, 0.93, 0), dist: 3.35, el: 6 };
+    this.home = this.body instanceof AnatBody ? { target: new T.Vector3(0, 0.8, 0), dist: 3.55, el: 4 } : { target: new T.Vector3(0, 0.93, 0), dist: 3.35, el: 6 };
     this.target = this.home.target.clone(); this.dist = this.home.dist; this.el = this.home.el; this.az = 18;
     this.goal = null; this.draw();
   };
@@ -768,7 +805,7 @@
   // Lager en visning med den riggede kroppen. Går det ikke å laste den, brukes leddfiguren.
   function create(canvas, opts) {
     opts = opts || {};
-    var url = opts.bodyUrl || 'vendor/body/body.glb';
+    var url = opts.bodyUrl || (opts.anat ? 'vendor/anatomy/anatomy.glb' : 'vendor/body/body.glb');
     return loadBody(url).then(function (buf) {
       return new Promise(function (res) {
         new T.GLTFLoader().parse(buf.slice(0), '', function (g) { res(new Viewer(canvas, Object.assign({ gltf: g }, opts))); },
