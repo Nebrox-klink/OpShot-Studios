@@ -150,7 +150,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '125'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '126'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -3611,7 +3611,7 @@
       if (this.loading) return;
       this.loading = true;
       const cv = document.createElement('canvas'); cv.className = 'an-cv'; cv.setAttribute('aria-label', tr('3D-figur. Dra for å rotere, trykk på en muskel for detaljer.'));
-      Ex.load3d().then(() => window.PCEx3D.create(cv, { anat: true, onTap: (g, x, y) => this.tap(g, x, y), onRotate: (az) => { const r = $('#an-rot'); if (r) r.value = String(Math.round(((az % 360) + 540) % 360 - 180)); } }))
+      Ex.load3d().then(() => window.PCEx3D.create(cv, { anat: true, bg: getComputedStyle(cv).getPropertyValue('--surface-2').trim(), onTap: (g, x, y) => this.tap(g, x, y), onRotate: (az) => { const r = $('#an-rot'); if (r) r.value = String(Math.round(((az % 360) + 540) % 360 - 180)); } }))
         .then((v) => {
           this.loading = false;
           if (!v.body) { v.dispose(); this.failed = true; return; }
@@ -8527,7 +8527,8 @@
     if (!$('#ex3d-c')) return; // Øvelsen har illustrasjon i stedet for 3D
     try { await Ex.load3d(); } catch (e) { const l = $('#ex3d-load'); if (l) l.textContent = 'Fikk ikke lastet 3D-visningen'; return; }
     const cv = $('#ex3d-c'); if (!cv) return;
-    const v = await window.PCEx3D.create(cv, {});
+    // Løp, sprint og løpsskolering står på en bane, alt annet i et treningsrom.
+    const v = await window.PCEx3D.create(cv, { env: /^(run|sprint|highKnees|aSkip|walk)$/.test(x.p) && x.cat !== 'styrke' ? 'track' : 'gym' });
     if (!document.body.contains(cv)) { v.dispose(); return; }
     stopView3D();
     View3D.v = v;

@@ -585,6 +585,92 @@
   AnatBody.prototype.points = function () { return this.fig.points(); };
   AnatBody.prototype.shift = function () {};
 
+
+  // ---------- Omgivelse: et treningsrom eller en løpebane, i dempede gråtoner ----------
+  // Tåke i samme farge som bakgrunnen gjør at rommet nesten forsvinner. Det kommer fram når man snur figuren
+  // og lyset fra taket eller lyskasterne treffer utstyret.
+  function isDark() {
+    var r = document.documentElement, t = r.getAttribute('data-theme');
+    if (t === 'dark') return true; if (t === 'light') return false;
+    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+  function environment(scene, kind, bgCss) {
+    var dark = isDark();
+    var bg = new T.Color(dark ? 0x15181c : 0xe9edf1);
+    if (bgCss) { try { bg = new T.Color().setStyle(bgCss); } catch (e) { /* behold standard */ } }
+    scene.fog = new T.Fog(bg, 3.2, kind === 'track' ? 22 : 12.5);
+    var g = new T.Group(); g.name = 'env'; scene.add(g);
+    var tone = function (l, d) { return new T.MeshStandardMaterial({ color: dark ? d : l, roughness: 0.85, metalness: 0.05 }); };
+    var metal = new T.MeshStandardMaterial({ color: dark ? 0x5a6068 : 0xc3c9cf, roughness: 0.35, metalness: 0.7 });
+    var rubber = tone(0xbcc2c8, 0x24282d), pale = tone(0xe2e6ea, 0x3a3f45), mid = tone(0xcfd4d9, 0x2d3237);
+    var glow = new T.MeshBasicMaterial({ color: dark ? 0xc9ced4 : 0xffffff, fog: true });
+    function box(w, h, d, x, y, z, m, ry) { var o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; g.add(o); return o; }
+    function cyl(r, h, x, y, z, m, axis) { var o = new T.Mesh(new T.CylinderGeometry(r, r, h, 20), m); o.position.set(x, y, z); if (axis === 'x') o.rotation.z = Math.PI / 2; if (axis === 'z') o.rotation.x = Math.PI / 2; g.add(o); return o; }
+    function group(x, z, ry) { var k = new T.Group(); k.position.set(x, 0, z); k.rotation.y = ry || 0; g.add(k); return k; }
+    function to(k, o) { g.remove(o); k.add(o); return o; }
+    function plane(w, d, x, y, z, m) { var o = new T.Mesh(new T.PlaneGeometry(w, d), m); o.rotation.x = -Math.PI / 2; o.position.set(x, y, z); g.add(o); return o; }
+    if (kind === 'track') {
+      // Banen går langs z (figuren løper mot kameraet forfra). Seks baner à 1,22 m, figuren i bane 3.
+      var lane = 1.22, x0 = -2.5 * lane - lane / 2;
+      plane(6 * lane, 80, x0 + 3 * lane, -0.004, 0, tone(0xb6bcc2, 0x262a2f));
+      var line = new T.MeshBasicMaterial({ color: dark ? 0x6b7178 : 0xf4f6f8, fog: true });
+      for (var i = 0; i <= 6; i++) plane(0.05, 80, x0 + i * lane, -0.002, 0, line);
+      plane(30, 80, x0 - 15 - 0.15, -0.006, 0, tone(0xc3c9ce, 0x1d2125)); // innebane
+      box(0.15, 0.06, 80, x0 - 0.08, 0.03, 0, pale); // kantstein
+      plane(30, 80, x0 + 6 * lane + 15, -0.006, 0, tone(0xb9c0c6, 0x1f2327));
+      // Hekker i nabobanene og startblokker
+      [[-1, 5], [1, 5], [-1, -6], [2, -6], [-2, 11]].forEach(function (h) {
+        var k = group(h[0] * lane, h[1]);
+        to(k, box(1.0, 0.06, 0.03, 0, 0.84, 0, pale)); to(k, box(0.03, 0.84, 0.03, -0.48, 0.42, 0, metal)); to(k, box(0.03, 0.84, 0.03, 0.48, 0.42, 0, metal));
+        to(k, box(0.03, 0.03, 0.6, -0.48, 0.015, -0.15, metal)); to(k, box(0.03, 0.03, 0.6, 0.48, 0.015, -0.15, metal));
+      });
+      var sb = group(lane * 2, -3); to(sb, box(0.08, 0.04, 0.8, 0, 0.02, 0, metal)); to(sb, box(0.16, 0.14, 0.06, 0, 0.08, 0.1, mid)).rotation.x = -0.6; to(sb, box(0.16, 0.12, 0.06, 0, 0.07, -0.2, mid)).rotation.x = -0.6;
+      // Tribune på langsiden og lyskastermaster
+      for (var r = 0; r < 7; r++) box(2, 0.45, 60, 9 + r * 0.8, 0.22 + r * 0.45, 0, r % 2 ? mid : pale);
+      [-14, 0, 14].forEach(function (z) {
+        cyl(0.12, 14, -12, 7, z, metal); var hd = box(2.2, 0.9, 0.3, -12, 14, z, mid); hd.rotation.y = Math.PI / 2;
+        box(0.05, 0.7, 2, -11.82, 14, z, glow);
+      });
+    } else {
+      // Treningsrom 14 × 14 m med gummigulv, stativ, benk, manualer, vektskiver og kettlebells.
+      var W = 7;
+      plane(2 * W, 2 * W, 0, -0.004, 0, rubber);
+      var seam = new T.MeshBasicMaterial({ color: dark ? 0x1b1e22 : 0xaab1b8, fog: true });
+      for (var sx = -W + 1; sx < W; sx++) { plane(0.012, 2 * W, sx, -0.003, 0, seam); plane(2 * W, 0.012, 0, -0.003, sx, seam); }
+      box(2 * W, 4, 0.2, 0, 2, -W, pale); box(2 * W, 4, 0.2, 0, 2, W, pale); box(0.2, 4, 2 * W, -W, 2, 0, pale); box(0.2, 4, 2 * W, W, 2, 0, pale);
+      box(6, 2, 0.02, 0, 1.3, -W + 0.12, new T.MeshStandardMaterial({ color: dark ? 0x3a4047 : 0xdfe5ea, roughness: 0.08, metalness: 0.9 })); // speil
+      for (var lx = -4; lx <= 4; lx += 4) for (var lz = -4; lz <= 4; lz += 4) box(1.6, 0.03, 0.18, lx, 3.93, lz, glow); // lysrør i taket
+      // Knebøystativ med stang
+      var rk = group(-3.9, -3.4, 0.5);
+      [[-0.6, -0.5], [0.6, -0.5], [-0.6, 0.5], [0.6, 0.5]].forEach(function (q) { to(rk, box(0.07, 2.3, 0.07, q[0], 1.15, q[1], metal)); });
+      to(rk, box(1.3, 0.06, 0.06, 0, 2.28, -0.5, metal)); to(rk, box(1.3, 0.06, 0.06, 0, 2.28, 0.5, metal));
+      to(rk, cyl(0.014, 2.2, 0, 1.4, 0.5, metal, 'x'));
+      [-0.95, 0.95].forEach(function (px) { to(rk, cyl(0.22, 0.05, px, 1.4, 0.5, mid, 'x')); });
+      // Benk
+      var bn = group(3.5, -3.3, -0.4);
+      to(bn, box(0.3, 0.06, 1.2, 0, 0.44, 0, mid)); to(bn, box(0.06, 0.42, 0.06, 0, 0.21, -0.48, metal)); to(bn, box(0.06, 0.42, 0.06, 0, 0.21, 0.48, metal));
+      to(bn, box(0.5, 0.04, 0.06, 0, 0.02, -0.48, metal)); to(bn, box(0.5, 0.04, 0.06, 0, 0.02, 0.48, metal));
+      // Manualstativ langs veggen
+      var dr = group(0, -W + 0.6);
+      to(dr, box(4.2, 0.05, 0.5, 0, 0.55, 0, metal)); to(dr, box(4.2, 0.05, 0.5, 0, 0.95, -0.05, metal));
+      for (var d = 0; d < 8; d++) { var dxp = -1.9 + d * 0.54, rr = 0.06 + d * 0.006;
+        [0.62, 1.02].forEach(function (y) { to(dr, cyl(0.016, 0.3, dxp, y, 0, metal, 'x')); to(dr, cyl(rr, 0.08, dxp - 0.15, y, 0, mid, 'x')); to(dr, cyl(rr, 0.08, dxp + 0.15, y, 0, mid, 'x')); });
+      }
+      // Vektskivetre og kettlebells
+      var pt = group(4.3, 3.6); to(pt, cyl(0.03, 1.2, 0, 0.6, 0, metal)); to(pt, box(0.6, 0.04, 0.6, 0, 0.02, 0, metal));
+      [0.3, 0.6, 0.9].forEach(function (y, n) { to(pt, cyl(0.22 - n * 0.04, 0.05, 0.12, y, 0, mid, 'x')); to(pt, cyl(0.22 - n * 0.04, 0.05, -0.12, y, 0, mid, 'x')); });
+      for (var kb = 0; kb < 5; kb++) {
+        var kg = group(-4.6 + kb * 0.45, 4.2), rad = 0.1 + kb * 0.012;
+        var ball = new T.Mesh(new T.SphereGeometry(rad, 18, 12), rubber); ball.position.y = rad; kg.add(ball);
+        var hdl = new T.Mesh(new T.TorusGeometry(rad * 0.7, 0.014, 8, 20, Math.PI), metal); hdl.position.y = rad * 1.7; kg.add(hdl);
+      }
+      // Kabelmaskin i hjørnet
+      var cb = group(-5.6, 1.5, Math.PI / 2);
+      to(cb, box(0.08, 2.4, 0.08, -0.5, 1.2, 0, metal)); to(cb, box(0.08, 2.4, 0.08, 0.5, 1.2, 0, metal)); to(cb, box(1.1, 0.08, 0.3, 0, 2.4, 0, metal));
+      to(cb, box(0.25, 0.7, 0.12, 0, 0.4, 0, mid));
+    }
+    return g;
+  }
   // ---------- Visning ----------
   var MUSCLE_PARTS = {
     quads: ['thighL', 'thighR'], hams: ['thighL', 'thighR'], glutes: ['glutes'], calves: ['calfL', 'calfR'], core: ['core'],
@@ -600,7 +686,7 @@
     renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     this.renderer = renderer;
     var scene = new T.Scene(); this.scene = scene;
-    var cam = new T.PerspectiveCamera(32, 1, 0.1, 50); this.cam = cam;
+    var cam = new T.PerspectiveCamera(32, 1, 0.1, 80); this.cam = cam;
     scene.add(new T.HemisphereLight(0xffffff, 0x445566, 1.4));
     var key = new T.DirectionalLight(0xffffff, 2.2); key.position.set(2.5, 5, 3.5); key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024); key.shadow.camera.left = -2.5; key.shadow.camera.right = 2.5; key.shadow.camera.top = 3; key.shadow.camera.bottom = -1; key.shadow.radius = 4;
@@ -614,6 +700,7 @@
       var ring = new T.Mesh(new T.RingGeometry(rr - 0.004, rr + 0.004, 96), new T.MeshBasicMaterial({ color: 0x8e8e93, transparent: true, opacity: 0.35 }));
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.002; scene.add(ring);
     });
+    if (this.opts.env !== 'none') this.env = environment(scene, this.opts.env || 'gym', this.opts.bg);
     this.fig = new Figure(scene);
     if (this.opts.gltf) {
       try { this.body = this.opts.anat ? new AnatBody(scene, this.opts.gltf, this.fig) : new Body(scene, this.opts.gltf, this.fig); this.fig.root.visible = false; }
@@ -725,6 +812,8 @@
     var tg = this.target || new T.Vector3(0, 0.95, 0);
     this.cam.position.set(tg.x + Math.sin(a) * Math.cos(e) * this.dist, tg.y + Math.sin(e) * this.dist, tg.z + Math.cos(a) * Math.cos(e) * this.dist);
     this.cam.lookAt(tg);
+    // Tåken starter like bak figuren, så den selv alltid er skarp.
+    if (this.scene.fog) { this.scene.fog.near = this.dist + 0.9; this.scene.fog.far = this.dist + (this.opts.env === 'track' ? 18 : 7.5); }
     this.renderer.render(this.scene, this.cam);
   };
   Viewer.prototype.phase = function () { return phaseAt(this.keys, this.t); };
