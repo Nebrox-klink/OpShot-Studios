@@ -179,7 +179,7 @@
   const Recipe = {
     editId: null, name: '', text: '', servings: 4, lines: null, busy: false, ocr: '', searchRow: null, searchResults: null, timer: null, seq: 0, mode: 'list', shot: null,
     start(dish, mode) {
-      Object.assign(Recipe, { editId: null, name: '', text: '', servings: mode === 'plate' ? 1 : 4, lines: null, busy: false, ocr: '', searchRow: null, searchResults: null, mode: mode === 'plate' ? 'plate' : 'list', shot: null });
+      Object.assign(Recipe, { est: null, editId: null, name: '', text: '', servings: mode === 'plate' ? 1 : 4, lines: null, busy: false, ocr: '', searchRow: null, searchResults: null, mode: mode === 'plate' ? 'plate' : 'list', shot: null });
       if (dish) {
         Recipe.editId = dish.id;
         Recipe.name = dish.name;
@@ -210,6 +210,7 @@
         const r = await api('POST', '/api/ai/food-photo', { image, mode, lang: LANG });
         if (r.kind === 'none' || !(r.lines || []).length) throw new Error(mode === 'plate' ? 'Fant ingen mat i bildet. Prøv et bilde rett ovenfra med god belysning.' : 'Fant ingen ingredienser i bildet. Prøv et skarpere bilde.');
         Recipe.setLines(r.lines);
+        Recipe.est = mode === 'plate' && r.margin != null ? { ai: r.aiKcal, margin: r.margin } : null;
         if (!Recipe.name && r.title) Recipe.name = r.title;
         if (r.servings && Recipe.mode !== 'plate') Recipe.servings = r.servings;
         Recipe.text = Recipe.lines.map((l) => l.raw || l.name).join('\n');
@@ -685,6 +686,15 @@
   }
 
   // Én ingrediens: matvaren som er funnet, hva som stod, mengde, og knapper for å bytte eller fjerne.
+  // Matbilde: hvor sikkert anslaget er. Målet er maks ±100 kcal for hele måltidet.
+  function estHtml(T) {
+    const e = Recipe.est; const db = Math.round(T.n && T.totalG ? (T.n.kcal || 0) * T.totalG / 100 : 0);
+    const gap = e.ai ? Math.abs(db - e.ai) : 0;
+    const ok = e.margin <= 100 && gap <= 100;
+    return `<div class="rp-est${ok ? ' ok' : ''}"><span class="rp-est-v"><b>${db}</b><small>kcal</small></span>
+      <span class="rp-est-t"><b>${esc(ok ? `${tr('Sikkert anslag')} · ±${Math.max(25, e.margin)} kcal` : `${tr('Usikkert anslag')} · ±${e.margin} kcal`)}</b>
+      <small>${esc(ok ? tr('Innenfor ±100 kcal. Juster gjerne mengdene hvis du vet dem.') : tr('Sjekk ingrediensene som er merket Usikker. Med riktig mengde på dem kommer du innenfor ±100 kcal.'))}</small></span></div>`;
+  }
   function recipeRowHtml(l, i) {
     if (l.off) {
       return `<div class="rec-row off"><span class="rr2-off">${esc(tr('Ikke med'))}: ${esc(l.raw || l.name || '')}</span>
@@ -787,6 +797,7 @@
     return `${Recipe.shot ? `<img class="rp-shot" src="${esc(Recipe.shot)}" alt="">` : ''}${nameField}
       ${plate ? '' : `<div class="field"><span>Antall porsjoner</span><input type="number" inputmode="numeric" min="1" max="50" id="rec-serv" value="${esc(Recipe.servings)}"></div>`}
       <section class="card" id="rec-sum" style="padding:12px">${recipeSummaryHtml()}</section>
+      ${plate && Recipe.est ? `<div id="rec-est">${estHtml(T)}</div>` : ''}
       <h4 class="sec">${esc(tr('Ingredienser'))} <span class="muted small">${live.length}</span></h4>
       ${guide}
       <div class="rec-list">${Recipe.lines.map(recipeRowHtml).join('')}</div>
@@ -812,6 +823,8 @@
     const ins = $('#rec-ins');
     const T = Recipe.totals();
     if (ins && T.count) ins.innerHTML = foodInsightsHtml(T.n, T.totalG / Math.max(1, Math.round(Recipe.servings) || 1));
+    const est = $('#rec-est');
+    if (est && Recipe.est) est.innerHTML = estHtml(T);
   }
   function paintRecipeSearch() { const el = $('#rec-results'); if (el) el.innerHTML = recipeSearchHtml(); }
   function paintRecipeOcr() { if (Recipe.lines) return; paintRecipe(); }

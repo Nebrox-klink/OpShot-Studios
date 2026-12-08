@@ -67,8 +67,16 @@ const ASK_SCHEMA = {
 };
 
 const PHOTO_SYSTEM = `Du ser på et bilde fra en treningsapp sin matlogg. Bildet er enten mat på en tallerken/i en bolle (plate) eller en ingrediensliste: oppskrift, skjermbilde, emballasje eller håndskrift (list).
-- list: skriv av BARE ingrediensene som faktisk står i listen, i samme rekkefølge. Ikke legg til noe som ikke står der, ikke ta med fremgangsmåte, overskrifter, næringsinnhold eller tekst rundt. amount er mengden slik den står («2 dl», «1 boks», «400 g»), tom hvis ingen mengde står. Rett åpenbare lesefeil i navnet, men ikke bytt ingrediens. grams er ditt anslag i gram for mengden, 0 hvis du ikke kan anslå.
-- plate: del maten i synlige ingredienser (ikke retten som helhet), f.eks. kokt ris, stekt kyllingfilet, brokkoli, saus. Anslå vekten i gram for hver ut fra porsjonsstørrelse, tallerken og bestikk. amount er «<gram> g». Ta med olje/smør/saus bare når det synes. Si heller færre sikre ingredienser enn mange gjetninger.
+- list: skriv av BARE ingrediensene som faktisk står i listen, i samme rekkefølge. Ikke legg til noe som ikke står der, ikke ta med fremgangsmåte, overskrifter, næringsinnhold eller tekst rundt. amount er mengden slik den står («2 dl», «1 boks», «400 g»), tom hvis ingen mengde står. Returner bare det som står.
+- plate: målet er at summen av kalorier skal ligge innenfor ±100 kcal av det som faktisk ligger på tallerkenen. Gå systematisk fram:
+  1. Finn målestokken: vanlig middagstallerken er 26–27 cm i diameter, dyp tallerken ca. 22 cm, frokostskål ca. 15 cm (4–5 dl), gaffel ca. 19 cm, spiseskje 15 ml, teskje 5 ml, glass ca. 2,5 dl, brødskive ca. 35–40 g, egg ca. 55–60 g uten skall.
+  2. Del maten i synlige ingredienser (ikke retten som helhet), f.eks. kokt ris, stekt kyllingfilet, brokkoli, saus. Anslå flaten og høyden til hver, og regn om til gram med vanlig tetthet: kokt ris og pasta ca. 0,6–0,7 g/ml, poteter ca. 0,75 g/ml, kjøtt og fisk ca. 1,0 g/ml, løse grønnsaker og salat 0,2–0,5 g/ml, sauser og gryter ca. 1,0 g/ml.
+  3. Skriv alltid tilberedningen i navnet (kokt, stekt, rå, grillet, ovnsbakt), for næringen er svært ulik for rå og kokt vare.
+  4. Skjulte kalorier gir de største feilene: stekt eller ovnsbakt mat har nesten alltid fett. Ta med stekefett som egen linje («rapsolje» eller «smør», ca. 5 g per 100 g stekt kjøtt eller fisk, 5–10 g for wok og stekte poteter), med sure false når det ikke synes. Ta med smør på brød, dressing og saus når det er sannsynlig.
+  5. Energitette ingredienser (olje, smør, ost, nøtter, saus, fete kjøttstykker, dressing) avgjør mest. Vær ekstra nøye med dem. Sett sure false på hver ingrediens der ditt anslag kan bomme med mer enn ca. 40 kcal.
+  6. For hver ingrediens: kcal er energien i mengden du anslo, kcal100 er energien per 100 g for den tilberedte varen.
+  7. Kontroller til slutt: totalKcal er summen av kcal. margin er ærlig usikkerhet i kcal (±) for hele måltidet. Er margin over 100, er det fordi noe ikke kan ses (f.eks. fett i sausen). Si heller færre sikre ingredienser enn mange usikre.
+- list: kcal, kcal100, totalKcal og margin settes til 0.
 - name: et kort, vanlig navn på ingrediensen på språket brukeren ber om, slik man søker etter den i en matvaretabell («kyllingfilet stekt», «ris kokt», «aromasopp», «tomat hakket hermetisk»). Ikke merkenavn, ikke adjektiver som ikke påvirker næringen.
 - sure: false når du er usikker på hva det er eller mengden.
 - title: navnet på retten hvis det står, eller et kort beskrivende navn. servings: antall porsjoner hvis det står (list), ellers 1.
@@ -77,16 +85,18 @@ const PHOTO_SYSTEM = `Du ser på et bilde fra en treningsapp sin matlogg. Bildet
 const PHOTO_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['kind', 'title', 'servings', 'items'],
+  required: ['kind', 'title', 'servings', 'items', 'totalKcal', 'margin'],
   properties: {
     kind: { type: 'string', enum: ['plate', 'list', 'none'] },
     title: { type: 'string' },
     servings: { type: 'integer' },
+    totalKcal: { type: 'number' },
+    margin: { type: 'number' },
     items: {
       type: 'array',
       items: {
-        type: 'object', additionalProperties: false, required: ['name', 'amount', 'grams', 'sure'],
-        properties: { name: { type: 'string' }, amount: { type: 'string' }, grams: { type: 'number' }, sure: { type: 'boolean' } },
+        type: 'object', additionalProperties: false, required: ['name', 'amount', 'grams', 'sure', 'kcal', 'kcal100'],
+        properties: { name: { type: 'string' }, amount: { type: 'string' }, grams: { type: 'number' }, sure: { type: 'boolean' }, kcal: { type: 'number' }, kcal100: { type: 'number' } },
       },
     },
   },
@@ -96,15 +106,16 @@ class AiError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
+const num = (v, min, max) => { const n = Number(v); return Number.isFinite(n) && n > min ? Math.min(max, Math.round(n)) : null; };
 const str = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
 
 function createAi(options = {}) {
   const env = options.env || process.env;
   const model = String(env.PC_AI_MODEL || MODEL);
   let client = options.client || null;
-  if (!client && env.ANTHROPIC_API_KEY) client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 40 * 1000, maxRetries: 1 });
+  if (!client && env.ANTHROPIC_API_KEY) client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 75 * 1000, maxRetries: 1 });
 
-  async function call(system, cacheable, user, schema, maxTokens) {
+  async function call(system, cacheable, user, schema, maxTokens, effort = 'low') {
     if (!client) throw new AiError(503, 'AI-coachen er ikke satt opp på serveren ennå.');
     const sys = [{ type: 'text', text: system }];
     if (cacheable) sys.push({ type: 'text', text: cacheable, cache_control: { type: 'ephemeral' } });
@@ -115,7 +126,7 @@ function createAi(options = {}) {
         max_tokens: maxTokens,
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
-        output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+        output_config: { effort, format: { type: 'json_schema', schema } },
         system: sys,
         messages: [{ role: 'user', content: user }],
       });
@@ -176,13 +187,15 @@ function createAi(options = {}) {
     const out = await call(PHOTO_SYSTEM, null, [
       { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } },
       { type: 'text', text: `Språk for navnene: ${language}. ${hint}` },
-    ], PHOTO_SCHEMA, 3000);
+    ], PHOTO_SCHEMA, 12000, 'high');
     const kind = ['plate', 'list', 'none'].includes(out.kind) ? out.kind : 'none';
     const items = (Array.isArray(out.items) ? out.items : []).filter((x) => x && str(x.name, 60)).slice(0, 40).map((x) => ({
       name: str(x.name, 60), amount: str(x.amount, 30), grams: Math.max(0, Math.min(5000, Math.round(Number(x.grams) || 0))), sure: x.sure !== false,
+      kcal: num(x.kcal, 0, 5000), kcal100: num(x.kcal100, 0, 950),
     }));
+    const margin = num(out.margin, 0, 3000);
     const sv = Math.round(Number(out.servings) || 1);
-    return { kind, title: str(out.title, 60), servings: sv >= 1 && sv <= 50 ? sv : 1, items };
+    return { kind, title: str(out.title, 60), servings: sv >= 1 && sv <= 50 ? sv : 1, items, totalKcal: num(out.totalKcal, 0, 10000), margin };
   }
 
   return { configured: () => !!client, insight, ask, photo, model };

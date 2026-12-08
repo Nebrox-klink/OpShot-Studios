@@ -2710,6 +2710,10 @@ window.PC_I18N_DATA = {
     ["Ikke nok data","Not enough data","Datos insuficientes","Nedovoljno podataka","Nicht genug Daten"],
     ["Ikke registrert i dag","Not logged today","No registrado hoy","Danas nije uneseno","Heute nicht erfasst"],
     ["Vis flere","Show more","Ver más","Prikaži više","Mehr anzeigen"],
-    ["Vis færre","Show less","Ver menos","Prikaži manje","Weniger anzeigen"]
+    ["Vis færre","Show less","Ver menos","Prikaži manje","Weniger anzeigen"],
+    ["Sikkert anslag","Reliable estimate","Estimación fiable","Pouzdana procjena","Verlässliche Schätzung"],
+    ["Usikkert anslag","Uncertain estimate","Estimación incierta","Nesigurna procjena","Unsichere Schätzung"],
+    ["Innenfor ±100 kcal. Juster gjerne mengdene hvis du vet dem.","Within ±100 kcal. Adjust the amounts if you know them.","Dentro de ±100 kcal. Ajusta las cantidades si las conoces.","Unutar ±100 kcal. Prilagodi količine ako ih znaš.","Innerhalb von ±100 kcal. Passe die Mengen an, wenn du sie kennst."],
+    ["Sjekk ingrediensene som er merket Usikker. Med riktig mengde på dem kommer du innenfor ±100 kcal.","Check the ingredients marked Uncertain. With the right amounts there, you will be within ±100 kcal.","Revisa los ingredientes marcados como Inseguro. Con las cantidades correctas estarás dentro de ±100 kcal.","Provjeri sastojke označene kao Nesigurno. S točnim količinama bit ćeš unutar ±100 kcal.","Prüfe die als Unsicher markierten Zutaten. Mit den richtigen Mengen liegst du innerhalb von ±100 kcal."]
   ]
 };

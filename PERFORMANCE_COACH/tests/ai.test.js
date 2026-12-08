@@ -141,6 +141,12 @@ async function run() {
     let ph = await call('POST', '/api/ai/food-photo', { image: img, mode: 'plate' }, admin.token);
     assert.equal(ph.status, 200);
     assert.equal(ph.data.kind, 'plate'); assert.equal(ph.data.lines.length, 1); assert.equal(ph.data.lines[0].grams, 20);
+    // Kalorikontroll: AI-anslaget per 100 g passer ikke med treffet → linjen merkes usikker, og anslaget sendes med.
+    reply = { kind: 'plate', title: 'Middag', servings: 1, totalKcal: 180, margin: 60, items: [{ name: 'hvitløk', amount: '20 g', grams: 20, sure: true, kcal: 180, kcal100: 900 }] };
+    const ph2 = await call('POST', '/api/ai/food-photo', { image: img, mode: 'plate' }, admin.token);
+    assert.equal(ph2.status, 200);
+    assert.equal(ph2.data.aiKcal, 180); assert.equal(ph2.data.margin, 60);
+    assert.equal(ph2.data.lines[0].unsure, true); assert.equal(ph2.data.lines[0].aiKcal100, 900);
     const content = sent[sent.length - 1].messages[0].content;
     assert.equal(content[0].type, 'image'); assert.equal(content[0].source.media_type, 'image/jpeg');
     assert.equal((await call('POST', '/api/ai/food-photo', { image: 'data:text/html;base64,AAAA' }, admin.token)).status, 400);

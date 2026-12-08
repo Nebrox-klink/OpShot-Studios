@@ -548,6 +548,26 @@ function createServer(options = {}) {
     if (n >= max) throw new HttpError(429, 'Du har brukt AI-coachen mye i dag. Prøv igjen i morgen.');
     aiUse.set(key, { day, n: n + 1 });
   }
+  // Matbilde: AI anslår også kcal per 100 g for hver ingrediens. Treffet i matvaretabellen kontrolleres mot det,
+  // så f.eks. «ris» ikke blir rå ris (ca. 350 kcal/100 g) når AI så kokt ris (ca. 130). Et alternativ som passer
+  // bedre, tas i bruk. Passer ingen, merkes linjen som usikker, så brukeren sjekker den.
+  function checkPhotoKcal(lines, items) {
+    const off = (a, b) => Math.abs(a - b) / Math.max(b, 40);
+    lines.forEach((l, i) => {
+      const ai = items[i] && items[i].kcal100;
+      if (!ai || !l.item || !l.item.n || l.item.n.kcal == null) return;
+      if (off(l.item.n.kcal, ai) <= 0.35) return;
+      const alts = (l.alts || []).filter((x) => x && x.n && x.n.kcal != null);
+      const best = alts.sort((x, y) => off(x.n.kcal, ai) - off(y.n.kcal, ai))[0];
+      if (best && off(best.n.kcal, ai) <= 0.35) {
+        l.alts = [l.item, ...(l.alts || []).filter((x) => x !== best)];
+        l.item = best;
+      } else {
+        l.unsure = true;
+        l.aiKcal100 = ai;
+      }
+    });
+  }
   const aiRun = async (fn) => { try { return await fn(); } catch (e) { if (e instanceof AiError) throw new HttpError(e.status, e.message); throw e; } };
   const publicBase = (req) => {
     const fixed = String(options.publicUrl || process.env.PC_PUBLIC_URL || '').replace(/\/$/, '');
@@ -719,7 +739,9 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const mode = b.mode === 'plate' || b.mode === 'list' ? b.mode : null;
       const r = await aiRun(() => ai.photo({ image: b.image, mode, lang: String(b.lang || 'no') }));
       const lines = r.items.length ? await food.recipeItems(r.items) : [];
-      return send(res, 200, { kind: r.kind, title: r.title, servings: r.servings, lines });
+      if (r.kind === 'plate') checkPhotoKcal(lines, r.items);
+      const kcal = lines.reduce((a, l) => a + (l.item && l.item.n ? (l.item.n.kcal || 0) * (l.grams || 0) / 100 : 0), 0);
+      return send(res, 200, { kind: r.kind, title: r.title, servings: r.servings, lines, kcal: Math.round(kcal), aiKcal: r.totalKcal, margin: r.margin });
     }
 
     if (m === 'POST' && p === '/api/register') {
