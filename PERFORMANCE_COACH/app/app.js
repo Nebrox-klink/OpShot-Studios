@@ -147,7 +147,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '116'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '117'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1675,6 +1675,17 @@
     </section>`;
   }
 
+  // Rullende EKG-stripe. Ett slag er 65 enheter bredt, og stripen flyttes ett slag
+  // per hjerteslag, så farten følger hvilepulsen (40 til 100 slag i minuttet).
+  function heartArt(rhr) {
+    const bpm = Math.min(100, Math.max(40, Number(rhr) || 60));
+    const beat = 'h14 l3 -5 l3 5 h6 l3 6 l4 -34 l4 44 l3 -16 h8 q5 -9 10 0 h7';
+    const d = 'M0 40 ' + Array(4).fill(beat).join(' ');
+    return `<svg viewBox="0 0 130 70" class="hb" style="--beat:${(60 / bpm).toFixed(2)}s">
+      <g class="hb-run"><path class="hb-glow" d="${d}"></path><path class="hb-line" d="${d}"></path></g>
+      <path class="hb-heart" d="M112 14c-3-5-11-4-11 3 0 5 6 9 11 13 5-4 11-8 11-13 0-7-8-8-11-3z"></path></svg>`;
+  }
+
   // Fargerike fliser med små animasjoner for hvert tema.
   function topicTiles(S, paid) {
     const t = today();
@@ -1695,7 +1706,7 @@
     tiles.push(tile('tl-heart', Health.supported() ? 'data-go="mer" data-sub="helse"' : 'data-tab="innsjekk"', 'Puls og HRV',
       hrv != null ? esc(hrv) : rhr != null ? esc(rhr) : '–', hrv != null ? 'ms' : rhr != null ? 'bpm' : '',
       hrv != null ? (rhr != null ? 'HRV · hvilepuls ' + rhr : 'HRV') : rhr != null ? 'hvilepuls' : 'Fra klokken eller innsjekk',
-      `<svg viewBox="0 0 130 70"><polyline class="ecg" pathLength="1" points="0,40 30,40 38,40 44,20 50,58 56,10 62,46 68,40 90,40 96,32 102,40 130,40"></polyline></svg>`));
+      heartArt(rhr)));
     if (paid) {
       const tot = PC.foodTotals(Food.entries(t)).sum; const g = Food.goal() || {};
       const kcal = Math.round(tot.kcal || 0); const goal = g.kcal ? Math.round(g.kcal) : null;
@@ -1723,7 +1734,7 @@
         `<svg viewBox="0 0 130 70"><path class="scale" d="M76 60a26 26 0 0 1 52 0"></path><line class="needle" x1="102" y1="60" x2="102" y2="38"></line></svg>`));
       const tests = (state.tests || []).length;
       tiles.push(tile('tl-tests', 'data-go="innsjekk" data-sub="progresjon"', 'Tester', String(tests), tests === 1 ? 'måling' : 'målinger', 'progresjon over tid',
-        `<svg viewBox="0 0 130 70"><polyline class="spark" pathLength="1" points="70,58 84,50 96,54 108,34 122,22"></polyline><circle class="sparkdot" cx="122" cy="22" r="4"></circle></svg>`));
+        `<svg viewBox="0 0 130 70"><polyline class="tspark" points="70,58 84,50 96,54 108,34 122,22"></polyline><circle class="sparkdot" cx="122" cy="22" r="4"></circle></svg>`));
     }
     return `<div class="tiles" role="list">${tiles.join('')}</div>`;
   }
@@ -7527,7 +7538,7 @@
     if (v.length < 2) return '';
     const min = Math.min(...v), max = Math.max(...v), span = max - min || 1;
     const pts = v.map((x, i) => `${(i / (v.length - 1) * 100).toFixed(1)},${(26 - (x - min) / span * 22).toFixed(1)}`).join(' ');
-    return `<svg class="spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" pathLength="100"></polyline></svg>`;
+    return `<svg class="spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}"></polyline></svg>`;
   }
   function srcDot(name) {
     const key = String(name || '').split(' · ')[0];
@@ -7549,19 +7560,51 @@
     if (cycleOn()) out.push('Syklus');
     return out;
   }
+  const METRIC_HELP = {
+    hrv: 'Variasjonen mellom hjerteslagene. Høyere enn det som er vanlig for deg tyder på god restitusjon. Lavere kan bety stress, sykdom eller for lite søvn.',
+    rhr: 'Pulsen i hvile, best målt om morgenen. Noen slag over det vanlige kan bety at kroppen ikke har hentet seg inn.',
+    sleep: 'Total søvn siste natt. De fleste som trener mye, trenger 7 til 9 timer.',
+    deep: 'Dyp søvn er når kroppen reparerer mest. Den varierer mye fra natt til natt.',
+    spo2: 'Hvor mye oksygen blodet frakter. Normalt ligger det mellom 95 og 100 prosent.',
+    skinTemp: 'Avvik i hudtemperatur fra det vanlige. En økning kan komme før sykdom eller henge sammen med syklusen.',
+    resp: 'Pust per minutt under søvn. En tydelig økning kan tyde på sykdom eller stress.',
+    train7: 'Minutter med trening de siste sju dagene, fra alle kildene dine.',
+    km7: 'Distanse de siste sju dagene fra løping, sykling og gåing.',
+    last: 'Den siste økta som er hentet fra klokken eller appene dine.',
+    steps: 'Skritt i dag. Hverdagsaktivitet teller også for restitusjon og energibruk.',
+    cycle: 'Hvor du er i syklusen. Rådene tilpasses fasen.',
+    nextPeriod: 'Når neste mens ventes, beregnet fra syklusene du har logget.',
+  };
+  let ccOpen = null;
+  function ccDetail(k, m) {
+    const def = PC.METRICS[k];
+    const unit = m && typeof m.value === 'number' && k !== 'sleep' && k !== 'deep' ? def.unit : '';
+    return `<div class="cc-detail" id="cc-detail">
+      <div class="cc-dh"><div><div class="cc-l">${esc(tr(def.label))}</div>
+        <div class="cc-dv">${metricValue(k, m)}${unit ? `<small> ${esc(unit)}</small>` : ''}</div></div>
+        ${m && m.series && m.series.length > 1 ? sparkline(m.series) : ''}</div>
+      ${m && m.sub ? `<div class="cc-sub">${esc(m.sub)}</div>` : ''}
+      <p class="cc-help">${esc(tr(METRIC_HELP[k] || ''))}</p>
+      <div class="cc-s">${m ? srcDot(m.source) + esc(m.source) + (m.date ? ' · ' + esc(shortDate(m.date)) : '') : esc(tr('Ingen data ennå'))}</div></div>`;
+  }
   function connectCard() {
     if (isFollower()) return '';
     const M = PC.connectMetrics(connectSrc(), today());
     const keys = chosenMetrics();
     const names = connectedNames();
     const has = keys.some((k) => M[k]);
-    return `<button type="button" class="card tap connect-card" data-go="mer" data-sub="koble">
-      <div class="cc-head"><h3>Koble til</h3>
+    if (ccOpen && !keys.includes(ccOpen)) ccOpen = null;
+    const unitOf = (k) => (M[k] && typeof M[k].value === 'number' && k !== 'sleep' && k !== 'deep' ? PC.METRICS[k].unit : '');
+    const chip = (k, i) => `<button type="button" class="cc-chip${ccOpen === k ? ' on' : ''}${M[k] ? '' : ' none'}" data-cc="${k}" aria-expanded="${ccOpen === k}" aria-controls="cc-detail" style="--i:${i}">
+      <span class="cc-l">${esc(tr(PC.METRICS[k].label))}</span>
+      <span class="cc-v">${metricValue(k, M[k])}${unitOf(k) ? `<small> ${esc(unitOf(k))}</small>` : ''}</span></button>`;
+    return `<section class="card connect-card">
+      <button type="button" class="cc-head" data-go="mer" data-sub="koble"><h3>Koble til</h3>
         <span class="cc-srcs">${names.length ? names.map((n) => `<span>${srcDot(n)}${esc(n)}</span>`).join('') : `<span class="muted">${esc(tr('Apple Watch, Garmin, Polar, Samsung og alle andre klokker'))}</span>`}</span>
-        <span class="chev" aria-hidden="true">›</span></div>
-      ${has ? `<div class="cc-grid">${keys.map((k, i) => metricTile(k, M[k], i)).join('')}</div>`
-        : `<p class="muted small" style="margin:6px 0 2px;text-align:left">${esc(tr('Hent søvn, HRV, hvilepuls og økter fra klokken eller appene du bruker, og velg fem tall som vises her.'))}</p>`}
-    </button>`;
+        <span class="chev" aria-hidden="true">›</span></button>
+      ${has ? `<div class="cc-chips">${keys.map(chip).join('')}</div>${ccOpen ? ccDetail(ccOpen, M[ccOpen]) : ''}`
+        : `<p class="muted small" style="margin:2px 0 2px;text-align:left">${esc(tr('Hent søvn, HRV, hvilepuls og økter fra klokken eller appene du bruker, og velg fem tall som vises her.'))}</p>`}
+    </section>`;
   }
 
   function cycleRing(c) {
@@ -9447,6 +9490,8 @@
       toast({ system: 'Følger telefonen', light: 'Lys modus', dark: 'Mørk modus' }[themeBtn.dataset.themeSet]);
       return;
     }
+    const ccBtn = t.closest('[data-cc]');
+    if (ccBtn) { ccOpen = ccOpen === ccBtn.dataset.cc ? null : ccBtn.dataset.cc; render(); return; }
     const trendBtn = t.closest('[data-home-trend]');
     if (trendBtn) { homeTrend = trendBtn.dataset.homeTrend; render(); return; }
     const modBtn = t.closest('[data-mod-view]');

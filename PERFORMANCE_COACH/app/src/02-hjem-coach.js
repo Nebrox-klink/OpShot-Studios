@@ -200,6 +200,17 @@
     </section>`;
   }
 
+  // Rullende EKG-stripe. Ett slag er 65 enheter bredt, og stripen flyttes ett slag
+  // per hjerteslag, så farten følger hvilepulsen (40 til 100 slag i minuttet).
+  function heartArt(rhr) {
+    const bpm = Math.min(100, Math.max(40, Number(rhr) || 60));
+    const beat = 'h14 l3 -5 l3 5 h6 l3 6 l4 -34 l4 44 l3 -16 h8 q5 -9 10 0 h7';
+    const d = 'M0 40 ' + Array(4).fill(beat).join(' ');
+    return `<svg viewBox="0 0 130 70" class="hb" style="--beat:${(60 / bpm).toFixed(2)}s">
+      <g class="hb-run"><path class="hb-glow" d="${d}"></path><path class="hb-line" d="${d}"></path></g>
+      <path class="hb-heart" d="M112 14c-3-5-11-4-11 3 0 5 6 9 11 13 5-4 11-8 11-13 0-7-8-8-11-3z"></path></svg>`;
+  }
+
   // Fargerike fliser med små animasjoner for hvert tema.
   function topicTiles(S, paid) {
     const t = today();
@@ -220,7 +231,7 @@
     tiles.push(tile('tl-heart', Health.supported() ? 'data-go="mer" data-sub="helse"' : 'data-tab="innsjekk"', 'Puls og HRV',
       hrv != null ? esc(hrv) : rhr != null ? esc(rhr) : '–', hrv != null ? 'ms' : rhr != null ? 'bpm' : '',
       hrv != null ? (rhr != null ? 'HRV · hvilepuls ' + rhr : 'HRV') : rhr != null ? 'hvilepuls' : 'Fra klokken eller innsjekk',
-      `<svg viewBox="0 0 130 70"><polyline class="ecg" pathLength="1" points="0,40 30,40 38,40 44,20 50,58 56,10 62,46 68,40 90,40 96,32 102,40 130,40"></polyline></svg>`));
+      heartArt(rhr)));
     if (paid) {
       const tot = PC.foodTotals(Food.entries(t)).sum; const g = Food.goal() || {};
       const kcal = Math.round(tot.kcal || 0); const goal = g.kcal ? Math.round(g.kcal) : null;
@@ -248,7 +259,7 @@
         `<svg viewBox="0 0 130 70"><path class="scale" d="M76 60a26 26 0 0 1 52 0"></path><line class="needle" x1="102" y1="60" x2="102" y2="38"></line></svg>`));
       const tests = (state.tests || []).length;
       tiles.push(tile('tl-tests', 'data-go="innsjekk" data-sub="progresjon"', 'Tester', String(tests), tests === 1 ? 'måling' : 'målinger', 'progresjon over tid',
-        `<svg viewBox="0 0 130 70"><polyline class="spark" pathLength="1" points="70,58 84,50 96,54 108,34 122,22"></polyline><circle class="sparkdot" cx="122" cy="22" r="4"></circle></svg>`));
+        `<svg viewBox="0 0 130 70"><polyline class="tspark" points="70,58 84,50 96,54 108,34 122,22"></polyline><circle class="sparkdot" cx="122" cy="22" r="4"></circle></svg>`));
     }
     return `<div class="tiles" role="list">${tiles.join('')}</div>`;
   }

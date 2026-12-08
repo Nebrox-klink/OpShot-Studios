@@ -176,6 +176,8 @@
       toast({ system: 'Følger telefonen', light: 'Lys modus', dark: 'Mørk modus' }[themeBtn.dataset.themeSet]);
       return;
     }
+    const ccBtn = t.closest('[data-cc]');
+    if (ccBtn) { ccOpen = ccOpen === ccBtn.dataset.cc ? null : ccBtn.dataset.cc; render(); return; }
     const trendBtn = t.closest('[data-home-trend]');
     if (trendBtn) { homeTrend = trendBtn.dataset.homeTrend; render(); return; }
     const modBtn = t.closest('[data-mod-view]');
