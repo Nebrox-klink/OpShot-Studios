@@ -607,14 +607,24 @@
       title = 'Velg dato';
       body = `<div id="cal-root">${calHtml()}</div>`;
     } else if (kind === 'tpl-save') {
-      const items = Templates.fromWeek(Plan.items, Plan.week);
-      title = 'Lagre uken som mal';
-      body = `<form data-form="tpl-save" novalidate>
-        <p class="muted small" style="margin-top:-4px">${esc(Templates.summary(items))}. Avkrysninger og kommentarer tas ikke med.</p>
-        <div class="field"><span>Navn på malen</span><input type="text" name="name" maxlength="60" required placeholder="f.eks. Grunntrening, Konkurranseuke"></div>
+      const ref = extra || 'uke';
+      const span = ref.split(':')[0];
+      title = tplSaveTitle(ref);
+      const ph = { okt: 'f.eks. Intervaller 4x4', dag: 'f.eks. Kampdag, Hviledag', uke: 'f.eks. Grunntrening, Konkurranseuke', maned: 'f.eks. Oppkjøring, Grunnperiode' }[span] || '';
+      body = `<form data-form="tpl-save" novalidate><input type="hidden" name="ref" value="${esc(ref)}">
+        <p class="muted small" style="margin-top:-4px" id="tpl-sum">${esc(tr('Teller opp…'))}</p>
+        <div class="field"><span>Navn på malen</span><input type="text" name="name" maxlength="60" required placeholder="${esc(ph)}" value="${esc(span === 'okt' && Plan.find(ref.slice(4)) ? Plan.find(ref.slice(4)).title : '')}"></div>
         <button class="btn block" type="submit">Lagre mal</button></form>`;
+      tplSource(ref).then((src) => {
+        const items = Templates.fromRange(src.items, src.start, TPL_SPANS[src.span].days);
+        const el = $('#tpl-sum');
+        if (el) el.textContent = items.length ? `${Templates.summary(items)}. ${tr('Avkrysninger og kommentarer tas ikke med.')}` : tr('Det er ingenting å lagre her ennå.');
+      }).catch((e) => toast(e.message, true));
+    } else if (kind === 'plan-hist') {
+      title = 'Hent fra loggen';
+      body = `<div id="ph-body">${planHistHtml(extra || today())}</div>`;
     } else if (kind === 'tpl-list') {
-      title = 'Ukesmaler';
+      title = 'Maler';
       body = `<div id="tpl-body">${tplListHtml()}</div>`;
       if (Templates.list == null) Templates.load().catch((e) => toast(e.message, true)).then(() => { const el = $('#tpl-body'); if (el) el.innerHTML = tplListHtml(); });
     } else if (kind === 'tpl-apply') {

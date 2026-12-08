@@ -96,9 +96,10 @@
     async 'tpl-save'(fd) {
       const name = String(fd.get('name') || '').trim();
       if (!name) return ['Gi malen et navn', true];
-      const items = Templates.fromWeek(Plan.items, Plan.week);
-      if (!items.length) return ['Uken er tom', true];
-      try { await Templates.save(name, items); } catch (err) {
+      const src = await tplSource(String(fd.get('ref') || 'uke'));
+      const items = Templates.fromRange(src.items, src.start, TPL_SPANS[src.span].days);
+      if (!items.length) return ['Det er ingenting å lagre', true];
+      try { await Templates.save(name, items, src.span); } catch (err) {
         if (err.code === 'upgrade_required') { closeSheet(); tab = 'mer'; sub = 'pro'; render(); }
         throw err;
       }
@@ -108,11 +109,14 @@
       const t = Templates.find(String(fd.get('id') || ''));
       if (!t) return ['Fant ikke malen', true];
       const weeks = fd.getAll('week').map(String).sort();
-      if (!weeks.length) return ['Velg minst én uke', true];
+      const span = tplSpan(t);
+      const byDate = span === 'okt' || span === 'dag';
+      if (!weeks.length) return [byDate ? 'Velg minst én dag' : 'Velg minst én uke', true];
       const n = await Templates.apply(t, weeks);
-      Plan.week = weeks[0];
+      Plan.week = weekStartOf(weeks[0]);
       Plan.loadedKey = null;
-      return [weeks.length === 1 ? `La inn ${n} punkter i uke ${isoWeek(weeks[0])}` : `La inn ${n} punkter i ${weeks.length} uker`];
+      if (byDate) return [weeks.length === 1 ? `La inn ${n} ${n === 1 ? 'punkt' : 'punkter'} ${shortDate(weeks[0])}` : `La inn ${n} punkter på ${weeks.length} dager`];
+      return [weeks.length === 1 ? `La inn ${n} punkter fra uke ${isoWeek(weeks[0])}` : `La inn ${n} punkter i ${weeks.length} ${span === 'maned' ? 'perioder' : 'uker'}`];
     },
     async 'plan-note'(fd) {
       await Plan.update(String(fd.get('id')), { athleteNote: String(fd.get('athleteNote') || '').trim() });

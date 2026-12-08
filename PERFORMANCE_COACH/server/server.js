@@ -330,13 +330,17 @@ const PLAN_MAX = 3000;
 const PLAN_BATCH_MAX = 60;
 // Ukesmaler: en uke med planpunkter som kan legges inn i andre uker. day = 0 (mandag) til 6 (søndag).
 const TEMPLATE_MAX = 30;
-const TEMPLATE_ITEMS_MAX = 100;
-function templateItems(list) {
+const TEMPLATE_ITEMS_MAX = 300;
+// Maler kan være én økt, én dag, én uke eller fire uker (dag 0–27 fra start).
+const TEMPLATE_SPANS = { okt: 1, dag: 1, uke: 7, maned: 28 };
+const templateSpan = (v) => (TEMPLATE_SPANS[v] ? v : 'uke');
+function templateItems(list, span) {
+  const maxDay = TEMPLATE_SPANS[templateSpan(span)] - 1;
   if (!Array.isArray(list) || !list.length) throw new HttpError(400, 'Malen er tom');
   if (list.length > TEMPLATE_ITEMS_MAX) throw new HttpError(400, `Maks ${TEMPLATE_ITEMS_MAX} punkter i en mal`);
   return list.map((x) => {
     const day = Number(x && x.day);
-    if (!Number.isInteger(day) || day < 0 || day > 6) throw new HttpError(400, 'Ugyldig dag i malen');
+    if (!Number.isInteger(day) || day < 0 || day > maxDay) throw new HttpError(400, 'Ugyldig dag i malen');
     const { date, day: _d, ...rest } = x;
     const f = planFields(Object.assign({ kind: 'notat', time: '', details: '' }, rest));
     if (!f.title) throw new HttpError(400, 'Alle punkter må ha en tittel');
@@ -1076,13 +1080,14 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const list = db.templates[u.id] || (db.templates[u.id] = []);
       const id = tplMatch[1];
       if (m === 'GET' && !id) return send(res, 200, { templates: list });
-      if (!isPro(u)) return send(res, 402, { error: 'Ukesmaler er med i Utøver.', code: 'upgrade_required' });
+      if (!isPro(u)) return send(res, 402, { error: 'Maler er med i Utøver.', code: 'upgrade_required' });
       if (m === 'POST' && !id) {
         const b = await readBody(req);
         const name = str(b.name, 60);
         if (!name) throw new HttpError(400, 'Gi malen et navn');
         if (list.length >= TEMPLATE_MAX) throw new HttpError(400, `Du kan ha opptil ${TEMPLATE_MAX} maler. Slett en gammel først.`);
-        const tpl = { id: crypto.randomBytes(9).toString('base64url'), name, items: templateItems(b.items), createdAt: Date.now() };
+        const span = templateSpan(b.span);
+        const tpl = { id: crypto.randomBytes(9).toString('base64url'), name, span, items: templateItems(b.items, span), createdAt: Date.now() };
         list.push(tpl);
         save();
         return send(res, 201, { template: tpl });
@@ -1092,7 +1097,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       if (m === 'PATCH') {
         const b = await readBody(req);
         if ('name' in b) { tpl.name = str(b.name, 60); if (!tpl.name) throw new HttpError(400, 'Gi malen et navn'); }
-        if ('items' in b) tpl.items = templateItems(b.items);
+        if ('items' in b) tpl.items = templateItems(b.items, tpl.span);
         save();
         return send(res, 200, { template: tpl });
       }

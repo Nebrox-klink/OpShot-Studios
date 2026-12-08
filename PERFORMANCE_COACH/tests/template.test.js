@@ -53,7 +53,17 @@ async function run() {
     assert.equal((await call('POST', '/api/templates', { name: 'x', items: [{ day: 7, title: 'a' }] }, ath.token)).status, 400);
     assert.equal((await call('POST', '/api/templates', { name: 'x', items: [{ day: 1, title: '' }] }, ath.token)).status, 400);
     assert.equal((await call('POST', '/api/templates', { name: 'x', items: [{ day: 1, title: 'a', kind: 'fest' }] }, ath.token)).status, 400);
-    assert.equal((await call('POST', '/api/templates', { name: 'x', items: Array.from({ length: 101 }, () => ({ day: 1, title: 'a' })) }, ath.token)).status, 400);
+    assert.equal((await call('POST', '/api/templates', { name: 'x', items: Array.from({ length: 301 }, () => ({ day: 1, title: 'a' })) }, ath.token)).status, 400);
+
+    // Økt, dag og fire uker
+    r = await call('POST', '/api/templates', { name: 'Intervaller', span: 'okt', items: [{ day: 0, title: '4x4', kind: 'trening' }] }, ath.token);
+    assert.equal(r.status, 201); assert.equal(r.data.template.span, 'okt');
+    assert.equal((await call('POST', '/api/templates', { name: 'x', span: 'dag', items: [{ day: 1, title: 'a' }] }, ath.token)).status, 400, 'dagmal har bare dag 0');
+    r = await call('POST', '/api/templates', { name: 'Oppkjøring', span: 'maned', items: [{ day: 0, title: 'a' }, { day: 27, title: 'b' }] }, ath.token);
+    assert.equal(r.status, 201); assert.equal(r.data.template.span, 'maned');
+    assert.equal((await call('POST', '/api/templates', { name: 'x', span: 'maned', items: [{ day: 28, title: 'a' }] }, ath.token)).status, 400);
+    assert.equal(tpl.span, 'uke', 'uten span er det en ukesmal');
+    for (const t of (await call('GET', '/api/templates', null, ath.token)).data.templates.filter((x) => x.id !== tpl.id)) await call('DELETE', `/api/templates/${t.id}`, null, ath.token);
 
     // Gi nytt navn og hent
     r = await call('PATCH', `/api/templates/${tpl.id}`, { name: 'Konkurranseuke' }, ath.token);

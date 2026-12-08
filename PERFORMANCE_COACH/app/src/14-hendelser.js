@@ -281,6 +281,28 @@
         await Plan.remove(id);
         closeSheet();
         toast('Slettet');
+      } else if (action === 'plan-hist-add') {
+        const date = btn.dataset.date || today();
+        const item = planHistItem(id, date);
+        if (!item) { toast(tr('Fant ikke dette i loggen lenger'), true); return; }
+        btn.disabled = true;
+        await Plan.add([item]);
+        btn.classList.add('added');
+        const dayIdx = (new Date(date + 'T12:00:00').getDay() + 6) % 7;
+        toast(`${item.title} ${tr('lagt inn')} ${tr(DAY_NAMES[dayIdx]).toLowerCase()} ${shortDate(date)}`);
+        Plan.week = weekStartOf(date);
+        Plan.loadedKey = null;
+        Plan.load();
+        return;
+      } else if (action === 'plan-move') {
+        const date = btn.dataset.date;
+        const x = Plan.find(id);
+        if (!x || !date || x.date === date) return;
+        await Plan.update(id, { date });
+        Plan.loadedKey = null;
+        closeSheet();
+        const dayIdx = (new Date(date + 'T12:00:00').getDay() + 6) % 7;
+        toast(`${tr('Flyttet til')} ${tr(DAY_NAMES[dayIdx]).toLowerCase()} ${shortDate(date)}`);
       } else if (action === 'plan-tpl-del') {
         if (!confirm(`Slette malen «${btn.dataset.name}»? Planer der den allerede er brukt, endres ikke.`)) return;
         await Templates.remove(id);
