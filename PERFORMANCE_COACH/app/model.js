@@ -2102,6 +2102,33 @@
     konk: { label: 'Konkurranse', focus: 'Utførelse, riktig tempo og ro i hodet.', pitfall: 'Å la seg rive med av press, eller starte for fort.' },
     rest: { label: 'Restitusjon', focus: 'Søvn, påfyll og nedroing.', pitfall: 'Å undervurdere søvn og hvile etter harde perioder.' },
   };
+  // Hvor stort energiunderskudd kroppen tåler, ut fra den samlede belastningen. Utgangspunktet er 20 % under
+  // vedlikeholdsbehovet. Mye trening, fysisk jobb, stress, lite søvn og tegn på lav energitilgjengelighet gjør grensen
+  // strengere (ned mot 5 %), fordi kroppen da trenger energien til restitusjon (IOC 2023 om RED-S).
+  // Et planlagt vektmål gir litt mer slakk, men aldri mer enn 25 %.
+  function energyGap(need, sg) {
+    const ref = Math.round(need.maintain || need.kcal);
+    const f = (sg && sg.flags) || {};
+    const trainShare = ref > 0 ? (need.training || 0) / ref : 0;
+    let allow = 0.2;
+    const why = [];
+    const tCut = Math.min(0.1, trainShare * 0.4);
+    if (tCut >= 0.03) why.push(tCut >= 0.07 ? 'mye trening' : 'en del trening');
+    allow -= tCut;
+    if (need.pal >= 1.7) { allow -= 0.05; why.push('fysisk jobb'); } else if (need.pal >= 1.5) allow -= 0.02;
+    if (f.stressed) { allow -= 0.03; why.push('stress'); }
+    if (f.lowSleep) { allow -= 0.02; why.push('lite søvn'); }
+    if (need.lowEA) { allow -= 0.05; why.push('tegn på for lite energi'); }
+    if ((need.goal === 'vektned' || need.goal === 'vektklasse') && !need.lowEA) allow += 0.05;
+    allow = Math.max(0.05, Math.min(0.25, allow));
+    const intake = sg ? sg.intakeKcal : null;
+    const pct = intake != null && ref > 0 ? Math.max(0, Math.round((1 - intake / ref) * 100)) : 0;
+    const lim = Math.round(allow * 100);
+    const list = why.length > 1 ? why.slice(0, -1).join(', ') + ' og ' + why[why.length - 1] : why[0];
+    const text = why.length ? `Med ${list} tåler kroppen mindre underskudd. Grensen for deg er ${lim} % under behovet.`
+      : `Grensen for deg er ${lim} % under behovet.`;
+    return { ref, allow, lim, pct, warn: pct > lim, why: `${text} For lite energi gir dårligere restitusjon, mer sykdom og større skaderisiko.` };
+  }
   function holistic(st, today, opts) {
     st = st || {}; opts = opts || {};
     const t = today || dayKey(new Date());
@@ -2127,8 +2154,10 @@
     if (f.stressed) L.push({ warn: true, text: 'Mye stress de siste to ukene. Stress tærer på restitusjonen like mye som trening.' });
     if (f.sick) L.push({ warn: true, text: 'Du har meldt at du er syk. Hvil til du er frisk, og vask hendene ofte.' });
     if (need && need.kcal && sg.intakeKcal != null && sg.intakeDays >= 3) {
-      L.push(sg.intakeKcal < need.kcal * 0.8 ? { warn: true, text: `Du spiser rundt ${sg.intakeKcal} kcal, godt under behovet på ${need.kcal}. For lite energi gir dårligere restitusjon og mer sykdom.` }
-        : { ok: true, text: 'Du spiser omtrent det kroppen trenger.' });
+      const e = energyGap(need, sg);
+      L.push(e.warn ? { warn: true, text: `Du spiser rundt ${sg.intakeKcal} kcal, ${e.pct} % under behovet på ${e.ref}. ${e.why}` }
+        : e.pct > 0 ? { ok: true, text: `Du spiser litt under behovet, ${e.pct} %. Det går greit for deg nå, så lenge det ikke øker.` }
+          : { ok: true, text: 'Du spiser omtrent det kroppen trenger.' });
     }
     const ck = (st.checkins || []).filter((c) => c && c.date >= addDays(t, -13) && c.date <= t).length;
     if (ck < 5) L.push({ text: 'Logg søvn, stress og form et par ganger i uka, så blir vurderingen mer presis.' });
@@ -2181,7 +2210,7 @@
   // ---------- Langsiktig råd ----------
   // Det store bildet for de neste ukene og månedene, ved siden av dagens råd: neste viktige konkurranse,
   // fasen, utviklingen i belastningen de siste fire ukene og det viktigste fra den helhetlige vurderingen.
-  function longAdvice(st, today) {
+  function longAdvice(st, today, need) {
     st = st || {};
     const t = today || dayKey(new Date());
     const a = st.athlete || {};
@@ -2217,7 +2246,7 @@
     else out.push({ key: 'load', title: 'Jevn fremgang', text: 'Treningen er jevn. Øk mengden litt om gangen, gjerne ikke mer enn 10 % i uka.' });
     // Det viktigste fra den helhetlige vurderingen.
     try {
-      const h = holistic(st, t, { events: st.events || [] }).filter((x) => x.key !== 'forb' && x.key !== 'konk');
+      const h = holistic(st, t, { events: st.events || [], need: need || null }).filter((x) => x.key !== 'forb' && x.key !== 'konk');
       const warn = h.find((x) => x.status === 'warn');
       if (warn) { const l = warn.lines.find((x) => x.warn); out.push({ key: warn.key, title: warn.label, text: l.text }); }
     } catch (e) { /* uten vurdering */ }
@@ -3601,7 +3630,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, athleteType, TESTS, TEST_CATS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, sleepNeed, holistic, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, sleepNeed, holistic, energyGap, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,

@@ -159,7 +159,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '149'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '150'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1882,7 +1882,7 @@
   const LONG_IC = { event: 'target', phase: 'trend', load: 'repeat', hverdag: 'moon', trening: 'strength', rest: 'sleep' };
   function longAdviceHtml() {
     let list = [];
-    try { list = PC.longAdvice(state, today()); } catch (e) { return ''; }
+    try { let need = null; try { need = Food.need(); } catch (e) { need = null; } list = PC.longAdvice(state, today(), need); } catch (e) { return ''; }
     if (!list.length) return '';
     return `<h2>${esc(tr('Langsiktig råd'))}</h2>
       <p class="muted small" style="margin-top:-6px">${esc(tr('Det store bildet for de neste ukene og månedene.'))}</p>
