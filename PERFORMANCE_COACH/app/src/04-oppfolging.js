@@ -444,7 +444,7 @@
     const gp = allG ? doneG / allG : 0;
     // Mål og progresjon: et bilde av 3D-figuren, med en tynn ring som viser hvor mange mål som er fullført.
     const goalCap = cap('c-goal', 'data-sub="mal"', 'Mål',
-      `<span class="fh-fig"><img src="media/anat-${state.athlete.sex === 'kvinne' ? 'kvinne' : 'mann'}.png" alt="" draggable="false">${allG ? `<i class="fh-fig-p" style="--p:${Math.round(gp * 100)}%"></i>` : ''}</span>`,
+      `<span class="fh-fig"><span class="fh-spin ${state.athlete.sex === 'kvinne' ? 'k' : 'm'}" aria-hidden="true"></span>${allG ? `<i class="fh-fig-p" style="--p:${Math.round(gp * 100)}%"></i>` : ''}</span>`,
       `<b>${goals.length}</b><small>${esc(tr(goals.length === 1 ? 'aktivt' : 'aktive'))}</small>`,
       inj.length ? `<span class="fh-inj" title="${esc(tr('Skader'))}"><i></i>${inj.length}</span>` : '');
     const tests = (state.tests || []).filter((x) => PC.TESTS[x.test] && Number(x.value) > 0).sort((x, y) => x.date.localeCompare(y.date));
