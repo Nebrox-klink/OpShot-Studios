@@ -76,6 +76,28 @@
     return parts.join(' · ');
   }
 
+  // Fasen styrer hvilke økter uka får. Trykk for å lese om fasene og velge.
+  function wsPhasePill(r) {
+    const ph = r.phase ? PC.PHASES.find((x) => x.id === r.phase) : null;
+    return `<button type="button" class="pill ws-ph-pill" data-action="ws-phase">${glyph('trend')} ${esc(tr('Fase'))}: ${esc(ph ? tr(ph.short) : tr('Ikke valgt'))}${r.phaseAuto ? ` <small>(${esc(tr('fra kalenderen'))})</small>` : ''}</button>`;
+  }
+  // Helhetlig vurdering: fem områder som avgjør prestasjon over tid.
+  const HOLI_IC = { hverdag: 'moon', trening: 'strength', forb: 'bag', konk: 'target', rest: 'sleep' };
+  function holiHtml(r) {
+    let list;
+    try { let need = null; try { need = Food.need(); } catch (e) { need = null; } list = PC.holistic(state, today(), { ws: r, need, events: state.events || [] }); } catch (e) { return ''; }
+    const lab = { ok: 'Bra', warn: 'Se på', info: 'Info' };
+    const items = list.map((a) => `<details class="holi-a s-${a.status}"${a.status === 'warn' ? ' open' : ''}>
+        <summary><span class="holi-ic" aria-hidden="true">${glyph(HOLI_IC[a.key])}</span><span class="holi-t"><b>${esc(tr(a.label))}</b><small>${esc(tr(a.focus))}</small></span>
+          <span class="holi-st">${esc(tr(lab[a.status]))}</span><span class="chev" aria-hidden="true">›</span></summary>
+        <ul>${a.lines.map((l) => `<li class="${l.warn ? 'warn' : l.ok ? 'ok' : l.check ? 'chk' : ''}"><i aria-hidden="true"></i><span>${esc(tr(l.text))}</span></li>`).join('')}</ul>
+        <p class="holi-pit"><b>${esc(tr('Vanlig fallgruve'))}</b>: ${esc(tr(a.pitfall))}</p></details>`).join('');
+    const warn = list.filter((a) => a.status === 'warn').length;
+    return `<section class="card holi">
+        <div class="holi-head"><h3>${esc(tr('Helhetlig vurdering'))}</h3><span class="pill${warn ? ' warn' : ' ok'}">${warn ? `${warn} ${esc(tr(warn === 1 ? 'område å se på' : 'områder å se på'))}` : esc(tr('Alt ser bra ut'))}</span></div>
+        <p class="small muted">${esc(tr('Prestasjon handler om mer enn trening. Hverdagsliv, forberedelser, konkurranse og restitusjon teller like mye.'))}</p>
+        ${items}</section>`;
+  }
   function viewUkestruktur() {
     const mon = wsMonday();
     const cur = weekStartOf(today());
@@ -87,7 +109,7 @@
       <button type="button" class="iconbtn" data-action="ws-week" data-id="-1" aria-label="${esc(tr('Forrige uke'))}">${glyph('left')}</button>
       <div class="ws-nav-t"><b>${esc(tr('Uke'))} ${wsWeekNo(mon)}</b><small>${esc(range)}</small></div>
       <button type="button" class="iconbtn" data-action="ws-week" data-id="1" aria-label="${esc(tr('Neste uke'))}">${glyph('right')}</button></div>
-      <div class="ws-src"><button type="button" class="pill ev-pill" data-sub="kalender">${glyph('calendar')} ${esc(tr('Kalender'))}</button><span class="pill${r.src.kind === 'standard' ? '' : ' ok'}">${esc(tr(srcTxt))}</span>${mon !== cur ? `<button type="button" class="pill" data-action="ws-week" data-id="0">${esc(tr('Til denne uka'))}</button>` : ''}</div>`;
+      <div class="ws-src"><button type="button" class="pill ev-pill" data-sub="kalender">${glyph('calendar')} ${esc(tr('Kalender'))}</button><span class="pill${r.src.kind === 'standard' ? '' : ' ok'}">${esc(tr(srcTxt))}</span>${wsPhasePill(r)}${mon !== cur ? `<button type="button" class="pill" data-action="ws-week" data-id="0">${esc(tr('Til denne uka'))}</button>` : ''}</div>`;
     const prec = `<section class="ws-prec">
       <span class="ws-prec-bars" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<i class="${i < r.weeksLogged ? 'on' : ''}"></i>`).join('')}</span>
       <span><b>${esc(tr(r.weeksLogged >= 4 ? 'Bygget på treningsloggen din' : 'Et forslag ut fra kartlegging og mål'))}</b>
@@ -117,6 +139,7 @@
       <section class="card ws-board">${axis}${rows}<div class="ws-legend">${legend}</div>
         <p class="tiny muted ws-hint">${esc(tr('Trykk på en dag for å se hele dagen og endre den.'))}</p></section>
       ${tips ? `<ul class="pat-list ws-tips">${tips}</ul>` : ''}
+      ${holiHtml(r)}
       <button type="button" class="btn block" data-action="ws-plan">${glyph('calendar')} ${esc(tr('Legg øktene inn i planen'))}</button>
       <div class="ws-acts">
         <button type="button" class="btn ghost" data-open-sheet="ws-save">${esc(tr('Lagre som mal'))}</button>
@@ -161,6 +184,7 @@
     return `<div class="ws-day-sum"><span class="ws-load l-${d.load}">${esc(tr(WS_LOAD[d.load]))}</span>
         <span>${glyph('moon')} ${fmt(d.sleepH, 1)} ${esc(tr('t søvn natta før'))}</span></div>
       ${wsDayAgenda(d)}
+      ${d.prep ? `<div class="ws-prep"><b>${esc(tr(d.phase === 'etter' ? 'Etter konkurransen' : d.phase === 'konk' ? 'På konkurransedagen' : 'Dagen før'))}</b><ul>${d.prep.map((x) => `<li>${esc(tr(x))}</li>`).join('')}</ul></div>` : ''}
       <h4 class="ws-h">${esc(tr('Endre dagen'))}</h4>
       <div class="ws-times">${wsTime('wake', src.wake, 'Står opp')}${wsTime('bed', src.bed, 'Legger meg')}</div>
       ${blocks ? `<div class="ws-blks">${blocks}</div>` : `<p class="small muted">${esc(tr('Ingenting fast denne dagen.'))}</p>`}
@@ -290,6 +314,11 @@
       WS.week = id === '0' ? null : PC.addDays(mon, 7 * Number(id));
       if (WS.week === weekStartOf(today())) WS.week = null;
       render(); return;
+    }
+    if (action === 'ws-phase') {
+      sub = 'plan'; render();
+      setTimeout(() => { const el = $('#phase-sec'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
+      return;
     }
     if (action === 'ws-reset') {
       if (state.weekPlans) { state.weekPlans = Object.assign({}, state.weekPlans); delete state.weekPlans[mon]; }

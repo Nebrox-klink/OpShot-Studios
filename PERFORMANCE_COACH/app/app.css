@@ -3817,3 +3817,53 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .ev-multi { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; font-weight: 650; }
 .ev-multi input { width: 22px; height: 22px; accent-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .ev-focus .ev-count { animation: none !important; } }
+
+/* Typisk uke med idrettsøkter (treningsfaser) */
+.ph-week { padding: 7px 0; border-top: .5px solid var(--line); font-size: 15px; }
+.kv + .ph-week { border-top: .5px solid var(--line); }
+.ph-week + .kv { border-top: .5px solid var(--line); }
+.ph-week > span { color: var(--muted); }
+.ph-week ul { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.ph-week li { position: relative; padding-left: 16px; line-height: 1.35; }
+.ph-week li::before { content: ''; position: absolute; left: 3px; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: .6; }
+.ph-week li.ph-sport::before { background: var(--accent); opacity: 1; width: 8px; height: 8px; left: 2px; top: .45em; }
+.ph-week li small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+/* Fase-pille i Ukestruktur */
+.ws-ph-pill small { font-size: 11px; opacity: .75; font-weight: 500; }
+
+/* Helhetlig vurdering */
+.holi { padding-bottom: 6px; }
+.holi-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.holi-head h3 { margin: 0; }
+.holi-head .pill.warn { background: color-mix(in srgb, #f2a33a 18%, transparent); color: #f2a33a; }
+.holi > p { margin: 6px 0 8px; }
+.holi-a { border-top: .5px solid var(--line); }
+.holi-a summary { display: flex; align-items: center; gap: 10px; padding: 10px 0; cursor: pointer; list-style: none; }
+.holi-a summary::-webkit-details-marker { display: none; }
+.holi-ic { flex: 0 0 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.holi-ic svg { width: 18px; height: 18px; }
+.holi-a.s-warn .holi-ic { background: color-mix(in srgb, #f2a33a 18%, transparent); color: #f2a33a; }
+.holi-a.s-ok .holi-ic { background: color-mix(in srgb, #3ecf8e 16%, transparent); color: #3ecf8e; }
+.holi-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.holi-t small { color: var(--muted); font-size: 13px; }
+.holi-st { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--line); color: var(--muted); white-space: nowrap; }
+.holi-a.s-warn .holi-st { background: color-mix(in srgb, #f2a33a 18%, transparent); color: #f2a33a; }
+.holi-a.s-ok .holi-st { background: color-mix(in srgb, #3ecf8e 16%, transparent); color: #3ecf8e; }
+.holi-a .chev { transition: transform .2s; color: var(--muted); }
+.holi-a[open] .chev { transform: rotate(90deg); }
+.holi-a ul { list-style: none; margin: 0 0 6px; padding: 0 0 0 44px; display: grid; gap: 7px; font-size: 14px; line-height: 1.4; }
+.holi-a li { display: flex; gap: 8px; }
+.holi-a li i { flex: 0 0 8px; height: 8px; margin-top: .45em; border-radius: 50%; background: var(--muted); opacity: .5; }
+.holi-a li.warn i { background: #f2a33a; opacity: 1; }
+.holi-a li.ok i { background: #3ecf8e; opacity: 1; }
+.holi-a li.chk i { border-radius: 2px; background: transparent; border: 1.5px solid var(--accent); opacity: 1; width: 9px; height: 9px; flex-basis: 9px; margin-top: .35em; }
+.holi-pit { margin: 0 0 10px 44px; font-size: 13px; color: var(--muted); }
+.holi-pit b { color: var(--text, inherit); font-weight: 600; }
+
+/* Forberedelser i dagsarket */
+.ws-prep { margin: 12px 0 4px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 14px; }
+.ws-prep ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { .holi-a .chev { transition: none; } }
+.ws-src .pill { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.ws-src .pill svg { width: 14px; height: 14px; flex: 0 0 14px; }

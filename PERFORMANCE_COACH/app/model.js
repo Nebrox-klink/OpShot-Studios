@@ -1740,6 +1740,101 @@
     const we = i >= 5;
     return { wake: we ? '08:30' : '07:00', bed: we ? '23:30' : '23:00', blocks: [] };
   }
+  // ---------- Idrettsøkter i fasene ----------
+  // Hver idrett har en hard økt (kamplik), en rolig økt (teknikk) og en fartsøkt (korte, raske drag).
+  // Brukes i ukestrukturen og i teksten «Typisk uke» for fasene.
+  const S_ = (title, minutes, rpe, sessionType, details) => ({ title, minutes, rpe, sessionType, details });
+  const SPORT_SESS = {
+    boksing: { hard: S_('Sparring', 60, 8, 'sparring', 'Sparring i runder på 3 minutter med 1 minutt pause. Kontrollert, men i kamptempo.'),
+      lett: S_('Teknikk: skyggeboksing og pads', 60, 5, 'teknikk', 'Kombinasjoner, fotarbeid og forsvar i rolig tempo.'),
+      fart: S_('Pads i høyt tempo', 40, 7, 'sparring', 'Korte runder på 20–30 sekunder fullt, god pause mellom.') },
+    kickboksing: { hard: S_('Sparring', 60, 8, 'sparring', 'Sparring i runder med slag og spark. Kontrollert, men i kamptempo.'),
+      lett: S_('Teknikk: pads og spark', 60, 5, 'teknikk', 'Kombinasjoner, spark og forsvar i rolig tempo.'),
+      fart: S_('Pads i høyt tempo', 40, 7, 'sparring', 'Korte runder på 20–30 sekunder fullt, god pause mellom.') },
+    mma: { hard: S_('Sparring', 70, 8, 'sparring', 'Runder med stående, clinch og bakke. Kontrollert, men i kamptempo.'),
+      lett: S_('Teknikk: stående og bakke', 60, 5, 'teknikk', 'Overganger, nedtakninger og posisjoner i rolig tempo.'),
+      fart: S_('Korte kamprunder', 40, 7, 'sparring', 'Korte runder i høyt tempo med god pause.') },
+    bjj: { hard: S_('Rulling', 60, 8, 'sparring', 'Fri rulling i runder på 5–6 minutter.'),
+      lett: S_('Teknikk og drill', 60, 5, 'teknikk', 'Posisjoner, overganger og drill med partner i rolig tempo.'),
+      fart: S_('Korte runder fra posisjon', 40, 7, 'sparring', 'Start fra en posisjon, 1–2 minutter fullt, god pause.') },
+    judo: { hard: S_('Randori', 60, 8, 'sparring', 'Fri trening med kast i runder.'),
+      lett: S_('Teknikk: kast og bakke', 60, 5, 'teknikk', 'Uchikomi, kast og bakkearbeid i rolig tempo.'),
+      fart: S_('Korte randori-runder', 40, 7, 'sparring', 'Korte runder i høyt tempo med god pause.') },
+    bryting: { hard: S_('Kampbryting', 60, 8, 'sparring', 'Bryting i runder i kamptempo.'),
+      lett: S_('Teknikk og drill', 60, 5, 'teknikk', 'Angrep, forsvar og posisjoner i rolig tempo.'),
+      fart: S_('Korte runder', 40, 7, 'sparring', 'Korte runder i høyt tempo med god pause.') },
+  };
+  ['karate', 'taekwondo'].forEach((k) => { SPORT_SESS[k] = { hard: S_('Kumite', 60, 8, 'sparring', 'Kamptrening i runder.'),
+    lett: S_('Teknikk og former', 60, 5, 'teknikk', 'Teknikk, fotarbeid og former i rolig tempo.'),
+    fart: S_('Korte kamprunder', 40, 7, 'sparring', 'Korte runder i høyt tempo med god pause.') }; });
+  ['muaythai'].forEach((k) => { SPORT_SESS[k] = SPORT_SESS.kickboksing; });
+  function sportSessions(id) {
+    if (!id || !SPORTS[id]) return null;
+    if (SPORT_SESS[id]) return SPORT_SESS[id];
+    const s = SPORTS[id], n = s.other ? 'Idrett' : s.label;
+    if (s.kind === 'lag') return { hard: S_(`${n}: spill i høyt tempo`, 75, 8, 'sparring', 'Smålagsspill eller kamplik trening i høyt tempo.'),
+      lett: S_(`${n}: teknikk`, 60, 5, 'teknikk', 'Teknikk, pasninger og taktikk i rolig tempo.'),
+      fart: S_(`${n}: fart og retningsendring`, 45, 7, 'sparring', 'Korte, raske drag med ball og retningsendringer, god pause.') };
+    if (s.kind === 'racket') return { hard: S_(`${n}: kampspill`, 60, 8, 'sparring', 'Poengspill og kamper i høyt tempo.'),
+      lett: S_(`${n}: teknikk og slag`, 60, 5, 'teknikk', 'Slagteknikk og plassering i rolig tempo.'),
+      fart: S_(`${n}: fotarbeid`, 40, 7, 'sparring', 'Korte, raske drag med fotarbeid, god pause.') };
+    if (s.kind === 'utholdenhet') return { hard: S_(`${n}: intervaller`, 55, 8, 'kondisjon', 'For eksempel 4 x 4 minutter hardt med 3 minutter rolig pause.'),
+      lett: S_(`${n}: rolig langtur`, 70, 3, 'kondisjon', 'Så rolig at du kan snakke hele veien.'),
+      fart: S_(`${n}: korte drag`, 40, 7, 'kondisjon', 'Rolig, så 6–8 korte drag i konkurransefart med god pause.') };
+    if (s.kind === 'teknikk' || s.kind === 'kamp') return { hard: S_(`${n}: prestasjonstrening`, 60, 7, 'teknikk', 'Øv på det du skal gjøre i konkurransen, i full fart.'),
+      lett: S_(`${n}: teknikk`, 60, 4, 'teknikk', 'Teknikk i rolig tempo.'),
+      fart: S_(`${n}: korte, raske drag`, 40, 6, 'teknikk', 'Korte drag i konkurransefart med god pause.') };
+    return null;
+  }
+  // Økter som ikke er idrett. h = hard dag.
+  const PH_SESS = {
+    stH: S_('Styrke: tung', 60, 8, 'styrke', 'Knebøy, markløft, press og roing. 3–5 sett på 70–85 % av maks.'),
+    stG: S_('Generell styrke', 50, 6, 'styrke', 'Hele kroppen, 2–3 sett på 60–70 % av maks. Stø teknikk.'),
+    stV: S_('Styrke: vedlikehold', 40, 6, 'styrke', 'Få, tunge sett for å holde på styrken. Ikke til utmattelse.'),
+    krH: S_('Kraft: eksplosive løft og hopp', 50, 7, 'styrke', 'Hopp, kast og raske løft på 30–60 % av maks. Full pause mellom hvert sett.'),
+    spH: S_('Sprint og retningsendring', 40, 7, 'kondisjon', '6–10 korte drag på 10–30 meter, gå tilbake mellom hvert.'),
+    kE: S_('Rolig kondisjon', 45, 3, 'kondisjon', 'Så rolig at du kan snakke hele veien.'),
+    mob: S_('Bevegelighet og skadeforebygging', 30, 2, 'styrke', 'Mobilitet, mage, rygg og balanse.'),
+    akt: S_('Annen aktivitet', 45, 3, 'kondisjon', 'Svømming, sykling, tur eller lek. Gjør noe du har lyst til.'),
+  };
+  // Øktmiks per fase, i prioritert rekkefølge. id* er idrettsøkter. Harde: idH, idF, stH, krH, spH.
+  const PHASE_MIX = {
+    grunnlag: ['idE', 'stG', 'kE', 'idE', 'stG', 'kE', 'mob'],
+    akkumulering: ['stH', 'idE', 'stH', 'idH', 'kE', 'stG', 'idE'],
+    transmutering: ['krH', 'idH', 'idE', 'spH', 'kE', 'idE'],
+    realisering: ['idH', 'idE', 'stV', 'idH', 'idE', 'kE'],
+    taper: ['idF', 'idE', 'stV', 'idE', 'kE'],
+    overgang: ['akt', 'akt', 'mob', 'akt'],
+  };
+  const MIX_HARD = new Set(['idH', 'idF', 'stH', 'krH', 'spH']);
+  // Hva idretten gjør i hver fase, og resten av uka. Utholdenhetsidretter har egne tekster.
+  const PHASE_SPORT = {
+    grunnlag: { id: '1–2 rolige økter med teknikk', end: '3–4 rolige, lange økter', rest: ['2 økter generell styrke på 60–70 % av maks', '1–2 rolige kondisjonsøkter', 'Bevegelighet og skadeforebygging hver uke'] },
+    akkumulering: { id: '1 hard økt og 1–2 teknikkøkter', end: '1 intervalløkt og 2–3 rolige økter', rest: ['2–3 styrkeøkter på 70–85 % av maks', '1 rolig kondisjonsøkt'] },
+    transmutering: { id: '1 hard økt og 1–2 teknikkøkter i høyt tempo', end: '1–2 korte, raske intervalløkter og 2 rolige', rest: ['2 kraftøkter med eksplosive løft og hopp', '1 økt med sprint eller retningsendring', 'God pause mellom hvert drag'] },
+    realisering: { id: '2 korte, harde økter og 1–2 teknikkøkter, pluss kamp eller konkurranse', end: '2 harde økter i konkurransefart, rolig mellom', rest: ['1 økt for å holde på styrken', 'Nok hvile mellom de harde dagene'] },
+    taper: { id: 'like mange økter som før, men kortere, med noen korte drag i kamptempo', end: 'like mange økter som før, men kortere, med noen korte drag i konkurransefart', rest: ['1 kort styrkeøkt med få sett', 'Mengden ned 40–60 %, farten den samme'] },
+    overgang: { id: 'lek og variasjon, ingen harde økter', end: 'rolig og variert, ingen harde økter', rest: ['2–4 rolige økter med andre aktiviteter, som svømming, sykling eller tur'] },
+  };
+  // «Typisk uke» for en fase med idretten til utøveren. null når idretten ikke har egne økter (styrke, mosjon).
+  function phaseWeek(phaseId, sportId) {
+    const ps = PHASE_SPORT[phaseId], ss = sportSessions(sportId);
+    if (!ps || !ss) return null;
+    const endu = SPORTS[sportId].kind === 'utholdenhet';
+    const ex = phaseId === 'overgang' ? [] : phaseId === 'grunnlag' ? [ss.lett.title] : phaseId === 'taper' ? [ss.fart.title, ss.lett.title] : [ss.hard.title, ss.lett.title];
+    return { sport: SPORTS[sportId].label, id: endu ? ps.end : ps.id, examples: ex, rest: ps.rest };
+  }
+
+  // Avlastningsuke: har belastningen økt tre uker på rad uten en lettere uke, blir neste uke lettere (ca. 35 % mindre).
+  function needsDeload(sessions, mon) {
+    const w = [];
+    for (let k = 4; k >= 1; k--) {
+      const m0 = addDays(mon, -7 * k), m1 = addDays(m0, 6);
+      w.push((sessions || []).filter((s) => s && s.date >= m0 && s.date <= m1).reduce((s, x) => s + sessionLoad(x), 0));
+    }
+    return w[0] > 0 && w[1] > w[0] && w[2] > w[1] && w[3] > w[2];
+  }
+
   function weekStructure(p, opts) {
     opts = opts || {};
     const st = p && p.athlete ? p : null;
@@ -1822,6 +1917,27 @@
       N = Math.max(2, Math.min(6, Math.round(N)));
       H = fit.level === 'lav' ? 1 : N >= 5 ? 3 : 2;
     }
+    // Fasen: valgt av utøveren, ellers utledet fra kalenderen (A-konkurranse innen 14 dager er nedtrapping,
+    // en kamp eller konkurranse innen 21 dager er konkurranseperiode).
+    let phase = PHASE_MIX[a.phase] ? a.phase : null, phaseAuto = false;
+    if (!phase) {
+      const nx0 = sportEv.find((e) => e.date >= mon);
+      const dd0 = nx0 ? daysBetween(mon, nx0.date) : null;
+      if (nx0 && prioOf(nx0) === 'A' && dd0 <= 14) phase = 'taper';
+      else if (nx0 && dd0 <= 21) phase = 'realisering';
+      phaseAuto = !!phase;
+    }
+    const ss = sportSessions(a.sport);
+    const mix = phase ? PHASE_MIX[phase] : null;
+    if (mix) {
+      // Antall harde økter følger fasen, men aldri flere enn grunnformen tåler.
+      const hm = mix.slice(0, N).filter((k) => MIX_HARD.has(k)).length;
+      H = phase === 'overgang' ? 0 : Math.max(1, Math.min(H + (adv || fit.level === 'lav' ? 0 : 1), hm));
+      if (phase === 'overgang') N = Math.min(N, 4);
+    }
+    // Avlastningsuke i byggefasene: tre uker med økende belastning gir en lettere uke.
+    const deload = !!(st && (!phase || ['grunnlag', 'akkumulering', 'transmutering'].includes(phase)) && !sportEv.some((e) => e.date >= mon && daysBetween(mon, e.date) <= 21) && needsDeload(sessions, mon));
+    if (deload) { H = Math.max(1, H - 1); for (const d of days) if (!d.comp && d.vol > 0.65) d.vol = 0.65; }
     // Nedtrapping: litt færre økter og færre harde, men behold noen korte, raske drag.
     if (days.some((d) => d.phase === 'taper' && d.toNext <= 7)) { N = Math.max(2, Math.round(N * 0.8)); H = Math.min(H, 1); }
     else if (days.some((d) => d.phase === 'taper')) H = Math.min(H, 2);
@@ -1853,7 +1969,22 @@
     const sportName = sportOf(a.sport).label || 'Idrettsøkt';
     const advDays = adv ? adv.week.filter((x) => x.kind === 'trening') : [];
     let ai = 0;
+    const mixUsed = new Set();
+    const fromMix = (isHard) => {
+      // Første ubrukte økt i fasemiksen med riktig hardhet. Idrettsøkter uten egen idrett blir vanlige økter.
+      let k = mix.findIndex((x, j) => !mixUsed.has(j) && MIX_HARD.has(x) === isHard);
+      if (k < 0) { mixUsed.clear(); k = mix.findIndex((x) => MIX_HARD.has(x) === isHard); }
+      if (k < 0) return isHard && ss ? Object.assign({}, ss.fart) : null;
+      mixUsed.add(k);
+      const t = mix[k];
+      if (t === 'idH' || t === 'idE' || t === 'idF') {
+        if (ss) return Object.assign({}, t === 'idH' ? ss.hard : t === 'idF' ? ss.fart : ss.lett);
+        return Object.assign({}, t === 'idE' ? PH_SESS.kE : goal === 'utholdenhet' ? S_('Intervaller', 50, 8, 'kondisjon', 'For eksempel 4 x 4 minutter hardt med 3 minutter rolig pause.') : t === 'idF' ? PH_SESS.spH : PH_SESS.stH);
+      }
+      return Object.assign({}, PH_SESS[t]);
+    };
     const pick = (isHard) => {
+      if (mix) { const x = fromMix(isHard); if (x) return x; }
       // Hent økter fra forslaget i loggen, harde til harde dager og rolige til rolige.
       if (advDays.length) {
         const k = advDays.findIndex((x) => (x.intensity === 'hard') === isHard);
@@ -1862,6 +1993,7 @@
       ai++;
       if (goal === 'utholdenhet') return isHard ? { title: 'Intervaller', minutes: 50, rpe: 8, sessionType: 'kondisjon', details: 'For eksempel 4 x 4 minutter hardt med 3 minutter rolig pause.' }
         : { title: 'Rolig kondisjon', minutes: 45, rpe: 3, sessionType: 'kondisjon', details: 'Så rolig at du kan snakke hele veien.' };
+      if (goal === 'prestasjon' && ai % 2 && ss) return Object.assign({}, isHard ? ss.hard : ss.lett);
       if (goal === 'prestasjon' && ai % 2) return isHard ? { title: `${sportName}: hard økt`, minutes: 75, rpe: 8, sessionType: 'sparring', details: 'Kamp, sparring eller spillform i høyt tempo.' }
         : { title: `${sportName}: teknikk`, minutes: 60, rpe: 5, sessionType: 'teknikk', details: 'Teknikk og taktikk i rolig tempo.' };
       if (isHard) return { title: 'Styrke', minutes: fit.level === 'lav' ? 45 : 60, rpe: fit.level === 'lav' ? 7 : 8, sessionType: 'styrke', details: 'Hele kroppen: knebøy, press, roing og markløft. 2–4 sett.' };
@@ -1931,6 +2063,10 @@
       // Under en hendelse (bryllup, fest) spiser man der, så de måltidene vises ikke.
       const evIv = d.blocks.filter((x) => x.kind === 'hendelse').map((x) => { const s0 = wsMin(x.from); let e0 = wsMin(x.to); if (e0 <= s0) e0 += 1440; return [s0, e0]; });
       d.meals = out.filter((m) => m.at < b - 30 && !evIv.some(([s0, e0]) => m.at > s0 && m.at < e0)).map((m) => ({ at: wsHm(m.at), label: m.label, kind: m.kind }));
+      // Forberedelse og evaluering rundt konkurranser (kjent mat, utstyr, søvn, læring etterpå).
+      d.prep = d.phase === 'dagenfor' ? ['Pakk utstyret i kveld.', 'Spis en kjent middag med godt med karbohydrater.', 'Legg deg i god tid.']
+        : d.phase === 'konk' ? ['Spis et kjent måltid 3–4 timer før.', 'Fast oppvarming 20–30 minutter før start.', 'Drikk jevnt gjennom dagen.']
+          : d.phase === 'etter' ? ['Skriv ned hva som gikk bra og hva du vil gjøre annerledes.', 'Spis et godt måltid med protein og karbohydrater.', 'Legg deg tidlig.'] : null;
       delete d.win; delete d.fixed;
     }
     const avgSleep = Math.round(days.reduce((s, d) => s + d.sleepH, 0) / 7 * 10) / 10;
@@ -1950,8 +2086,96 @@
       focus = { ev: nx, days: dd, prio: pr, phase: ph, text: EV_PHASE[ph] };
       if (days.some((d) => d.phase === 'taper')) tips.unshift({ key: 'taper', text: `Nedtrapping mot ${nx.title || EV_KINDS[nx.kind].label}.`, tip: 'Mindre mengde, samme fart. Da er du uthvilt og skarp når det gjelder.' });
     }
+    if (deload) tips.unshift({ key: 'deload', text: 'Avlastningsuke: belastningen har økt tre uker på rad.', tip: 'Omtrent en tredjedel mindre mengde denne uka, så kroppen tar igjen treningen.' });
     if (fit.level === 'lav' && !adv) tips.push({ key: 'base', text: 'Grunnformen din tilsier en rolig start.', tip: 'Én hard økt i uka de første ukene, så bygger du opp.' });
-    return { monday: mon, days, need, avgSleep, sessions: placed, hard: hard.size, goal, fitness: fit.level, weeksLogged, source: adv ? 'logg' : 'profil', tips, focus };
+    return { monday: mon, days, need, avgSleep, sessions: placed, hard: hard.size, goal, fitness: fit.level, weeksLogged, source: adv ? 'logg' : 'profil', tips, focus, phase, phaseAuto, deload };
+  }
+
+  // ---------- Helhetlig vurdering ----------
+  // Fem områder som avgjør prestasjon over tid: hverdagsliv, trening, forberedelser, konkurranse og restitusjon.
+  // Hvert område får status (ok, warn eller info), korte linjer ut fra loggen og ukeplanen, hva du bør fokusere på
+  // og den vanligste fallgruven. opts: { ws (weekStructure), need (energyNeeds), events }.
+  const HOLI = {
+    hverdag: { label: 'Hverdagsliv', focus: 'Søvn, mat, ro og lav belastning utenom treningen.', pitfall: 'For lite mat eller for mye stress over tid.' },
+    trening: { label: 'Trening', focus: 'Riktig belastning, jevn progresjon og god teknikk.', pitfall: 'Mange økter i mellomsonen, og for brå økning i mengde.' },
+    forb: { label: 'Forberedelser', focus: 'Overskudd, rutiner, taktikk og logistikk.', pitfall: 'Ny mat, nytt utstyr eller for hard trening tett på start.' },
+    konk: { label: 'Konkurranse', focus: 'Utførelse, riktig tempo og ro i hodet.', pitfall: 'Å la seg rive med av press, eller starte for fort.' },
+    rest: { label: 'Restitusjon', focus: 'Søvn, påfyll og nedroing.', pitfall: 'Å undervurdere søvn og hvile etter harde perioder.' },
+  };
+  function holistic(st, today, opts) {
+    st = st || {}; opts = opts || {};
+    const t = today || dayKey(new Date());
+    const sg = signals(st, t), f = sg.flags;
+    const ws = opts.ws || null, need = opts.need || null;
+    const sn = ws ? ws.need : sleepNeed(null);
+    const ss = (st.sessions || []).filter((s) => s && s.date >= addDays(t, -27) && s.date <= t);
+    const evs = (Array.isArray(opts.events) ? opts.events : st.events || []).filter((e) => e && EV_KINDS[e.kind] && EV_KINDS[e.kind].sport && /^\d{4}-\d{2}-\d{2}$/.test(e.date));
+    const next = evs.filter((e) => e.date >= t).sort((x, y) => x.date.localeCompare(y.date))[0] || null;
+    const toNext = next ? daysBetween(t, next.date) : null;
+    const last = evs.filter((e) => (e.end && e.end >= e.date ? e.end : e.date) < t).sort((x, y) => y.date.localeCompare(x.date))[0] || null;
+    const sinceLast = last ? daysBetween(last.end && last.end >= last.date ? last.end : last.date, t) : null;
+    const nm = next ? next.title || EV_KINDS[next.kind].label : '';
+    const out = [];
+    const area = (key, lines) => {
+      const status = lines.some((l) => l.warn) ? 'warn' : lines.some((l) => l.ok) ? 'ok' : 'info';
+      out.push(Object.assign({ key, status, lines }, HOLI[key]));
+    };
+    // Hverdagsliv
+    let L = [];
+    if (sg.sleep != null) L.push(sg.sleep < sn.min ? { warn: true, text: `Du sover ${String(sg.sleep).replace('.', ',')} timer i snitt. Du trenger ${sn.min}–${sn.max}.` } : { ok: true, text: `Du sover ${String(sg.sleep).replace('.', ',')} timer i snitt. Bra.` });
+    else if (ws) L.push(ws.avgSleep < sn.min ? { warn: true, text: `Ukeplanen gir ${String(ws.avgSleep).replace('.', ',')} timer søvn i snitt. Du trenger ${sn.min}–${sn.max}.` } : { ok: true, text: `Ukeplanen gir nok søvn, ${String(ws.avgSleep).replace('.', ',')} timer i snitt.` });
+    if (f.stressed) L.push({ warn: true, text: 'Mye stress de siste to ukene. Stress tærer på restitusjonen like mye som trening.' });
+    if (f.sick) L.push({ warn: true, text: 'Du har meldt at du er syk. Hvil til du er frisk, og vask hendene ofte.' });
+    if (need && need.kcal && sg.intakeKcal != null && sg.intakeDays >= 3) {
+      L.push(sg.intakeKcal < need.kcal * 0.8 ? { warn: true, text: `Du spiser rundt ${sg.intakeKcal} kcal, godt under behovet på ${need.kcal}. For lite energi gir dårligere restitusjon og mer sykdom.` }
+        : { ok: true, text: 'Du spiser omtrent det kroppen trenger.' });
+    }
+    const ck = (st.checkins || []).filter((c) => c && c.date >= addDays(t, -13) && c.date <= t).length;
+    if (ck < 5) L.push({ text: 'Logg søvn, stress og form et par ganger i uka, så blir vurderingen mer presis.' });
+    area('hverdag', L);
+    // Trening
+    L = [];
+    const rated = ss.filter((s) => num(s.rpe) > 0);
+    const grey = rated.filter((s) => num(s.rpe) >= 5 && num(s.rpe) <= 6).length;
+    if (rated.length >= 6 && grey / rated.length > 0.5) L.push({ warn: true, text: `${Math.round(grey / rated.length * 100)} % av øktene dine er i mellomsonen. Gjør de rolige øktene roligere og de harde hardere.` });
+    let ratio = null;
+    try { const S = computeState(st, t); ratio = S && S.load ? S.load.ratio : null; } catch (e) { ratio = null; }
+    if (ratio != null && ratio > 1.5) L.push({ warn: true, text: 'Belastningen har økt brått den siste uka. Øk heller litt hver uke.' });
+    else if (ratio != null && ratio >= 0.8) L.push({ ok: true, text: 'Belastningen øker jevnt, ikke for brått.' });
+    if (ws && ws.deload) L.push({ text: 'Denne uka er en avlastningsuke etter tre uker med økende belastning.' });
+    if (ss.length >= 6 && !ss.some((s) => s.type === 'styrke')) L.push({ warn: true, text: 'Ingen styrkeøkter de siste fire ukene. Styrke og bevegelighet forebygger skader.' });
+    if (sg.injuries) L.push({ warn: true, text: 'Du har en aktiv skade. Tilpass øktene, og ikke tren gjennom smerte.' });
+    if (!ss.length) L.push({ text: 'Logg øktene dine, så kan appen vurdere treningen.' });
+    area('trening', L);
+    // Forberedelser
+    L = [];
+    if (next && toNext <= 14) {
+      L.push({ text: `${nm} om ${toNext} ${toNext === 1 ? 'dag' : 'dager'}.` });
+      L.push({ check: true, text: 'Utstyr testet på trening, ikke nytt på konkurransedagen.' });
+      L.push({ check: true, text: 'Reise, overnatting og tidsplan klar.' });
+      L.push({ check: true, text: 'Kjent mat og drikke, prøvd før harde økter.' });
+      L.push({ check: true, text: 'Fast oppvarming og en plan for taktikken.' });
+      if (ws && ws.days.some((d) => d.phase === 'taper')) L.push({ ok: true, text: 'Ukeplanen trapper ned: mindre mengde, samme fart.' });
+    } else L.push({ text: next ? `Neste konkurranse er om ${toNext} dager. Sjekklisten kommer to uker før.` : 'Legg inn konkurranser i kalenderen, så får du en sjekkliste to uker før.' });
+    area('forb', L);
+    // Konkurranse
+    L = [];
+    if (next && toNext <= 7) {
+      L.push({ check: true, text: 'Start i tempoet du har trent på. Det er lett å åpne for fort.' });
+      L.push({ check: true, text: 'Drikk jevnt, og ha med noe lett å spise mellom runder, heat eller omganger.' });
+      L.push({ check: true, text: 'Ha en rutine for å roe deg ned: pust rolig og tenk på neste oppgave.' });
+    } else L.push({ text: 'Tips til tempo, væske og mental ro vises når en konkurranse er under en uke unna.' });
+    area('konk', L);
+    // Restitusjon
+    L = [];
+    if (ws) {
+      const rest = ws.days.filter((d) => d.load === 'hvile').length;
+      L.push(rest < 1 ? { warn: true, text: 'Ukeplanen har ingen hviledag. Én hel hviledag i uka hjelper kroppen å ta igjen treningen.' } : { ok: true, text: `Ukeplanen har ${rest} ${rest === 1 ? 'hviledag' : 'hviledager'}.` });
+    }
+    if (f.tired) L.push({ warn: true, text: 'Tegn på at du er sliten: støl, tung eller mange harde økter. Prioriter søvn og en rolig dag.' });
+    if (last && sinceLast <= 3) L.push({ text: `Etter ${last.title || EV_KINDS[last.kind].label}: skriv ned hva som gikk bra og hva du vil gjøre annerledes, og spis et godt måltid med protein og karbohydrater.` });
+    area('rest', L);
+    return out;
   }
 
   function baseFitness(p, ref) {
@@ -3314,7 +3538,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, athleteType, TESTS, TEST_CATS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, sleepNeed, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, sleepNeed, holistic, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,

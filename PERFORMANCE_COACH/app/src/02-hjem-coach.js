@@ -944,12 +944,20 @@
     if (ratio < p.acwr[0]) return { cls: 'lo', text: `Du ligger på ${r}, under målet. Du trener mindre enn du er vant til, som passer i en rolig periode, men gir lite fremgang over tid.` };
     return { cls: 'ok', text: `Du ligger på ${r}, innenfor målet for fasen.` };
   }
+  // Typisk uke med idretten til utøveren: idrettsøktene først, så resten av uka.
+  function phaseWeekHtml(p) {
+    const w = PC.phaseWeek(p.id, state.athlete.sport);
+    if (!w) return `<div class="kv"><span>${esc(tr('Typisk uke'))}</span><b>${esc(tr(p.week))}</b></div>`;
+    return `<div class="ph-week"><span>${esc(tr('Typisk uke'))}</span>
+        <ul><li class="ph-sport"><b>${esc(tr(w.sport))}</b>: ${esc(tr(w.id))}${w.examples.length ? `<small>${esc(tr('For eksempel'))}: ${w.examples.map((x) => esc(tr(x))).join(' · ')}</small>` : ''}</li>
+        ${w.rest.map((x) => `<li>${esc(tr(x))}</li>`).join('')}</ul></div>`;
+  }
   function phaseDetailHtml(p, current) {
     return `<div class="ph-body">
         <p>${esc(tr(p.what))}</p>
         <div class="ph-meters">${meter(p.int, 'Intensitet')}${meter(p.vol, 'Mengde')}</div>
         <div class="kv"><span>${esc(tr('Når og hvor lenge'))}</span><b>${esc(tr(p.when))}</b></div>
-        <div class="kv"><span>${esc(tr('Typisk uke'))}</span><b>${esc(tr(p.week))}</b></div>
+        ${phaseWeekHtml(p)}
         <div class="kv"><span>${esc(tr('Belastningsmål'))}</span><b>${fmt(p.acwr[0])}–${fmt(p.acwr[1])}</b></div>
         <div class="kv"><span>${esc(tr('Neste steg'))}</span><b>${esc(tr(p.next))}</b></div>
         ${current ? '' : `<button type="button" class="btn block ghost" data-action="phase-set" data-id="${esc(p.id)}" style="margin-top:10px">${esc(tr('Bytt til'))} ${esc(tr(p.short).toLowerCase())}</button>`}
