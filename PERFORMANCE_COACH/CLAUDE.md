@@ -11,7 +11,7 @@ Treningsapp (PWA + Capacitor) med Node-server. Svar brukeren på norsk.
 - `app/src/NN-*.js`: kildekoden til klienten, delt etter område. `app/app.js` er GENERERT fra disse.
   Rediger alltid delene og kjør `npm run build`. Rediger aldri `app/app.js` direkte.
   - 00 kjerne (tilstand, synk, abonnement/`tier()`), 01 plan, 02 hjem og coachens hjem, 03 sosial,
-    04 oppfølging, 05 tester, 06 Mer og abonnementssiden, 07 kosthold, 08 trening og vekt,
+    04 oppfølging og ukestruktur, 05 tester, 06 Mer og abonnementssiden, 07 kosthold, 08 trening og vekt,
     09 opptak og kartlegging, 10 intro, ark og AI, 11 syklus og klokker, 12 øvelser,
     13 skjemahandlere og handlinger, 14 hendelser (klikk), 15 varsler, helse, betaling, oppstart.
 - `app/model.js`: beregninger og data (delt med serveren, `PC.*`). `app/ex3d.js`: 3D-figur. `app/app.css`: all stil.

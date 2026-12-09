@@ -369,12 +369,15 @@
   async function handleAction(btn, e) {
     const action = btn.dataset.action;
     const id = btn.dataset.id;
+    if (action && action.startsWith('ws-')) { wsAct(action, id, btn); return; }
     if (action === 'chat-open') { closeSheet(); Chat.open(id); return; }
     if (action === 'pro-pick') { proPick = id; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     if (action === 'intro-open') { Intro.open(); return; }
     if (action === 'kart-start') { Kart.open(); return; }
     if (action === 'prof-done') {
       closeSheet();
+      // Ny profil: lag en normal uke, så kartleggingen.
+      if (id === 'first' && !state.normalWeek) { openSheet('ws-setup', 'first'); return; }
       if (id === 'first' && !profileDone()) { Kart.open(); return; }
       tab = 'hjem'; sub = null; render(); window.scrollTo(0, 0); return;
     }

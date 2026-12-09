@@ -819,6 +819,7 @@
       title = shortDate(extra, { weekday: 'long', day: 'numeric', month: 'long' });
       body = cycleDayHtml(extra);
     }
+    if (String(kind).startsWith('ws-')) { const w = wsSheet(kind, extra); if (w) [title, body] = w; }
     root.innerHTML = `<div class="sheet-backdrop" data-close-backdrop>
       <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
         <div class="grab"></div>

@@ -1705,6 +1705,194 @@
   // Grunnform: hvor godt trent kroppen er nå. Fra kartleggingen (Grunnform) og treningsloggen de siste åtte ukene.
   // Lav grunnform og mål om vektnedgang: spis omtrent det du forbruker mens formen bygges, for utrente går fettet ofte ned
   // og muskelmassen opp samtidig (Barakat mfl. 2020). Underskuddet kommer når formen er bedre.
+  // ---------- Ukestruktur ----------
+  // Et forslag til hvordan uka kan se ut: søvn, måltider og økter lagt rundt skole, jobb, reiser og hendelser.
+  // Bygger på kartlegging og mål med en gang, og på treningsloggen når den har nok data (minst fire økter).
+  const WS_KINDS = {
+    skole: { label: 'Skole', from: '08:15', to: '15:00' },
+    jobb: { label: 'Jobb', from: '08:00', to: '16:00' },
+    reise: { label: 'Reise', from: '07:30', to: '08:00' },
+    jobbreise: { label: 'Jobbreise', from: '07:00', to: '18:00' },
+    hendelse: { label: 'Hendelse', from: '14:00', to: '22:00' },
+    trening: { label: 'Fast trening', from: '18:00', to: '19:30' },
+    fritid: { label: 'Fritid', from: '18:00', to: '20:00' },
+  };
+  const WS_EVENTS = ['Bryllup', 'Begravelse', 'Bursdag', 'Konfirmasjon', 'Fest', 'Middag', 'Eksamen', 'Ferie', 'Lege'];
+  const wsMin = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? (Number(m[1]) % 24) * 60 + Math.min(59, Number(m[2])) : null; };
+  const wsHm = (n) => { n = ((Math.round(n / 5) * 5) % 1440 + 1440) % 1440; return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); };
+  function sleepNeed(age) {
+    if (age != null && age < 14) return { min: 9, max: 11, target: 10, src: '6–13 år: 9–11 timer' };
+    if (age != null && age <= 17) return { min: 8, max: 10, target: 9, src: '14–17 år: 8–10 timer' };
+    if (age != null && age >= 65) return { min: 7, max: 8, target: 7.5, src: '65 år og eldre: 7–8 timer' };
+    return { min: 7, max: 9, target: 8, src: '18–64 år: 7–9 timer' };
+  }
+  function wsDefaultDay(i) {
+    const we = i >= 5;
+    return { wake: we ? '08:30' : '07:00', bed: we ? '23:30' : '23:00', blocks: [] };
+  }
+  function weekStructure(p, opts) {
+    opts = opts || {};
+    const st = p && p.athlete ? p : null;
+    const a = st ? st.athlete : p || {};
+    const t = opts.today || dayKey(new Date());
+    const mon = opts.monday || mondayOf(t);
+    const year = Number(mon.slice(0, 4));
+    const age = Number(a.birthYear) > 1900 ? year - Number(a.birthYear) : null;
+    const need = sleepNeed(age);
+    const src = Array.isArray(opts.days) && opts.days.length === 7 ? opts.days : Array.from({ length: 7 }, (_, i) => wsDefaultDay(i));
+    const pref = { morgen: 7 * 60, ettermiddag: 16 * 60 + 30, kveld: 19 * 60 }[opts.trainTime] || 17 * 60;
+    const sessions = st ? st.sessions || [] : p.sessions || [];
+    const answers = st ? st.profile && st.profile.answers : p.profileAnswers;
+    const fit = baseFitness({ profileAnswers: answers, sessions }, addDays(mon, -1));
+    const goal = goalOf(a);
+    // Hvor mye loggen kan brukes: uker med minst én økt av de fire siste før denne uka.
+    let weeksLogged = 0;
+    for (let w = 1; w <= 4; w++) {
+      const m0 = addDays(mon, -7 * w), m1 = addDays(m0, 6);
+      if (sessions.some((s) => s && s.date >= m0 && s.date <= m1)) weeksLogged++;
+    }
+    const adv = st ? trainingAdvice(st, addDays(mon, -1)) : null;
+    const days = src.map((d, i) => {
+      d = d || {};
+      const blocks = (Array.isArray(d.blocks) ? d.blocks : []).filter((b) => b && WS_KINDS[b.kind] && wsMin(b.from) != null && wsMin(b.to) != null)
+        .map((b) => ({ kind: b.kind, from: b.from, to: b.to, title: String(b.title || '').slice(0, 40) }))
+        .sort((x, y) => wsMin(x.from) - wsMin(y.from));
+      const wake = wsMin(d.wake) != null ? d.wake : wsDefaultDay(i).wake;
+      const bed = wsMin(d.bed) != null ? d.bed : wsDefaultDay(i).bed;
+      const len = (b) => { const x = wsMin(b.from), y = wsMin(b.to); return y > x ? y - x : y + 1440 - x; };
+      const evMin = blocks.filter((b) => b.kind === 'hendelse').reduce((s, b) => s + len(b), 0);
+      const tripMin = blocks.filter((b) => b.kind === 'reise' || b.kind === 'jobbreise').reduce((s, b) => s + len(b), 0);
+      const busy = evMin >= 180 || tripMin >= 240 || blocks.some((b) => b.kind === 'jobbreise' && len(b) >= 360);
+      const fixed = blocks.filter((b) => b.kind === 'trening');
+      return { i, date: addDays(mon, i), wake, bed, blocks, busy, fixed, why: busy ? (evMin >= 180 ? 'hendelse' : 'reise') : null };
+    });
+    // Ledige vinduer mellom opp og legge seg (en time etter du står opp, to timer før du legger deg).
+    const windows = (d) => {
+      const s = wsMin(d.wake) + 60;
+      let e = wsMin(d.bed); if (e < s) e += 1440; e -= 120;
+      const busyIv = d.blocks.map((b) => { let x = wsMin(b.from), y = wsMin(b.to); if (y <= x) y += 1440; return [x - 15, y + 15]; }).sort((x, y) => x[0] - y[0]);
+      const out = []; let c = s;
+      for (const [x, y] of busyIv) { if (x > c) out.push([c, Math.min(x, e)]); c = Math.max(c, y); if (c >= e) break; }
+      if (c < e) out.push([c, e]);
+      return out.filter(([x, y]) => y - x >= 30);
+    };
+    for (const d of days) { d.win = windows(d); d.maxWin = d.win.reduce((m, [x, y]) => Math.max(m, y - x), 0); }
+    // Antall økter og harde dager: fra loggen når den finnes, ellers fra mål og grunnform.
+    let N, H;
+    if (adv) { N = adv.week.filter((x) => x.kind === 'trening').length; H = adv.week.filter((x) => x.intensity === 'hard').length; }
+    else {
+      N = Number(a.weekSessions) > 0 ? Number(a.weekSessions) : goal === 'helse' ? 3 : 4;
+      if (fit.level === 'lav') N = Math.min(N, 3); else if (fit.level === 'god' && !(Number(a.weekSessions) > 0)) N++;
+      N = Math.max(2, Math.min(6, Math.round(N)));
+      H = fit.level === 'lav' ? 1 : N >= 5 ? 3 : 2;
+    }
+    const nFixed = days.reduce((s, d) => s + d.fixed.length, 0);
+    let toPlace = Math.max(0, N - nFixed);
+    const PAT = { 1: [2], 2: [1, 4], 3: [0, 2, 4], 4: [0, 1, 3, 5], 5: [0, 1, 3, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
+    const ok = (d) => !d.busy && !d.fixed.length && d.maxWin >= 45;
+    const chosen = new Set();
+    for (const want of PAT[toPlace] || []) {
+      if (chosen.size >= toPlace) break;
+      const cand = days.filter((d) => ok(d) && !chosen.has(d.i)).sort((x, y) => Math.abs(x.i - want) - Math.abs(y.i - want) || y.maxWin - x.maxWin)[0];
+      if (cand) chosen.add(cand.i);
+    }
+    // Harde økter: minst ett døgn mellom, aldri dagen før en travel dag eller en hendelse.
+    const trainDays = days.filter((d) => chosen.has(d.i) || d.fixed.length).map((d) => d.i);
+    const hard = new Set();
+    const advHard = adv ? adv.week.filter((x) => x.intensity === 'hard').map((x) => x.day) : [];
+    const order = trainDays.slice().sort((x, y) => (advHard.includes(y) ? 1 : 0) - (advHard.includes(x) ? 1 : 0) || days[y].maxWin - days[x].maxWin || x - y);
+    for (const i of order) {
+      if (hard.size >= H) break;
+      if (hard.has(i - 1) || hard.has(i + 1)) continue;
+      if (i < 6 && days[i + 1].busy) continue;
+      hard.add(i);
+    }
+    const sportName = sportOf(a.sport).label || 'Idrettsøkt';
+    const advDays = adv ? adv.week.filter((x) => x.kind === 'trening') : [];
+    let ai = 0;
+    const pick = (isHard) => {
+      // Hent økter fra forslaget i loggen, harde til harde dager og rolige til rolige.
+      if (advDays.length) {
+        const k = advDays.findIndex((x) => (x.intensity === 'hard') === isHard);
+        if (k >= 0) { const x = advDays.splice(k, 1)[0]; return { title: x.title, minutes: x.minutes, rpe: x.rpe, sessionType: x.sessionType, details: x.details }; }
+      }
+      ai++;
+      if (goal === 'utholdenhet') return isHard ? { title: 'Intervaller', minutes: 50, rpe: 8, sessionType: 'kondisjon', details: 'For eksempel 4 x 4 minutter hardt med 3 minutter rolig pause.' }
+        : { title: 'Rolig kondisjon', minutes: 45, rpe: 3, sessionType: 'kondisjon', details: 'Så rolig at du kan snakke hele veien.' };
+      if (goal === 'prestasjon' && ai % 2) return isHard ? { title: `${sportName}: hard økt`, minutes: 75, rpe: 8, sessionType: 'sparring', details: 'Kamp, sparring eller spillform i høyt tempo.' }
+        : { title: `${sportName}: teknikk`, minutes: 60, rpe: 5, sessionType: 'teknikk', details: 'Teknikk og taktikk i rolig tempo.' };
+      if (isHard) return { title: 'Styrke', minutes: fit.level === 'lav' ? 45 : 60, rpe: fit.level === 'lav' ? 7 : 8, sessionType: 'styrke', details: 'Hele kroppen: knebøy, press, roing og markløft. 2–4 sett.' };
+      return ai % 2 ? { title: 'Rolig tur eller jogg', minutes: 40, rpe: 3, sessionType: 'kondisjon', details: 'Så rolig at du kan snakke hele veien.' }
+        : { title: 'Lett styrke og bevegelighet', minutes: 40, rpe: 5, sessionType: 'styrke', details: 'Lette sett, mage, rygg og tøying.' };
+    };
+    for (const d of days) {
+      d.items = [];
+      for (const b of d.fixed) d.items.push({ kind: 'trening', from: b.from, to: b.to, title: b.title || 'Fast trening', fixed: true, intensity: hard.has(d.i) ? 'hard' : 'moderat' });
+      if (chosen.has(d.i)) {
+        const x = pick(hard.has(d.i));
+        const dur = x.minutes || 45;
+        // Finn det vinduet som ligger nærmest ønsket tid og har plass.
+        let best = null;
+        for (const [s, e] of d.win) {
+          if (e - s < dur) continue;
+          const st0 = Math.min(Math.max(pref, s), e - dur);
+          const cost = Math.abs(st0 - pref);
+          if (!best || cost < best.cost) best = { st: st0, cost };
+        }
+        if (!best) { const [s, e] = d.win.sort((u, v) => (v[1] - v[0]) - (u[1] - u[0]))[0]; best = { st: s, cost: 0 }; x.minutes = Math.max(30, Math.min(dur, e - s)); }
+        d.items.push(Object.assign({ kind: 'trening', from: wsHm(best.st), to: wsHm(best.st + (x.minutes || dur)), auto: true, intensity: hard.has(d.i) ? 'hard' : x.rpe <= 4 ? 'lett' : 'moderat' }, x));
+      }
+      d.load = d.items.length ? (hard.has(d.i) ? 'hard' : d.items.every((x) => x.intensity === 'lett') ? 'lett' : 'moderat') : 'hvile';
+    }
+    // Søvn: natten før dagen er kvelden før til du står opp. Leggetid som passer neste morgen.
+    const nightH = (bed, wake) => { const x = wsMin(bed), y = wsMin(wake); return Math.round((((y - x) + 1440) % 1440) / 60 * 10) / 10; };
+    for (const d of days) {
+      const prev = days[(d.i + 6) % 7];
+      d.sleepH = nightH(prev.bed, d.wake);
+      const nxt = days[(d.i + 1) % 7];
+      d.bedGoal = wsHm(wsMin(nxt.wake) - need.target * 60);
+      const shortBy = Math.round((need.target - nightH(d.bed, nxt.wake)) * 10) / 10;
+      d.lateBy = shortBy >= 0.5 ? shortBy : 0;
+    }
+    // Måltider: frokost, lunsj og middag, og mat før og etter økta når den ellers blir for langt unna.
+    for (const d of days) {
+      const w = wsMin(d.wake);
+      let b = wsMin(d.bed); if (b < w) b += 1440;
+      const meals = [{ at: w + 30, label: 'Frokost', kind: 'main' }, { at: Math.max(w + 210, 11 * 60 + 30), label: 'Lunsj', kind: 'main' }, { at: Math.max(w + 540, 17 * 60 + 30), label: 'Middag', kind: 'main' }];
+      for (const x of d.items) {
+        const s = wsMin(x.from); let e = wsMin(x.to); if (e < s) e += 1440;
+        // Et måltid som kolliderer med økta flyttes til etter.
+        for (const m of meals) if (m.at > s - 45 && m.at < e + 20) m.at = e + 30;
+        if (!meals.some((m) => m.at >= s - 180 && m.at <= s - 45) && s - 75 > w + 60) meals.push({ at: s - 75, label: 'Mellommåltid før økta', kind: 'pre' });
+        if (!meals.some((m) => m.at >= e && m.at <= e + 120)) meals.push({ at: e + 30, label: 'Måltid etter økta', kind: 'post' });
+      }
+      meals.sort((x, y) => x.at - y.at);
+      // Slå sammen måltider som ligger nærmere enn 90 minutter (behold det viktigste).
+      const out = [];
+      for (const m of meals) {
+        const last = out[out.length - 1];
+        if (last && m.at - last.at < 90) { if (last.kind !== 'post' && m.kind === 'post') { last.at = m.at; last.label = m.label; last.kind = 'post'; } continue; }
+        out.push(m);
+      }
+      const lastAt = out.length ? out[out.length - 1].at : w;
+      if (b - lastAt > 210) out.push({ at: b - 90, label: 'Kveldsmat', kind: 'main' });
+      // Under en hendelse (bryllup, fest) spiser man der, så de måltidene vises ikke.
+      const evIv = d.blocks.filter((x) => x.kind === 'hendelse').map((x) => { const s0 = wsMin(x.from); let e0 = wsMin(x.to); if (e0 <= s0) e0 += 1440; return [s0, e0]; });
+      d.meals = out.filter((m) => m.at < b - 30 && !evIv.some(([s0, e0]) => m.at > s0 && m.at < e0)).map((m) => ({ at: wsHm(m.at), label: m.label, kind: m.kind }));
+      delete d.win; delete d.fixed;
+    }
+    const avgSleep = Math.round(days.reduce((s, d) => s + d.sleepH, 0) / 7 * 10) / 10;
+    const tips = [];
+    const short = days.filter((d) => d.sleepH < need.min);
+    if (short.length) tips.push({ key: 'sleep', warn: true, text: `${short.length} ${short.length === 1 ? 'natt' : 'netter'} med under ${need.min} timer søvn.`, tip: `Prøv å legge deg rundt ${days[short[0].i === 0 ? 6 : short[0].i - 1].bedGoal} kvelden før.` });
+    const lost = days.filter((d) => d.busy).length;
+    if (lost) tips.push({ key: 'busy', text: `${lost} ${lost === 1 ? 'dag er travel' : 'dager er travle'}, så de blir hviledager.`, tip: 'Øktene er flyttet til dager med bedre plass.' });
+    const placed = days.reduce((s, d) => s + d.items.length, 0);
+    if (placed < N) tips.push({ key: 'room', warn: true, text: `Uka har bare plass til ${placed} av ${N} økter.`, tip: 'Korte økter på 30 minutter hjemme kan fylle hullene.' });
+    if (fit.level === 'lav' && !adv) tips.push({ key: 'base', text: 'Grunnformen din tilsier en rolig start.', tip: 'Én hard økt i uka de første ukene, så bygger du opp.' });
+    return { monday: mon, days, need, avgSleep, sessions: placed, hard: hard.size, goal, fitness: fit.level, weeksLogged, source: adv ? 'logg' : 'profil', tips };
+  }
+
   function baseFitness(p, ref) {
     const a = p.profileAnswers || {};
     const vals = ['form.jogg', 'form.trapp', 'form.jevnt', 'form.bein'].map((k) => (a[k] == null ? null : Number(a[k]))).filter((v) => v === 0 || v === 1 || v === 2);
@@ -3065,7 +3253,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, athleteType, TESTS, TEST_CATS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, sleepNeed, WS_KINDS, WS_EVENTS, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,

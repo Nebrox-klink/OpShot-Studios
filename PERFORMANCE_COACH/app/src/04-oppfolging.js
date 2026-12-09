@@ -291,7 +291,7 @@
   }
 
   function viewInnsjekk() {
-    if (sub) return SUB[sub] && (unlocked() || sub === 'folgere' || sub === 'kartlegging' || sub === 'sosial') ? SUB[sub]() : viewFolg();
+    if (sub) return SUB[sub] && (unlocked() || sub === 'folgere' || sub === 'kartlegging' || sub === 'sosial' || sub === 'ukestruktur') ? SUB[sub]() : viewFolg();
     if (wiz) return viewWizard();
     wiz = null;
     return viewFolg();
@@ -313,6 +313,7 @@
         </button>
         ${state.checkins.some((c) => c.date === today()) ? `<div class="ok-note">${esc(tr('Innsjekken for i dag er lagret.'))}</div>`
           : `<button class="btn block" style="margin:2px 0 14px" data-action="wiz-start">${esc(tr('Gjør dagens innsjekk'))}</button>`}
+        <section class="card" style="padding:6px 16px">${row('ukestruktur', glyph('week'), 'Ukestruktur')}</section>
         ${profileCardHtml()}
         <h2>Coach</h2>
         <section class="card" style="padding:6px 16px">${coachRow}</section>
@@ -331,7 +332,6 @@
       ${checkin}
       ${coachSetCardHtml()}
       ${folgTrackHtml()}
-      ${adviceCardHtml()}
       ${patternsCardHtml()}
       ${healthCard()}
       ${profileCardHtml()}`;
@@ -430,7 +430,7 @@
     const wave = `<button type="button" class="fh-pill fh-wave" ${done ? 'data-action="ci-open"' : 'data-action="wiz-start"'}><span class="fh-bars" aria-hidden="true">${bars}</span>
       <span class="fh-wt"><b>${esc(tr('INNSJEKK'))}</b><span>${!done ? esc(tr('Ikke gjort i dag')) : avg != null ? `${esc(tr('Snitt'))} ${avg}` : esc(tr('Gjort i dag'))}</span></span>
       ${streak >= 2 ? `<span class="fh-gold">${streak} ${esc(tr('DAGER'))}</span>` : ''}</button>`;
-    // Kapsler: det som bare følges opp her (coach, mål, tester, vekt).
+    // Kapsler: det som bare følges opp her (coach, mål, tester, ukestruktur).
     const cap = (cls, attr, label, body, foot, badge) => `<button type="button" class="fh-cap ${cls}" ${attr}><span class="fh-chip">${esc(tr(label))}</span>${body}<span class="fh-foot">${foot}</span>${badge || ''}</button>`;
     const coachAttr = unread ? (coaches.filter((x) => x.unread).length > 1 ? 'data-open-sheet="chats"' : `data-action="chat-open" data-id="${esc(c0.linkId)}"`) : 'data-sub="folgere"';
     const coachCap = c0
@@ -455,12 +455,9 @@
     const testCap = cap('c-test', 'data-sub="progresjon"', 'Tester',
       `<span class="fh-spark">${tSeries.length > 1 ? sparkline(tSeries) : glyph('trend')}</span>`,
       trs.length ? `<b>${nUp}/${trs.length}</b><small>${esc(tr('bedre'))}</small>` : lt ? `<b>${fmt(Number(lt.value), 2)}</b><small>${esc(PC.TESTS[lt.test].unit)}</small>` : `<b>–</b><small>${esc(tr('Ny test'))}</small>`);
-    const ws = allWeighIns().slice(-14).map((x) => x.kg);
-    const kg = latestWeight();
-    const diff = ws.length > 1 ? ws[ws.length - 1] - ws[0] : null;
-    const weightCap = cap('c-weight', 'data-sub="vekt"', 'Vekt',
-      `<span class="fh-spark">${ws.length > 1 ? sparkline(ws) : glyph('scale')}</span>`,
-      kg ? `<b>${fmt(kg, 1)}</b><small>${diff != null && Math.abs(diff) >= 0.1 ? `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff), 1)} KG` : 'KG'}</small>` : `<b>–</b><small>${esc(tr('Logg'))}</small>`);
+    // Ukestruktur: en liten ukestripe med dagens belastning. Vekt ligger som eget kort lenger ned.
+    const wsc = wsCapHtml();
+    const weekCap = cap('c-wk', 'data-sub="ukestruktur"', 'Uka', wsc.body, wsc.foot);
     const thisWeek = !Plan.athleteId && Plan.week === weekStartOf(t) && Plan.loadedKey === Plan.key();
     const wk = thisWeek ? Plan.items.filter((x) => x.kind !== 'notat') : [];
     // Ukeprogresjon
@@ -476,7 +473,7 @@
       <span class="fh-pct${pct === 100 ? ' full' : ''}">${pct == null ? esc(tr('Planlegg')) : pct + '%'}</span></button>`;
     return `<section class="fh">
       <div class="fh-pills">${ckPill}${wave}</div>
-      <div class="fh-caps">${coachCap}${goalCap}${testCap}${weightCap}</div>
+      <div class="fh-caps">${coachCap}${goalCap}${testCap}${weekCap}</div>
       ${weekCard}</section>`;
   }
 
@@ -495,7 +492,14 @@
           <div class="fk-cyc" aria-hidden="true">${Array.from({ length: len }, (_, i) => `<i class="${i + 1 === c.day ? 'on' : i < 5 ? 'm' : ''}"></i>`).join('')}</div></div>`, [`data-open-sheet="cycle-day" data-id="${today()}"`, 'Logg i dag']));
       } else out.push(card('wide', 'data-open-sheet="cycle-setup"', 'moon', 'Syklus', `<b class="fk-v"><small>${esc(tr('Sett opp'))}</small></b><span class="fk-s">${esc(tr('Tilpass treningen til syklusen'))}</span>`));
     }
-    // Venner. Coach, mål, tester og vekt ligger i kapslene øverst.
+    // Vekt: siste veiing og kurven for de siste veiingene.
+    const ws = allWeighIns().slice(-14).map((x) => x.kg);
+    const kg = latestWeight();
+    const diff = ws.length > 1 ? ws[ws.length - 1] - ws[0] : null;
+    out.push(card('wide fk-weight', 'data-sub="vekt"', 'scale', 'Vekt', `<div class="fk-wrow"><div><b class="fk-v">${kg ? `${fmt(kg, 1)} <small>kg</small>` : '–'}</b>
+      <span class="fk-s">${esc(diff != null && Math.abs(diff) >= 0.1 ? `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff), 1)} kg ${tr('siste veiinger')}` : kg ? tr('Siste veiing') : tr('Logg vekten'))}</span></div>
+      ${ws.length > 1 ? `<span class="fk-spark">${sparkline(ws)}</span>` : ''}</div>`, ['data-sub="vekt"', 'Logg vekt']));
+    // Venner. Coach, mål, tester og ukestruktur ligger i kapslene øverst.
     const nFr = Social.me && Array.isArray(Social.me.following) ? Social.me.following.length : 0;
     out.push(`<button type="button" class="fk wide fk-friends" data-action="soc-open"><span class="fk-h"><span class="fw-ic" aria-hidden="true">${glyph('users')}</span><span>${esc(tr('Venner'))}</span></span>
       <span class="fk-s">${esc(nFr ? `${nFr} ${tr('følger')}` : Social.on() ? tr('Se feeden') : tr('Følg økter og fremgang'))}</span><span class="chev" aria-hidden="true">›</span></button>`);
@@ -547,9 +551,9 @@
   const ADV_DAYS = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
   function adviceCardHtml() {
     if (isFollower()) return '';
-    if (!isPaid()) return proLock('Ukestruktur', 'Appen ser på treningen, energien og formen din og foreslår hvor mange harde og rolige dager du bør ha.', 'pro');
+    if (!isPaid()) return proLock('Hva treningsloggen viser', 'Appen ser på treningen, energien og formen din og foreslår hvor mange harde og rolige dager du bør ha.', 'pro');
     const a = PC.trainingAdvice(state, today());
-    if (!a) return `<section class="card adv-card"><div class="pat-head"><span class="pat-logo" aria-hidden="true">${glyph('target')}</span><div><h3>${esc(tr('Ukestruktur'))}</h3>
+    if (!a) return `<section class="card adv-card"><div class="pat-head"><span class="pat-logo" aria-hidden="true">${glyph('target')}</span><div><h3>${esc(tr('Hva treningsloggen viser'))}</h3>
       <p class="tiny muted">${esc(tr('Logg minst fire økter, så foreslår appen hvordan uka di bør se ut.'))}</p></div></div></section>`;
     const c = a.cur;
     const stat = (v, l) => `<div class="adv-stat"><b>${fmt(v)}</b><span>${esc(tr(l))}</span></div>`;
@@ -558,7 +562,7 @@
     const sel = advDay != null ? a.week[advDay] : null;
     const rows = a.items.map((x) => `<li class="pat-row${x.warn ? ' warn' : ''}"><span class="pat-ic" aria-hidden="true">${glyph(x.warn ? 'pain' : 'bulb')}</span>
       <span class="pat-tx"><b>${esc(tr(x.text))}</b><small>${esc(tr(x.tip))}</small></span></li>`).join('');
-    return `<section class="card adv-card"><div class="pat-head"><span class="pat-logo" aria-hidden="true">${glyph('target')}</span><div><h3>${esc(tr('Ukestruktur'))}</h3>
+    return `<section class="card adv-card"><div class="pat-head"><span class="pat-logo" aria-hidden="true">${glyph('target')}</span><div><h3>${esc(tr('Hva treningsloggen viser'))}</h3>
       <p class="tiny muted">${esc(tr('Siste fire uker, snitt per uke'))}</p></div></div>
       <div class="adv-stats">${stat(c.sessions, 'økter')}${stat(c.hard, 'harde')}${stat(c.strength, 'styrke')}
         <div class="adv-stat${a.deficit ? ' warn' : ''}"><b>${esc(tr(a.deficit ? 'Under' : 'Balanse'))}</b><span>${esc(tr('energi'))}</span></div></div>

@@ -46,6 +46,13 @@
   const HEART = '<svg class="hk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.6-9.3-9.6C1.6 7 4 4 7.2 4c2 0 3.6 1.1 4.8 2.9C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7 21.3 10.7c-1.5 5-9.3 9.6-9.3 9.6z"/></svg>';
   // Egne symboler i stedet for emoji: tynne konturer i samme stil som fanelinjen. Farge fra currentColor.
   const GLYPH = {
+    book: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15.5H5.5A1.5 1.5 0 0 0 4 21z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15.5h5.5A1.5 1.5 0 0 1 20 21z"/>',
+    bag: '<rect x="3.5" y="7.5" width="17" height="12" rx="2.2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/>',
+    car: '<path d="M5 16.5V12l1.8-4.6A1.5 1.5 0 0 1 8.2 6.5h7.6a1.5 1.5 0 0 1 1.4.9L19 12v4.5z"/><path d="M5 12h14"/><circle cx="8" cy="16.5" r="1.8"/><circle cx="16" cy="16.5" r="1.8"/>',
+    plane: '<path d="M10.5 13.5 3.5 11l1.5-1.5 7 1 4-4.5a1.8 1.8 0 0 1 2.5 2.5L14 12.5l1 7-1.5 1.5-2.5-7-3 3v2.5L6.5 21 5 18 2 16.5l1.5-1.5H6z"/>',
+    party: '<path d="M5 20.5 9.5 7l7.5 7.5z"/><path d="M14 4.5l.6 1.4M19.5 10l-1.4.6M17 6.8l1.8-1.8M12.5 9.5c1.5-1.5 2.5-1.3 3 .3"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     doc: '<path d="M6.5 3h7.5l4.5 4.5V20a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4.5h4.5M8.5 12h7M8.5 15.5h7M8.5 9h3"/>',
@@ -151,7 +158,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '145'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '146'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -238,6 +245,7 @@
     if ((!out.foodRecent || !out.foodRecent.length) && local.foodRecent) out.foodRecent = local.foodRecent;
     if ((!out.periods || !out.periods.length) && local.periods) out.periods = local.periods;
     if (!out.cycleLog && local.cycleLog) out.cycleLog = local.cycleLog;
+    for (const k of ['normalWeek', 'weekPlans', 'weekTemplates']) if (!out[k] && local[k]) out[k] = local[k];
     if (!out.menoLog && local.menoLog) out.menoLog = local.menoLog;
     if (local.profile && (!out.profile || String(local.profile.at || '') >= String(out.profile.at || ''))) out.profile = local.profile;
     if (local.athlete && local.athlete.name) out.athlete = Object.assign({}, out.athlete, local.athlete);

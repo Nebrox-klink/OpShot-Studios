@@ -47,6 +47,13 @@
   const HEART = '<svg class="hk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.6-9.3-9.6C1.6 7 4 4 7.2 4c2 0 3.6 1.1 4.8 2.9C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7 21.3 10.7c-1.5 5-9.3 9.6-9.3 9.6z"/></svg>';
   // Egne symboler i stedet for emoji: tynne konturer i samme stil som fanelinjen. Farge fra currentColor.
   const GLYPH = {
+    book: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15.5H5.5A1.5 1.5 0 0 0 4 21z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15.5h5.5A1.5 1.5 0 0 1 20 21z"/>',
+    bag: '<rect x="3.5" y="7.5" width="17" height="12" rx="2.2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/>',
+    car: '<path d="M5 16.5V12l1.8-4.6A1.5 1.5 0 0 1 8.2 6.5h7.6a1.5 1.5 0 0 1 1.4.9L19 12v4.5z"/><path d="M5 12h14"/><circle cx="8" cy="16.5" r="1.8"/><circle cx="16" cy="16.5" r="1.8"/>',
+    plane: '<path d="M10.5 13.5 3.5 11l1.5-1.5 7 1 4-4.5a1.8 1.8 0 0 1 2.5 2.5L14 12.5l1 7-1.5 1.5-2.5-7-3 3v2.5L6.5 21 5 18 2 16.5l1.5-1.5H6z"/>',
+    party: '<path d="M5 20.5 9.5 7l7.5 7.5z"/><path d="M14 4.5l.6 1.4M19.5 10l-1.4.6M17 6.8l1.8-1.8M12.5 9.5c1.5-1.5 2.5-1.3 3 .3"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     doc: '<path d="M6.5 3h7.5l4.5 4.5V20a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4.5h4.5M8.5 12h7M8.5 15.5h7M8.5 9h3"/>',
@@ -152,7 +159,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '145'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '146'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -239,6 +246,7 @@
     if ((!out.foodRecent || !out.foodRecent.length) && local.foodRecent) out.foodRecent = local.foodRecent;
     if ((!out.periods || !out.periods.length) && local.periods) out.periods = local.periods;
     if (!out.cycleLog && local.cycleLog) out.cycleLog = local.cycleLog;
+    for (const k of ['normalWeek', 'weekPlans', 'weekTemplates']) if (!out[k] && local[k]) out[k] = local[k];
     if (!out.menoLog && local.menoLog) out.menoLog = local.menoLog;
     if (local.profile && (!out.profile || String(local.profile.at || '') >= String(out.profile.at || ''))) out.profile = local.profile;
     if (local.athlete && local.athlete.name) out.athlete = Object.assign({}, out.athlete, local.athlete);
@@ -3112,7 +3120,7 @@
   }
 
   function viewInnsjekk() {
-    if (sub) return SUB[sub] && (unlocked() || sub === 'folgere' || sub === 'kartlegging' || sub === 'sosial') ? SUB[sub]() : viewFolg();
+    if (sub) return SUB[sub] && (unlocked() || sub === 'folgere' || sub === 'kartlegging' || sub === 'sosial' || sub === 'ukestruktur') ? SUB[sub]() : viewFolg();
     if (wiz) return viewWizard();
     wiz = null;
     return viewFolg();
@@ -3134,6 +3142,7 @@
         </button>
         ${state.checkins.some((c) => c.date === today()) ? `<div class="ok-note">${esc(tr('Innsjekken for i dag er lagret.'))}</div>`
           : `<button class="btn block" style="margin:2px 0 14px" data-action="wiz-start">${esc(tr('Gjør dagens innsjekk'))}</button>`}
+        <section class="card" style="padding:6px 16px">${row('ukestruktur', glyph('week'), 'Ukestruktur')}</section>
         ${profileCardHtml()}
         <h2>Coach</h2>
         <section class="card" style="padding:6px 16px">${coachRow}</section>
@@ -3152,7 +3161,6 @@
       ${checkin}
       ${coachSetCardHtml()}
       ${folgTrackHtml()}
-      ${adviceCardHtml()}
       ${patternsCardHtml()}
       ${healthCard()}
       ${profileCardHtml()}`;
@@ -3251,7 +3259,7 @@
     const wave = `<button type="button" class="fh-pill fh-wave" ${done ? 'data-action="ci-open"' : 'data-action="wiz-start"'}><span class="fh-bars" aria-hidden="true">${bars}</span>
       <span class="fh-wt"><b>${esc(tr('INNSJEKK'))}</b><span>${!done ? esc(tr('Ikke gjort i dag')) : avg != null ? `${esc(tr('Snitt'))} ${avg}` : esc(tr('Gjort i dag'))}</span></span>
       ${streak >= 2 ? `<span class="fh-gold">${streak} ${esc(tr('DAGER'))}</span>` : ''}</button>`;
-    // Kapsler: det som bare følges opp her (coach, mål, tester, vekt).
+    // Kapsler: det som bare følges opp her (coach, mål, tester, ukestruktur).
     const cap = (cls, attr, label, body, foot, badge) => `<button type="button" class="fh-cap ${cls}" ${attr}><span class="fh-chip">${esc(tr(label))}</span>${body}<span class="fh-foot">${foot}</span>${badge || ''}</button>`;
     const coachAttr = unread ? (coaches.filter((x) => x.unread).length > 1 ? 'data-open-sheet="chats"' : `data-action="chat-open" data-id="${esc(c0.linkId)}"`) : 'data-sub="folgere"';
     const coachCap = c0
@@ -3276,12 +3284,9 @@
     const testCap = cap('c-test', 'data-sub="progresjon"', 'Tester',
       `<span class="fh-spark">${tSeries.length > 1 ? sparkline(tSeries) : glyph('trend')}</span>`,
       trs.length ? `<b>${nUp}/${trs.length}</b><small>${esc(tr('bedre'))}</small>` : lt ? `<b>${fmt(Number(lt.value), 2)}</b><small>${esc(PC.TESTS[lt.test].unit)}</small>` : `<b>–</b><small>${esc(tr('Ny test'))}</small>`);
-    const ws = allWeighIns().slice(-14).map((x) => x.kg);
-    const kg = latestWeight();
-    const diff = ws.length > 1 ? ws[ws.length - 1] - ws[0] : null;
-    const weightCap = cap('c-weight', 'data-sub="vekt"', 'Vekt',
-      `<span class="fh-spark">${ws.length > 1 ? sparkline(ws) : glyph('scale')}</span>`,
-      kg ? `<b>${fmt(kg, 1)}</b><small>${diff != null && Math.abs(diff) >= 0.1 ? `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff), 1)} KG` : 'KG'}</small>` : `<b>–</b><small>${esc(tr('Logg'))}</small>`);
+    // Ukestruktur: en liten ukestripe med dagens belastning. Vekt ligger som eget kort lenger ned.
+    const wsc = wsCapHtml();
+    const weekCap = cap('c-wk', 'data-sub="ukestruktur"', 'Uka', wsc.body, wsc.foot);
     const thisWeek = !Plan.athleteId && Plan.week === weekStartOf(t) && Plan.loadedKey === Plan.key();
     const wk = thisWeek ? Plan.items.filter((x) => x.kind !== 'notat') : [];
     // Ukeprogresjon
@@ -3297,7 +3302,7 @@
       <span class="fh-pct${pct === 100 ? ' full' : ''}">${pct == null ? esc(tr('Planlegg')) : pct + '%'}</span></button>`;
     return `<section class="fh">
       <div class="fh-pills">${ckPill}${wave}</div>
-      <div class="fh-caps">${coachCap}${goalCap}${testCap}${weightCap}</div>
+      <div class="fh-caps">${coachCap}${goalCap}${testCap}${weekCap}</div>
       ${weekCard}</section>`;
   }
 
@@ -3316,7 +3321,14 @@
           <div class="fk-cyc" aria-hidden="true">${Array.from({ length: len }, (_, i) => `<i class="${i + 1 === c.day ? 'on' : i < 5 ? 'm' : ''}"></i>`).join('')}</div></div>`, [`data-open-sheet="cycle-day" data-id="${today()}"`, 'Logg i dag']));
       } else out.push(card('wide', 'data-open-sheet="cycle-setup"', 'moon', 'Syklus', `<b class="fk-v"><small>${esc(tr('Sett opp'))}</small></b><span class="fk-s">${esc(tr('Tilpass treningen til syklusen'))}</span>`));
     }
-    // Venner. Coach, mål, tester og vekt ligger i kapslene øverst.
+    // Vekt: siste veiing og kurven for de siste veiingene.
+    const ws = allWeighIns().slice(-14).map((x) => x.kg);
+    const kg = latestWeight();
+    const diff = ws.length > 1 ? ws[ws.length - 1] - ws[0] : null;
+    out.push(card('wide fk-weight', 'data-sub="vekt"', 'scale', 'Vekt', `<div class="fk-wrow"><div><b class="fk-v">${kg ? `${fmt(kg, 1)} <small>kg</small>` : '–'}</b>
+      <span class="fk-s">${esc(diff != null && Math.abs(diff) >= 0.1 ? `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff), 1)} kg ${tr('siste veiinger')}` : kg ? tr('Siste veiing') : tr('Logg vekten'))}</span></div>
+      ${ws.length > 1 ? `<span class="fk-spark">${sparkline(ws)}</span>` : ''}</div>`, ['data-sub="vekt"', 'Logg vekt']));
+    // Venner. Coach, mål, tester og ukestruktur ligger i kapslene øverst.
     const nFr = Social.me && Array.isArray(Social.me.following) ? Social.me.following.length : 0;
     out.push(`<button type="button" class="fk wide fk-friends" data-action="soc-open"><span class="fk-h"><span class="fw-ic" aria-hidden="true">${glyph('users')}</span><span>${esc(tr('Venner'))}</span></span>
       <span class="fk-s">${esc(nFr ? `${nFr} ${tr('følger')}` : Social.on() ? tr('Se feeden') : tr('Følg økter og fremgang'))}</span><span class="chev" aria-hidden="true">›</span></button>`);
@@ -3368,9 +3380,9 @@
   const ADV_DAYS = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
   function adviceCardHtml() {
     if (isFollower()) return '';
-    if (!isPaid()) return proLock('Ukestruktur', 'Appen ser på treningen, energien og formen din og foreslår hvor mange harde og rolige dager du bør ha.', 'pro');
+    if (!isPaid()) return proLock('Hva treningsloggen viser', 'Appen ser på treningen, energien og formen din og foreslår hvor mange harde og rolige dager du bør ha.', 'pro');
     const a = PC.trainingAdvice(state, today());
-    if (!a) return `<section class="card adv-card"><div class="pat-head"><span class="pat-logo" aria-hidden="true">${glyph('target')}</span><div><h3>${esc(tr('Ukestruktur'))}</h3>
+    if (!a) return `<section class="card adv-card"><div class="pat-head"><span class="pat-logo" aria-hidden="true">${glyph('target')}</span><div><h3>${esc(tr('Hva treningsloggen viser'))}</h3>
       <p class="tiny muted">${esc(tr('Logg minst fire økter, så foreslår appen hvordan uka di bør se ut.'))}</p></div></div></section>`;
     const c = a.cur;
     const stat = (v, l) => `<div class="adv-stat"><b>${fmt(v)}</b><span>${esc(tr(l))}</span></div>`;
@@ -3379,7 +3391,7 @@
     const sel = advDay != null ? a.week[advDay] : null;
     const rows = a.items.map((x) => `<li class="pat-row${x.warn ? ' warn' : ''}"><span class="pat-ic" aria-hidden="true">${glyph(x.warn ? 'pain' : 'bulb')}</span>
       <span class="pat-tx"><b>${esc(tr(x.text))}</b><small>${esc(tr(x.tip))}</small></span></li>`).join('');
-    return `<section class="card adv-card"><div class="pat-head"><span class="pat-logo" aria-hidden="true">${glyph('target')}</span><div><h3>${esc(tr('Ukestruktur'))}</h3>
+    return `<section class="card adv-card"><div class="pat-head"><span class="pat-logo" aria-hidden="true">${glyph('target')}</span><div><h3>${esc(tr('Hva treningsloggen viser'))}</h3>
       <p class="tiny muted">${esc(tr('Siste fire uker, snitt per uke'))}</p></div></div>
       <div class="adv-stats">${stat(c.sessions, 'økter')}${stat(c.hard, 'harde')}${stat(c.strength, 'styrke')}
         <div class="adv-stat${a.deficit ? ' warn' : ''}"><b>${esc(tr(a.deficit ? 'Under' : 'Balanse'))}</b><span>${esc(tr('energi'))}</span></div></div>
@@ -3774,6 +3786,418 @@
       ${unmapped > 0 ? `<p class="tiny muted pf-note">${unmapped} ${esc(tr(unmapped === 1 ? 'økt kunne ikke plasseres på kroppen. Skriv øvelsene i notatet, for eksempel «knebøy, benk», så blir figuren mer presis.' : 'økter kunne ikke plasseres på kroppen. Skriv øvelsene i notatet, for eksempel «knebøy, benk», så blir figuren mer presis.'))}</p>` : ''}
     </section>`;
   }
+
+  // ---------- Ukestruktur ----------
+  // Et lite dashboard for å planlegge uka: søvn, måltider og trening lagt rundt skole, jobb, reiser og hendelser.
+  // Normal uke (state.normalWeek) er utgangspunktet. En enkelt uke kan tilpasses (state.weekPlans[mandag]),
+  // og uker kan lagres som maler (state.weekTemplates) og brukes på andre uker fremover.
+  const WS_DAYN = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'];
+  const WS_DS = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
+  const WS_IC = { skole: 'book', jobb: 'bag', reise: 'car', jobbreise: 'plane', hendelse: 'party', trening: 'strength', fritid: 'mood' };
+  const WS_LOAD = { hard: 'Hard', moderat: 'Middels', lett: 'Rolig', hvile: 'Hvile' };
+  const WS_T0 = 5 * 60, WS_T1 = 24 * 60;
+  const WS = { week: null, edit: null, setup: null, tplPick: null, range: 'denne' };
+
+  const wsM = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+  const wsPct = (t, end) => {
+    let n = wsM(t);
+    if (n == null) return 0;
+    if (end && n < WS_T0) n += 1440;
+    return Math.max(0, Math.min(100, ((n - WS_T0) / (WS_T1 - WS_T0)) * 100));
+  };
+  const wsClone = (x) => JSON.parse(JSON.stringify(x));
+  const wsMonday = () => WS.week || weekStartOf(today());
+  const wsDefaults = () => Array.from({ length: 7 }, (_, i) => ({ wake: i >= 5 ? '08:30' : '07:00', bed: i >= 5 ? '23:30' : '23:00', blocks: [] }));
+
+  function wsSource(mon) {
+    const o = state.weekPlans && state.weekPlans[mon];
+    if (o && Array.isArray(o.days)) return { days: o.days, kind: o.name ? 'mal' : 'egen', name: o.name || '' };
+    if (state.normalWeek && Array.isArray(state.normalWeek.days)) return { days: state.normalWeek.days, kind: 'normal' };
+    return { days: null, kind: 'standard' };
+  }
+  function wsCompute(mon, days) {
+    const s = wsSource(mon);
+    const r = PC.weekStructure(state, { today: today(), monday: mon, days: days || s.days, trainTime: state.normalWeek && state.normalWeek.trainTime });
+    r.src = s;
+    return r;
+  }
+  function wsWeekNo(mon) {
+    const d = new Date(mon + 'T12:00:00');
+    d.setDate(d.getDate() + 3);
+    const y0 = new Date(d.getFullYear(), 0, 4);
+    return 1 + Math.round(((d - y0) / 864e5 - 3 + ((y0.getDay() + 6) % 7)) / 7);
+  }
+
+  // Liten ukestripe til kapselen på Oppfølging.
+  function wsCapHtml() {
+    const t = today();
+    const r = wsCompute(weekStartOf(t));
+    const bars = r.days.map((d, i) => `<i class="l-${d.load}${d.date === t ? ' now' : ''}" style="--i:${i}"></i>`).join('');
+    return { body: `<span class="fh-wk" aria-hidden="true">${bars}</span>`,
+      foot: state.normalWeek ? `<b>${r.sessions}</b><small>${esc(tr(r.sessions === 1 ? 'økt' : 'økter'))}</small>` : `<b>${esc(tr('Ny'))}</b><small>${esc(tr('Lag uka'))}</small>` };
+  }
+
+  // En dag som en tidslinje fra 05 til 24: søvn i endene, faste ting, trening og måltider.
+  function wsTrack(d, isToday) {
+    const seg = (from, to, cls, title) => {
+      const l = wsPct(from), r = wsPct(to, true);
+      return r > l ? `<i class="ws-seg ${cls}" style="left:${l}%;width:${Math.max(1.2, r - l)}%" title="${esc(title || '')}"></i>` : '';
+    };
+    const out = [];
+    out.push(`<i class="ws-sleep" style="left:0;width:${wsPct(d.wake)}%"></i>`);
+    out.push(`<i class="ws-sleep" style="left:${wsPct(d.bed, true)}%;right:0"></i>`);
+    for (const b of d.blocks) out.push(seg(b.from, b.to, 'k-' + b.kind, b.title || tr(PC.WS_KINDS[b.kind].label)));
+    for (const x of d.items) if (!x.fixed) out.push(seg(x.from, x.to, 'k-trening i-' + x.intensity, x.title));
+    for (const m of d.meals) out.push(`<i class="ws-meal${m.kind !== 'main' ? ' x' : ''}" style="left:${wsPct(m.at)}%"></i>`);
+    if (isToday) { const n = new Date(); out.push(`<i class="ws-now" style="left:${wsPct(`${n.getHours()}:${String(n.getMinutes()).padStart(2, '0')}`)}%"></i>`); }
+    return `<span class="ws-track">${out.join('')}</span>`;
+  }
+
+  function wsDayLine(d) {
+    const tr0 = d.items[0];
+    const fixed = (d.blocks.filter((b) => b.kind !== 'trening' && b.kind !== 'reise').concat(d.blocks.filter((b) => b.kind === 'reise'))).slice(0, 1).map((b) => `${b.title || tr(PC.WS_KINDS[b.kind].label)} ${b.from}–${b.to}`);
+    const parts = [];
+    if (tr0) parts.push(`<b>${esc(tr(tr0.title))}</b> ${esc(tr0.from)}`);
+    else parts.push(`<b>${esc(tr(d.busy ? (d.why === 'hendelse' ? 'Hendelse, hvile' : 'Reisedag, hvile') : 'Hviledag'))}</b>`);
+    if (fixed.length) parts.push(esc(fixed[0]));
+    return parts.join(' · ');
+  }
+
+  function viewUkestruktur() {
+    const mon = wsMonday();
+    const cur = weekStartOf(today());
+    const r = wsCompute(mon);
+    const end = PC.addDays(mon, 6);
+    const range = `${shortDate(mon, { day: 'numeric', month: 'short' })} – ${shortDate(end, { day: 'numeric', month: 'short' })}`;
+    const srcTxt = { normal: 'Din normale uke', mal: `${tr('Mal')}: ${r.src.name}`, egen: 'Tilpasset denne uka', standard: 'Standardforslag' }[r.src.kind];
+    const nav = `<div class="ws-nav">
+      <button type="button" class="iconbtn" data-action="ws-week" data-id="-1" aria-label="${esc(tr('Forrige uke'))}">${glyph('left')}</button>
+      <div class="ws-nav-t"><b>${esc(tr('Uke'))} ${wsWeekNo(mon)}</b><small>${esc(range)}</small></div>
+      <button type="button" class="iconbtn" data-action="ws-week" data-id="1" aria-label="${esc(tr('Neste uke'))}">${glyph('right')}</button></div>
+      <div class="ws-src"><span class="pill${r.src.kind === 'standard' ? '' : ' ok'}">${esc(tr(srcTxt))}</span>${mon !== cur ? `<button type="button" class="pill" data-action="ws-week" data-id="0">${esc(tr('Til denne uka'))}</button>` : ''}</div>`;
+    const prec = `<section class="ws-prec">
+      <span class="ws-prec-bars" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<i class="${i < r.weeksLogged ? 'on' : ''}"></i>`).join('')}</span>
+      <span><b>${esc(tr(r.weeksLogged >= 4 ? 'Bygget på treningsloggen din' : 'Et forslag ut fra kartlegging og mål'))}</b>
+      <small>${esc(tr(r.weeksLogged >= 4 ? 'Forslaget følger det du faktisk har trent de siste fire ukene.' : 'Logg treningen i fire uker, så blir forslaget mest presist.'))} ${r.weeksLogged} ${esc(tr('av 4 uker'))}.</small></span></section>`;
+    const setupCta = state.normalWeek ? '' : `<button type="button" class="card tap ws-cta" data-open-sheet="ws-setup">
+      <span class="ws-cta-ic" aria-hidden="true">${glyph('week')}</span>
+      <span><b>${esc(tr('Lag din normale uke'))}</b><small>${esc(tr('Fortell når du har skole eller jobb, og når du står opp og legger deg. Tar ett minutt.'))}</small></span><span class="chev">›</span></button>`;
+    const stat = (v, l, warn) => `<div class="ws-stat${warn ? ' warn' : ''}"><b>${v}</b><span>${esc(tr(l))}</span></div>`;
+    const stats = `<div class="ws-stats">${stat(`${fmt(r.avgSleep, 1)} ${esc(tr('t'))}`, `${tr('søvn, mål')} ${fmt(r.need.target, 1)}`, r.avgSleep < r.need.min)}
+      ${stat(r.sessions, 'økter')}${stat(r.hard, 'harde')}${stat(r.days.filter((d) => d.load === 'hvile').length, 'hviledager')}</div>`;
+    const axis = `<div class="ws-axis" aria-hidden="true"><span></span><span class="ws-ticks">${[6, 9, 12, 15, 18, 21].map((h) => `<i style="left:${wsPct(String(h).padStart(2, '0') + ':00')}%">${String(h).padStart(2, '0')}</i>`).join('')}</span><span></span></div>`;
+    const rows = r.days.map((d, i) => `<button type="button" class="ws-row${d.date === today() ? ' today' : ''}" data-open-sheet="ws-day" data-id="${i}" style="--i:${i}">
+      <span class="ws-dn">${esc(tr(WS_DS[i]))}<small>${Number(d.date.slice(8))}.</small></span>
+      <span class="ws-mid">${wsTrack(d, d.date === today())}<span class="ws-line">${wsDayLine(d)}</span></span>
+      <span class="ws-load l-${d.load}">${esc(tr(WS_LOAD[d.load]))}</span></button>`).join('');
+    const legend = [['sleep', 'Søvn', 'moon'], ['k-skole', 'Skole/jobb', 'book'], ['k-reise', 'Reise', 'car'], ['k-hendelse', 'Hendelse', 'party'], ['k-trening', 'Trening', 'strength'], ['meal', 'Måltid', 'food']]
+      .map(([c, l]) => `<span class="ws-lg"><i class="${c}"></i>${esc(tr(l))}</span>`).join('');
+    const tips = r.tips.map((x) => `<li class="pat-row${x.warn ? ' warn' : ''}"><span class="pat-ic" aria-hidden="true">${glyph(x.key === 'sleep' ? 'moon' : x.warn ? 'alert' : 'bulb')}</span>
+      <span class="pat-tx"><b>${esc(tr(x.text))}</b><small>${esc(tr(x.tip))}</small></span></li>`).join('');
+    const tpls = state.weekTemplates || [];
+    return `${subHead('Ukestruktur')}
+      ${nav}
+      ${setupCta}
+      ${prec}
+      ${stats}
+      <section class="card ws-board">${axis}${rows}<div class="ws-legend">${legend}</div>
+        <p class="tiny muted ws-hint">${esc(tr('Trykk på en dag for å se hele dagen og endre den.'))}</p></section>
+      ${tips ? `<ul class="pat-list ws-tips">${tips}</ul>` : ''}
+      <button type="button" class="btn block" data-action="ws-plan">${glyph('calendar')} ${esc(tr('Legg øktene inn i planen'))}</button>
+      <div class="ws-acts">
+        <button type="button" class="btn ghost" data-open-sheet="ws-save">${esc(tr('Lagre som mal'))}</button>
+        <button type="button" class="btn ghost" data-open-sheet="ws-apply">${esc(tr(tpls.length ? 'Bruk en mal' : 'Bruk på flere uker'))}</button></div>
+      <div class="ws-links">
+        <button type="button" class="back small" data-open-sheet="ws-setup">${esc(tr(state.normalWeek ? 'Endre normal uke' : 'Lag normal uke'))} ›</button>
+        ${r.src.kind === 'egen' || r.src.kind === 'mal' ? `<button type="button" class="back small" data-action="ws-reset">${esc(tr('Tilbake til normal uke'))}</button>` : ''}</div>
+      <p class="tiny muted ws-note">${esc(tr('Søvnbehov for din alder'))}: ${esc(tr(r.need.src))}. ${esc(tr('Ukestrukturen er et forslag. Du bestemmer selv.'))}</p>
+      ${adviceCardHtml()}`;
+  }
+
+  // ---------- Ark: én dag ----------
+  function wsDayAgenda(d) {
+    const ev = [];
+    ev.push({ at: d.wake, ic: 'sun', t: 'Stå opp', c: 'sleep' });
+    for (const b of d.blocks) if (b.kind !== 'trening') ev.push({ at: b.from, to: b.to, ic: WS_IC[b.kind], t: b.title || PC.WS_KINDS[b.kind].label, c: 'k-' + b.kind });
+    for (const x of d.items) ev.push({ at: x.from, to: x.to, ic: 'strength', t: x.title, c: 'k-trening', sub: x.fixed ? 'Fast trening' : `${WS_LOAD[x.intensity]}${x.rpe ? ` · RPE ${x.rpe}` : ''}`, more: x.details });
+    for (const m of d.meals) ev.push({ at: m.at, ic: 'food', t: m.label, c: 'meal' + (m.kind !== 'main' ? ' x' : '') });
+    ev.push({ at: d.bed, ic: 'moon', t: 'Legg deg', c: 'sleep', sub: d.lateBy ? `${tr('Tidligere er bedre')}: ${d.bedGoal}` : '' });
+    const key = (x) => { const n = wsM(x.at); return x.t === 'Legg deg' && n < 300 ? n + 1440 : n; };
+    ev.sort((a, b) => key(a) - key(b));
+    return `<ol class="ws-ag">${ev.map((x) => `<li class="${x.c}"><time>${esc(x.at)}${x.to ? `<small>${esc(x.to)}</small>` : ''}</time><span class="ws-ag-ic" aria-hidden="true">${glyph(x.ic)}</span>
+      <span class="ws-ag-t"><b>${esc(tr(x.t))}</b>${x.sub ? `<small>${esc(tr(x.sub))}</small>` : ''}${x.more ? `<small class="muted">${esc(tr(x.more))}</small>` : ''}</span></li>`).join('')}</ol>`;
+  }
+
+  function wsTime(path, val, label) {
+    return `<label class="ws-time"><span>${esc(tr(label))}</span><input type="time" step="900" value="${esc(val || '')}" data-ws-time="${esc(path)}"></label>`;
+  }
+
+  function wsDayBody() {
+    const e = WS.edit;
+    const i = e.i;
+    const r = wsCompute(wsMonday(), e.days);
+    const d = r.days[i];
+    const src = e.days[i];
+    const blocks = src.blocks.map((b, k) => `<div class="ws-blk k-${b.kind}"><span class="ws-blk-ic" aria-hidden="true">${glyph(WS_IC[b.kind])}</span>
+        <span class="ws-blk-main"><input type="text" maxlength="40" placeholder="${esc(tr(PC.WS_KINDS[b.kind].label))}" value="${esc(b.title || '')}" data-ws-text="${k}" aria-label="${esc(tr('Navn'))}">
+        <span class="ws-blk-t">${wsTime(`b.${k}.from`, b.from, 'Fra')}${wsTime(`b.${k}.to`, b.to, 'Til')}</span>
+        ${b.kind === 'hendelse' && !b.title ? `<span class="ws-sugg">${PC.WS_EVENTS.map((x) => `<button type="button" class="idea" data-action="ws-title" data-id="${k}" data-v="${esc(x)}">${esc(tr(x))}</button>`).join('')}</span>` : ''}</span>
+        <button type="button" class="gl-x" data-action="ws-del" data-id="${k}" aria-label="${esc(tr('Fjern'))}">×</button></div>`).join('');
+    const add = Object.keys(PC.WS_KINDS).map((k) => `<button type="button" class="ws-add k-${k}" data-action="ws-add" data-id="${k}">${glyph(WS_IC[k])}<span>${esc(tr(PC.WS_KINDS[k].label))}</span></button>`).join('');
+    return `<div class="ws-day-sum"><span class="ws-load l-${d.load}">${esc(tr(WS_LOAD[d.load]))}</span>
+        <span>${glyph('moon')} ${fmt(d.sleepH, 1)} ${esc(tr('t søvn natta før'))}</span></div>
+      ${wsDayAgenda(d)}
+      <h4 class="ws-h">${esc(tr('Endre dagen'))}</h4>
+      <div class="ws-times">${wsTime('wake', src.wake, 'Står opp')}${wsTime('bed', src.bed, 'Legger meg')}</div>
+      ${blocks ? `<div class="ws-blks">${blocks}</div>` : `<p class="small muted">${esc(tr('Ingenting fast denne dagen.'))}</p>`}
+      <p class="nf-q">${esc(tr('Legg til'))}</p>
+      <div class="ws-adds">${add}</div>
+      <div class="ws-copy"><span class="small muted">${esc(tr('Kopier dagen til'))}</span>
+        <button type="button" class="pill" data-action="ws-copy" data-id="hverdag">${esc(tr('Alle hverdager'))}</button>
+        <button type="button" class="pill" data-action="ws-copy" data-id="alle">${esc(tr('Hele uka'))}</button></div>
+      <button type="button" class="btn block" data-action="ws-day-save" data-id="uke">${esc(tr('Lagre for denne uka'))}</button>
+      <button type="button" class="btn block ghost" data-action="ws-day-save" data-id="normal" style="margin-top:8px">${esc(tr('Lagre for alle uker'))}</button>`;
+  }
+
+  // ---------- Ark: normal uke ----------
+  const WS_OCC = [['skole', 'Skole', '08:15', '15:00'], ['jobb', 'Jobb', '08:00', '16:00'], ['studier', 'Studier', '09:00', '15:00'], ['hjemme', 'Hjemme eller pensjonist', '', ''], ['turnus', 'Turnus', '', '']];
+  function wsSetupInit() {
+    const nw = state.normalWeek;
+    const age = state.athlete.birthYear ? new Date().getFullYear() - Number(state.athlete.birthYear) : null;
+    const need = PC.sleepNeed(age);
+    const back = (wake) => { const n = (wsM(wake) - need.target * 60 + 1440) % 1440; return `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`; };
+    if (nw && nw.setup) return wsClone(nw.setup);
+    const occ = age != null && age < 20 ? 'skole' : age != null && age >= 67 ? 'hjemme' : 'jobb';
+    const o = WS_OCC.find((x) => x[0] === occ);
+    return { occ, from: o[2], to: o[3], travel: 15, wakeW: '07:00', wakeE: '08:30', bedW: back('07:00'), bedE: back('08:30'), trainTime: 'ettermiddag', fixedDays: [], fixedFrom: '18:00', fixedTo: '19:30', fixedName: '' };
+  }
+  function wsSetupBody() {
+    const s = WS.setup;
+    const chip = (act, v, l, on) => `<button type="button" class="pk-c${on ? ' on' : ''}" data-action="${act}" data-id="${esc(v)}"><span>${esc(tr(l))}</span></button>`;
+    const hasHours = s.occ !== 'hjemme' && s.occ !== 'turnus';
+    const first = WS.first ? `<div class="ws-first"><span class="ws-cta-ic" aria-hidden="true">${glyph('week')}</span><span><b>${esc(tr('Hvordan ser en vanlig uke ut for deg?'))}</b>
+        <small>${esc(tr('Appen bruker dette til å foreslå når du bør trene, spise og sove. Det er bare et forslag. Logg treningen i fire uker, så blir det mest presist.'))}</small></span></div>` : '';
+    return `${first}<p class="muted small" style="margin-top:0">${esc(tr('Svar på det som passer. Appen lager et forslag til hele uka, og du kan endre hver dag etterpå.'))}</p>
+      <p class="nf-q">${esc(tr('Hva gjør du på hverdager?'))}</p>
+      <div class="pq pk-wrap">${WS_OCC.map(([v, l]) => chip('ws-s-occ', v, l, s.occ === v)).join('')}</div>
+      ${hasHours ? `<div class="ws-times">${wsTime('s.from', s.from, 'Fra')}${wsTime('s.to', s.to, 'Til')}</div>
+        <p class="nf-q">${esc(tr('Reisetid hver vei'))}</p>
+        <div class="pq pk-wrap">${[0, 15, 30, 45, 60].map((m) => chip('ws-s-travel', m, m ? `${m} min` : 'Ingen', Number(s.travel) === m)).join('')}</div>` : s.occ === 'turnus' ? `<p class="small muted">${esc(tr('Med turnus legger du inn vaktene på hver dag etterpå.'))}</p>` : ''}
+      <p class="nf-q">${esc(tr('Når står du opp og legger deg?'))}</p>
+      <div class="ws-sl"><span>${esc(tr('Hverdager'))}</span>${wsTime('s.wakeW', s.wakeW, 'Står opp')}${wsTime('s.bedW', s.bedW, 'Legger meg')}</div>
+      <div class="ws-sl"><span>${esc(tr('Helg'))}</span>${wsTime('s.wakeE', s.wakeE, 'Står opp')}${wsTime('s.bedE', s.bedE, 'Legger meg')}</div>
+      <p class="nf-q">${esc(tr('Når passer det best å trene?'))}</p>
+      <div class="pq">${[['morgen', 'Morgen'], ['ettermiddag', 'Ettermiddag'], ['kveld', 'Kveld']].map(([v, l]) => chip('ws-s-tt', v, l, s.trainTime === v)).join('')}</div>
+      <p class="nf-q">${esc(tr('Har du faste treninger, for eksempel lagtrening?'))} <span class="muted small">${esc(tr('Valgfritt'))}</span></p>
+      <div class="ws-dpick">${WS_DS.map((l, i) => `<button type="button" class="ws-dp${s.fixedDays.includes(i) ? ' on' : ''}" data-action="ws-s-day" data-id="${i}">${esc(tr(l))}</button>`).join('')}</div>
+      ${s.fixedDays.length ? `<div class="ws-times">${wsTime('s.fixedFrom', s.fixedFrom, 'Fra')}${wsTime('s.fixedTo', s.fixedTo, 'Til')}</div>
+        <input class="nf-in" type="text" maxlength="40" placeholder="${esc(tr('Navn, for eksempel Lagtrening'))}" value="${esc(s.fixedName)}" data-ws-sname>` : ''}
+      <button type="button" class="btn block nf-go" data-action="ws-s-save">${esc(tr('Lag uka mi'))}</button>
+      ${WS.first ? `<button type="button" class="btn block ghost" data-action="ws-s-skip" style="margin-top:8px">${esc(tr('Gjør det senere'))}</button>` : ''}`;
+  }
+  function wsSetupDays(s) {
+    const add = (m, n) => { const x = (wsM(m) + n + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
+    return Array.from({ length: 7 }, (_, i) => {
+      const we = i >= 5;
+      const blocks = [];
+      if (!we && s.occ !== 'hjemme' && s.occ !== 'turnus' && wsM(s.from) != null && wsM(s.to) != null) {
+        const kind = s.occ === 'jobb' ? 'jobb' : 'skole';
+        const title = s.occ === 'studier' ? 'Studier' : '';
+        const tv = Number(s.travel) || 0;
+        if (tv) blocks.push({ kind: 'reise', from: add(s.from, -tv), to: s.from, title: '' });
+        blocks.push({ kind, from: s.from, to: s.to, title });
+        if (tv) blocks.push({ kind: 'reise', from: s.to, to: add(s.to, tv), title: '' });
+      }
+      if (s.fixedDays.includes(i)) blocks.push({ kind: 'trening', from: s.fixedFrom, to: s.fixedTo, title: s.fixedName || 'Fast trening' });
+      // Leggetiden følger morgenen etter: fredag og lørdag har helgetid, søndag hverdagstid.
+      return { wake: we ? s.wakeE : s.wakeW, bed: i === 4 || i === 5 ? s.bedE : s.bedW, blocks };
+    });
+  }
+
+  // ---------- Ark: maler ----------
+  function wsSaveBody() {
+    const ideas = ['Skoleuke', 'Jobbuke', 'Ferieuke', 'Eksamensuke', 'Reiseuke', 'Konkurranseuke'];
+    return `<p class="muted small" style="margin-top:0">${esc(tr('Lagre uka slik den ser ut nå, så kan du bruke den igjen på andre uker.'))}</p>
+      <input class="nf-big" type="text" maxlength="40" placeholder="${esc(tr('Navn på malen'))}" data-ws-tname autocomplete="off">
+      <div class="nf-ideas">${ideas.map((x) => `<button type="button" class="idea" data-action="ws-tname" data-v="${esc(tr(x))}">${esc(tr(x))}</button>`).join('')}</div>
+      <button type="button" class="btn block nf-go" data-action="ws-t-save">${esc(tr('Lagre mal'))}</button>`;
+  }
+  function wsApplyBody() {
+    const tpls = state.weekTemplates || [];
+    const list = [{ id: 'normal', name: tr('Normal uke'), sub: tr('Uka du har satt opp som vanlig') }, { id: 'denne', name: tr('Denne uka slik den er nå'), sub: tr('Kopier uka du ser på') }]
+      .concat(tpls.map((x) => ({ id: x.id, name: x.name, sub: `${tr('Lagret')} ${shortDate(x.at || today())}`, del: true })));
+    const sel = WS.tplPick || (tpls[0] ? tpls[0].id : 'denne');
+    const ranges = [['denne', 'Uka du ser på'], ['neste', 'Uka etter'], ['4', 'De neste 4 ukene'], ['8', 'De neste 8 ukene']];
+    return `<p class="nf-q" style="margin-top:0">${esc(tr('Hvilken uke vil du bruke?'))}</p>
+      <div class="ws-tpls">${list.map((x) => `<div class="ws-tpl${sel === x.id ? ' on' : ''}"><button type="button" class="ws-tpl-b" data-action="ws-tpl" data-id="${esc(x.id)}">
+        <span class="ws-tpl-ic" aria-hidden="true">${glyph(x.id === 'normal' ? 'week' : 'calendar')}</span><span><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></span></button>
+        ${x.del ? `<button type="button" class="gl-x" data-action="ws-t-del" data-id="${esc(x.id)}" aria-label="${esc(tr('Slett mal'))}">×</button>` : ''}</div>`).join('')}</div>
+      <p class="nf-q">${esc(tr('Hvor vil du bruke den?'))}</p>
+      <div class="pq pk-wrap">${ranges.map(([v, l]) => `<button type="button" class="pk-c${WS.range === v ? ' on' : ''}" data-action="ws-range" data-id="${v}"><span>${esc(tr(l))}</span></button>`).join('')}</div>
+      <button type="button" class="btn block nf-go" data-action="ws-apply">${esc(tr('Bruk'))}</button>`;
+  }
+
+  // Arkene får innholdet sitt herfra. Endringer tegner bare innholdet på nytt, ikke hele arket.
+  function wsSheet(kind, extra) {
+    if (kind === 'ws-day') {
+      const i = Number(extra) || 0;
+      const mon = wsMonday();
+      const s = wsSource(mon);
+      WS.edit = { i, days: wsClone(s.days || wsDefaults()) };
+      return [`${tr(WS_DAYN[i])} ${shortDate(PC.addDays(mon, i), { day: 'numeric', month: 'short' })}`, `<div id="ws-sheet">${wsDayBody()}</div>`];
+    }
+    if (kind === 'ws-setup') { WS.setup = wsSetupInit(); WS.first = extra === 'first'; return [tr(WS.first ? 'Lag din normale uke' : 'Din normale uke'), `<div id="ws-sheet">${wsSetupBody()}</div>`]; }
+    if (kind === 'ws-save') return [tr('Lagre som mal'), `<div id="ws-sheet">${wsSaveBody()}</div>`];
+    if (kind === 'ws-apply') { WS.tplPick = null; return [tr('Bruk på flere uker'), `<div id="ws-sheet">${wsApplyBody()}</div>`]; }
+    return null;
+  }
+  function wsPaint(fn) {
+    const el = $('#ws-sheet');
+    if (!el) return;
+    const sh = el.closest('.sheet');
+    const y = sh ? sh.scrollTop : 0;
+    el.innerHTML = fn();
+    if (sh) sh.scrollTop = y;
+  }
+
+  function wsSaveWeek(mon, days, name) {
+    state.weekPlans = Object.assign({}, state.weekPlans || {});
+    state.weekPlans[mon] = { days: wsClone(days), name: name || '' };
+    // Hold lista kort: uker som er mer enn åtte uker gamle forsvinner.
+    const old = PC.addDays(weekStartOf(today()), -56);
+    for (const k of Object.keys(state.weekPlans)) if (k < old) delete state.weekPlans[k];
+  }
+
+  async function wsAct(action, id, btn) {
+    const mon = wsMonday();
+    if (action === 'ws-week') {
+      WS.week = id === '0' ? null : PC.addDays(mon, 7 * Number(id));
+      if (WS.week === weekStartOf(today())) WS.week = null;
+      render(); return;
+    }
+    if (action === 'ws-reset') {
+      if (state.weekPlans) { state.weekPlans = Object.assign({}, state.weekPlans); delete state.weekPlans[mon]; }
+      touch(); toast(tr('Uka følger normal uke igjen')); render(); return;
+    }
+    if (action === 'ws-plan') {
+      const r = wsCompute(mon);
+      const t = today();
+      const have = new Set((state.plan || []).concat(Plan.items || []).map((x) => `${x.date}|${x.title}`));
+      const items = [];
+      r.days.forEach((d) => {
+        for (const x of d.items) {
+          if (x.fixed || d.date < t || have.has(`${d.date}|${tr(x.title)}`)) continue;
+          items.push({ date: d.date, kind: 'trening', time: x.from, title: tr(x.title), details: tr(x.details || ''), minutes: x.minutes || null, rpe: x.rpe || null, sessionType: x.sessionType || null });
+        }
+      });
+      if (!items.length) { toast(tr('Øktene ligger allerede i planen')); return; }
+      try {
+        await Plan.add(items);
+        Plan.week = mon; Plan.loadedKey = null;
+        toast(`${items.length} ${tr(items.length === 1 ? 'økt lagt inn i planen' : 'økter lagt inn i planen')}`);
+        tab = 'plan'; sub = null; render(); window.scrollTo(0, 0);
+      } catch (e) { toast(e.message || tr('Fikk ikke lagt inn øktene'), true); }
+      return;
+    }
+    // Dagsarket
+    const e = WS.edit;
+    if (e && action === 'ws-add') {
+      const k = PC.WS_KINDS[id];
+      e.days[e.i].blocks.push({ kind: id, from: k.from, to: k.to, title: '' });
+      wsPaint(wsDayBody); return;
+    }
+    if (e && action === 'ws-del') { e.days[e.i].blocks.splice(Number(id), 1); wsPaint(wsDayBody); return; }
+    if (e && action === 'ws-title') { const b = e.days[e.i].blocks[Number(id)]; if (b) b.title = btn.dataset.v; wsPaint(wsDayBody); return; }
+    if (e && action === 'ws-copy') {
+      const src = e.days[e.i];
+      e.days.forEach((d, i) => { if (i !== e.i && (id === 'alle' || i < 5)) e.days[i] = wsClone(src); });
+      toast(tr(id === 'alle' ? 'Kopiert til hele uka' : 'Kopiert til alle hverdager'));
+      wsPaint(wsDayBody); return;
+    }
+    if (e && action === 'ws-day-save') {
+      if (id === 'normal') {
+        state.normalWeek = Object.assign({}, state.normalWeek || {}, { days: wsClone(e.days), at: Date.now() });
+        if (state.weekPlans && state.weekPlans[mon]) { state.weekPlans = Object.assign({}, state.weekPlans); delete state.weekPlans[mon]; }
+        toast(tr('Lagret for alle uker'));
+      } else {
+        wsSaveWeek(mon, e.days);
+        toast(tr('Lagret for denne uka'));
+      }
+      WS.edit = null; touch(); closeSheet(); render(); return;
+    }
+    // Normal uke
+    const s = WS.setup;
+    if (s && action === 'ws-s-occ') { const o = WS_OCC.find((x) => x[0] === id); s.occ = id; if (o && o[2]) { s.from = o[2]; s.to = o[3]; } wsPaint(wsSetupBody); return; }
+    if (s && action === 'ws-s-travel') { s.travel = Number(id); wsPaint(wsSetupBody); return; }
+    if (s && action === 'ws-s-tt') { s.trainTime = id; wsPaint(wsSetupBody); return; }
+    if (s && action === 'ws-s-day') { const n = Number(id); s.fixedDays = s.fixedDays.includes(n) ? s.fixedDays.filter((x) => x !== n) : s.fixedDays.concat(n).sort(); wsPaint(wsSetupBody); return; }
+    if (s && action === 'ws-s-skip') { WS.setup = null; WS.first = false; closeSheet(); if (!profileDone()) Kart.open(); else render(); return; }
+    if (s && action === 'ws-s-save') {
+      state.normalWeek = { days: wsSetupDays(s), trainTime: s.trainTime, setup: wsClone(s), at: Date.now() };
+      WS.setup = null; touch(); closeSheet();
+      if (WS.first) { WS.first = false; toast(tr('Uka er klar. Logg treningen i fire uker, så blir forslaget mest presist.')); if (!profileDone()) Kart.open(); else render(); return; }
+      if (tab !== 'innsjekk' || sub !== 'ukestruktur') { tab = 'innsjekk'; sub = 'ukestruktur'; }
+      render(); window.scrollTo(0, 0);
+      toast(tr('Uka er klar. Logg treningen i fire uker, så blir forslaget mest presist.'));
+      return;
+    }
+    // Maler
+    if (action === 'ws-tname') { const inp = $('[data-ws-tname]'); if (inp) inp.value = btn.dataset.v; return; }
+    if (action === 'ws-t-save') {
+      const inp = $('[data-ws-tname]');
+      const name = String(inp && inp.value || '').trim().slice(0, 40);
+      if (!name) { toast(tr('Gi malen et navn'), true); return; }
+      const days = wsSource(mon).days || wsDefaults();
+      state.weekTemplates = (state.weekTemplates || []).filter((x) => x.name !== name).concat({ id: uid(), name, days: wsClone(days), at: today() }).slice(-20);
+      touch(); closeSheet(); toast(tr('Malen er lagret')); render(); return;
+    }
+    if (action === 'ws-tpl') { WS.tplPick = id; wsPaint(wsApplyBody); return; }
+    if (action === 'ws-range') { WS.range = id; wsPaint(wsApplyBody); return; }
+    if (action === 'ws-t-del') {
+      state.weekTemplates = (state.weekTemplates || []).filter((x) => x.id !== id);
+      if (WS.tplPick === id) WS.tplPick = null;
+      touch(); wsPaint(wsApplyBody); return;
+    }
+    if (action === 'ws-apply') {
+      const tpls = state.weekTemplates || [];
+      const pick = WS.tplPick || (tpls[0] ? tpls[0].id : 'denne');
+      let days = null, name = '';
+      if (pick === 'normal') { if (!state.normalWeek) { toast(tr('Lag en normal uke først'), true); return; } }
+      else if (pick === 'denne') days = wsSource(mon).days || wsDefaults();
+      else { const tp = tpls.find((x) => x.id === pick); if (!tp) return; days = tp.days; name = tp.name; }
+      const weeks = WS.range === 'neste' ? [PC.addDays(mon, 7)] : WS.range === '4' ? [1, 2, 3, 4].map((n) => PC.addDays(mon, 7 * n)) : WS.range === '8' ? [1, 2, 3, 4, 5, 6, 7, 8].map((n) => PC.addDays(mon, 7 * n)) : [mon];
+      for (const w of weeks) {
+        if (pick === 'normal') { if (state.weekPlans) { state.weekPlans = Object.assign({}, state.weekPlans); delete state.weekPlans[w]; } }
+        else wsSaveWeek(w, days, name);
+      }
+      touch(); closeSheet();
+      toast(weeks.length === 1 ? tr('Uka er oppdatert') : `${weeks.length} ${tr('uker er oppdatert')}`);
+      render(); return;
+    }
+  }
+
+  // Klokkeslett og navn skrives rett inn i utkastet, uten å tegne arket på nytt mens man skriver.
+  document.addEventListener('change', (ev) => {
+    const el = ev.target;
+    if (!el || !el.dataset) return;
+    const p = el.dataset.wsTime;
+    if (p == null) return;
+    const v = el.value;
+    if (!/^\d{2}:\d{2}$/.test(v)) return;
+    if (p.startsWith('s.') && WS.setup) { WS.setup[p.slice(2)] = v; return; }
+    const e = WS.edit;
+    if (!e) return;
+    const d = e.days[e.i];
+    if (p === 'wake' || p === 'bed') d[p] = v;
+    else { const [, k, f] = p.split('.'); if (d.blocks[Number(k)]) d.blocks[Number(k)][f] = v; }
+    wsPaint(wsDayBody);
+  });
+  document.addEventListener('input', (ev) => {
+    const el = ev.target;
+    if (!el || !el.dataset) return;
+    if (el.dataset.wsText != null && WS.edit) { const b = WS.edit.days[WS.edit.i].blocks[Number(el.dataset.wsText)]; if (b) b.title = el.value.slice(0, 40); }
+    if (el.dataset.wsSname != null && WS.setup) WS.setup.fixedName = el.value.slice(0, 40);
+  });
 
   // ---------- Hopptest med video ----------
   // Måler flytiden mellom avsats og landing i videoen. Hopphøyde = g · t² / 8 (flytidsmetoden).
@@ -4180,6 +4604,7 @@
     koble() { return viewKoble(); },
     utover() { return isFollower() ? viewAthlete() : viewFolg(); },
     syklus() { return viewSyklus(); },
+    ukestruktur() { return isFollower() ? viewMerList() : viewUkestruktur(); },
     kartlegging() { return viewKartlegging(); },
     sosial() { return viewSosial(); },
     progresjon() { return isFollower() ? viewMerList() : viewProgresjon(); },
@@ -7152,7 +7577,7 @@
         { ic: 'form', vis: 'hjem', t: 'Energi i dag', p: 'Øverst på Hjem ser du hva du har spist og hva du trenger. Målet regnes ut <b>én gang i uka</b> fra treningen din, hverdagen, søvnen og grunnformen, så det står stille. Treningsdager får litt mer, hviledager litt mindre.' },
         { ic: 'plan', vis: 'plan', t: 'Plan og forslag', p: 'Legg opp uka under Plan. Vet du ikke hva du skal trene? Trykk <b>Foreslå økt</b>, svar på tre spørsmål og velg blant tre ferdige økter. Kryss av når du er ferdig.' },
         { ic: 'form', vis: 'form', t: 'Sjekk inn hver morgen' + pro, p: 'Seks raske spørsmål, under ett minutt. Du får en dagsform fra 0 til 100: <b>grønt</b> tren, <b>gult</b> følg med, <b>rødt</b> ta det rolig.' },
-        { ic: 'folg', vis: 'folg', t: 'Oppfølging' + pro, p: 'Rutene øverst viser hva som venter på deg. Under <b>Mål og progresjon</b> ser du musklene du har trent på en 3D-figur. Er noe nytt fra coachen, <b>rister ruten</b>.' },
+        { ic: 'folg', vis: 'folg', t: 'Oppfølging' + pro, p: 'Rutene øverst viser hva som venter på deg. Under <b>Mål og progresjon</b> ser du musklene du har trent på en 3D-figur, og <b>Uka</b> foreslår når du bør trene, spise og sove rundt skole, jobb og hendelser. Er noe nytt fra coachen, <b>rister ruten</b>.' },
         { ic: 'folk', vis: 'venner', t: 'Venner og feed', p: 'Følg venner og se øktene deres i feeden. Det du krysser av i planen, kommer med der. Du godkjenner alle som vil følge deg, og bare trening deles, aldri innsjekk, mat eller vekt.' },
         { ic: 'kode', vis: 'kart', t: 'Bli kjent med deg', p: 'Korte spørsmål om søvn, energi, kropp og <b>grunnform</b>. Svar ærlig, slik det er en vanlig uke. Ingen andre ser svarene uten at du deler dem, og de gjør rådene og kalorimålet riktigere.' },
         { ic: 'kode', vis: 'coach', t: 'Coach', p: 'En coach får tilgang med en kode du lager, og ser mer: dagsform og plan. Dere chatter under Oppfølging. Treningsfasen velger du under Mer → Profil og trening.' },
@@ -9123,6 +9548,7 @@
       title = shortDate(extra, { weekday: 'long', day: 'numeric', month: 'long' });
       body = cycleDayHtml(extra);
     }
+    if (String(kind).startsWith('ws-')) { const w = wsSheet(kind, extra); if (w) [title, body] = w; }
     root.innerHTML = `<div class="sheet-backdrop" data-close-backdrop>
       <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
         <div class="grab"></div>
@@ -10074,12 +10500,15 @@
   async function handleAction(btn, e) {
     const action = btn.dataset.action;
     const id = btn.dataset.id;
+    if (action && action.startsWith('ws-')) { wsAct(action, id, btn); return; }
     if (action === 'chat-open') { closeSheet(); Chat.open(id); return; }
     if (action === 'pro-pick') { proPick = id; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     if (action === 'intro-open') { Intro.open(); return; }
     if (action === 'kart-start') { Kart.open(); return; }
     if (action === 'prof-done') {
       closeSheet();
+      // Ny profil: lag en normal uke, så kartleggingen.
+      if (id === 'first' && !state.normalWeek) { openSheet('ws-setup', 'first'); return; }
       if (id === 'first' && !profileDone()) { Kart.open(); return; }
       tab = 'hjem'; sub = null; render(); window.scrollTo(0, 0); return;
     }

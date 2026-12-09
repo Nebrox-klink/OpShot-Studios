@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v146 Ukestruktur: nytt dashboard (erstatter Vekt-kapselen, Vekt flyttet til eget kort). Normal uke-oppsett, tidslinje per dag med søvn, skole/jobb, reise, hendelser, trening og måltider, dagsredigering, maler som kan brukes på kommende uker, legg økter inn i planen. Forslag fra kartlegging og mål med en gang, fra treningsloggen etter 4 uker. Nye profiler får «Lag din normale uke» rett etter profilen, før kartleggingen. Intro nevner Uka.
 - v145 (2026-12-09): Mål-ruten viser en roterende 3D-figur (24 bilder rendret rundt modellen, media/anat-spin-*.webp, CSS-steps). Tester-kurven tegnes i loop, coach-ikonet dulter, ny-melding-prikken pulserer. Respekterer redusert bevegelse.
 - v144 (2026-12-09): Mål-ruten på Oppfølging viser et bilde av 3D-figuren (media/anat-mann/kvinne.png, rendret fra modellen) med en liten fremdriftsstrek i stedet for målskiven. Siden heter «Mål og progresjon».
 - v143 (2026-12-09): popup ber alle som har gjort kartleggingen om å fylle ut den nye delen Grunnform (Senere = spør igjen om 3 dager). Introduksjonen fornyet (energi låst per uke, Foreslå økt, feed, 3D i Mål og skader, kartlegging med grunnform) og vises én gang for alle (v3). Mer: «Slik bruker du Tenata».
