@@ -745,7 +745,7 @@
       title = 'Importer program';
       body = progSheet();
     } else if (kind === 'idea') {
-      title = 'Idé til økt';
+      title = 'Forslag til økt';
       Idea.date = extra || today();
       if (!Idea.type) Idea.type = ideaDefaultType();
       body = ideaSheet();

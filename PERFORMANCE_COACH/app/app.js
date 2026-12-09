@@ -152,7 +152,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '139'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '140'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -796,11 +796,11 @@
           <div class="pday-h"><h2>${DAY_NAMES[i]} <span class="muted">${esc(shortDate(d))}</span>${d === todayK ? ' <span class="pill">I dag</span>' : ''}</h2>
             ${Plan.canWrite ? `<button class="addbtn" data-open-sheet="plan-new" data-id="${d}" aria-label="Legg til ${LANG === 'nb' ? DAY_NAMES[i].toLowerCase() : DAY_NAMES[i]}">+</button>` : ''}</div>
           ${its.length ? `<div class="list plist">${its.map(planItemHtml).join('')}</div>`
-            : `<div class="pempty">${Plan.canWrite ? `<button class="back" data-open-sheet="plan-new" data-id="${d}">Ingenting planlagt · Legg til</button>` : 'Ingenting planlagt'}</div>`}
+            : `<div class="pempty">${Plan.canWrite ? `<button class="back" data-open-sheet="plan-new" data-id="${d}">Ingenting planlagt · Legg til</button><button class="pe-idea" data-open-sheet="idea" data-id="${d}">${glyph('bulb', 'inl')} ${esc(tr('Foreslå økt'))}</button>` : 'Ingenting planlagt'}</div>`}
         </section>`;
       }).join('');
     return `<div class="screen-head"><div><div class="greet">${who ? esc(who.summary.name) : 'Ukeplan'}</div><h1>Plan</h1></div>
-        ${Plan.canWrite ? `<div class="ph-btns"><button class="iconbtn idea-btn" data-open-sheet="idea" data-id="${dayMode ? planDaySel : todayK >= from && todayK <= to ? todayK : from}" aria-label="${esc(tr('Idé til økt'))}">${glyph('bulb')}</button><button class="btn small" data-open-sheet="plan-new" data-id="${todayK >= from && todayK <= to ? todayK : from}">+ Legg til</button></div>` : ''}</div>
+        ${Plan.canWrite ? `<div class="ph-btns"><button class="btn small idea-btn" data-open-sheet="idea" data-id="${dayMode ? planDaySel : todayK >= from && todayK <= to ? todayK : from}">${glyph('bulb', 'inl')} ${esc(tr('Foreslå økt'))}</button><button class="btn small" data-open-sheet="plan-new" data-id="${todayK >= from && todayK <= to ? todayK : from}">+ Legg til</button></div>` : ''}</div>
       ${picker}
       <div class="weeknav">
         <button class="iconbtn" data-action="plan-week" data-id="-1" aria-label="Forrige uke">‹</button>
@@ -851,6 +851,7 @@
       ${its.length ? `<div class="list plist">${its.map(planItemHtml).join('')}</div>`
         : `<div class="empty">Ingenting planlagt denne dagen.</div>`}
       ${Plan.canWrite ? `<button class="btn block ghost" style="margin-top:12px" data-open-sheet="plan-new" data-id="${d}">+ Legg til ${esc(tr(name).toLowerCase())}</button>
+        <button class="btn block idea-btn" style="margin-top:8px" data-open-sheet="idea" data-id="${d}">${glyph('bulb', 'inl')} ${esc(tr('Foreslå en økt for meg'))}</button>
         <div class="pdf-more"><button class="back small" data-open-sheet="plan-hist" data-id="${d}">${esc(tr('Hent fra loggen'))}</button>${its.length ? `<button class="back small" data-open-sheet="tpl-save" data-id="dag:${d}">${esc(tr('Lagre dagen som mal'))}</button>` : ''}</div>` : ''}
     </section>`;
   }
@@ -5604,6 +5605,7 @@
   function ideaSheet() {
     const T = Object.entries(SESSION_TYPES);
     return `<div class="idea-in">
+      <p class="muted idea-lead">${esc(tr('Svar på tre spørsmål, så lager appen tre ferdige økter med øvelser. Velg den du liker, og den legges rett inn i planen.'))}</p>
       <p class="nf-q">${esc(tr('Hva vil du trene?'))}</p>
       <div class="vp-chips idea-ty">${T.map(([k, l]) => `<button type="button" data-action="idea-type" data-id="${k}" aria-pressed="${Idea.type === k}">${esc(tr(l))}</button>`).join('')}</div>
       <p class="nf-q">${esc(tr('Hvor lang tid har du?'))}</p>
@@ -9006,7 +9008,7 @@
       title = 'Importer program';
       body = progSheet();
     } else if (kind === 'idea') {
-      title = 'Idé til økt';
+      title = 'Forslag til økt';
       Idea.date = extra || today();
       if (!Idea.type) Idea.type = ideaDefaultType();
       body = ideaSheet();

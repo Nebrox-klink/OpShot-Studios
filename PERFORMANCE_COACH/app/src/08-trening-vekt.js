@@ -121,6 +121,7 @@
   function ideaSheet() {
     const T = Object.entries(SESSION_TYPES);
     return `<div class="idea-in">
+      <p class="muted idea-lead">${esc(tr('Svar på tre spørsmål, så lager appen tre ferdige økter med øvelser. Velg den du liker, og den legges rett inn i planen.'))}</p>
       <p class="nf-q">${esc(tr('Hva vil du trene?'))}</p>
       <div class="vp-chips idea-ty">${T.map(([k, l]) => `<button type="button" data-action="idea-type" data-id="${k}" aria-pressed="${Idea.type === k}">${esc(tr(l))}</button>`).join('')}</div>
       <p class="nf-q">${esc(tr('Hvor lang tid har du?'))}</p>

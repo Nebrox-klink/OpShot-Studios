@@ -2588,8 +2588,13 @@ button.en-day.today .en-l { text-decoration: underline; text-underline-offset: 3
 
 /* Idé: tre øktforslag som kort */
 .ph-btns { display: flex; align-items: center; gap: 8px; }
-.idea-btn { color: #e8a33d; }
-.idea-btn .glyph { width: 22px; height: 22px; }
+.btn.idea-btn { background: color-mix(in srgb, #e8a33d 20%, transparent); color: #9a5a00; }
+:root[data-theme="dark"] .btn.idea-btn, :root[data-theme="dark"] .pe-idea { color: #f0b452; }
+.idea-btn .glyph { width: 17px; height: 17px; }
+.pempty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.pe-idea { background: none; border: 0; padding: 4px 0; color: #9a5a00; font: inherit; font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.pe-idea .glyph { width: 16px; height: 16px; }
+.idea-lead { margin: 0 0 4px; font-size: 15px; line-height: 1.4; }
 .idea-in { display: flex; flex-direction: column; gap: 8px; }
 .idea-in .nf-q { margin: 6px 0 0; }
 .idea-ty { flex-wrap: wrap; }
