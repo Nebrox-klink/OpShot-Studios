@@ -2178,6 +2178,69 @@
     return out;
   }
 
+  // ---------- Langsiktig råd ----------
+  // Det store bildet for de neste ukene og månedene, ved siden av dagens råd: neste viktige konkurranse,
+  // fasen, utviklingen i belastningen de siste fire ukene og det viktigste fra den helhetlige vurderingen.
+  function longAdvice(st, today) {
+    st = st || {};
+    const t = today || dayKey(new Date());
+    const a = st.athlete || {};
+    const out = [];
+    const evs = (st.events || []).filter((e) => e && EV_KINDS[e.kind] && EV_KINDS[e.kind].sport && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.date >= t).sort((x, y) => x.date.localeCompare(y.date));
+    const prio = (e) => (EV_PRIO[e.prio] ? e.prio : 'B');
+    const nx = evs.find((e) => prio(e) === 'A' && daysBetween(t, e.date) <= 120) || evs.find((e) => prio(e) !== 'C') || evs[0] || null;
+    if (nx) {
+      const dd = daysBetween(t, nx.date), pr = prio(nx);
+      const name = nx.title || EV_KINDS[nx.kind].label;
+      const when = dd === 0 ? 'i dag' : dd === 1 ? 'i morgen' : `om ${dd} dager`;
+      let text;
+      if (pr === 'A' && dd > 14) { const w = Math.floor((dd - 14) / 7); text = w >= 1 ? `Du har ${w} ${w === 1 ? 'uke' : 'uker'} til å bygge form. To uker før starter nedtrappingen.` : 'Nedtrappingen starter snart: mindre mengde, samme fart.'; }
+      else if (pr === 'A') text = 'Nå gjelder nedtrapping: kutt mengden med 40–60 %, men behold farten.';
+      else text = pr === 'B' ? 'Lett et par dager før, ellers tren som vanlig.' : 'Tren som vanlig. Den er en del av treningen.';
+      out.push({ key: 'event', title: `${name} ${when}`, text });
+    }
+    const ph = PHASES.find((p) => p.id === a.phase) || null;
+    if (ph) out.push({ key: 'phase', title: `Fase: ${ph.short}`, text: `Neste steg: ${ph.next}` });
+    else out.push({ key: 'phase', title: 'Velg en treningsfase', text: 'Da vet appen hva de neste ukene skal bygge mot, og foreslår økter som passer.' });
+    // Belastningen uke for uke, de fire siste hele ukene.
+    const mon = mondayOf(t);
+    const w = [];
+    for (let k = 4; k >= 1; k--) {
+      const m0 = addDays(mon, -7 * k), m1 = addDays(m0, 6);
+      w.push((st.sessions || []).filter((s) => s && s.date >= m0 && s.date <= m1).reduce((s, x) => s + sessionLoad(x), 0));
+    }
+    const weeks = w.filter((x) => x > 0).length;
+    const avg = w.reduce((s, x) => s + x, 0) / 4;
+    if (weeks < 3) out.push({ key: 'load', title: 'Bygg opp jevnt', text: 'Logg treningen i fire uker, så ser appen hvordan formen utvikler seg over tid.' });
+    else if (needsDeload(st.sessions, addDays(mon, 7)) || needsDeload(st.sessions, mon)) out.push({ key: 'load', title: 'Planlegg en lettere uke', text: 'Du har økt treningen flere uker på rad. Hver tredje eller fjerde uke bør være lettere, så kroppen tar igjen treningen.' });
+    else if (w[3] < avg * 0.7) out.push({ key: 'load', title: 'Bygg opp igjen gradvis', text: 'Forrige uke trente du mindre enn vanlig. Øk litt hver uke, ikke alt på en gang.' });
+    else out.push({ key: 'load', title: 'Jevn fremgang', text: 'Treningen er jevn. Øk mengden litt om gangen, gjerne ikke mer enn 10 % i uka.' });
+    // Det viktigste fra den helhetlige vurderingen.
+    try {
+      const h = holistic(st, t, { events: st.events || [] }).filter((x) => x.key !== 'forb' && x.key !== 'konk');
+      const warn = h.find((x) => x.status === 'warn');
+      if (warn) { const l = warn.lines.find((x) => x.warn); out.push({ key: warn.key, title: warn.label, text: l.text }); }
+    } catch (e) { /* uten vurdering */ }
+    return out.slice(0, 4);
+  }
+
+  // Belastningsmålet i en fase i klartekst: hvor mye trening sammenlignet med det du pleier (snittet de siste fire ukene).
+  function loadTargetText(range) {
+    const lo = Math.round((range[0] - 1) * 100), hi = Math.round((range[1] - 1) * 100);
+    if (hi <= 0) return hi === 0 ? `Tren litt mindre enn vanlig, opptil ${-lo} % mindre.` : `Tren ${-hi}–${-lo} % mindre enn vanlig.`;
+    if (lo >= 0) return `Tren ${lo}–${hi} % mer enn vanlig.`;
+    return `Fra ${-lo} % mindre til ${hi} % mer enn vanlig.`;
+  }
+  function loadTargetShort(range) {
+    const mid = (range[0] + range[1]) / 2;
+    return mid < 0.8 ? 'Mye mindre enn vanlig' : mid < 0.95 ? 'Litt mindre enn vanlig' : mid > 1.05 ? 'Litt mer enn vanlig' : 'Som vanlig';
+  }
+  // Belastningsforholdet i klartekst: «Siste uke trente du 12 % mer enn vanlig.»
+  function loadNowText(ratio) {
+    const p = Math.round((ratio - 1) * 100);
+    return Math.abs(p) < 3 ? 'Siste uke trente du omtrent like mye som vanlig.' : p > 0 ? `Siste uke trente du ${p} % mer enn vanlig.` : `Siste uke trente du ${-p} % mindre enn vanlig.`;
+  }
+
   function baseFitness(p, ref) {
     const a = p.profileAnswers || {};
     const vals = ['form.jogg', 'form.trapp', 'form.jevnt', 'form.bein'].map((k) => (a[k] == null ? null : Number(a[k]))).filter((v) => v === 0 || v === 1 || v === 2);
@@ -3538,7 +3601,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, athleteType, TESTS, TEST_CATS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, sleepNeed, holistic, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, sleepNeed, holistic, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,

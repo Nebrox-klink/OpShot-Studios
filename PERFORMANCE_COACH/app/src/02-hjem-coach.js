@@ -386,6 +386,18 @@
     return `<div class="advice">${recs.map((x, i) => `<div class="adv" style="--i:${i}"><span class="adv-i" aria-hidden="true">${icon(x)}</span><p>${esc(x)}</p></div>`).join('')}</div>`;
   }
 
+  // Langsiktig råd: de neste ukene og månedene, eget kort under dagens råd.
+  const LONG_IC = { event: 'target', phase: 'trend', load: 'repeat', hverdag: 'moon', trening: 'strength', rest: 'sleep' };
+  function longAdviceHtml() {
+    let list = [];
+    try { list = PC.longAdvice(state, today()); } catch (e) { return ''; }
+    if (!list.length) return '';
+    return `<h2>${esc(tr('Langsiktig råd'))}</h2>
+      <p class="muted small" style="margin-top:-6px">${esc(tr('Det store bildet for de neste ukene og månedene.'))}</p>
+      <div class="advice long">${list.map((x, i) => `<div class="adv" style="--i:${i}"${x.key === 'phase' ? ' data-action="phase-go" role="button" tabindex="0"' : x.key === 'event' ? ' data-go="innsjekk" data-sub="kalender" role="button" tabindex="0"' : ''}>
+        <span class="adv-i" aria-hidden="true">${glyph(LONG_IC[x.key] || 'bulb')}</span><p><b>${esc(tr(x.title))}</b><span>${esc(tr(x.text))}</span></p></div>`).join('')}</div>`;
+  }
+
   function recentStrip(list) {
     if (!list.length) return `<div class="empty">Ingen økter ennå. Trykk <b>+</b> i menyen for å logge en.</div>`;
     const max = Math.max(...list.map((s) => PC.sessionLoad(s)), 1);
@@ -506,6 +518,7 @@
       ${todayPlanHtml()}
       <h2>Dagens råd</h2>
       ${adviceHtml(S.recs)}
+      ${longAdviceHtml()}
       ${loadCard(S, anim)}
       ${trendCard(S)}
       <h2>Siste økter</h2>
@@ -939,10 +952,10 @@
   }
   function phaseStatus(p, ratio) {
     if (ratio == null || !p) return null;
-    const r = fmt(ratio, 2);
-    if (ratio > p.acwr[1]) return { cls: 'hi', text: `Du ligger på ${r}, over målet. Belastningen øker raskere enn kroppen er vant til. Vurder en lettere uke.` };
-    if (ratio < p.acwr[0]) return { cls: 'lo', text: `Du ligger på ${r}, under målet. Du trener mindre enn du er vant til, som passer i en rolig periode, men gir lite fremgang over tid.` };
-    return { cls: 'ok', text: `Du ligger på ${r}, innenfor målet for fasen.` };
+    const now = PC.loadNowText(ratio);
+    if (ratio > p.acwr[1]) return { cls: 'hi', now, text: 'Det er mer enn målet for fasen. Kroppen trenger tid til å venne seg til mer trening, så ta en lettere uke.' };
+    if (ratio < p.acwr[0]) return { cls: 'lo', now, text: 'Det er mindre enn målet for fasen. Greit i en rolig periode, men gir lite fremgang over tid.' };
+    return { cls: 'ok', now, text: 'Det er innenfor målet for fasen.' };
   }
   // Typisk uke med idretten til utøveren: idrettsøktene først, så resten av uka.
   function phaseWeekHtml(p) {
@@ -952,13 +965,24 @@
         <ul><li class="ph-sport"><b>${esc(tr(w.sport))}</b>: ${esc(tr(w.id))}${w.examples.length ? `<small>${esc(tr('For eksempel'))}: ${w.examples.map((x) => esc(tr(x))).join(' · ')}</small>` : ''}</li>
         ${w.rest.map((x) => `<li>${esc(tr(x))}</li>`).join('')}</ul></div>`;
   }
+  // Belastningsmålet forklart uten tall først: hvor mye du bør trene sammenlignet med det du pleier.
+  // Skalaen går fra halvparten (0,5) til 60 % mer enn vanlig (1,6). Streken er der du er nå.
+  function phaseLoadHtml(p, current) {
+    const pos = (v) => Math.max(0, Math.min(100, (v - 0.5) / 1.1 * 100));
+    const r = current ? phaseRatio() : null;
+    return `<div class="ph-load"><span>${esc(tr('Hvor mye du bør trene'))}</span>
+        <b>${esc(tr(PC.loadTargetText(p.acwr)))}</b>
+        <div class="ph-scale" aria-hidden="true"><i class="band" style="left:${pos(p.acwr[0])}%;width:${pos(p.acwr[1]) - pos(p.acwr[0])}%"></i><i class="mid" style="left:${pos(1)}%"></i>${r != null ? `<i class="now" style="left:${pos(r)}%"></i>` : ''}</div>
+        <div class="ph-scale-l"><small>${esc(tr('Mindre'))}</small><small class="c" style="left:${pos(1)}%">${esc(tr('Som vanlig'))}</small><small>${esc(tr('Mer'))}</small></div>
+        <small class="ph-load-why">${esc(tr('«Vanlig» er snittet ditt de siste fire ukene. Både hvor lenge og hvor hardt du trener teller: en time som kjennes tung teller mer enn en rolig time.'))} <span class="ph-num">(${esc(tr('belastningsforhold'))} ${fmt(p.acwr[0])}–${fmt(p.acwr[1])})</span></small></div>`;
+  }
   function phaseDetailHtml(p, current) {
     return `<div class="ph-body">
         <p>${esc(tr(p.what))}</p>
         <div class="ph-meters">${meter(p.int, 'Intensitet')}${meter(p.vol, 'Mengde')}</div>
         <div class="kv"><span>${esc(tr('Når og hvor lenge'))}</span><b>${esc(tr(p.when))}</b></div>
         ${phaseWeekHtml(p)}
-        <div class="kv"><span>${esc(tr('Belastningsmål'))}</span><b>${fmt(p.acwr[0])}–${fmt(p.acwr[1])}</b></div>
+        ${phaseLoadHtml(p, current)}
         <div class="kv"><span>${esc(tr('Neste steg'))}</span><b>${esc(tr(p.next))}</b></div>
         ${current ? '' : `<button type="button" class="btn block ghost" data-action="phase-set" data-id="${esc(p.id)}" style="margin-top:10px">${esc(tr('Bytt til'))} ${esc(tr(p.short).toLowerCase())}</button>`}
       </div>`;
@@ -974,17 +998,17 @@
       ${cur ? `<section class="card ph-cur">
           <div class="row"><div><small class="muted">${esc(tr('Du er i'))}</small><h3 style="margin:0">${esc(tr(cur.label))}</h3></div><span class="pill pro">${esc(tr('Nå'))}</span></div>
           ${phaseDetailHtml(cur, true)}
-          ${st ? `<div class="ph-status ${st.cls}">${esc(tr(st.text))}</div>` : `<p class="muted small" style="margin:8px 0 0">${esc(tr('Belastningsforholdet vises etter tre uker med økter.'))}</p>`}
+          ${st ? `<div class="ph-status ${st.cls}"><b>${esc(tr(st.now))}</b> ${esc(tr(st.text))}</div>` : `<p class="muted small" style="margin:8px 0 0">${esc(tr('Hvor mye du trener sammenlignet med vanlig vises etter tre uker med økter.'))}</p>`}
         </section>` : `<section class="card"><p class="muted small" style="margin:0">${esc(tr('Ingen fase er valgt. Trykk på en fase over for å lese om den og velge den.'))}</p></section>`}
       <details class="card ph-what"><summary><b>${esc(tr('Hva betyr fasen i appen?'))}</b><span class="chev" aria-hidden="true">›</span></summary>
         <ul class="small">
-          <li>${esc(tr('Belastningskortet på Hjem måler deg mot målområdet for fasen din, og sier fra hvis du ligger over eller under.'))}</li>
-          <li>${esc(tr('Belastningsforholdet sammenligner de siste 7 dagene med snittet de siste 4 ukene. 1,0 betyr like mye som vanlig.'))}</li>
-          <li>${esc(tr('Over målet øker risikoen for skader og overbelastning. Under målet er greit i rolige perioder, men gir lite fremgang over tid.'))}</li>
-          <li>${esc(tr('Områdene er veiledende. Hvordan du føler deg, teller like mye.'))}</li></ul></details>
+          <li>${esc(tr('Appen sammenligner treningen den siste uka med det du pleier å trene, altså snittet de siste fire ukene.'))}</li>
+          <li>${esc(tr('Hver fase har et mål for hvor mye du bør trene. I styrkefasen kan du trene litt mer enn vanlig, før en konkurranse litt mindre.'))}</li>
+          <li>${esc(tr('Øker du mye på kort tid, rekker ikke kroppen å henge med, og risikoen for skader øker. Trener du mye mindre enn vanlig over tid, går formen ned.'))}</li>
+          <li>${esc(tr('Målene er veiledende. Hvordan du føler deg, teller like mye. Trenere kaller tallet belastningsforhold (ACWR), der 1,0 betyr like mye som vanlig.'))}</li></ul></details>
       <h4 class="sec">${esc(tr('Alle faser'))}</h4>
       ${PC.PHASES.map((p) => `<details class="card ph-item${cur && cur.id === p.id ? ' on' : ''}" id="ph-${esc(p.id)}"${phaseOpen === p.id ? ' open' : ''}>
-          <summary><span><b>${esc(tr(p.label))}</b><small>${esc(tr(p.focus))}</small></span><span class="pill">${fmt(p.acwr[0])}–${fmt(p.acwr[1])}</span></summary>
+          <summary><span><b>${esc(tr(p.label))}</b><small>${esc(tr(p.focus))}</small></span><span class="pill">${esc(tr(PC.loadTargetShort(p.acwr)))}</span></summary>
           ${phaseDetailHtml(p, cur && cur.id === p.id)}</details>`).join('')}`;
   }
   let phaseOpen = null;

@@ -3867,3 +3867,24 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 @media (prefers-reduced-motion: reduce) { .holi-a .chev { transition: none; } }
 .ws-src .pill { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .ws-src .pill svg { width: 14px; height: 14px; flex: 0 0 14px; }
+
+/* Langsiktig råd på Hjem */
+.advice.long .adv p { display: flex; flex-direction: column; gap: 2px; }
+.advice.long .adv p span { color: var(--muted); font-size: 14px; }
+.advice.long .adv[role="button"] { cursor: pointer; }
+.advice.long .adv-i { background: color-mix(in srgb, #8ec5ff 20%, transparent); color: #8ec5ff; }
+
+/* Belastningsmål i fasene, i klartekst */
+.ph-load { padding: 8px 0; border-top: .5px solid var(--line); font-size: 15px; display: flex; flex-direction: column; gap: 4px; }
+.ph-load > span { color: var(--muted); }
+.ph-scale { position: relative; height: 10px; border-radius: 99px; background: var(--line); margin-top: 6px; }
+.ph-scale .band { position: absolute; top: 0; bottom: 0; border-radius: 99px; background: color-mix(in srgb, var(--green) 55%, transparent); }
+.ph-scale .mid { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--muted); opacity: .7; }
+.ph-scale .now { position: absolute; top: -5px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: var(--accent); border: 3px solid var(--surface); box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.ph-scale-l { display: flex; justify-content: space-between; color: var(--muted); }
+.ph-scale-l small { font-size: 12px; }
+.ph-load-why { color: var(--muted); font-size: 13px; line-height: 1.4; margin-top: 4px; }
+.ph-num { opacity: .75; white-space: nowrap; }
+.ph-status b { display: block; margin-bottom: 2px; }
+.ph-scale-l { position: relative; }
+.ph-scale-l .c { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }

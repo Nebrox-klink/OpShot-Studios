@@ -395,6 +395,7 @@
       const el = $('#ph-' + id); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
       return;
     }
+    if (action === 'phase-go') { tab = 'mer'; sub = 'plan'; render(); setTimeout(() => { const el = $('#phase-sec'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); return; }
     if (action === 'phase-jump') { const el = $('#phase-sec'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     if (action === 'soc-open') { await Social.open(btn.dataset.kind || 'feed', id || null); return; }
     if (action === 'soc-close') { Social.close(); return; }
