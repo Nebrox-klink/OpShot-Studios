@@ -2124,7 +2124,7 @@
     const intake = sg ? sg.intakeKcal : null;
     const pct = intake != null && ref > 0 ? Math.max(0, Math.round((1 - intake / ref) * 100)) : 0;
     const lim = Math.round(allow * 100);
-    const list = why.length > 1 ? why.slice(0, -1).join(', ') + ' og ' + why[why.length - 1] : why[0];
+    const list = joinNo(why.map((x) => T(x)));  // «og» på riktig språk
     const text = why.length ? `Med ${list} tåler kroppen mindre underskudd. Grensen for deg er ${lim} % under behovet.`
       : `Grensen for deg er ${lim} % under behovet.`;
     return { ref, allow, lim, pct, warn: pct > lim, why: `${text} For lite energi gir dårligere restitusjon, mer sykdom og større skaderisiko.` };
