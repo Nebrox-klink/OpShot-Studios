@@ -151,7 +151,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '138'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '139'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 

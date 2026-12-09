@@ -41,10 +41,8 @@ const SKULL = /frontal bone|parietal bone|occipital bone|temporal bone|maxilla|m
 const parts = []; // { id, name, g }
 for (const [id, name] of rows) {
   if (!name || name === 'skin') continue;
-  if (name === 'eyeball') { parts.push({ id, name, g: 'eyes' }); continue; }
-  // Hodet som ecorche: hodeskalle og ansiktsmuskler som egne former, ingen hud.
-  if (FACE.test(name) && !/bone/.test(name)) { parts.push({ id, name, g: 'head' }); continue; }
-  if (SKULL.test(name) && !/muscle|nerve|artery|vein|ligament|sinus|cartilage/.test(name)) { parts.push({ id, name, g: 'head', bone: true }); continue; }
+  // Hodet lages av huden (se under). Øyne, ansiktsmuskler og hodeskalle trengs ikke.
+  if (name === 'eyeball' || (FACE.test(name) && !/bone/.test(name)) || SKULL.test(name)) continue;
   if (BONE.test(name) && !NOT_BONE.test(name)) { parts.push({ id, name, g: 'skeleton' }); continue; }
   let g = (G.find(([, re]) => re.test(name)) || ['none'])[0];
   // Hånd- og fotmusklene droppes: de så ut som blek hud. Knoklene under vises i stedet.
@@ -54,12 +52,13 @@ for (const [id, name] of rows) {
 
 // ---------- Farger: dempet palett, én farge per muskel, lik på begge sider ----------
 // Dempet nok til at appens markeringer (oransje, blå, rød) står tydelig ut.
-const PAL = [0xc4968c, 0xa98fa3, 0x98a88f, 0x8f9db0, 0xcbb592, 0xb98c8c, 0x9aa3b8, 0xa7b49a, 0xc2a3b4, 0xb8a58a];
+// Lyse pastelltoner uten blått, så appens blå fokusfarge og oransje treningsfarge skiller seg tydelig ut.
+const PAL = [0xe8a99d, 0xd8b2c9, 0xb7d1aa, 0x9fd0c8, 0xeed49c, 0xe3a3a6, 0xc9b8e0, 0xcfe0b4, 0xeec3cf, 0xe2c9a2];
 const hex = (c) => [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255];
 function hash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 const side = (n) => n.replace(/\b(right|left)\b/g, '').replace(/\s+/g, ' ').trim();
 function colorOf(p) {
-  if (p.g === 'skeleton') return hex(0xe4d9c2);
+  if (p.g === 'skeleton') return hex(0xf2ebdd);
   if (p.bone) return hex(0xe4d9c2);
   if (/orbicularis oris/.test(p.name)) return hex(0xc98a8a);
   return hex(PAL[hash(side(p.name)) % PAL.length]);
@@ -128,6 +127,13 @@ for (const g of Object.keys(byG)) {
   console.log(g, byG[g].length, 'deler', Math.round(tot), '->', built[g].reduce((a, x) => a + x.idx.length / 3, 0));
 }
 
+// Hodet: huden over halsen, kraftig glattet til et rolig, skulpturert ansikt i lys porselen.
+{
+  const cz = (v) => (v[0][2] + v[1][2] + v[2][2]) / 3;
+  const w = weld(readStl('FMA7163', (v) => cz(v) > 1440)); taubin(w.pos, w.idx, 14);
+  const s2 = simplify(w, BUDGET.head);
+  built.head = [{ pos: s2.pos, idx: s2.idx, col: hex(0xefe5da), name: 'head' }];
+}
 // Øynene: hvite med mørk iris foran.
 for (const e of built.eyes || []) {
   const n = e.pos.length / 3; let cx = 0, cy = 0, cz = 0, mz = -1;
@@ -172,7 +178,7 @@ function bakeAO(P, N) {
       }
     }
     const o = cnt ? hit / cnt : 0;
-    ao[v] = Math.round(255 * Math.max(0.35, 1 - o * 1.15));
+    ao[v] = Math.round(255 * Math.max(0.62, 1 - o * 0.75));
   }
   return ao;
 }

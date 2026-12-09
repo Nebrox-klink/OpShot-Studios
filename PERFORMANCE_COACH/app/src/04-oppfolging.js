@@ -814,7 +814,7 @@
     for (const g of Object.keys(AN_UNITS)) {
       const u = anatUnit(g); if (!u) continue;
       if (u.inj.length) spec[g] = { c: AN_INJ, s: 1, pulse: 1 };
-      else if (u.low.length) spec[g] = { c: AN_FOCUS, s: 0.85, pulse: 0.55 };
+      else if (u.low.length) spec[g] = { c: AN_FOCUS, s: 0.42, pulse: 0.35 };
       else if (u.lv > 0) spec[g] = { c: orangeHex(u.lv), s: 0.5 + 0.5 * u.lv };
     }
     return spec;

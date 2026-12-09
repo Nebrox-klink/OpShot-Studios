@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v139 (2026-12-09): lysere anatomifigur: pastellfarger uten blått, mindre skygge, glatt porselenshode i stedet for hodeskalle, dempet blå fokusmarkering.
 - v138 (2026-12-09): anatomifiguren uten hud: hånd- og fotmuskler fjernet (knoklene vises), hodet er hodeskalle med ansiktsmuskler, ingen bryst på kvinneversjonen.
 - v137 (2026-12-09): 3D-anatomi som skulpturert ecorche, egen farge per muskel, anatomisk ansikt, bakt skyggelegging.
 - v136: smart beregning av hvor mye hver økt lyser opp musklene (øvelse, sett, innsats, kosthold).
