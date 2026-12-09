@@ -152,7 +152,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '141'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '142'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1340,7 +1340,7 @@
         ${tip ? `<div class="en-tip t-${tip.tone}">${glyph(tipIc)}<p>${esc(tip.text)}</p></div>` : ''}
         <div class="en-week" role="group" aria-label="Energibehov denne uken, velg dag">${bars}</div>
         ${legend}
-        <p class="muted small en-foot">Sveip eller trykk på en dag for å se målet. Snitt ${fmt(W.avg, 0)} kcal per dag denne uken. Treningsdager får mer energi og karbohydrater, hviledager mindre. Protein er likt hver dag.${W.custom ? ' Bygger på målet du har satt under Kosthold.' : ''}</p>
+        <p class="muted small en-foot">Sveip eller trykk på en dag for å se målet. Snitt ${fmt(W.avg, 0)} kcal per dag denne uken. Målet regnes ut én gang i uka fra treningen de siste fire ukene, hverdagsaktiviteten, restitusjonen og grunnformen din, så det står stille gjennom uka. Treningsdager får litt mer, mest karbohydrater, og hviledager litt mindre. Protein er likt hver dag.${W.custom ? ' Bygger på målet du har satt under Kosthold.' : ''}</p>
         ${W.need.lowEA ? `<p class="small en-warn">${glyph('alert', 'inl')} Svarene i kartleggingen kan tyde på at kroppen får for lite energi. Målet viser derfor ikke underskudd.</p>` : ''}
         ${miss}
       </section>`;
@@ -4690,7 +4690,8 @@
       return PC.energyNeeds(Object.assign({}, state.athlete, Food.needInput()));
     },
     needInput() {
-      return { weightKg: latestWeight(), sessions: state.sessions, checkins: state.checkins, profileAnswers: state.profile && state.profile.answers, reviews: state.reviews, foods: state.foods, injuries: state.injuries };
+      const mon = weekStartOf(today());
+      return { weightKg: latestWeight(), weighIns: state.weighIns, weekSessions: state.sessions.filter((x) => x.date >= mon), sessions: state.sessions, checkins: state.checkins, profileAnswers: state.profile && state.profile.answers, reviews: state.reviews, foods: state.foods, injuries: state.injuries };
     },
     goal() {
       const g = foodGoalNow();

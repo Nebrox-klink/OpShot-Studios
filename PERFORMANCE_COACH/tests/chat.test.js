@@ -118,7 +118,7 @@ async function run() {
       profile: { v: 1, at: d, answers: { 'energi.spisemindre': 1, 'sovn.timer': 2, 'sovn.uthvilt': 2, 'hode.glede': 0 } } };
     await call('PUT', '/api/data', { ...base, athlete: { name: 'Ida', sex: 'kvinne', cycle: true, cycleShare: false } }, ida.token);
     let s2 = (await call('GET', `/api/athletes/${ida.user.id}/summary`, null, coach.token)).data.summary;
-    assert.equal(s2.profile.domains.length, 6);
+    assert.equal(s2.profile.domains.length, 7);
     assert.equal(s2.profile.domains.find((x) => x.id === 'energi').level, 'rod');
     assert.equal(s2.profile.flags.length, 1);
     assert.equal(s2.profile.answers, undefined);

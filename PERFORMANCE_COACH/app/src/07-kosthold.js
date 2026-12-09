@@ -116,7 +116,8 @@
       return PC.energyNeeds(Object.assign({}, state.athlete, Food.needInput()));
     },
     needInput() {
-      return { weightKg: latestWeight(), sessions: state.sessions, checkins: state.checkins, profileAnswers: state.profile && state.profile.answers, reviews: state.reviews, foods: state.foods, injuries: state.injuries };
+      const mon = weekStartOf(today());
+      return { weightKg: latestWeight(), weighIns: state.weighIns, weekSessions: state.sessions.filter((x) => x.date >= mon), sessions: state.sessions, checkins: state.checkins, profileAnswers: state.profile && state.profile.answers, reviews: state.reviews, foods: state.foods, injuries: state.injuries };
     },
     goal() {
       const g = foodGoalNow();

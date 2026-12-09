@@ -1691,6 +1691,37 @@
   // Personlig dagsbehov: hvilestoffskifte (Mifflin-St Jeor) × hverdagsaktivitet + energi brukt på logget trening
   // (snitt siste 28 dager). Karbohydrater etter treningsmengde (IOC/ACSM 2016: 3–12 g/kg), protein 1,6–2,0 g/kg,
   // fett minst 20 % av energien. Søvn og alder endrer rådene. Alle tall er veiledende.
+  // Fordeler energien: protein først, fett 20–35 %, karbohydrater resten (opp til ønsket mengde). Energien heves aldri for å få plass
+  // til mer karbohydrater, så dagsmålet står fast.
+  function splitMacros(kcal, prot, carbWant) {
+    const fatMin = kcal * 0.2 / 9, fatMax = kcal * 0.35 / 9;
+    let carb = Math.max(0, Math.min(carbWant, (kcal - prot * 4 - fatMin * 9) / 4));
+    let fat = (kcal - prot * 4 - carb * 4) / 9;
+    if (fat > fatMax) { fat = fatMax; carb = (kcal - prot * 4 - fat * 9) / 4; }
+    return { carb: Math.round(Math.max(0, carb)), fat: Math.round(Math.max(fatMin, fat)) };
+  }
+  // Målet låses for en uke om gangen: alt regnes ut fra uka før (søndag = ref), så tallet står stille fra mandag til søndag
+  // og bare flytter seg litt fra uke til uke (fire ukers glidende snitt av treningen).
+  // Grunnform: hvor godt trent kroppen er nå. Fra kartleggingen (Grunnform) og treningsloggen de siste åtte ukene.
+  // Lav grunnform og mål om vektnedgang: spis omtrent det du forbruker mens formen bygges, for utrente går fettet ofte ned
+  // og muskelmassen opp samtidig (Barakat mfl. 2020). Underskuddet kommer når formen er bedre.
+  function baseFitness(p, ref) {
+    const a = p.profileAnswers || {};
+    const vals = ['form.jogg', 'form.trapp', 'form.jevnt', 'form.bein'].map((k) => (a[k] == null ? null : Number(a[k]))).filter((v) => v === 0 || v === 1 || v === 2);
+    const ss = (p.sessions || []).filter((s) => s && s.date && Number(s.minutes) > 0);
+    const old = ss.some((s) => s.date < addDays(ref, -55));
+    const weeks = {};
+    for (const s of ss) if (s.date >= addDays(ref, -55) && s.date <= ref) { const k = mondayOf(s.date); weeks[k] = (weeks[k] || 0) + 1; }
+    const active = Object.values(weeks).filter((n) => n >= 2).length;
+    let score = vals.length ? vals.reduce((x, y) => x + y, 0) / vals.length : null;
+    // Treningsloggen teller når den finnes: jevn trening løfter grunnformen over tid, også om svarene er gamle.
+    if (active >= 6) score = score == null ? 0.5 : Math.min(score, 0.5);
+    else if (active >= 3) score = score == null ? 1 : Math.min(score, 1.2);
+    else if (old && score == null) score = 1.6;
+    if (score == null) return { level: null, score: null, activeWeeks: active };
+    return { level: score <= 0.6 ? 'god' : score <= 1.3 ? 'middels' : 'lav', score: Math.round(score * 100) / 100, activeWeeks: active, answered: vals.length };
+  }
+
   function energyNeeds(p, today) {
     p = p || {};
     const w = Number(p.weightKg);
@@ -1698,6 +1729,7 @@
     const notes = [];
     const missing = [];
     const now = today || dayKey(new Date());
+    const ref = addDays(mondayOf(now), -1);
     const year = Number(now.slice(0, 4));
     const age = Number(p.birthYear) > 1900 ? year - Number(p.birthYear) : null;
     const h = Number(p.heightCm) > 120 && Number(p.heightCm) < 230 ? Number(p.heightCm) : null;
@@ -1705,25 +1737,38 @@
     if (!h) missing.push('høyde');
     if (!p.sex) missing.push('kjønn');
     const sexAdj = p.sex === 'mann' ? 5 : p.sex === 'kvinne' ? -161 : -78;
-    const bmr = h ? 10 * w + 6.25 * h - 5 * (age == null ? 25 : age) + sexAdj : (p.sex === 'kvinne' ? 21.5 : p.sex === 'mann' ? 24 : 22.7) * w;
+    const mifflin = h ? 10 * w + 6.25 * h - 5 * (age == null ? 25 : age) + sexAdj : (p.sex === 'kvinne' ? 21.5 : p.sex === 'mann' ? 24 : 22.7) * w;
+    // Fettprosent fra en veiing siste 90 dager: fettfri masse gir et bedre hvilestoffskifte for trente (Cunningham 1980, Jagim mfl. 2018).
+    const fatIn = (p.weighIns || []).filter((x) => x && x.fatPct > 3 && x.fatPct < 60 && x.date <= now && x.date >= addDays(now, -89)).sort((a, b) => b.date.localeCompare(a.date))[0];
+    const ffm = fatIn ? w * (1 - fatIn.fatPct / 100) : null;
+    const bmr = ffm ? (mifflin + 500 + 22 * ffm) / 2 : mifflin;
     const act = ACTIVITY[p.activity] || ACTIVITY.lav;
     if (!ACTIVITY[p.activity]) missing.push('hverdagsaktivitet');
     const base = bmr * act.pal;
-    // Trening: siste 28 dager, delt på antall dager siden første økt i perioden (minst 14).
-    const from = addDays(now, -27);
-    const recent = (p.sessions || []).filter((s) => s.date >= from && s.date <= now && Number(s.minutes) > 0);
+    // Trening: de fire hele ukene før denne uka, delt på antall dager siden første økt i perioden (minst 14).
+    // Uten logg: denne ukas planlagte og loggede økter (p.weekSessions), så nye brukere også får treningen med.
+    const from = addDays(ref, -27);
+    let recent = (p.sessions || []).filter((s) => s.date >= from && s.date <= ref && Number(s.minutes) > 0);
+    let days;
+    if (recent.length) {
+      const first = recent.reduce((a, s) => (!a || s.date < a ? s.date : a), null);
+      days = Math.max(14, daysBetween(first, ref) + 1);
+    } else {
+      recent = (p.weekSessions || []).filter((s) => Number(s.minutes) > 0);
+      days = 7;
+    }
     let trainKcal = 0, minutes = 0;
     for (const s of recent) {
       const m = Number(s.minutes);
       minutes += m;
       trainKcal += (metFor(Number(s.rpe) || 5, s.type) - 1) * w * m / 60;
     }
-    const first = recent.reduce((a, s) => (!a || s.date < a ? s.date : a), null);
-    const days = first ? Math.max(14, daysBetween(first, now) + 1) : 28;
     const trainDay = trainKcal / days;
     const minDay = minutes / days;
-    if (!recent.length) notes.push('Ingen økter logget siste fire uker, så treningen er ikke regnet med. Logg øktene for et riktigere tall.');
-    let kcal = Math.round((base + trainDay) / 50) * 50;
+    if (!recent.length) notes.push('Ingen økter logget de siste ukene, så treningen er ikke regnet med. Logg eller planlegg øktene for et riktigere tall.');
+    const maintain = base + trainDay;
+    let kcal = Math.round(maintain / 50) * 50;
+    const form = baseFitness(p, ref);
     // Karbohydrater etter treningsmengde per dag.
     const hrs = minDay / 60;
     let carbPerKg = hrs < 0.5 ? 4 : hrs < 1 ? 5 : hrs < 2 ? 6.5 : hrs < 3 ? 8 : 10;
@@ -1749,11 +1794,14 @@
     if (goal === 'styrke') notes.push('For å bygge muskler: ca. 2 g protein per kg, fordelt på 4–5 måltider med 20–40 g, og et lite kalorioverskudd.');
     // Mål om vekt: lite overskudd for muskelvekst, lite og gradvis underskudd for kroppssammensetning eller vektklasse
     // (aldri for unge i vekst eller ved tegn på for lite energi).
-    if (goal === 'styrke' && !(p.targetWeightKg && w > Number(p.targetWeightKg))) kcal = Math.round(kcal * 1.1 / 50) * 50;
+    // Muskelvekst: lite overskudd. Utrente bygger raskere og tåler litt mer, godt trente legger lettere på seg fett (Iraki mfl. 2019).
+    if (goal === 'styrke' && !(p.targetWeightKg && w > Number(p.targetWeightKg))) kcal = Math.round(kcal * (form.level === 'god' ? 1.06 : 1.1) / 50) * 50;
     const lowEA = lowEnergySigns(p.profileAnswers);
     if (lowEA) notes.push('Svarene i kartleggingen kan tyde på at kroppen får for lite energi. Målet viser derfor ikke underskudd. Spis nok, særlig på treningsdager, og snakk gjerne med lege eller ernæringsfysiolog.');
+    // Signalene som styrer målet er fra uka før (låst gjennom uka). Rådene under bruker dagens signaler.
+    const sgRef = signals(p, ref);
     const sg = signals(p, now);
-    const strained = sg.flags.sick || sg.flags.lowFeel || (sg.flags.lowSleep && sg.flags.tired);
+    const strained = sgRef.flags.sick || sgRef.flags.lowFeel || (sgRef.flags.lowSleep && sgRef.flags.tired);
     let cutOk = false;
     if (CUT_GOALS.includes(goal)) {
       const target = Number(p.targetWeightKg) || null;
@@ -1762,10 +1810,15 @@
       else if (goal === 'vektklasse' && target && w <= target) notes.push('Du er allerede innenfor vektklassen. Målet holder vekten og gir nok energi til å prestere.');
       else {
         cutOk = true;
-        const f = strained ? 0.95 : goal === 'vektklasse' ? 0.88 : 0.9;
-        if (strained) notes.push('Svarene dine tyder på at kroppen er sliten nå (søvn, øktfølelse eller sykdom). Underskuddet er derfor gjort mindre til du er i form igjen.');
-        kcal = Math.round(Math.max(bmr * 1.3, kcal * f) / 50) * 50;
-        if (goal === 'vektned') notes.push('Målet har et lite underskudd (ca. 10 %) som gir en rolig endring. Høyt protein og styrketrening tar vare på musklene, og karbohydrater rundt øktene holder treningskvaliteten oppe.');
+        // Vektnedgang: størrelsen på underskuddet følger grunnformen. Mål ca. 0,5–1 % av kroppsvekten per uke (Helms mfl. 2014, ISSN 2017).
+        const buildFirst = goal === 'vektned' && form.level === 'lav';
+        let f = goal === 'vektklasse' ? 0.88 : buildFirst ? 1 : form.level === 'god' ? 0.85 : 0.9;
+        if (strained && f < 0.95) { f = 0.95; notes.push('Svarene dine tyder på at kroppen er sliten nå (søvn, øktfølelse eller sykdom). Underskuddet er derfor gjort mindre til du er i form igjen.'); }
+        // Nok energi igjen etter treningen: minst 30 kcal per kg fettfri masse (Loucks 2011), ellers minst 1,3 × hvilestoffskiftet.
+        const floor = ffm ? 30 * ffm + trainDay : bmr * 1.3;
+        kcal = Math.round(Math.max(floor, kcal * f) / 50) * 50;
+        if (buildFirst) notes.push('Grunnformen din er lav nå. Da er det lurest å spise omtrent det du forbruker de første ukene, mens du bygger form, styrke og gode vaner. Kroppen bruker energien til å bli sterkere, og fettet går ofte ned likevel. Når formen er bedre, legger appen inn et lite underskudd av seg selv.');
+        else if (goal === 'vektned') notes.push(`Målet har et lite underskudd (ca. ${Math.round((1 - f) * 100)} %) som gir en rolig endring. Høyt protein og styrketrening tar vare på musklene, og karbohydrater rundt øktene holder treningskvaliteten oppe.`);
         else {
           notes.push('Vektkutt til konkurranse: gradvis underskudd (ca. 12 %), høyt protein og nok karbohydrater rundt harde økter, så du holder prestasjonen. Unngå raske kutt og dehydrering. Planlegg gjerne med trener eller ernæringsfysiolog.');
           if (target && w > target) {
@@ -1780,15 +1833,8 @@
       }
     }
     const prot = Math.round(w * protPerKg);
-    let carb = Math.round(w * carbPerKg);
-    let fat = Math.round((kcal - prot * 4 - carb * 4) / 9);
-    const fatMin = Math.round(kcal * 0.2 / 9);
-    if (fat < fatMin) {
-      // Karbobehovet ved mye trening er høyere enn energiregnestykket: øk energien heller enn å kutte fett.
-      fat = fatMin;
-      kcal = Math.round((prot * 4 + carb * 4 + fat * 9) / 50) * 50;
-    }
-    if (fat > kcal * 0.35 / 9) { fat = Math.round(kcal * 0.35 / 9); carb = Math.round((kcal - prot * 4 - fat * 9) / 4); }
+    const mac = splitMacros(kcal, prot, w * carbPerKg);
+    let carb = mac.carb, fat = mac.fat;
     if (sg.intakeKcal != null && sg.intakeDays >= 4 && sg.intakeKcal < kcal * 0.75) notes.push(`Du har spist ca. ${sg.intakeKcal} kcal i snitt de siste dagene, godt under behovet (${kcal}). For lite mat over tid gir dårligere restitusjon og form.`);
     if (sg.flags.tired && !strained) notes.push('Du er sliten etter mye hard trening. Spis nok karbohydrater etter øktene og litt ekstra protein før søvn.');
     // Søvn: snitt siste 14 innsjekker.
@@ -1800,8 +1846,8 @@
     if (sport.combat && p.targetWeightKg && w > Number(p.targetWeightKg)) notes.push('Du er over vektmålet: høyere protein hjelper å beholde muskler ved vektnedgang.');
     return {
       kcal, prot, carb, fat,
-      bmr: Math.round(bmr), base: Math.round(base), training: Math.round(trainDay), trainingMin: Math.round(minDay),
-      carbPerKg, protPerKg, goal, kind, glycogen, lowEA, cutOk, signals: sg, weightKg: w, ratio: (base + trainDay) > 0 ? kcal / (base + trainDay) : 1, sport: sport.label, pal: act.pal, age, sleep: sleep == null ? null : Math.round(sleep * 10) / 10, notes, missing,
+      bmr: Math.round(bmr), base: Math.round(base), training: Math.round(trainDay), trainingMin: Math.round(minDay), maintain: Math.round(maintain), ffm: ffm ? Math.round(ffm * 10) / 10 : null,
+      form, weekOf: mondayOf(now), carbPerKg, protPerKg, goal, kind, glycogen, lowEA, cutOk, signals: sg, weightKg: w, ratio: maintain > 0 ? kcal / maintain : 1, sport: sport.label, pal: act.pal, age, sleep: sleep == null ? null : Math.round(sleep * 10) / 10, notes, missing,
     };
   }
 
@@ -1983,26 +2029,34 @@
   // under en time 5 g/kg, 1–1,5 t 6 g/kg, 1,5–2,5 t 7 g/kg, deretter 8–10 g/kg. Protein er likt hver dag. Mål (styrke, vektned) gir samme
   // prosentvise justering som energyNeeds. days: [{ date, sessions: [{ minutes, rpe, type }] }].
   function weekEnergy(p, days) {
-    const need = energyNeeds(p, days && days.length ? days[days.length - 1].date : undefined);
+    days = days || [];
+    const wk = days.map((d) => (d.sessions || []).filter((x) => Number(x.minutes) > 0)).flat();
+    const need = energyNeeds(Object.assign({}, p, { weekSessions: wk }), days.length ? days[0].date : undefined);
     if (!need) return null;
     const w = need.weightKg;
-    const ratio = Math.min(1.2, Math.max(0.8, need.ratio || 1));
-    const out = (days || []).map((d) => {
+    const avgK = need.kcal;
+    // Dagens økter flytter litt energi til treningsdagen, men ukesummen er den samme. Halvparten av øktenergien legges på dagen,
+    // resten fordeles jevnt (restitusjon og påfyll av glykogen fortsetter dagen etter). Hver dag holdes innenfor -10 % / +12 % av snittet.
+    const tr = days.map((d) => (d.sessions || []).filter((x) => Number(x.minutes) > 0).reduce((a, x) => a + (metFor(Number(x.rpe) || 5, x.type) - 1) * w * Number(x.minutes) / 60, 0));
+    const meanT = tr.length ? tr.reduce((a, b) => a + b, 0) / tr.length : 0;
+    let ks = tr.map((t) => avgK + 0.5 * (t - meanT));
+    for (let it = 0; it < 4 && ks.length; it++) {
+      ks = ks.map((k) => Math.min(avgK * 1.12, Math.max(avgK * 0.9, k)));
+      const diff = avgK - ks.reduce((a, b) => a + b, 0) / ks.length;
+      ks = ks.map((k) => k + diff);
+    }
+    const out = days.map((d, i) => {
       const ss = (d.sessions || []).filter((x) => Number(x.minutes) > 0);
-      let train = 0, min = 0;
-      for (const x of ss) { const m = Number(x.minutes); min += m; train += (metFor(Number(x.rpe) || 5, x.type) - 1) * w * m / 60; }
-      let kcal = Math.round((need.base + train) * ratio / 50) * 50;
+      const min = ss.reduce((a, x) => a + Number(x.minutes), 0);
+      const kcal = Math.round(ks[i] / 10) * 10;
       const hrs = min / 60;
       let cpk = !ss.length ? (need.glycogen ? 3.5 : 3) : hrs < 1 ? (ss.length > 1 ? 6 : 5) : hrs < 1.5 ? 6 : hrs < 2.5 ? 7 : hrs < 3.5 ? 8 : 10;
       if (ss.length && need.glycogen && hrs >= 1) cpk = Math.min(12, cpk + 0.5);
       else if (ss.length && need.kind === 'styrke') cpk = Math.min(6, cpk);
       if (need.cutOk) cpk = Math.min(cpk, ss.length ? (need.goal === 'vektklasse' ? 6 : 5) : 3);
       const prot = need.prot;
-      let carb = Math.round(w * cpk);
-      let fat = Math.round((kcal - prot * 4 - carb * 4) / 9);
-      if (fat < kcal * 0.2 / 9) { fat = Math.round(kcal * 0.2 / 9); kcal = Math.round((prot * 4 + carb * 4 + fat * 9) / 50) * 50; }
-      if (fat > kcal * 0.35 / 9) { fat = Math.round(kcal * 0.35 / 9); carb = Math.round((kcal - prot * 4 - fat * 9) / 4); }
-      return { date: d.date, sessions: ss.length, minutes: Math.round(min), training: Math.round(train), kcal, prot, carb, fat, carbPerKg: cpk, planned: !!d.planned };
+      const m = splitMacros(kcal, prot, w * cpk);
+      return { date: d.date, sessions: ss.length, minutes: Math.round(min), training: Math.round(tr[i]), kcal, prot, carb: m.carb, fat: m.fat, carbPerKg: Math.round(m.carb / w * 10) / 10, planned: !!d.planned };
     });
     const avg = out.length ? Math.round(out.reduce((a, x) => a + x.kcal, 0) / out.length / 10) * 10 : 0;
     return { days: out, avg, need };
@@ -2531,6 +2585,22 @@
         rod: 'Smerte som ikke går over, bør sjekkes av fysioterapeut eller lege. Tren rundt det som gjør vondt.',
       },
       coach: 'Se på skadehistorikk og ubalanse før du øker mengden. Planlegg forebyggende styrke.' },
+    { id: 'form', label: 'Grunnform', area: 'Fysisk form', intro: 'Hvor godt trent kroppen er akkurat nå. Svar det som stemmer en helt vanlig uke, ikke din beste. Svarene brukes bare til å regne ut hvor mye du bør spise, og ingen andre ser tallene.',
+      qs: [
+        { id: 'jogg', q: 'Tenk deg at du skal jogge rolig i dag, så sakte at du fortsatt kan prate. Hvor lenge klarer du før du må gå?', opts: ['Mer enn 30 minutter', '10–30 minutter', 'Under 10 minutter'],
+          num: { min: 0, max: 180, step: 5, def: 15, unit: 'min', cut: [30, 10], high: true } },
+        { id: 'trapp', q: 'Hvordan kjennes det å gå opp tre etasjer i trappa i vanlig tempo?', opts: ['Lett, jeg kan prate vanlig etterpå', 'Jeg blir litt andpusten', 'Jeg må stoppe, eller blir veldig andpusten'] },
+        { id: 'jevnt', q: 'Hvor mange av de siste 12 ukene trente du to ganger eller mer?', opts: ['9 uker eller flere', '4–8 uker', '3 uker eller færre'],
+          num: { min: 0, max: 12, step: 1, def: 6, unit: 'uker', cut: [9, 4], high: true } },
+        { id: 'bein', q: 'Hvor mange knebøy uten vekt klarer du på rad, med rolig tempo og god teknikk? Prøv gjerne nå.', opts: ['30 eller flere', '15–29', 'Under 15'],
+          num: { min: 0, max: 200, step: 1, def: 15, unit: 'stk', cut: [30, 15], high: true } },
+      ],
+      tips: {
+        ok: 'Du har en god grunnform. Da tåler kroppen både hard trening og et lite kaloriunderskudd hvis målet er å gå ned.',
+        gul: 'Grunnformen er på vei. To til tre økter i uka gir tydelig fremgang på noen få uker.',
+        rod: 'Du har mye å gå på, og det er gode nyheter: formen blir raskt bedre de første ukene. Start rolig med to til tre økter i uka, og spis nok mens du bygger deg opp.',
+      },
+      coach: 'Lav grunnform: bygg aerob base og styrke gradvis. Ved mål om vektnedgang spiser utøveren omtrent vedlikehold til formen er bedre.' },
     { id: 'mage', label: 'Mat og mage', area: 'Metabolsk og fordøyelse', intro: 'Hvor ofte du spiser, og hvordan magen har det.',
       qs: [
         { id: 'maltid', q: 'Hvor mange måltider spiser du på en vanlig dag?', opts: ['4 eller flere', '3', '2 eller færre'],
@@ -3001,7 +3071,7 @@
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
     MARKERS, assessAthlete,
     CYCLE_PHASES, CYCLE_GUIDE, CYCLE_SYMPTOMS, MENO_STAGES, MENO_GUIDE, MENO_SYMPTOMS, MENO_SYMPTOM_TIPS, menoTips, menoSummary, cycleInfo, cycleDays, PROFILE, profileQuestions, profileNumIndex, profileDetails, profileSummary, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
-    NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, processingInsight, ACTIVITY, energyNeeds, weekEnergy, intakeReminder, lowEnergySigns, ingredientGrams, dishNutrition,
+    NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, processingInsight, ACTIVITY, energyNeeds, weekEnergy, baseFitness, intakeReminder, lowEnergySigns, ingredientGrams, dishNutrition,
     HR_ZONES, maxHrOf, hrZone, parseHrMeasurement, hexToBytes, hrSummary, hrDownsample,
     AMOUNT_UNITS, unitKey, unitsFor, unitGrams, parseAmount, gramsAs, amountText, qtyText,
   };

@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v142 (2026-12-09): stabilt kalorimål: låst per uke (fire ukers treningssnitt, signaler fra uka før), dagene innenfor -10/+12 % av snittet, energi heves ikke for karbo. Ny grunnform i kartleggingen (jogg, trapp, jevn trening, knebøy) pluss treningslogg styrer underskudd: lav grunnform = vedlikehold først, middels 10 %, god 15 %. Fettprosent gir Cunningham-snitt og 30 kcal/kg FFM-gulv.
 - v141 (2026-12-09): feed viser treningspunkter fra planen som krysses av som gjort (også uten logget økt), og feeden hentes på nytt i stillhet etter synk og avkrysning.
 - v140 (2026-12-09): treningsforslag lettere å finne: knappen «Foreslå økt» med tekst i Plan-toppen, «Foreslå økt» på tomme dager og i dagvisning, arket heter «Forslag til økt» og forklarer hva det gjør.
 - v139 (2026-12-09): lysere anatomifigur: pastellfarger uten blått, mindre skygge, glatt porselenshode i stedet for hodeskalle, dempet blå fokusmarkering.
