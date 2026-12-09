@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v138 (2026-12-09): anatomifiguren uten hud: hånd- og fotmuskler fjernet (knoklene vises), hodet er hodeskalle med ansiktsmuskler, ingen bryst på kvinneversjonen.
 - v137 (2026-12-09): 3D-anatomi som skulpturert ecorche, egen farge per muskel, anatomisk ansikt, bakt skyggelegging.
 - v136: smart beregning av hvor mye hver økt lyser opp musklene (øvelse, sett, innsats, kosthold).
 - v135: skjelett under musklene og kvinneversjon av anatomifiguren.
@@ -18,4 +19,3 @@ Les dette først i en ny økt. Nyeste øverst.
 - Kreditering av BodyParts3D (CC BY-SA 2.1 Japan) synlig i appen.
 
 ## Kjente svakheter
-- Munnpartiet på anatomifiguren er grovt fordi modellen er forenklet (2,85 MB).

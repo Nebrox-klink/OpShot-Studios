@@ -1,8 +1,8 @@
-// Bygger app/vendor/anatomy/anatomy3.glb fra BodyParts3D (CC BY-SA 2.1 JP), i stil som en skulpturert écorché:
+// Bygger app/vendor/anatomy/anatomy4.glb fra BodyParts3D (CC BY-SA 2.1 JP), i stil som en skulpturert écorché:
 // hver muskel glattes og får sin egen dempede farge (lik på høyre og venstre side), skjelettet ligger under,
 // hodet er huden farget etter ansiktsmusklene under, og skyggen mellom musklene er bakt inn (_AO).
 // Én mesh per muskelgruppe i appen, så gruppene kan markeres hver for seg.
-// Kjør: node scripts/build-anatomy.mjs <bodyparts3d/assets/BodyParts3D_data> app/vendor/anatomy/anatomy3.glb
+// Kjør: node scripts/build-anatomy.mjs <bodyparts3d/assets/BodyParts3D_data> app/vendor/anatomy/anatomy4.glb
 // Krever npm-pakkene meshoptimizer, @gltf-transform/core, /functions og /extensions (ikke en del av appen).
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -37,16 +37,18 @@ function readStl(id, keep) {
 const BONE = /\b(bone|vertebra|rib|sternum|manubrium|xiphoid|sacrum|coccyx|femur|tibia|fibula|patella|humerus|radius|ulna|scapula|clavicle|phalanx|calcaneus|talus|atlas|axis|costal cartilage|disk|sesamoid|trapezium|trapezoid|capitate|hamate|lunate|pisiform|triquetral|scaphoid|cuneiform|cuboid|navicular)\b/;
 const NOT_BONE = /tibialis|fibularis|ulnaris|radialis|head of|muscle|tract|levator|subscapularis|ligament|frontal bone|parietal|occipital bone|temporal bone|maxilla|mandible|nasal|lacrimal|zygomatic|palatine|sphenoid|ethmoid|vomer|hyoid|concha|malleus|incus|stapes/;
 const FACE = /masseter|temporalis|frontalis|occipitalis|orbicularis|zygomaticus|buccinator|nasalis|mentalis|depressor|levator labii|risorius|corrugator|procerus/;
+const SKULL = /frontal bone|parietal bone|occipital bone|temporal bone|maxilla|mandible|nasal bone|zygomatic bone|sphenoid|lacrimal|palatine|vomer|ethmoid|\btooth\b|incisor|canine|premolar|molar/;
 const parts = []; // { id, name, g }
-const face = [];  // ansiktsmusklene: brukes bare til å fargelegge hodet
 for (const [id, name] of rows) {
   if (!name || name === 'skin') continue;
   if (name === 'eyeball') { parts.push({ id, name, g: 'eyes' }); continue; }
-  if (FACE.test(name) && !/bone/.test(name)) { face.push({ id, name }); continue; }
+  // Hodet som ecorche: hodeskalle og ansiktsmuskler som egne former, ingen hud.
+  if (FACE.test(name) && !/bone/.test(name)) { parts.push({ id, name, g: 'head' }); continue; }
+  if (SKULL.test(name) && !/muscle|nerve|artery|vein|ligament|sinus|cartilage/.test(name)) { parts.push({ id, name, g: 'head', bone: true }); continue; }
   if (BONE.test(name) && !NOT_BONE.test(name)) { parts.push({ id, name, g: 'skeleton' }); continue; }
   let g = (G.find(([, re]) => re.test(name)) || ['none'])[0];
-  if (g === 'hand' || g === 'foot') g = 'hands_feet';
-  if (['none', 'skip', 'face', 'other'].includes(g)) continue;
+  // Hånd- og fotmusklene droppes: de så ut som blek hud. Knoklene under vises i stedet.
+  if (['none', 'skip', 'face', 'other', 'hand', 'foot'].includes(g)) continue;
   parts.push({ id, name, g });
 }
 
@@ -58,7 +60,8 @@ function hash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(
 const side = (n) => n.replace(/\b(right|left)\b/g, '').replace(/\s+/g, ' ').trim();
 function colorOf(p) {
   if (p.g === 'skeleton') return hex(0xe4d9c2);
-  if (p.g === 'hands_feet') return hex(0xe8ddcf);
+  if (p.bone) return hex(0xe4d9c2);
+  if (/orbicularis oris/.test(p.name)) return hex(0xc98a8a);
   return hex(PAL[hash(side(p.name)) % PAL.length]);
 }
 
@@ -109,8 +112,8 @@ function simplify(w, target) {
 }
 
 // Antall trekanter per gruppe. Glatting: musklene mest, knoklene litt, hodet litt (ansiktet skal beholde formen).
-const BUDGET = { chest: 9000, core: 13000, back: 15000, shoulders: 13000, arms: 11000, fore: 13000, glutes: 8000, quads: 13000, hams: 9000, adductors: 7000, calves: 13000, skeleton: 26000, hands_feet: 7000, head: 16000, eyes: 800 };
-const SMOOTH = { skeleton: 3, hands_feet: 4, head: 2, eyes: 2 };
+const BUDGET = { chest: 9000, core: 13000, back: 15000, shoulders: 13000, arms: 11000, fore: 13000, glutes: 8000, quads: 13000, hams: 9000, adductors: 7000, calves: 13000, skeleton: 26000, head: 18000, eyes: 800 };
+const SMOOTH = { skeleton: 3, eyes: 2 };
 const byG = {};
 for (const p of parts) (byG[p.g] = byG[p.g] || []).push(p);
 const built = {}; // g -> [{ pos, idx, col }]
@@ -125,31 +128,6 @@ for (const g of Object.keys(byG)) {
   console.log(g, byG[g].length, 'deler', Math.round(tot), '->', built[g].reduce((a, x) => a + x.idx.length / 3, 0));
 }
 
-// Hodet: huden over halsen, glattet litt, farget etter nærmeste ansiktsmuskel (ellers en lys beige).
-{
-  const cz = (v) => (v[0][2] + v[1][2] + v[2][2]) / 3;
-  const w = simplify((() => { const w = weld(readStl('FMA7163', (v) => cz(v) > 1440)); taubin(w.pos, w.idx, 2); return w; })(), BUDGET.head);
-  const pts = []; // punkter på ansiktsmusklene med farge
-  for (const f of face) {
-    const c = /orbicularis oris/.test(f.name) ? hex(0xc98a8a) : /temporalis|occipitalis|frontalis/.test(f.name) ? hex(0xcdb8a6) : hex(PAL[hash(side(f.name)) % PAL.length]);
-    const p = readStl(f.id);
-    for (let i = 0; i < p.length; i += 9) pts.push(p[i], p[i + 1], p[i + 2], c);
-  }
-  // Rutenett for raskt oppslag av nærmeste punkt.
-  const S = 0.01, grid = new Map(), key = (x, y, z) => Math.floor(x / S) + ',' + Math.floor(y / S) + ',' + Math.floor(z / S);
-  for (let i = 0; i < pts.length; i += 4) { const k = key(pts[i], pts[i + 1], pts[i + 2]); (grid.get(k) || grid.set(k, []).get(k)).push(i); }
-  const base = hex(0xdccbb3), n = w.pos.length / 3, col = [];
-  for (let v = 0; v < n; v++) {
-    const x = w.pos[v * 3], y = w.pos[v * 3 + 1], z = w.pos[v * 3 + 2];
-    let best = null, bd = 0.009;
-    const gx = Math.floor(x / S), gy = Math.floor(y / S), gz = Math.floor(z / S);
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
-      for (const i of grid.get((gx + a) + ',' + (gy + b) + ',' + (gz + c)) || []) { const d = Math.hypot(pts[i] - x, pts[i + 1] - y, pts[i + 2] - z); if (d < bd) { bd = d; best = pts[i + 3]; } }
-    }
-    col.push(best || base);
-  }
-  built.head = [{ pos: w.pos, idx: w.idx, colV: col, name: 'head' }];
-}
 // Øynene: hvite med mørk iris foran.
 for (const e of built.eyes || []) {
   const n = e.pos.length / 3; let cx = 0, cy = 0, cz = 0, mz = -1;
@@ -225,7 +203,7 @@ for (const g of Object.keys(built)) {
     .setAttribute('COLOR_0', doc.createAccessor().setType('VEC3').setArray(C).setNormalized(true).setBuffer(buf))
     .setAttribute('_AO', doc.createAccessor().setType('SCALAR').setArray(AO).setNormalized(true).setBuffer(buf))
     .setIndices(doc.createAccessor().setType('SCALAR').setArray(big ? I : new Uint16Array(I)).setBuffer(buf));
-  const name = g === 'head' ? 'skin_head' : g;
+  const name = g;
   scene.addChild(doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(prim)));
   tot += ni / 3;
   console.log('skrevet', name, nv, 'hjørner', ni / 3, 'trekanter');

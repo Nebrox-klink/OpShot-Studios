@@ -555,7 +555,7 @@
   };
   Body.prototype.shift = function (d) { this.model.position.add(d); this.model.updateMatrixWorld(true); };
 
-  // ---------- Anatomimodell (vendor/anatomy/anatomy3.glb) ----------
+  // ---------- Anatomimodell (vendor/anatomy/anatomy4.glb) ----------
   // Musklene fra BodyParts3D, én mesh per muskelgruppe (navnet på meshen er gruppen), pluss hud for hode, hender og føtter.
   // Står stille: brukes bare i anatomivisningen, ikke til øvelsene.
   // Bakt skygge mellom musklene (_ao fra modellen) ganges inn i fargen, etter markeringene.
@@ -599,14 +599,13 @@
     meshes.forEach(function (o) {
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
       if (o.name === 'eyes') { o.material = eye; return; }
-      if (o.name === 'skeleton' || o.name === 'hands_feet' || /^skin/.test(o.name)) { o.material = plain; return; }
+      if (o.name === 'skeleton' || o.name === 'head') { o.material = plain; return; }
       o.material = muscle.clone(); o.material.onBeforeCompile = function (sh) { patch(sh); aoPatch(sh); };
       hiAttrs(o);
       var groups = {}; groups[o.name] = new Float32Array(o.geometry.attributes.position.count).fill(1);
       self.hiMeshes.push({ mesh: o, groups: groups, allowed: null });
     });
     if (!this.hiMeshes.length) throw new Error('anatomy: ingen muskler');
-    if (female) { var ch = meshes.filter(function (o) { return o.name === 'chest'; })[0]; if (ch) model.add(bust(ch)); }
     model.updateMatrixWorld(true);
   }
   // Kvinneversjon: litt lavere, smalere skuldre og midje, bredere hofter. Modellen er 1,78 m med y opp.
@@ -615,18 +614,6 @@
     var y = v.y, sx = 1 - 0.09 * g(y, 1.40, 0.13) - 0.07 * g(y, 1.08, 0.07) + 0.08 * g(y, 0.90, 0.10) + 0.03 * g(y, 0.70, 0.12);
     v.x *= sx; v.z *= 1 - 0.04 * g(y, 1.35, 0.2);
     v.multiplyScalar(0.94);
-  }
-  // Bryst for kvinneversjonen: diskret, i en tone mellom hud og muskel.
-  function bust(chest) {
-    chest.geometry.computeBoundingBox();
-    var b = chest.geometry.boundingBox, w = b.max.x - b.min.x, cx = (b.max.x + b.min.x) / 2;
-    var y = b.min.y + (b.max.y - b.min.y) * 0.32, z = b.max.z - 0.035;
-    var m = new T.MeshStandardMaterial({ color: 0xc9a9a6, roughness: 0.62, metalness: 0 });
-    var g = new T.Group(); g.name = 'bust';
-    [-1, 1].forEach(function (s) {
-      var o = new T.Mesh(new T.SphereGeometry(1, 32, 24), m); o.scale.set(w * 0.175, w * 0.16, w * 0.13); o.position.set(cx + s * w * 0.215, y, z); o.castShadow = true; g.add(o);
-    });
-    return g;
   }
   AnatBody.prototype.highlight = function (list) { Body.prototype.highlight.call(this, list); };
   AnatBody.prototype.paint = function (spec) { Body.prototype.paint.call(this, spec); };
@@ -940,7 +927,7 @@
   // Lager en visning med den riggede kroppen. Går det ikke å laste den, brukes leddfiguren.
   function create(canvas, opts) {
     opts = opts || {};
-    var url = opts.bodyUrl || (opts.anat ? 'vendor/anatomy/anatomy3.glb' : 'vendor/body/body.glb');
+    var url = opts.bodyUrl || (opts.anat ? 'vendor/anatomy/anatomy4.glb' : 'vendor/body/body.glb');
     return loadBody(url).then(function (buf) {
       return new Promise(function (res) {
         new T.GLTFLoader().parse(buf.slice(0), '', function (g) { res(new Viewer(canvas, Object.assign({ gltf: g }, opts))); },
