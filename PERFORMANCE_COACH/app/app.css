@@ -1954,7 +1954,7 @@ html.soc-open #tabbar { visibility: hidden; }
 .iv-card { background: var(--surface); border-radius: 16px; padding: 11px 14px; box-shadow: var(--shadow); display: grid; gap: 5px; }
 .iv-card small { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .iv-card b { font-size: 18px; } .iv-card b em { font-style: normal; font-size: 13px; color: var(--muted); font-weight: 600; }
-.iv-bar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; } .iv-bar i { display: block; height: 100%; width: 71%; background: var(--green); border-radius: 4px; animation: barin 1.2s .3s ease-out both; }
+.iv-bar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; } .iv-bar i { display: block; height: 100%; width: 71%; background: var(--accent); border-radius: 4px; animation: barin 1.2s .3s ease-out both; }
 .iv-band { position: relative; display: flex; height: 10px; border-radius: 5px; overflow: visible; }
 .iv-band i { flex: 1; } .iv-band .z1 { background: #8ec5ff; border-radius: 5px 0 0 5px; } .iv-band .z2 { background: var(--green); } .iv-band .z3 { background: var(--yellow); } .iv-band .z4 { background: var(--red); border-radius: 0 5px 5px 0; }
 .iv-band u { position: absolute; left: 27%; width: 30%; top: -4px; bottom: -4px; border: 2px solid var(--ink); border-radius: 7px; opacity: .55; }
@@ -3606,3 +3606,17 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 @keyframes ex-in-r { from { transform: translateX(24px); opacity: .6; } }
 @keyframes ex-in-l { from { transform: translateX(-24px); opacity: .6; } }
 @media (prefers-reduced-motion: reduce) { #ex-root .sheet.in-r, #ex-root .sheet.in-l { animation: none; } }
+
+.kart-new { margin: 2px 0 6px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 15px; line-height: 1.4; }
+.iv-plan { width: 280px; display: grid; justify-items: center; gap: 14px; }
+.iv-pbtn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 99px; background: color-mix(in srgb, #e8a33d 20%, transparent); color: #9a5a00; font-weight: 700; font-size: 14px; animation: ivIn .4s both; }
+:root[data-theme="dark"] .iv-pbtn { color: #f0b452; }
+.iv-pcards { display: flex; gap: 8px; }
+.iv-pcards span { width: 84px; padding: 12px 8px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); display: grid; gap: 3px; text-align: center; animation: ivIn .45s both; animation-delay: calc(.25s + var(--i) * .12s); }
+.iv-pcards span.on { outline: 2.5px solid var(--accent); }
+.iv-pcards b { font-size: 14px; color: var(--ink); } .iv-pcards small { font-size: 12px; color: var(--muted); }
+.iv-kart { width: 250px; display: grid; gap: 8px; }
+.iv-kart span { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); font-weight: 650; font-size: 14px; color: var(--ink); animation: ivIn .4s both; animation-delay: calc(var(--i) * .1s); }
+.iv-kart i { width: 10px; height: 10px; border-radius: 50%; background: var(--green, #2f9e44); }
+.iv-kart .l-gul i { background: #e8a33d; }
+.iv-kart .l-new { outline: 2px solid var(--accent); } .iv-kart .l-new i { background: var(--accent); }

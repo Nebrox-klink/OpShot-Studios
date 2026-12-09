@@ -20,7 +20,7 @@
     due() {
       if (!me) return false;
       if (me.introPending && !localStorage.getItem(this.key())) return true;
-      return !isFollower() && !localStorage.getItem(this.key() + '.v2');
+      return !isFollower() && !localStorage.getItem(this.key() + '.v3');
     },
     build() {
       const pro = unlocked() ? '' : ' <span class="pill pro">Utøver</span>';
@@ -37,15 +37,16 @@
       }
       const fresh = !!(me && me.introPending);
       return [
-        { ic: 'hei', vis: 'hei', t: fresh ? 'Velkommen til Tenata' : 'Nytt i Tenata', p: fresh ? 'Tren smart, spis riktig og hvil nok. Her er appen på ett minutt.' : 'Mye er nytt. Her er det viktigste på ett minutt.' },
-        { ic: 'logg', vis: 'logg', t: 'Logg med +', p: 'Den runde knappen nederst. Logg en økt (eller ta den opp med puls), mat og drikke, eller en test.' },
-        { ic: 'form', vis: 'hjem', t: 'Hjem viser dagen din', p: 'Øverst: energi og mat i dag. Lenger ned: belastningen din, og om den passer til fasen du er i.' },
+        { ic: 'hei', vis: 'hei', t: fresh ? 'Velkommen til Tenata' : 'Nytt i Tenata', p: fresh ? 'Tren smart, spis riktig og hvil nok. Her er appen på ett minutt.' : 'Appen har fått nytt utseende og flere smarte funksjoner. Her er det viktigste på ett minutt.' },
+        { ic: 'logg', vis: 'logg', t: 'Logg med +', p: 'Den runde knappen nederst. Logg en økt (eller ta den opp med puls), mat og drikke, eller en test. Mat kan du søke opp, skanne eller ta bilde av.' },
+        { ic: 'form', vis: 'hjem', t: 'Energi i dag', p: 'Øverst på Hjem ser du hva du har spist og hva du trenger. Målet regnes ut <b>én gang i uka</b> fra treningen din, hverdagen, søvnen og grunnformen, så det står stille. Treningsdager får litt mer, hviledager litt mindre.' },
+        { ic: 'plan', vis: 'plan', t: 'Plan og forslag', p: 'Legg opp uka under Plan. Vet du ikke hva du skal trene? Trykk <b>Foreslå økt</b>, svar på tre spørsmål og velg blant tre ferdige økter. Kryss av når du er ferdig.' },
         { ic: 'form', vis: 'form', t: 'Sjekk inn hver morgen' + pro, p: 'Seks raske spørsmål, under ett minutt. Du får en dagsform fra 0 til 100: <b>grønt</b> tren, <b>gult</b> følg med, <b>rødt</b> ta det rolig.' },
-        { ic: 'folg', vis: 'folg', t: 'Oppfølging' + pro, p: 'Rutene øverst viser hva som venter på deg. Er noe nytt, som en melding eller en plan fra coachen, <b>rister ruten</b>.' },
-        { ic: 'folk', vis: 'venner', t: 'Venner', p: 'Følg venner og se øktene og fremgangen deres. Du godkjenner alle som vil følge deg. Bare trening deles, aldri innsjekk, mat eller vekt.' },
-        { ic: 'kode', vis: 'coach', t: 'Coach', p: 'En coach får tilgang med en kode du lager, og ser mer: dagsform og plan. Dere chatter under Oppfølging.' },
-        { ic: 'plan', vis: 'fase', t: 'Plan og fase', p: 'Under Plan legger du opp uka. Under Mer → Profil og trening velger du idrett og <b>treningsfase</b>, som setter målet for belastningen din.' },
-        { ic: 'klar', vis: 'klar', t: 'Klar!', p: 'Du finner denne introduksjonen igjen under Mer.' + (unlocked() ? '' : ' Gratis gir deg Logg og Plan.'), end: true },
+        { ic: 'folg', vis: 'folg', t: 'Oppfølging' + pro, p: 'Rutene øverst viser hva som venter på deg. Under <b>Mål og skader</b> ser du musklene du har trent på en 3D-figur. Er noe nytt fra coachen, <b>rister ruten</b>.' },
+        { ic: 'folk', vis: 'venner', t: 'Venner og feed', p: 'Følg venner og se øktene deres i feeden. Det du krysser av i planen, kommer med der. Du godkjenner alle som vil følge deg, og bare trening deles, aldri innsjekk, mat eller vekt.' },
+        { ic: 'kode', vis: 'kart', t: 'Bli kjent med deg', p: 'Korte spørsmål om søvn, energi, kropp og <b>grunnform</b>. Svar ærlig, slik det er en vanlig uke. Ingen andre ser svarene uten at du deler dem, og de gjør rådene og kalorimålet riktigere.' },
+        { ic: 'kode', vis: 'coach', t: 'Coach', p: 'En coach får tilgang med en kode du lager, og ser mer: dagsform og plan. Dere chatter under Oppfølging. Treningsfasen velger du under Mer → Profil og trening.' },
+        { ic: 'klar', vis: 'klar', t: 'Klar!', p: 'Du finner denne gjennomgangen igjen under Mer → Slik bruker du Tenata.' + (unlocked() ? '' : ' Gratis gir deg Logg og Plan.'), end: true },
       ];
     },
     // Små levende utsnitt av appen, så man kjenner igjen det man ser etterpå.
@@ -60,6 +61,8 @@
         folg: `<div class="iv-folg"><span class="iv-t">${G('ok')}<b>80</b></span><span class="iv-t alert">${G('chat')}<b>1 ny</b><i>1</i></span><span class="iv-t alert a2">${G('calendar')}<b>Ny plan</b><i>1</i></span><span class="iv-t">${G('week')}<b>Uka</b></span></div>`,
         venner: `<div class="iv-ven"><span class="on"><i>KH</i></span><span class="on"><i>JL</i></span><span><i>AN</i></span><span class="add"><i>+</i></span></div>`,
         coach: `<div class="iv-coach"><span class="iv-code">7F3A 9C21</span><span class="iv-arrow">→</span><span class="iv-av">${G('users')}</span></div>`,
+        plan: `<div class="iv-plan"><span class="iv-pbtn">${G('bulb')} Foreslå økt</span><div class="iv-pcards"><span style="--i:0"><b>Styrke</b><small>45 min</small></span><span style="--i:1" class="on"><b>Intervall</b><small>40 min</small></span><span style="--i:2"><b>Mobilitet</b><small>30 min</small></span></div></div>`,
+        kart: `<div class="iv-kart">${[['Søvn', 'ok'], ['Energi', 'ok'], ['Kropp', 'gul'], ['Grunnform', 'new']].map(([n, l], i) => `<span style="--i:${i}" class="l-${l}"><i></i>${n}</span>`).join('')}</div>`,
         fase: `<div class="iv-fase">${['Grunnlag', 'Styrke', 'Kraft', 'Konk.', 'Taper', 'Hvile'].map((n, i) => `<span style="--i:${i}"><i></i><small>${n}</small></span>`).join('')}</div>`,
         klar: `<div class="iv-klar">${G('ok')}</div>`,
       };
@@ -118,7 +121,7 @@
       const firstRun = !!(me && me.introPending);
       const r = $('#intro-root'); if (r) r.remove();
       document.body.classList.remove('intro-open');
-      if (me) localStorage.setItem(this.key() + '.v2', '1');
+      if (me) localStorage.setItem(this.key() + '.v3', '1');
       if (me && me.introPending) {
         localStorage.setItem(this.key(), '1');
         me.introPending = false; localStorage.setItem(ME_KEY, JSON.stringify(me));

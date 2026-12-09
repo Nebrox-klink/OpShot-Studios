@@ -152,7 +152,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '142'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '143'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -4108,7 +4108,7 @@
       </section>`}
       <h2>Om appen</h2>
       <section class="card" style="padding:6px 16px">
-        <button type="button" class="setting" data-action="intro-open"><span>Se introduksjonen</span><span>›</span></button>
+        <button type="button" class="setting" data-action="intro-open"><span>Slik bruker du Tenata</span><span>›</span></button>
         ${row('om', 'Om modellen og kilder')}
         <a class="setting" href="personvern.html" target="_blank" rel="noopener"><span>Personvern og vilkår</span><span>›</span></a>
       </section>
@@ -6836,7 +6836,24 @@
   const profileSum = () => state.profile ? PC.profileSummary(state.profile.answers, { sex: state.athlete.sex }) : null;
 
   const Kart = {
-    on: false, step: 0, ans: {}, raw: {}, own: {}, ownOpen: {}, sex: null, share: false,
+    on: false, step: 0, ans: {}, raw: {}, own: {}, ownOpen: {}, sex: null, share: false, only: null,
+    // Nye deler i kartleggingen: de som allerede har svart på resten, får bare den nye delen som popup.
+    NEW_PARTS: ['form'],
+    missingPart() {
+      if (isFollower() || !profileDone()) return null;
+      const a = (state.profile && state.profile.answers) || {}, o = (state.profile && state.profile.own) || {};
+      return this.NEW_PARTS.find((d) => !Object.keys(a).concat(Object.keys(o)).some((k) => k.startsWith(d + '.'))) || null;
+    },
+    askKey(d) { return 'pc.kartAsk.' + d + '.' + ((me && me.id) || 'local'); },
+    maybeAsk() {
+      const d = this.missingPart();
+      if (!d || this.askT) return;
+      const later = Number(localStorage.getItem(this.askKey(d))) || 0;
+      if (Date.now() - later < 3 * 864e5) return;
+      const idle = () => !this.on && !Intro.on && !Intro.due() && !Social.isOpen && !$('#sheet-root').innerHTML.trim() && !$('#intro-root') && !$('#kart-root') && !(me && me.introPending);
+      if (!idle()) return;
+      this.askT = setTimeout(() => { this.askT = 0; if (idle() && this.missingPart() === d) this.open(d); }, 1500);
+    },
     steps() { return PC.PROFILE.length + 2; },
     q(k) { const [d, id] = k.split('.'); const dom = PC.PROFILE.find((x) => x.id === d); return dom && dom.qs.find((x) => x.id === id); },
     done(k) { return this.ans[k] != null || !!(this.own[k] && this.own[k].trim()); },
@@ -6887,8 +6904,10 @@
       }
       this.mark(k);
     },
-    open() {
-      this.on = true; this.step = 0;
+    open(only) {
+      this.on = true;
+      this.only = typeof only === 'string' && PC.PROFILE.some((x) => x.id === only) ? only : null;
+      this.step = this.only ? PC.PROFILE.findIndex((x) => x.id === this.only) + 1 : 0;
       this.ans = Object.assign({}, (state.profile && state.profile.answers) || {});
       this.raw = Object.assign({}, (state.profile && state.profile.raw) || {});
       this.own = Object.assign({}, (state.profile && state.profile.own) || {});
@@ -6930,8 +6949,9 @@
         const d = PC.PROFILE[i - 1];
         const qs = PC.profileQuestions(d, this.sex);
         body = `<div class="kart-body">
-          <p class="kart-area"><span>Del ${i} av ${PC.PROFILE.length}</span> · <span>${esc(d.area)}</span></p>
+          <p class="kart-area">${this.only ? '<span class="pill pro">Ny del</span>' : `<span>Del ${i} av ${PC.PROFILE.length}</span>`} · <span>${esc(d.area)}</span></p>
           <h2>${esc(d.label)}</h2>
+          ${this.only ? `<p class="kart-new">${esc(tr('Vi har lagt til fire korte spørsmål i kartleggingen. Svarene gjør kalorimålet og rådene dine riktigere. Det tar under ett minutt.'))}</p>` : ''}
           <p class="muted">${esc(d.intro)} <span class="kart-count">${qs.filter((q) => this.done(d.id + '.' + q.id)).length} av ${qs.length} besvart</span></p>
           ${qs.map((q) => this.qHtml(d, q)).join('')}
         </div>`;
@@ -6946,14 +6966,14 @@
           <p class="small muted">Coachen din ser vurderingen når dere er koblet, så hen kan hjelpe deg bedre. Dette er ikke en diagnose. Er du bekymret for noe, snakk med lege eller helsesykepleier.</p>
         </div>`;
       }
-      const last = i === n - 1;
+      const last = i === n - 1 || !!this.only;
       box.innerHTML = `
-        <div class="intro-top"><div class="kart-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Fremdrift"><i style="width:${pct}%"></i></div>
+        <div class="intro-top"><div class="kart-bar"${this.only ? ' style="visibility:hidden"' : ''} role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Fremdrift"><i style="width:${pct}%"></i></div>
           ${last ? '' : '<button type="button" class="btn small ghost" data-kart="later">Senere</button>'}</div>
         <div class="kart-scroll">${body}</div>
         <div class="intro-foot">
-          ${i > 0 ? '<button type="button" class="btn ghost" data-kart="prev">Tilbake</button>' : ''}
-          <button type="button" class="btn" data-kart="${last ? 'save' : 'next'}">${last ? 'Ferdig' : i === 0 ? 'Start' : 'Neste'}</button>
+          ${this.only ? '<button type="button" class="btn ghost" data-kart="later">Senere</button>' : i > 0 ? '<button type="button" class="btn ghost" data-kart="prev">Tilbake</button>' : ''}
+          <button type="button" class="btn" data-kart="${last ? 'save' : 'next'}">${this.only ? 'Lagre' : last ? 'Ferdig' : i === 0 ? 'Start' : 'Neste'}</button>
         </div>`;
       if (!keepScroll) { const sc = box.querySelector('.kart-scroll'); if (sc) sc.scrollTop = 0; }
     },
@@ -6992,7 +7012,10 @@
         this.step = Math.min(this.step + 1, this.steps() - 1); this.paint(); return;
       }
       if (a === 'prev') { this.step = Math.max(this.step - 1, 0); this.paint(); return; }
-      if (a === 'later') { this.close(); toast('Du finner kartleggingen under Oppfølging'); render(); return; }
+      if (a === 'later') {
+        if (this.only) localStorage.setItem(this.askKey(this.only), String(Date.now()));
+        this.close(); toast(this.only ? 'Vi spør igjen om noen dager. Du finner den under Oppfølging → Kartlegging.' : 'Du finner kartleggingen under Oppfølging'); render(); return;
+      }
       if (a === 'save') this.save();
     },
     save() {
@@ -7005,13 +7028,15 @@
       if (this.sex && !state.athlete.sex) state.athlete.sex = this.sex;
       if (state.athlete.sex === 'kvinne') state.athlete.cycleShare = this.share;
       touch();
+      const part = this.only;
       this.close();
-      toast('Kartleggingen er lagret');
+      toast(part === 'form' ? 'Takk! Kalorimålet ditt tar nå hensyn til grunnformen.' : 'Kartleggingen er lagret');
+      if (part) { render(); return; }
       if (state.athlete.sex === 'kvinne' && this.share && !cycleOn()) { render(); openSheet(answers['hormon.mens'] === 5 ? 'meno-setup' : 'cycle-setup'); return; }
       render();
     },
     close() {
-      this.on = false;
+      this.on = false; this.only = null;
       const r = $('#kart-root'); if (r) r.remove();
       document.body.classList.remove('intro-open');
     },
@@ -7104,7 +7129,7 @@
     due() {
       if (!me) return false;
       if (me.introPending && !localStorage.getItem(this.key())) return true;
-      return !isFollower() && !localStorage.getItem(this.key() + '.v2');
+      return !isFollower() && !localStorage.getItem(this.key() + '.v3');
     },
     build() {
       const pro = unlocked() ? '' : ' <span class="pill pro">Utøver</span>';
@@ -7121,15 +7146,16 @@
       }
       const fresh = !!(me && me.introPending);
       return [
-        { ic: 'hei', vis: 'hei', t: fresh ? 'Velkommen til Tenata' : 'Nytt i Tenata', p: fresh ? 'Tren smart, spis riktig og hvil nok. Her er appen på ett minutt.' : 'Mye er nytt. Her er det viktigste på ett minutt.' },
-        { ic: 'logg', vis: 'logg', t: 'Logg med +', p: 'Den runde knappen nederst. Logg en økt (eller ta den opp med puls), mat og drikke, eller en test.' },
-        { ic: 'form', vis: 'hjem', t: 'Hjem viser dagen din', p: 'Øverst: energi og mat i dag. Lenger ned: belastningen din, og om den passer til fasen du er i.' },
+        { ic: 'hei', vis: 'hei', t: fresh ? 'Velkommen til Tenata' : 'Nytt i Tenata', p: fresh ? 'Tren smart, spis riktig og hvil nok. Her er appen på ett minutt.' : 'Appen har fått nytt utseende og flere smarte funksjoner. Her er det viktigste på ett minutt.' },
+        { ic: 'logg', vis: 'logg', t: 'Logg med +', p: 'Den runde knappen nederst. Logg en økt (eller ta den opp med puls), mat og drikke, eller en test. Mat kan du søke opp, skanne eller ta bilde av.' },
+        { ic: 'form', vis: 'hjem', t: 'Energi i dag', p: 'Øverst på Hjem ser du hva du har spist og hva du trenger. Målet regnes ut <b>én gang i uka</b> fra treningen din, hverdagen, søvnen og grunnformen, så det står stille. Treningsdager får litt mer, hviledager litt mindre.' },
+        { ic: 'plan', vis: 'plan', t: 'Plan og forslag', p: 'Legg opp uka under Plan. Vet du ikke hva du skal trene? Trykk <b>Foreslå økt</b>, svar på tre spørsmål og velg blant tre ferdige økter. Kryss av når du er ferdig.' },
         { ic: 'form', vis: 'form', t: 'Sjekk inn hver morgen' + pro, p: 'Seks raske spørsmål, under ett minutt. Du får en dagsform fra 0 til 100: <b>grønt</b> tren, <b>gult</b> følg med, <b>rødt</b> ta det rolig.' },
-        { ic: 'folg', vis: 'folg', t: 'Oppfølging' + pro, p: 'Rutene øverst viser hva som venter på deg. Er noe nytt, som en melding eller en plan fra coachen, <b>rister ruten</b>.' },
-        { ic: 'folk', vis: 'venner', t: 'Venner', p: 'Følg venner og se øktene og fremgangen deres. Du godkjenner alle som vil følge deg. Bare trening deles, aldri innsjekk, mat eller vekt.' },
-        { ic: 'kode', vis: 'coach', t: 'Coach', p: 'En coach får tilgang med en kode du lager, og ser mer: dagsform og plan. Dere chatter under Oppfølging.' },
-        { ic: 'plan', vis: 'fase', t: 'Plan og fase', p: 'Under Plan legger du opp uka. Under Mer → Profil og trening velger du idrett og <b>treningsfase</b>, som setter målet for belastningen din.' },
-        { ic: 'klar', vis: 'klar', t: 'Klar!', p: 'Du finner denne introduksjonen igjen under Mer.' + (unlocked() ? '' : ' Gratis gir deg Logg og Plan.'), end: true },
+        { ic: 'folg', vis: 'folg', t: 'Oppfølging' + pro, p: 'Rutene øverst viser hva som venter på deg. Under <b>Mål og skader</b> ser du musklene du har trent på en 3D-figur. Er noe nytt fra coachen, <b>rister ruten</b>.' },
+        { ic: 'folk', vis: 'venner', t: 'Venner og feed', p: 'Følg venner og se øktene deres i feeden. Det du krysser av i planen, kommer med der. Du godkjenner alle som vil følge deg, og bare trening deles, aldri innsjekk, mat eller vekt.' },
+        { ic: 'kode', vis: 'kart', t: 'Bli kjent med deg', p: 'Korte spørsmål om søvn, energi, kropp og <b>grunnform</b>. Svar ærlig, slik det er en vanlig uke. Ingen andre ser svarene uten at du deler dem, og de gjør rådene og kalorimålet riktigere.' },
+        { ic: 'kode', vis: 'coach', t: 'Coach', p: 'En coach får tilgang med en kode du lager, og ser mer: dagsform og plan. Dere chatter under Oppfølging. Treningsfasen velger du under Mer → Profil og trening.' },
+        { ic: 'klar', vis: 'klar', t: 'Klar!', p: 'Du finner denne gjennomgangen igjen under Mer → Slik bruker du Tenata.' + (unlocked() ? '' : ' Gratis gir deg Logg og Plan.'), end: true },
       ];
     },
     // Små levende utsnitt av appen, så man kjenner igjen det man ser etterpå.
@@ -7144,6 +7170,8 @@
         folg: `<div class="iv-folg"><span class="iv-t">${G('ok')}<b>80</b></span><span class="iv-t alert">${G('chat')}<b>1 ny</b><i>1</i></span><span class="iv-t alert a2">${G('calendar')}<b>Ny plan</b><i>1</i></span><span class="iv-t">${G('week')}<b>Uka</b></span></div>`,
         venner: `<div class="iv-ven"><span class="on"><i>KH</i></span><span class="on"><i>JL</i></span><span><i>AN</i></span><span class="add"><i>+</i></span></div>`,
         coach: `<div class="iv-coach"><span class="iv-code">7F3A 9C21</span><span class="iv-arrow">→</span><span class="iv-av">${G('users')}</span></div>`,
+        plan: `<div class="iv-plan"><span class="iv-pbtn">${G('bulb')} Foreslå økt</span><div class="iv-pcards"><span style="--i:0"><b>Styrke</b><small>45 min</small></span><span style="--i:1" class="on"><b>Intervall</b><small>40 min</small></span><span style="--i:2"><b>Mobilitet</b><small>30 min</small></span></div></div>`,
+        kart: `<div class="iv-kart">${[['Søvn', 'ok'], ['Energi', 'ok'], ['Kropp', 'gul'], ['Grunnform', 'new']].map(([n, l], i) => `<span style="--i:${i}" class="l-${l}"><i></i>${n}</span>`).join('')}</div>`,
         fase: `<div class="iv-fase">${['Grunnlag', 'Styrke', 'Kraft', 'Konk.', 'Taper', 'Hvile'].map((n, i) => `<span style="--i:${i}"><i></i><small>${n}</small></span>`).join('')}</div>`,
         klar: `<div class="iv-klar">${G('ok')}</div>`,
       };
@@ -7202,7 +7230,7 @@
       const firstRun = !!(me && me.introPending);
       const r = $('#intro-root'); if (r) r.remove();
       document.body.classList.remove('intro-open');
-      if (me) localStorage.setItem(this.key() + '.v2', '1');
+      if (me) localStorage.setItem(this.key() + '.v3', '1');
       if (me && me.introPending) {
         localStorage.setItem(this.key(), '1');
         me.introPending = false; localStorage.setItem(ME_KEY, JSON.stringify(me));
@@ -11245,6 +11273,7 @@
       Social.homeTried = true;
       Social.loadMe().then(() => (Social.on() ? Social.loadFeed() : null)).then(render).catch(() => {});
     }
+    if (!isFollower()) Kart.maybeAsk();
     if (Social.me) Social.maybeSetup();
     else if (token && me && !me.introPending && !isFollower() && localStorage.getItem(Social.setupKey()) !== 'done' && !Social.meTried) { Social.meTried = true; Social.loadMe().then(() => Social.maybeSetup()).catch(() => {}); }
     if ((tab === 'hjem' || tab === 'plan') && isFollower() && followed == null) loadFollowed().then(render);

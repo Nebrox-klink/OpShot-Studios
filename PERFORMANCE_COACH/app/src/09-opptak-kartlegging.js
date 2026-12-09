@@ -577,7 +577,24 @@
   const profileSum = () => state.profile ? PC.profileSummary(state.profile.answers, { sex: state.athlete.sex }) : null;
 
   const Kart = {
-    on: false, step: 0, ans: {}, raw: {}, own: {}, ownOpen: {}, sex: null, share: false,
+    on: false, step: 0, ans: {}, raw: {}, own: {}, ownOpen: {}, sex: null, share: false, only: null,
+    // Nye deler i kartleggingen: de som allerede har svart på resten, får bare den nye delen som popup.
+    NEW_PARTS: ['form'],
+    missingPart() {
+      if (isFollower() || !profileDone()) return null;
+      const a = (state.profile && state.profile.answers) || {}, o = (state.profile && state.profile.own) || {};
+      return this.NEW_PARTS.find((d) => !Object.keys(a).concat(Object.keys(o)).some((k) => k.startsWith(d + '.'))) || null;
+    },
+    askKey(d) { return 'pc.kartAsk.' + d + '.' + ((me && me.id) || 'local'); },
+    maybeAsk() {
+      const d = this.missingPart();
+      if (!d || this.askT) return;
+      const later = Number(localStorage.getItem(this.askKey(d))) || 0;
+      if (Date.now() - later < 3 * 864e5) return;
+      const idle = () => !this.on && !Intro.on && !Intro.due() && !Social.isOpen && !$('#sheet-root').innerHTML.trim() && !$('#intro-root') && !$('#kart-root') && !(me && me.introPending);
+      if (!idle()) return;
+      this.askT = setTimeout(() => { this.askT = 0; if (idle() && this.missingPart() === d) this.open(d); }, 1500);
+    },
     steps() { return PC.PROFILE.length + 2; },
     q(k) { const [d, id] = k.split('.'); const dom = PC.PROFILE.find((x) => x.id === d); return dom && dom.qs.find((x) => x.id === id); },
     done(k) { return this.ans[k] != null || !!(this.own[k] && this.own[k].trim()); },
@@ -628,8 +645,10 @@
       }
       this.mark(k);
     },
-    open() {
-      this.on = true; this.step = 0;
+    open(only) {
+      this.on = true;
+      this.only = typeof only === 'string' && PC.PROFILE.some((x) => x.id === only) ? only : null;
+      this.step = this.only ? PC.PROFILE.findIndex((x) => x.id === this.only) + 1 : 0;
       this.ans = Object.assign({}, (state.profile && state.profile.answers) || {});
       this.raw = Object.assign({}, (state.profile && state.profile.raw) || {});
       this.own = Object.assign({}, (state.profile && state.profile.own) || {});
@@ -671,8 +690,9 @@
         const d = PC.PROFILE[i - 1];
         const qs = PC.profileQuestions(d, this.sex);
         body = `<div class="kart-body">
-          <p class="kart-area"><span>Del ${i} av ${PC.PROFILE.length}</span> · <span>${esc(d.area)}</span></p>
+          <p class="kart-area">${this.only ? '<span class="pill pro">Ny del</span>' : `<span>Del ${i} av ${PC.PROFILE.length}</span>`} · <span>${esc(d.area)}</span></p>
           <h2>${esc(d.label)}</h2>
+          ${this.only ? `<p class="kart-new">${esc(tr('Vi har lagt til fire korte spørsmål i kartleggingen. Svarene gjør kalorimålet og rådene dine riktigere. Det tar under ett minutt.'))}</p>` : ''}
           <p class="muted">${esc(d.intro)} <span class="kart-count">${qs.filter((q) => this.done(d.id + '.' + q.id)).length} av ${qs.length} besvart</span></p>
           ${qs.map((q) => this.qHtml(d, q)).join('')}
         </div>`;
@@ -687,14 +707,14 @@
           <p class="small muted">Coachen din ser vurderingen når dere er koblet, så hen kan hjelpe deg bedre. Dette er ikke en diagnose. Er du bekymret for noe, snakk med lege eller helsesykepleier.</p>
         </div>`;
       }
-      const last = i === n - 1;
+      const last = i === n - 1 || !!this.only;
       box.innerHTML = `
-        <div class="intro-top"><div class="kart-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Fremdrift"><i style="width:${pct}%"></i></div>
+        <div class="intro-top"><div class="kart-bar"${this.only ? ' style="visibility:hidden"' : ''} role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Fremdrift"><i style="width:${pct}%"></i></div>
           ${last ? '' : '<button type="button" class="btn small ghost" data-kart="later">Senere</button>'}</div>
         <div class="kart-scroll">${body}</div>
         <div class="intro-foot">
-          ${i > 0 ? '<button type="button" class="btn ghost" data-kart="prev">Tilbake</button>' : ''}
-          <button type="button" class="btn" data-kart="${last ? 'save' : 'next'}">${last ? 'Ferdig' : i === 0 ? 'Start' : 'Neste'}</button>
+          ${this.only ? '<button type="button" class="btn ghost" data-kart="later">Senere</button>' : i > 0 ? '<button type="button" class="btn ghost" data-kart="prev">Tilbake</button>' : ''}
+          <button type="button" class="btn" data-kart="${last ? 'save' : 'next'}">${this.only ? 'Lagre' : last ? 'Ferdig' : i === 0 ? 'Start' : 'Neste'}</button>
         </div>`;
       if (!keepScroll) { const sc = box.querySelector('.kart-scroll'); if (sc) sc.scrollTop = 0; }
     },
@@ -733,7 +753,10 @@
         this.step = Math.min(this.step + 1, this.steps() - 1); this.paint(); return;
       }
       if (a === 'prev') { this.step = Math.max(this.step - 1, 0); this.paint(); return; }
-      if (a === 'later') { this.close(); toast('Du finner kartleggingen under Oppfølging'); render(); return; }
+      if (a === 'later') {
+        if (this.only) localStorage.setItem(this.askKey(this.only), String(Date.now()));
+        this.close(); toast(this.only ? 'Vi spør igjen om noen dager. Du finner den under Oppfølging → Kartlegging.' : 'Du finner kartleggingen under Oppfølging'); render(); return;
+      }
       if (a === 'save') this.save();
     },
     save() {
@@ -746,13 +769,15 @@
       if (this.sex && !state.athlete.sex) state.athlete.sex = this.sex;
       if (state.athlete.sex === 'kvinne') state.athlete.cycleShare = this.share;
       touch();
+      const part = this.only;
       this.close();
-      toast('Kartleggingen er lagret');
+      toast(part === 'form' ? 'Takk! Kalorimålet ditt tar nå hensyn til grunnformen.' : 'Kartleggingen er lagret');
+      if (part) { render(); return; }
       if (state.athlete.sex === 'kvinne' && this.share && !cycleOn()) { render(); openSheet(answers['hormon.mens'] === 5 ? 'meno-setup' : 'cycle-setup'); return; }
       render();
     },
     close() {
-      this.on = false;
+      this.on = false; this.only = null;
       const r = $('#kart-root'); if (r) r.remove();
       document.body.classList.remove('intro-open');
     },

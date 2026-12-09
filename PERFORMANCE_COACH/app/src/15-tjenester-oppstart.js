@@ -558,6 +558,7 @@
       Social.homeTried = true;
       Social.loadMe().then(() => (Social.on() ? Social.loadFeed() : null)).then(render).catch(() => {});
     }
+    if (!isFollower()) Kart.maybeAsk();
     if (Social.me) Social.maybeSetup();
     else if (token && me && !me.introPending && !isFollower() && localStorage.getItem(Social.setupKey()) !== 'done' && !Social.meTried) { Social.meTried = true; Social.loadMe().then(() => Social.maybeSetup()).catch(() => {}); }
     if ((tab === 'hjem' || tab === 'plan') && isFollower() && followed == null) loadFollowed().then(render);

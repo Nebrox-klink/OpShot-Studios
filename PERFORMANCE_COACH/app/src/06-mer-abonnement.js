@@ -51,7 +51,7 @@
       </section>`}
       <h2>Om appen</h2>
       <section class="card" style="padding:6px 16px">
-        <button type="button" class="setting" data-action="intro-open"><span>Se introduksjonen</span><span>›</span></button>
+        <button type="button" class="setting" data-action="intro-open"><span>Slik bruker du Tenata</span><span>›</span></button>
         ${row('om', 'Om modellen og kilder')}
         <a class="setting" href="personvern.html" target="_blank" rel="noopener"><span>Personvern og vilkår</span><span>›</span></a>
       </section>
