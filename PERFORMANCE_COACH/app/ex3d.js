@@ -555,22 +555,31 @@
   };
   Body.prototype.shift = function (d) { this.model.position.add(d); this.model.updateMatrixWorld(true); };
 
-  // ---------- Anatomimodell (vendor/anatomy/anatomy2.glb) ----------
+  // ---------- Anatomimodell (vendor/anatomy/anatomy3.glb) ----------
   // Musklene fra BodyParts3D, én mesh per muskelgruppe (navnet på meshen er gruppen), pluss hud for hode, hender og føtter.
   // Står stille: brukes bare i anatomivisningen, ikke til øvelsene.
+  // Bakt skygge mellom musklene (_ao fra modellen) ganges inn i fargen, etter markeringene.
+  function aoPatch(sh) {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float _ao;\nvarying float vAo;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo = _ao;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAo;')
+      .replace('#include <emissivemap_fragment>', 'diffuseColor.rgb *= vAo;\n#include <emissivemap_fragment>');
+  }
   function AnatBody(scene, gltf, fig, sex) {
     var self = this;
     var model = gltf.scene; this.model = model; this.fig = fig; scene.add(model);
     this.uni = { uE: { value: 0.5 }, uHC: { value: new T.Color(0xe8432f) }, uT: { value: 0 } };
     var patch = hiPatch(this.uni);
-    var muscle = new T.MeshStandardMaterial({ color: 0xdca596, roughness: 0.52, metalness: 0, side: T.DoubleSide });
-    var bone = new T.MeshStandardMaterial({ color: 0xe8dfcc, roughness: 0.75, metalness: 0, side: T.DoubleSide });
+    // Skulpturert, matt overflate. Hver muskel har sin egen farge i modellen (vertex colors).
+    var muscle = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.62, metalness: 0 });
+    var plain = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.7, metalness: 0 });
+    plain.onBeforeCompile = aoPatch;
+    var eye = new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.18, metalness: 0 });
     var female = sex === 'kvinne';
     // Bak alle meshene inn i verdenskoordinater, så formen kan endres (kvinneversjon) og plukking stemmer.
     model.updateMatrixWorld(true);
     var meshes = [], v = new T.Vector3();
     model.traverse(function (o) { if (o.isMesh) meshes.push(o); });
-    var headBox = null;
     meshes.forEach(function (o) {
       var g = o.geometry, pos = g.attributes.position, n = pos.count, P = new Float32Array(n * 3);
       for (var i = 0; i < n; i++) {
@@ -579,24 +588,24 @@
         P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z;
       }
       var ng = new T.BufferGeometry(); ng.setAttribute('position', new T.BufferAttribute(P, 3)); if (g.index) ng.setIndex(g.index.clone());
+      ['color', '_ao'].forEach(function (k) { if (g.attributes[k]) ng.setAttribute(k, g.attributes[k]); });
+      if (!ng.attributes._ao) ng.setAttribute('_ao', new T.BufferAttribute(new Float32Array(n).fill(1), 1));
+      if (!ng.attributes.color) ng.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3).fill(0.85), 3));
       ng.computeVertexNormals(); o.geometry = ng; g.dispose();
       model.attach(o); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
-      if (o.name === 'skin_head') { ng.computeBoundingBox(); headBox = ng.boundingBox.clone(); }
     });
     model.position.set(0, 0, 0); model.quaternion.identity(); model.scale.set(1, 1, 1);
     this.hiMeshes = [];
     meshes.forEach(function (o) {
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
-      if (o.name === 'skin_head') { o.visible = false; return; }
-      if (o.name === 'skeleton') { o.material = bone; return; }
-      if (o.name === 'hands_feet' || /^skin/.test(o.name)) { o.material = muscle; return; }
-      o.material = muscle.clone(); o.material.onBeforeCompile = patch;
+      if (o.name === 'eyes') { o.material = eye; return; }
+      if (o.name === 'skeleton' || o.name === 'hands_feet' || /^skin/.test(o.name)) { o.material = plain; return; }
+      o.material = muscle.clone(); o.material.onBeforeCompile = function (sh) { patch(sh); aoPatch(sh); };
       hiAttrs(o);
       var groups = {}; groups[o.name] = new Float32Array(o.geometry.attributes.position.count).fill(1);
       self.hiMeshes.push({ mesh: o, groups: groups, allowed: null });
     });
     if (!this.hiMeshes.length) throw new Error('anatomy: ingen muskler');
-    if (headBox) model.add(toonHead(headBox, female));
     if (female) { var ch = meshes.filter(function (o) { return o.name === 'chest'; })[0]; if (ch) model.add(bust(ch)); }
     model.updateMatrixWorld(true);
   }
@@ -607,48 +616,12 @@
     v.x *= sx; v.z *= 1 - 0.04 * g(y, 1.35, 0.2);
     v.multiplyScalar(0.94);
   }
-  // Vennlig tegnefilmhode i stedet for et realistisk ansikt: rundt hode, store øyne og et smil.
-  function toonHead(box, female) {
-    var g = new T.Group(); g.name = 'toonHead';
-    var c = box.getCenter(new T.Vector3()), sz = box.getSize(new T.Vector3());
-    var rx = sz.x * 0.52, ry = sz.y * 0.5, rz = sz.z * 0.5, r = Math.max(rx, rz);
-    var skin = new T.MeshStandardMaterial({ color: 0xf1c7ad, roughness: 0.55, metalness: 0 });
-    var dark = new T.MeshStandardMaterial({ color: 0x2a2230, roughness: 0.25, metalness: 0 });
-    var white = new T.MeshBasicMaterial({ color: 0xffffff });
-    var hair = new T.MeshStandardMaterial({ color: female ? 0x5a3a2a : 0x3b2c24, roughness: 0.6, metalness: 0 });
-    var blush = new T.MeshBasicMaterial({ color: 0xf08a8a, transparent: true, opacity: 0.45, depthWrite: false });
-    var lip = new T.MeshStandardMaterial({ color: 0xa44a55, roughness: 0.4, metalness: 0 });
-    function add(geo, m, x, y, z, sx, sy, sz2) { var o = new T.Mesh(geo, m); o.position.set(x, y, z); if (sx) o.scale.set(sx, sy, sz2); o.castShadow = true; g.add(o); return o; }
-    var sph = new T.SphereGeometry(1, 40, 28);
-    var hy = c.y + ry * 0.1, hr = r * 1.02;
-    add(sph, skin, c.x, hy, c.z, hr, ry * 0.95, hr); // hodet
-    var fz = c.z + hr * 0.93; // forsiden av ansiktet
-    [-1, 1].forEach(function (s) {
-      add(sph, dark, c.x + s * hr * 0.36, hy + ry * 0.08, fz - hr * 0.08, hr * 0.15, hr * 0.19, hr * 0.08); // øye
-      add(sph, white, c.x + s * hr * 0.36 + hr * 0.04, hy + ry * 0.14, fz - hr * 0.01, hr * 0.04, hr * 0.04, hr * 0.02); // glimt
-      var br = add(new T.CapsuleGeometry(1, 2.2, 4, 8), dark, c.x + s * hr * 0.37, hy + ry * 0.36, fz - hr * 0.12, hr * 0.03, hr * 0.06, hr * 0.03); // øyenbryn
-      br.rotation.z = Math.PI / 2 + s * 0.18;
-      add(new T.CircleGeometry(1, 24), blush, c.x + s * hr * 0.55, hy - ry * 0.12, fz - hr * 0.2, hr * 0.12, hr * 0.08, 1).rotation.y = s * 0.55; // kinn
-      add(sph, skin, c.x + s * hr * 0.98, hy - ry * 0.02, c.z, hr * 0.13, hr * 0.2, hr * 0.1); // øre
-    });
-    var sm = add(new T.TorusGeometry(hr * 0.25, hr * 0.038, 8, 24, Math.PI * 0.8), lip, c.x, hy - ry * 0.2, fz - hr * 0.06);
-    sm.rotation.z = Math.PI + Math.PI * 0.1; // smil
-    add(sph, skin, c.x, hy - ry * 0.02, fz + hr * 0.02, hr * 0.08, hr * 0.07, hr * 0.07); // nese
-    // Hår: en kappe over issen og bakhodet, og hestehale for kvinneversjonen.
-    var cap = add(new T.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.5), hair, c.x, hy + ry * 0.12, c.z - hr * 0.04, hr * 1.06, ry * 0.92, hr * 1.08);
-    cap.rotation.x = -0.35;
-    if (female) {
-      add(sph, hair, c.x, hy + ry * 0.2, c.z - hr * 1.02, hr * 0.32, hr * 0.32, hr * 0.32);
-      add(new T.CapsuleGeometry(1, 2.4, 6, 12), hair, c.x, hy - ry * 0.45, c.z - hr * 1.12, hr * 0.2, hr * 0.28, hr * 0.2).rotation.x = 0.25;
-    }
-    return g;
-  }
   // Bryst for kvinneversjonen: diskret, i en tone mellom hud og muskel.
   function bust(chest) {
     chest.geometry.computeBoundingBox();
     var b = chest.geometry.boundingBox, w = b.max.x - b.min.x, cx = (b.max.x + b.min.x) / 2;
     var y = b.min.y + (b.max.y - b.min.y) * 0.32, z = b.max.z - 0.035;
-    var m = new T.MeshStandardMaterial({ color: 0xe0ac98, roughness: 0.6, metalness: 0 });
+    var m = new T.MeshStandardMaterial({ color: 0xc9a9a6, roughness: 0.62, metalness: 0 });
     var g = new T.Group(); g.name = 'bust';
     [-1, 1].forEach(function (s) {
       var o = new T.Mesh(new T.SphereGeometry(1, 32, 24), m); o.scale.set(w * 0.175, w * 0.16, w * 0.13); o.position.set(cx + s * w * 0.215, y, z); o.castShadow = true; g.add(o);
@@ -967,7 +940,7 @@
   // Lager en visning med den riggede kroppen. Går det ikke å laste den, brukes leddfiguren.
   function create(canvas, opts) {
     opts = opts || {};
-    var url = opts.bodyUrl || (opts.anat ? 'vendor/anatomy/anatomy2.glb' : 'vendor/body/body.glb');
+    var url = opts.bodyUrl || (opts.anat ? 'vendor/anatomy/anatomy3.glb' : 'vendor/body/body.glb');
     return loadBody(url).then(function (buf) {
       return new Promise(function (res) {
         new T.GLTFLoader().parse(buf.slice(0), '', function (g) { res(new Viewer(canvas, Object.assign({ gltf: g }, opts))); },
