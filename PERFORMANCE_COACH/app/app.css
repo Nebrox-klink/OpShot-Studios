@@ -3917,3 +3917,44 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .ath-hh { display: grid; gap: 8px; margin-bottom: 6px; }
 .ath-hh .hh-form:active { transform: none; }
 .ath-hh .asc-rec { margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--surface); }
+
+/* Coach: Kropp og balanse */
+.body-teaser { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; color: var(--ink); font-family: inherit; }
+.bt-ic { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); color: var(--accent); }
+.bt-ic .glyph { width: 22px; height: 22px; }
+.bt-tx { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.bt-tx small { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-sc, .bf-r1 { --c: var(--accent); }
+.bt-sc { font-weight: 800; font-size: 15px; color: var(--c); font-variant-numeric: tabular-nums; }
+.bt-sc.ok, .bf-r1.ok { --c: var(--green); } .bt-sc.mid, .bf-r1.mid { --c: var(--yellow); } .bt-sc.low, .bf-r1.low { --c: var(--accent); }
+.bf-head { display: flex; align-items: center; gap: 14px; }
+.bf-head h3 { margin: 0 0 4px; }
+.bf-head p { margin: 0; }
+.bf-sc { position: relative; flex: none; width: 72px; height: 72px; }
+.bf-sc svg { width: 100%; height: 100%; }
+.bf-r0 { fill: none; stroke: color-mix(in srgb, var(--ink) 9%, transparent); stroke-width: 7; }
+.bf-r1 { fill: none; stroke: var(--c); stroke-width: 7; stroke-linecap: round; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 50%, transparent)); transition: stroke-dashoffset .8s ease; }
+.bf-sc b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.bf-sc b small { font-size: 11px; font-weight: 700; color: var(--muted); margin-left: 1px; }
+.bf-list { padding: 4px 16px; }
+.bf-i { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.bf-i:last-child { border-bottom: 0; }
+.bf-h { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font-family: inherit; cursor: pointer; }
+.bf-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, #3d8bfd 35%, transparent); }
+.bf-t { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.bf-t b { font-size: 16px; }
+.bf-t small { font-size: 12.5px; color: var(--muted); }
+.bf-i.hi .bf-t small { color: var(--accent); }
+.bf-bar { flex: none; width: 64px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow: hidden; }
+.bf-bar i { display: block; height: 100%; border-radius: 3px; background: #3d8bfd; }
+.bf-why { margin: 8px 0 0; font-size: 14px; line-height: 1.45; }
+.bf-inj { margin: 6px 0 0; font-size: 13px; color: var(--red); }
+.bf-tip { display: flex; gap: 6px; margin: 8px 0 0; padding: 9px 11px; border-radius: 12px; background: var(--surface-2); font-size: 13.5px; line-height: 1.4; }
+.bf-tip .glyph { color: var(--accent); flex: none; margin-top: 2px; }
+.bf-acts { display: flex; gap: 8px; margin-top: 10px; }
+.bf-ok { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--green) 12%, var(--surface)); font-size: 14px; }
+.bf-strong { margin-bottom: 4px; }
+.ath-tabs button { padding-left: 4px; padding-right: 4px; }
+.ath-tabs { display: flex; flex-wrap: nowrap; }
+.ath-tabs button { flex: 1 1 0; min-width: 0; font-size: 13.5px; white-space: nowrap; padding-left: 2px; padding-right: 2px; }
+.bf-sc b { display: flex; align-items: center; justify-content: center; }

@@ -472,6 +472,10 @@
     if (action === 'chat-coach') { closeSheet(); tab = 'innsjekk'; sub = null; render(); return; }
     if (action === 'athlete-open') { openAthlete(id); return; }
     if (action === 'chat-athlete') { Chat.openWith(id); return; }
+    if (action === 'coach-body-focus') {
+      try { await Coach.saveSettings(id, { focus: btn.dataset.label }); toast(tr('Fokus er satt og vises hos utøveren')); render(); } catch (err) { toast(err.message, true); }
+      return;
+    }
     if (action === 'chat-ref') { Chat.openWith(id, { ref: { kind: btn.dataset.kind, label: btn.dataset.label } }); return; }
     if (action === 'chat-remind') { Chat.openWith(id, { text: 'Hei! Husker du innsjekken i dag?' }); return; }
     if (action === 'fw-plan') {

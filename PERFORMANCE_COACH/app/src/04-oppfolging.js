@@ -137,7 +137,7 @@
         ${capHtml(`data-action="coach-do" data-id="${id}" data-kind="plan"`, 'Plan', 'calendar', 'Ukeplan', 'Endre')}
         ${capHtml(`data-action="coach-assess" data-id="${id}" data-kind="uke"`, 'Vurder', 'week', 'Vurdering', s.due && (s.due.coachWeek || s.due.coachMonth) ? 'Venter' : 'Uke og mnd', s.due && (s.due.coachWeek || s.due.coachMonth) ? 'has' : '')}
         ${capHtml(`data-action="coach-adjust-menu" data-id="${id}"`, 'Juster', 'target', 'Juster', 'Mat og last')}</div>
-      ${s.empty ? '' : `<div class="seg ath-tabs" role="tablist">${[['oversikt', 'Oversikt'], ['kost', 'Kosthold'], ['trening', 'Trening'], ['vurdering', 'Vurdering']].map(([k, l]) => `<button type="button" role="tab" aria-pressed="${athTab === k}" data-action="ath-tab" data-id="${k}">${l}</button>`).join('')}</div>`}`;
+      ${s.empty ? '' : `<div class="seg ath-tabs" role="tablist">${[['oversikt', 'Oversikt'], ['kropp', 'Kropp'], ['kost', 'Kosthold'], ['trening', 'Trening'], ['vurdering', 'Vurdering']].map(([k, l]) => `<button type="button" role="tab" aria-pressed="${athTab === k}" data-action="ath-tab" data-id="${k}">${l}</button>`).join('')}</div>`}`;
     if (s.empty) return `${head}<div class="empty">${esc(s.name)} har ikke synket data ennå. Data vises når utøveren har Utøver (eller får det gjennom deg) og har sjekket inn eller logget en økt.</div>`;
     const ref = (kind, label) => `data-action="chat-ref" data-id="${id}" data-kind="${esc(kind)}" data-label="${esc(label)}"`;
     const c = s.checkin && s.checkin.date === s.lastCheckin ? s.checkin : null;
@@ -199,13 +199,86 @@
         <button class="btn ghost" data-action="coach-assess" data-id="${id}" data-kind="mnd">${due.coachMonth ? '● ' : ''}Ny månedsvurdering</button></div>
       ${review || `<h2>Ukeoppfølging</h2><p class="muted small">${cin.weekly ? 'Utøveren blir bedt om ukeoppfølging fra fredag.' : 'Utøveren har ikke levert ukeoppfølging. Slå på ukentlig vurdering, så blir utøveren bedt om det.'}</p>`}
       <h2>Dine vurderinger</h2>${mine.length ? mine.map((a) => assessmentHtml(a, a.by === me.id, f.athleteId)).join('') : '<p class="muted small">Ingen vurderinger ennå.</p>'}`;
-    const body = athTab === 'kost' ? `<h2>Kosthold siste 7 dager</h2>${nutritionCardHtml(s, id)}`
+    const body = athTab === 'kropp' ? coachBodyHtml(f)
+      : athTab === 'kost' ? `<h2>Kosthold siste 7 dager</h2>${nutritionCardHtml(s, id)}`
       : athTab === 'trening' ? `${stats}${loadCard}${plan}${sess}${inj}`
       : athTab === 'vurdering' ? `${vurd}${coachProfileHtml(s, ref)}`
-      : `${status}${insightsHtml(s, id)}${ci}${settingsSummaryHtml(s, id)}${coachCycleHtml(s)}${inj}${goals}${recs}`;
+      : `${status}${bodyTeaserHtml(f)}${insightsHtml(s, id)}${ci}${settingsSummaryHtml(s, id)}${coachCycleHtml(s)}${inj}${goals}${recs}`;
     return `${head}${body}
       <p class="muted small" style="margin-top:16px">Private notater på økter deles ikke med coacher. Syklus vises bare når utøveren har valgt å dele den.</p>`;
   }
+
+  // ---------- Coach: Kropp ----------
+  // 3D-figuren til utøveren, og hva som henger etter mot det idretten og målet krever.
+  const CoachBody = { data: {}, loading: {},
+    get(id) {
+      const d = this.data[id];
+      if ((!d || Date.now() - d.at > 120e3) && !this.loading[id]) {
+        this.loading[id] = api('GET', `/api/athletes/${id}/body`).then((r) => { this.data[id] = { at: Date.now(), body: r.body }; })
+          .catch(() => { this.data[id] = { at: Date.now(), body: { empty: true, error: true } }; })
+          .finally(() => { delete this.loading[id]; if (tab === 'hjem' && sub === 'utover') render(); });
+      }
+      return d ? d.body : null;
+    },
+  };
+  const LVL_TXT = { ikke: 'Ikke trent siste 4 uker', lite: 'Lite trent', litt: 'Litt for lite' };
+  function bodyTeaserHtml(f) {
+    const b = CoachBody.get(f.athleteId);
+    if (!b || b.empty || !b.balance) return '';
+    const bl = b.balance;
+    const n = bl.items.length + bl.pairs.length;
+    const top = bl.items.slice(0, 2).map((x) => tr(x.name)).join(', ');
+    return `<button type="button" class="card tap body-teaser" data-action="ath-tab" data-id="kropp">
+      <span class="bt-ic">${glyph('strength')}</span>
+      <span class="bt-tx"><b>${esc(tr('Kropp og balanse'))}</b><small>${esc(!bl.enough ? tr('For lite logget trening ennå') : n ? `${tr('Bør få mer fokus')}: ${top}` : tr('Godt dekket for idretten og målet'))}</small></span>
+      ${bl.enough && bl.score != null ? `<span class="bt-sc ${bl.score >= 75 ? 'ok' : bl.score >= 50 ? 'mid' : 'low'}">${bl.score} %</span>` : ''}<span class="chev">›</span></button>`;
+  }
+  function coachBodyHtml(f) {
+    const id = esc(f.athleteId);
+    const b = CoachBody.get(f.athleteId);
+    if (!b) return `<p class="muted">${esc(tr('Henter kroppsdata…'))}</p>`;
+    if (b.empty) return `<div class="empty">${esc(tr(b.error ? 'Klarte ikke å hente kroppsdata akkurat nå.' : 'Utøveren har ikke logget trening ennå.'))}</div>`;
+    const bl = b.balance, rp = b.rp;
+    Anat.inj = b.injuries || []; Anat.sexFor = b.sex || ''; Anat.data = rp;
+    if (Anat.sel && !AN_UNITS[Anat.sel]) Anat.sel = null;
+    const first = String(f.summary.name || '').split(' ')[0];
+    const goalTxt = bl.goal ? ` ${tr('og målet')}` : '';
+    const lvOn = Object.fromEntries(Object.entries(rp.lv).filter(([k, v]) => v != null && v > 0 && k !== 'hjerne'));
+    const mark = Object.fromEntries((b.injuries || []).filter((i) => i.k).map((i) => [i.k, 1]));
+    const sc = bl.score;
+    const ref = (label) => `data-action="chat-ref" data-id="${id}" data-kind="kropp" data-label="${esc(label)}"`;
+    const item = (x) => `<div class="bf-i${x.w === 3 ? ' hi' : ''}">
+        <button type="button" class="bf-h" ${bfUnit(x.k) ? `data-action="an-pick" data-an-g="${esc(bfUnit(x.k))}"` : ''}><span class="bf-dot" style="background:${orangeMix(x.lv)}"></span>
+          <span class="bf-t"><b>${esc(tr(x.name))}</b><small>${esc(tr(LVL_TXT[x.level]))} · ${esc(tr(x.w === 3 ? 'avgjørende' : x.w === 2 ? 'viktig' : 'nyttig'))}${x.from === 'goal' ? '' : ` ${esc(tr('i'))} ${esc(tr(bl.sport.label || ''))}`}</small></span>
+          <span class="bf-bar"><i style="width:${Math.max(4, Math.round(x.lv / x.need * 100))}%"></i></span></button>
+        <p class="bf-why">${esc(tr(x.why))}</p>
+        ${x.inj ? `<p class="bf-inj">${glyph('alert', 'inl')} ${esc(tr('Skadet område. Bygg opp forsiktig, i samråd med behandler.'))}</p>` : ''}
+        <p class="bf-tip">${glyph('target', 'inl')} <span>${esc(tr(x.tip))}</span></p>
+        <div class="bf-acts"><button type="button" class="btn small ghost" data-action="coach-body-focus" data-id="${id}" data-label="${esc(tr(x.name))}">${esc(tr('Sett som fokus'))}</button>
+          <button type="button" class="btn small ghost" ${ref(`${tr('Mer fokus')}: ${tr(x.name)}. ${tr(x.tip)}`)}>${esc(tr('Send forslag'))}</button></div></div>`;
+    return `<section class="card bf-head">
+        <div class="bf-sc"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" class="bf-r0"/>
+          <circle cx="32" cy="32" r="27" class="bf-r1 ${sc >= 75 ? 'ok' : sc >= 50 ? 'mid' : 'low'}" stroke-dasharray="${(2 * Math.PI * 27).toFixed(1)}" stroke-dashoffset="${(2 * Math.PI * 27 * (1 - (bl.enough ? sc : 0) / 100)).toFixed(1)}" transform="rotate(-90 32 32)"/></svg>
+          <b>${bl.enough ? `${sc}<small>%</small>` : '–'}</b></div>
+        <div><h3>${esc(tr('Kropp og balanse'))}</h3>
+          <p class="muted small">${esc(bl.enough ? `${tr('Hvor godt treningen siste 4 uker dekker det')} ${tr(bl.sport.label || 'idretten')}${goalTxt} ${tr('krever')}.` : `${first} ${tr('har logget for lite trening til at vi kan si noe sikkert ennå.')}`)}</p></div></section>
+      <div class="an3d">
+        <div class="an-svg">${bodyFig({ sex: b.sex, view: figView, lv: lvOn, low: rp.low, mark })}
+          <div class="bp-view"><button type="button" data-action="fig-view" data-id="front" aria-pressed="${figView === 'front'}">${esc(tr('Forfra'))}</button><button type="button" data-action="fig-view" data-id="back" aria-pressed="${figView === 'back'}">${esc(tr('Bakfra'))}</button></div></div>
+        <div id="an-slot" class="an-slot"></div>
+        <div id="an-bub" class="an-bub" role="status" hidden></div>
+        <div class="an-ctl"><span class="an-rot-ic">${glyph('swap')}</span><input id="an-rot" type="range" min="-180" max="180" step="1" value="18" aria-label="${esc(tr('Roter figuren'))}"><button type="button" class="an-home" data-action="an-close">${esc(tr('Hele kroppen'))}</button></div>
+      </div>
+      <div class="an-key"><span class="an-k-sc"><small>${esc(tr('Lite'))}</small><i></i><small>${esc(tr('Mye trent'))}</small></span><span class="an-k-f"><i></i>${esc(tr('Mer fokus'))}</span>${Object.keys(mark).length ? `<span class="an-k-i"><i></i>${esc(tr('Skade'))}</span>` : ''}</div>
+      ${bl.enough && bl.items.length ? `<h2>${esc(tr('Bør få mer fokus'))} <span class="muted">${bl.items.length}</span></h2><section class="card bf-list">${bl.items.map(item).join('')}</section>` : ''}
+      ${bl.pairs.length ? `<h2>${esc(tr('Ubalanse'))}</h2><section class="card bf-list">${bl.pairs.map((x) => `<div class="bf-i"><p class="bf-why" style="margin-top:0"><b>${esc(tr(PC.BODY_NAME[x.a]))} / ${esc(tr(PC.BODY_NAME[x.b]))}.</b> ${esc(tr(x.text))}</p>
+        <p class="bf-tip">${glyph('target', 'inl')} <span>${esc(tr(x.tip))}</span></p></div>`).join('')}</section>` : ''}
+      ${bl.enough && !bl.items.length && !bl.pairs.length ? `<p class="bf-ok">${glyph('ok', 'inl')} ${esc(tr('Treningen dekker det idretten og målet krever. Fortsett slik.'))}</p>` : ''}
+      ${bl.strong.length ? `<h2>${esc(tr('Godt dekket'))}</h2><div class="chips bf-strong">${bl.strong.map((x) => `<button type="button" class="pill" ${bfUnit(x.k) ? `data-action="an-pick" data-an-g="${esc(bfUnit(x.k))}"` : ''}>${esc(tr(x.name))}</button>`).join('')}</div>` : ''}
+      <p class="muted small" style="margin-top:14px">${esc(tr('Regnes ut fra øvelser, sett, innsats og kosthold siste 28 dager, mot det som er viktig i idretten og for målet. Private notater brukes ikke.'))}</p>`;
+  }
+  // Område i modellen → muskelgruppe i 3D-figuren.
+  function bfUnit(k) { return Object.keys(AN_UNITS).find((g) => AN_UNITS[g].r.includes(k)) || ''; }
 
   async function openAthlete(id) {
     Chat.close(true);
@@ -802,6 +875,7 @@
   const AN_FOCUS = '#3d8bfd', AN_INJ = '#e5323b';
   const lvWord = (v) => v == null || v <= 0 ? 'Ikke trent siste 4 uker' : v < 0.25 ? 'Lite trent' : v < 0.5 ? 'Noe trent' : v < 0.8 ? 'Godt trent' : 'Mest trent';
   function injOfRegion(regs) {
+    if (Anat.inj) return Anat.inj.filter((i) => i.k && regs.includes(i.k));
     return (state.injuries || []).filter((i) => i.status !== 'gjenopptatt').filter((i) => { const hit = INJ_REGION.find(([re]) => re.test(i.area || '')); return hit && regs.includes(hit[1]); });
   }
   function anatUnit(g) {
@@ -849,12 +923,13 @@
       ${tips.length ? `<p class="anb-tip">${glyph('target', 'inl')} <span><b>${esc(tr(u.low.length ? 'Bør få mer fokus' : 'Tips'))}:</b> ${esc(tr(tips[0]))}</span></p>` : ''}`;
   }
   // Holder på 3D-visningen mellom hver tegning av skjermen: lerretet flyttes inn i den nye plassen i stedet for å lages på nytt.
-  const Anat = { v: null, cv: null, loading: false, failed: false, sel: null, data: null, raf: 0, key: '',
+  // inj og sexFor settes når coachen ser en utøver; ellers brukes egne data.
+  const Anat = { v: null, cv: null, loading: false, failed: false, sel: null, data: null, raf: 0, key: '', inj: null, sexFor: null,
     mount() {
       const slot = $('#an-slot');
       if (!slot) { this.stop(); return; }
       if (this.failed) return;
-      const sex = state.athlete.sex === 'kvinne' ? 'kvinne' : '';
+      const sex = this.sexFor != null ? this.sexFor : state.athlete.sex === 'kvinne' ? 'kvinne' : '';
       if (this.v && this.sex !== sex) { this.stop(); this.v.dispose(); this.v = null; if (this.cv) this.cv.remove(); this.cv = null; this.key = ''; }
       this.sex = sex;
       if (this.v) { slot.appendChild(this.cv); this.ready(slot); return; }
@@ -926,6 +1001,10 @@
     });
     const weak = bodyWeak();
     if (weak.hjerne) rp.low.hjerne = 1;
+    // Det idretten og målet krever, som coachen også ser.
+    try { for (const it of PC.bodyBalance(rp, state.athlete.sport, state.athlete.goal, bodyGoalOf(), []).items) rp.low[it.k] = 1; } catch (e) { /* bare kroppsmålet */ }
+    if (Anat.inj) { Anat.inj = null; Anat.sel = null; }
+    Anat.sexFor = null;
     Anat.data = rp;
     const lvOn = Object.fromEntries(Object.entries(rp.lv).filter(([k, v]) => v != null && v > 0 && !(k === 'hjerne' && rp.low.hjerne)));
     const mark = Object.fromEntries(Object.entries(weak).filter(([k]) => k !== '_sg' && k !== 'hjerne'));

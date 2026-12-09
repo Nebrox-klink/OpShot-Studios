@@ -1036,6 +1036,113 @@
     return { lv, trend, low, sets, contrib, fuel: fuelDays[t] || dayFuel(p, t, opt), top: ranked.slice(0, 3), sessions: counted.length, mapped };
   }
 
+  // ---------- Kroppsbalanse: hva idretten og målet krever, mot det som faktisk er trent ----------
+  // Vekt 3 = avgjørende for idretten, 2 = viktig, 1 = nyttig. Begrunnelsen er kort og konkret.
+  const DEM = (o) => Object.entries(o).map(([k, v]) => ({ k, w: v[0], why: v[1] }));
+  const SPORT_DEMANDS = {
+    lag: DEM({ baklar: [3, 'Sprint og retningsendringer. Sterke baklår er det beste vernet mot strekk.'], sete: [3, 'Fart, hopp og takling kommer fra hoften.'], lar: [3, 'Akselerasjon, nedbremsing og hopp.'],
+      legger: [2, 'Fraspark og landing, beskytter akillesen.'], core: [2, 'Holder kroppen stødig i dueller og vendinger.'], hjerte: [3, 'Gjentatte sprinter gjennom hele kampen.'], rygg: [1, 'Holdning og balanse i dueller.'] }),
+    kamp: DEM({ core: [3, 'Overfører kraft fra beina til slaget og tåler treff.'], skuldre: [3, 'Slag og grep krever sterke og stabile skuldre.'], nakke: [2, 'En sterk nakke tåler treff og press bedre.'],
+      rygg: [2, 'Trekk, clinch og holdning.'], sete: [2, 'Kraft fra hoften i slag, spark og takedowns.'], lar: [2, 'Stabil stilling og fotarbeid.'], hjerte: [3, 'Holde tempoet runde etter runde.'], legger: [1, 'Lett fotarbeid.'] }),
+    styrke: DEM({ lar: [3, 'Knebøy og alle tunge løft fra bakken.'], sete: [3, 'Hofteekstensjon i knebøy og markløft.'], rygg: [3, 'Trekk og en stiv overkropp under tunge løft.'], korsrygg: [2, 'Holder ryggen nøytral i markløft.'],
+      bryst: [2, 'Benkpress og alle press.'], skuldre: [2, 'Press og stabilitet over hodet.'], core: [2, 'Stiv overkropp gir tyngre løft.'], baklar: [2, 'Balanse mot forside lår.'] }),
+    funksjonell: DEM({ lar: [3, 'Knebøy, utfall og løp.'], sete: [3, 'Hopp, løft og bæring.'], rygg: [2, 'Roing, trekk og bæring.'], skuldre: [2, 'Press over hodet og kast.'], core: [3, 'Kobler sammen hele kroppen.'], hjerte: [3, 'Høy puls over tid.'], underarmer: [1, 'Grep i bæring og stang.'] }),
+    utholdenhet: DEM({ hjerte: [3, 'Grunnmuren i all utholdenhet.'], legger: [2, 'Tåler mange steg og fraspark.'], lar: [2, 'Holder farten i bakker og på slutten.'], sete: [2, 'Stabil hofte gir bedre teknikk og færre skader.'],
+      core: [2, 'Holder teknikken når du blir sliten.'], baklar: [1, 'Balanse mot forside lår.'] }),
+    racket: DEM({ skuldre: [3, 'Slag og serve. Sterke rotatorer beskytter skulderen.'], core: [3, 'Rotasjon gir kraft i slaget.'], underarmer: [2, 'Grep og håndledd, vern mot tennisalbue.'], legger: [2, 'Raske steg og hopp.'],
+      lar: [2, 'Lave stillinger og retningsendringer.'], sete: [2, 'Rask fotarbeid og stabile knær.'], hjerte: [2, 'Lange kamper med mange korte rykk.'] }),
+    teknikk: DEM({ core: [3, 'Kontroll og balanse i alle bevegelser.'], sete: [2, 'Stabil hofte.'], rygg: [2, 'Holdning og kontroll.'], skuldre: [1, 'Stabilitet i armene.'] }),
+    mosjon: DEM({ lar: [2, 'Gå i trapper og reise seg lett.'], sete: [2, 'Stabil hofte og god gange.'], rygg: [2, 'God holdning.'], core: [2, 'Beskytter ryggen.'], hjerte: [2, 'Helse og overskudd.'] }),
+  };
+  // Idretter som krever noe annet enn gruppen de hører til.
+  const SPORT_EXTRA = {
+    handball: { skuldre: [3, 'Kast. Sterk skulder beskytter mot skader.'], legger: [3, 'Hopp og landing.'] },
+    volleyball: { skuldre: [3, 'Smash og serve.'], legger: [3, 'Mange hopp og landinger.'], baklar: [2, 'Landing og retningsendring.'] },
+    basketball: { legger: [3, 'Mange hopp og landinger.'], skuldre: [2, 'Kast og kamp under kurven.'] },
+    ishockey: { core: [3, 'Taklinger og skudd.'], skuldre: [2, 'Skudd og taklinger.'] },
+    rugby: { nakke: [3, 'Taklinger og scrum.'], skuldre: [3, 'Taklinger.'], rygg: [2, 'Scrum og bæring.'] },
+    amfotball: { nakke: [3, 'Taklinger.'], skuldre: [3, 'Blokker og taklinger.'] },
+    bryting: { nakke: [3, 'Bro og press mot nakken.'], underarmer: [3, 'Grep i hele kampen.'], rygg: [3, 'Løft og kast.'] },
+    judo: { underarmer: [3, 'Grep i jakka.'], rygg: [3, 'Trekk i kast.'] },
+    bjj: { underarmer: [3, 'Grep i hele runden.'], rygg: [2, 'Trekk og kontroll.'], nakke: [2, 'Tåler press i guard og kontroll.'] },
+    mma: { nakke: [3, 'Tåler treff og clinch.'], underarmer: [2, 'Grep i bryting.'] },
+    boksing: { nakke: [3, 'Tåler treff bedre.'], legger: [2, 'Lett og rask fotarbeid.'] },
+    kickboksing: { baklar: [2, 'Spark og hoftefleksibilitet.'] }, muaythai: { baklar: [2, 'Spark og clinch.'], nakke: [3, 'Clinch.'] },
+    taekwondo: { baklar: [3, 'Høye spark.'], legger: [2, 'Spretten fotarbeid.'] }, karate: { baklar: [2, 'Spark.'] },
+    styrkelaft: { korsrygg: [3, 'Markløft.'], bryst: [3, 'Benkpress.'] }, vektloft: { skuldre: [3, 'Stang over hodet i rykk og støt.'], baklar: [3, 'Trekket fra gulvet.'] },
+    kroppsbygging: { armer: [2, 'Synlig muskelmasse.'], skuldre: [3, 'Bredde i overkroppen.'], legger: [2, 'Proporsjoner.'] },
+    svomming: { skuldre: [3, 'Hvert tak. Sterke rotatorer beskytter skulderen.'], rygg: [3, 'Trekket i vannet.'], legger: [1, 'Beinspark.'] },
+    roing: { rygg: [3, 'Trekket.'], lar: [3, 'Frasparket.'], sete: [3, 'Kraft fra hoften.'], korsrygg: [2, 'Holder ryggen trygg.'] },
+    sykling: { lar: [3, 'Hvert pedaltråkk.'], sete: [3, 'Kraft i tråkket.'], korsrygg: [2, 'Lang tid i bøyd stilling.'] },
+    langrenn: { rygg: [3, 'Staking.'], skuldre: [2, 'Staking.'], armer: [2, 'Staking.'], core: [3, 'Overfører kraft i staking.'] },
+    triatlon: { skuldre: [2, 'Svømmingen.'], rygg: [2, 'Svømmingen.'] }, skoyter: { sete: [3, 'Frasparket sidelengs.'], lar: [3, 'Lav stilling.'] },
+    klatring: { underarmer: [3, 'Grep og heng.'], rygg: [3, 'Trekk.'], skuldre: [2, 'Stabilitet i heng.'], armer: [2, 'Trekk.'] },
+    golf: { sete: [3, 'Rotasjon og kraft i svingen.'], korsrygg: [2, 'Vern mot ryggsmerter.'] }, alpint: { lar: [3, 'Lav stilling gjennom svingene.'], sete: [3, 'Stabile knær.'] },
+    turn: { skuldre: [3, 'Støtte og sving.'], armer: [2, 'Støtte.'] }, dans: { legger: [3, 'Tå og hopp.'], sete: [2, 'Balanse.'] },
+    lop: { legger: [3, 'Hvert steg. Vern mot akilles- og leggplager.'], baklar: [2, 'Fart og vern mot strekk.'] }, maraton: { legger: [3, 'Tåler mange steg.'] },
+    orientering: { legger: [3, 'Ujevnt terreng og ankler.'] }, tennis: { underarmer: [3, 'Vern mot tennisalbue.'] }, padel: { underarmer: [2, 'Grep og håndledd.'] },
+  };
+  // Hva hvert mål krever (samme områder som kroppsmålene i appen).
+  const GOAL_FOCUS = {
+    styrke: ['lar', 'sete', 'rygg', 'korsrygg', 'bryst', 'skuldre'], utholdenhet: ['hjerte', 'lar', 'legger', 'core'], vektned: ['lar', 'sete', 'rygg', 'core', 'hjerte'],
+    vektklasse: ['core', 'mage', 'lar', 'rygg', 'hjerte'], helse: ['lar', 'sete', 'rygg', 'core', 'hjerte'],
+    konkurranse: ['core', 'mage', 'lar', 'rygg', 'hjerte'], kropp: ['skuldre', 'bryst', 'rygg', 'lar', 'sete', 'core'], kondisjon: ['hjerte', 'lar', 'legger', 'core'],
+    fysikk: ['skuldre', 'bryst', 'armer', 'rygg', 'mage', 'lar'],
+  };
+  const GOAL_WHY = { styrke: 'Målet ditt er styrke', utholdenhet: 'Målet ditt er utholdenhet', vektned: 'Målet ditt er bedre kroppssammensetning', vektklasse: 'Målet ditt er vektklasse',
+    helse: 'Målet ditt er helse og trivsel', konkurranse: 'Målet ditt er vektklasse', kropp: 'Målet ditt er kroppssammensetning', kondisjon: 'Målet ditt er kondisjon', fysikk: 'Målet ditt er fysikk' };
+  const BODY_TIP = {
+    skuldre: 'Skulderpress, sidehev og utadrotasjon med strikk 2 ganger i uka.', nakke: 'Nakkebøy med strikk og shrugs et par ganger i uka.',
+    bryst: 'Benkpress eller armhevinger 2 ganger i uka.', armer: 'Curl og triceps etter overkroppsøkta.', underarmer: 'Markløft, bondegange eller heng i stanga.',
+    mage: '10 minutter mage etter to økter i uka.', core: 'Planke, sideplanke og pallof press etter økta.', rygg: 'Roing og nedtrekk eller pull-ups 2 ganger i uka.',
+    korsrygg: 'Rygghev og rumensk markløft med lett vekt.', sete: 'Hoftehev og utfall 2 ganger i uka.', lar: 'Knebøy eller utfall 2 ganger i uka.',
+    baklar: 'Nordic curls og rumensk markløft. 2 korte økter i uka holder.', legger: 'Tåhev på trapp, gjerne på ett bein, etter løping eller styrke.', hjerte: 'Legg inn 2 rolige turer i uka, og én med intervaller.',
+  };
+  const BODY_NAME = { nakke: 'Nakke', skuldre: 'Skuldre', bryst: 'Bryst', armer: 'Armer', underarmer: 'Underarmer og grep', mage: 'Mage', core: 'Core', rygg: 'Rygg',
+    korsrygg: 'Korsrygg', sete: 'Sete', lar: 'Forside lår', baklar: 'Bakside lår', legger: 'Legger', hjerte: 'Hjerte og kondisjon' };
+  // Hvilke områder idretten og målet krever, med vekt og begrunnelse.
+  function bodyDemands(sportId, goal, bodyGoal) {
+    const sp = sportOf(sportId);
+    const out = {};
+    for (const d of SPORT_DEMANDS[sp.kind] || SPORT_DEMANDS.mosjon) out[d.k] = { k: d.k, w: d.w, why: d.why, from: 'sport' };
+    for (const [k, v] of Object.entries(SPORT_EXTRA[sp.id] || {})) if (!out[k] || out[k].w <= v[0]) out[k] = { k, w: v[0], why: v[1], from: 'sport' };
+    const g = (bodyGoal && GOAL_FOCUS[bodyGoal]) ? bodyGoal : goal && goal !== 'prestasjon' ? goal : null;
+    for (const k of (g && GOAL_FOCUS[g]) || []) {
+      if (k === 'mage') continue;
+      if (out[k]) { if (out[k].w < 2) out[k].w = 2; out[k].goal = true; } else out[k] = { k, w: 2, why: GOAL_WHY[g] || 'Viktig for målet ditt', from: 'goal', goal: true };
+    }
+    return { sport: sp, goal: g, list: Object.values(out).sort((a, b) => b.w - a.w) };
+  }
+  // Sammenligner det som er trent siste 4 uker (regionProgress) med det idretten og målet krever.
+  // Forventet nivå: avgjørende 0,35, viktig 0,25, nyttig 0,12 (andel av full farge, ca. 40 effektive sett på 4 uker).
+  // I tillegg: ubalanse mellom forside og bakside lår og mellom press og trekk.
+  function bodyBalance(rp, sportId, goal, bodyGoal, injuries) {
+    const dem = bodyDemands(sportId, goal, bodyGoal);
+    const lv = (rp && rp.lv) || {};
+    const exp = { 3: 0.35, 2: 0.25, 1: 0.12 };
+    const injK = new Set((injuries || []).map((x) => x.k).filter(Boolean));
+    const enough = rp && rp.sessions >= 3;
+    let got = 0, max = 0;
+    const items = [];
+    for (const d of dem.list) {
+      const v = lv[d.k] == null ? 0 : lv[d.k];
+      const e = exp[d.w];
+      max += d.w; got += d.w * Math.min(1, v / e);
+      if (!enough || v >= e) continue;
+      items.push({ k: d.k, name: BODY_NAME[d.k], w: d.w, lv: v, need: e, why: d.why, from: d.from, inj: injK.has(d.k),
+        level: v <= 0.02 ? 'ikke' : v < e / 2 ? 'lite' : 'litt', tip: BODY_TIP[d.k], gap: (e - v) / e * d.w });
+    }
+    items.sort((a, b) => b.gap - a.gap);
+    const pairs = [];
+    if (enough) {
+      if (lv.lar >= 0.3 && (lv.baklar || 0) < lv.lar * 0.5) pairs.push({ a: 'lar', b: 'baklar', text: 'Forside lår er trent mye mer enn baksiden. Det øker risikoen for strekk bak på låret.', tip: BODY_TIP.baklar });
+      const push = Math.max(lv.bryst || 0, lv.skuldre || 0), pull = lv.rygg || 0;
+      if (push >= 0.3 && pull < push * 0.5) pairs.push({ a: 'bryst', b: 'rygg', text: 'Mye mer press enn trekk. Det kan gi framoverbøyde skuldre og skulderplager.', tip: BODY_TIP.rygg });
+    }
+    const strong = dem.list.filter((d) => (lv[d.k] || 0) >= exp[d.w]).map((d) => ({ k: d.k, name: BODY_NAME[d.k], lv: lv[d.k] }));
+    return { sport: dem.sport, goal: dem.goal, demands: dem.list, items, pairs, strong, enough: !!enough, score: max ? Math.round(got / max * 100) : null };
+  }
+
   // ---------- Rundetimer (som en bokseklokke) ----------
   // cfg: { rounds, work, rest, warn, prep } i sekunder. Gir fasen ved et gitt antall sekunder siden start:
   // prep (nedtelling før første runde), work, rest, done. left = sekunder igjen av fasen, warn = varseltiden før rundeslutt.
@@ -3648,7 +3755,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, athleteType, TESTS, TEST_CATS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, sleepNeed, holistic, energyGap, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, sleepNeed, holistic, energyGap, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, bodyDemands, bodyBalance, BODY_TIP, BODY_NAME, SPORT_DEMANDS,  sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,

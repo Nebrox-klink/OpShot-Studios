@@ -14,6 +14,8 @@ const crypto = require('node:crypto');
 const PC = require('../app/model.js');
 let popCache = null;
 const CT = require('./coachtools.js');
+let EXLIB = null; // Øvelsesbanken (muskelgrupper per bevegelsesmønster), lastes første gang coachen åpner Kropp.
+function exLib() { if (!EXLIB) { try { EXLIB = require('../app/exercises.js'); } catch (e) { EXLIB = false; } } return EXLIB || null; }
 const SO = require('./social.js');
 const ACT = require('./activity.js');
 const { createFood } = require('./food.js');
@@ -254,6 +256,43 @@ function summaryOf(db, athleteId) {
   out.nextWeekPlanned = (db.plans[athleteId] || []).filter((x) => x.date >= nextFrom && x.date <= PC.addDays(nextFrom, 6)).length;
   out.insights = CT.insightsOf(out);
   return out;
+}
+
+// Kropp for coachen: hvilke muskelgrupper som er trent siste 4 uker (samme utregning som utøverens 3D-figur),
+// og hva som henger etter mot det idretten og målet krever. Private notater på økter brukes ikke.
+const INJ_RX = [[/skulder/i, 'skuldre'], [/nakke/i, 'nakke'], [/bryst|ribb/i, 'bryst'], [/arm|albue/i, 'armer'], [/hånd/i, 'underarmer'], [/mage|lyske|hofteledd/i, 'core'],
+  [/korsrygg/i, 'korsrygg'], [/rygg/i, 'rygg'], [/hofte|sete/i, 'sete'], [/baksiden av låret|hamstring/i, 'baklar'], [/lår|kne/i, 'lar'], [/legg|akilles|ankel|fot/i, 'legger']];
+function bodyOf(db, athleteId) {
+  const state = db.data[athleteId];
+  if (!state) return { empty: true };
+  const today = PC.dayKey(new Date());
+  const ath = state.athlete || {};
+  const plans = db.plans[athleteId] || [];
+  const L = exLib();
+  const pats = L ? new Set(L.patternList()) : null;
+  const from = PC.addDays(today, -56);
+  const sessions = (state.sessions || []).filter((s) => s && s.date >= from).map((s) => Object.assign({}, s, { note: '' }));
+  const w = (state.weighIns || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+  let need = null;
+  try { need = PC.energyNeeds(ath, today); } catch (e) { need = null; }
+  const injuries = (state.injuries || []).filter((i) => i && i.status !== 'gjenopptatt').map((i) => {
+    const hit = INJ_RX.find(([re]) => re.test(i.area || ''));
+    return { area: String(i.area || '').slice(0, 80), status: i.status, severity: i.severity, startDate: i.startDate, k: hit ? hit[1] : null };
+  });
+  let rp;
+  try {
+    rp = PC.regionProgress(Object.assign({}, state, { sessions }), today, [], {
+      exercisesOf: (s) => s.exercises || ((s.planId && plans.find((x) => x.id === s.planId)) || {}).exercises,
+      musclesOf: (e) => (pats && e.p && pats.has(e.p) ? L.anim(e.p).muscles : null),
+      weightKg: (w && Number(w.kg)) || Number(ath.weightKg) || null, kcalNeed: need && need.kcal,
+    });
+  } catch (e) { return { empty: true, error: true }; }
+  const balance = PC.bodyBalance(rp, ath.sport, ath.goal, ath.bodyGoal, injuries);
+  for (const it of balance.items) rp.low[it.k] = 1;
+  const contrib = {};
+  for (const [k, v] of Object.entries(rp.contrib || {})) contrib[k] = v.slice(0, 3);
+  return { sex: ath.sex === 'kvinne' ? 'kvinne' : '', sport: balance.sport.label || ath.sport || '', injuries,
+    rp: { lv: rp.lv, trend: rp.trend, low: rp.low, sets: rp.sets, contrib, sessions: rp.sessions, mapped: rp.mapped }, balance };
 }
 
 // Kartleggingen fra første innlogging, vurdert per område. Coachen ser vurderingen og enkeltsvarene som bør tas opp.
@@ -1505,6 +1544,15 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       if (!link) throw new HttpError(403, 'Utøveren har ikke godkjent tilgang til deg');
       if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Trener for å se denne utøveren.');
       return send(res, 200, { summary: summaryOf(db, sumMatch[1]) });
+    }
+
+    const bodyMatch = /^\/api\/athletes\/([\w-]+)\/body$/.exec(p);
+    if (m === 'GET' && bodyMatch) {
+      const u = requireUser(req);
+      const link = db.links.find((l) => l.athleteId === bodyMatch[1] && l.followerId === u.id && l.status === 'approved');
+      if (!link) throw new HttpError(403, 'Utøveren har ikke godkjent tilgang til deg');
+      if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Trener for å se denne utøveren.');
+      return send(res, 200, { body: bodyOf(db, bodyMatch[1]) });
     }
 
     throw new HttpError(404, 'Finnes ikke');

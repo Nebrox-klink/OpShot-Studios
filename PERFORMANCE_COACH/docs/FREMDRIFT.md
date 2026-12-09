@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v154 Coach: ny fane Kropp i utøverprofilen med 3D-figuren, prosent for hvor godt treningen dekker idretten og målet, områder som bør få mer fokus (med begrunnelse, tips, Sett som fokus og Send forslag), ubalanse (forside/bakside lår, press/trekk) og godt dekkede områder. Serveren regner ut uten private notater. Utøverens egen 3D-figur bruker samme idrettskrav.
 - v153 Coach i samme stil som utøver: utøverprofilen har samme dagsformkort som Hjem og kapselknapper (Melding, Plan, Vurder, Juster). Snarveiene på Oppfølging bruker samme kapsler.
 - v152 Coach: knapp for å legge til utøver øverst på Hjem og Oppfølging, egen flis i oversikten og et ark med stegene og koden.
 - v151: «Spiser for lite» regnes nå som energitilgjengelighet (inntak minus trening og fysisk jobb, per kg fettfri masse): 45+ er nok, 30–45 redusert (greit kortvarig eller i planlagt vektnedgang), under 30 er lav (IOC RED-S). Under 18 år er grensen 40. Fettfri masse fra målt fettprosent, ellers Boer-formelen. Teksten sier hvor mange kcal mer per dag som trengs.
