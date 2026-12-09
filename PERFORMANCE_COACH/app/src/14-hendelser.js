@@ -369,7 +369,7 @@
   async function handleAction(btn, e) {
     const action = btn.dataset.action;
     const id = btn.dataset.id;
-    if (action && action.startsWith('ws-')) { wsAct(action, id, btn); return; }
+    if (action && (action.startsWith('ws-') || action.startsWith('ev-'))) { wsAct(action, id, btn); return; }
     if (action === 'chat-open') { closeSheet(); Chat.open(id); return; }
     if (action === 'pro-pick') { proPick = id; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     if (action === 'intro-open') { Intro.open(); return; }

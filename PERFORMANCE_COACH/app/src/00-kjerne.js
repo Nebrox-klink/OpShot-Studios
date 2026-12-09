@@ -158,7 +158,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '146'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '147'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -245,7 +245,7 @@
     if ((!out.foodRecent || !out.foodRecent.length) && local.foodRecent) out.foodRecent = local.foodRecent;
     if ((!out.periods || !out.periods.length) && local.periods) out.periods = local.periods;
     if (!out.cycleLog && local.cycleLog) out.cycleLog = local.cycleLog;
-    for (const k of ['normalWeek', 'weekPlans', 'weekTemplates']) if (!out[k] && local[k]) out[k] = local[k];
+    for (const k of ['normalWeek', 'weekPlans', 'weekTemplates', 'events']) if (!out[k] && local[k]) out[k] = local[k];
     if (!out.menoLog && local.menoLog) out.menoLog = local.menoLog;
     if (local.profile && (!out.profile || String(local.profile.at || '') >= String(out.profile.at || ''))) out.profile = local.profile;
     if (local.athlete && local.athlete.name) out.athlete = Object.assign({}, out.athlete, local.athlete);

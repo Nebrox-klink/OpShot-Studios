@@ -28,7 +28,7 @@
   }
   function wsCompute(mon, days) {
     const s = wsSource(mon);
-    const r = PC.weekStructure(state, { today: today(), monday: mon, days: days || s.days, trainTime: state.normalWeek && state.normalWeek.trainTime });
+    const r = PC.weekStructure(state, { today: today(), monday: mon, days: days || s.days, trainTime: state.normalWeek && state.normalWeek.trainTime, events: state.events || [] });
     r.src = s;
     return r;
   }
@@ -45,7 +45,7 @@
     const r = wsCompute(weekStartOf(t));
     const bars = r.days.map((d, i) => `<i class="l-${d.load}${d.date === t ? ' now' : ''}" style="--i:${i}"></i>`).join('');
     return { body: `<span class="fh-wk" aria-hidden="true">${bars}</span>`,
-      foot: state.normalWeek ? `<b>${r.sessions}</b><small>${esc(tr(r.sessions === 1 ? 'økt' : 'økter'))}</small>` : `<b>${esc(tr('Ny'))}</b><small>${esc(tr('Lag uka'))}</small>` };
+      foot: evCapFoot() || (state.normalWeek ? `<b>${r.sessions}</b><small>${esc(tr(r.sessions === 1 ? 'økt' : 'økter'))}</small>` : `<b>${esc(tr('Ny'))}</b><small>${esc(tr('Lag uka'))}</small>`) };
   }
 
   // En dag som en tidslinje fra 05 til 24: søvn i endene, faste ting, trening og måltider.
@@ -68,7 +68,9 @@
     const tr0 = d.items[0];
     const fixed = (d.blocks.filter((b) => b.kind !== 'trening' && b.kind !== 'reise').concat(d.blocks.filter((b) => b.kind === 'reise'))).slice(0, 1).map((b) => `${b.title || tr(PC.WS_KINDS[b.kind].label)} ${b.from}–${b.to}`);
     const parts = [];
-    if (tr0) parts.push(`<b>${esc(tr(tr0.title))}</b> ${esc(tr0.from)}`);
+    if (tr0 && tr0.event) parts.push(`<b class="ev-b">${esc(tr0.title)}</b> ${esc(tr0.from)}`);
+    else if (tr0) parts.push(`<b>${esc(tr(tr0.title))}</b> ${esc(tr0.from)}`);
+    else if (d.phase === 'etter') parts.push(`<b>${esc(tr('Hvile etter konkurransen'))}</b>`);
     else parts.push(`<b>${esc(tr(d.busy ? (d.why === 'hendelse' ? 'Hendelse, hvile' : 'Reisedag, hvile') : 'Hviledag'))}</b>`);
     if (fixed.length) parts.push(esc(fixed[0]));
     return parts.join(' · ');
@@ -85,7 +87,7 @@
       <button type="button" class="iconbtn" data-action="ws-week" data-id="-1" aria-label="${esc(tr('Forrige uke'))}">${glyph('left')}</button>
       <div class="ws-nav-t"><b>${esc(tr('Uke'))} ${wsWeekNo(mon)}</b><small>${esc(range)}</small></div>
       <button type="button" class="iconbtn" data-action="ws-week" data-id="1" aria-label="${esc(tr('Neste uke'))}">${glyph('right')}</button></div>
-      <div class="ws-src"><span class="pill${r.src.kind === 'standard' ? '' : ' ok'}">${esc(tr(srcTxt))}</span>${mon !== cur ? `<button type="button" class="pill" data-action="ws-week" data-id="0">${esc(tr('Til denne uka'))}</button>` : ''}</div>`;
+      <div class="ws-src"><button type="button" class="pill ev-pill" data-sub="kalender">${glyph('calendar')} ${esc(tr('Kalender'))}</button><span class="pill${r.src.kind === 'standard' ? '' : ' ok'}">${esc(tr(srcTxt))}</span>${mon !== cur ? `<button type="button" class="pill" data-action="ws-week" data-id="0">${esc(tr('Til denne uka'))}</button>` : ''}</div>`;
     const prec = `<section class="ws-prec">
       <span class="ws-prec-bars" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<i class="${i < r.weeksLogged ? 'on' : ''}"></i>`).join('')}</span>
       <span><b>${esc(tr(r.weeksLogged >= 4 ? 'Bygget på treningsloggen din' : 'Et forslag ut fra kartlegging og mål'))}</b>
@@ -100,7 +102,7 @@
     const rows = r.days.map((d, i) => `<button type="button" class="ws-row${d.date === today() ? ' today' : ''}" data-open-sheet="ws-day" data-id="${i}" style="--i:${i}">
       <span class="ws-dn">${esc(tr(WS_DS[i]))}<small>${Number(d.date.slice(8))}.</small></span>
       <span class="ws-mid">${wsTrack(d, d.date === today())}<span class="ws-line">${wsDayLine(d)}</span></span>
-      <span class="ws-load l-${d.load}">${esc(tr(WS_LOAD[d.load]))}</span></button>`).join('');
+      <span class="ws-load l-${d.load}">${esc(tr(d.comp ? 'Kamp' : d.phase === 'taper' && d.load !== 'hvile' ? 'Ned' : WS_LOAD[d.load]))}</span></button>`).join('');
     const legend = [['sleep', 'Søvn', 'moon'], ['k-skole', 'Skole/jobb', 'book'], ['k-reise', 'Reise', 'car'], ['k-hendelse', 'Hendelse', 'party'], ['k-trening', 'Trening', 'strength'], ['meal', 'Måltid', 'food']]
       .map(([c, l]) => `<span class="ws-lg"><i class="${c}"></i>${esc(tr(l))}</span>`).join('');
     const tips = r.tips.map((x) => `<li class="pat-row${x.warn ? ' warn' : ''}"><span class="pat-ic" aria-hidden="true">${glyph(x.key === 'sleep' ? 'moon' : x.warn ? 'alert' : 'bulb')}</span>
@@ -109,6 +111,7 @@
     return `${subHead('Ukestruktur')}
       ${nav}
       ${setupCta}
+      ${evFocusHtml(r)}
       ${prec}
       ${stats}
       <section class="card ws-board">${axis}${rows}<div class="ws-legend">${legend}</div>
@@ -250,6 +253,7 @@
 
   // Arkene får innholdet sitt herfra. Endringer tegner bare innholdet på nytt, ikke hele arket.
   function wsSheet(kind, extra) {
+    if (kind.startsWith('ev-')) return evSheet(kind, extra);
     if (kind === 'ws-day') {
       const i = Number(extra) || 0;
       const mon = wsMonday();
@@ -280,6 +284,7 @@
   }
 
   async function wsAct(action, id, btn) {
+    if (action.startsWith('ev-')) { evAct(action, id, btn); return; }
     const mon = wsMonday();
     if (action === 'ws-week') {
       WS.week = id === '0' ? null : PC.addDays(mon, 7 * Number(id));
@@ -410,3 +415,186 @@
     if (el.dataset.wsSname != null && WS.setup) WS.setup.fixedName = el.value.slice(0, 40);
   });
 
+  // ---------- Kalender: konkurranser, kamper og hendelser fremover ----------
+  // Uka bygges rundt det som står her: nedtrapping før hovedmål, aktivering dagen før og rolig dag etter.
+  const EV_IC = { konkurranse: 'star', kamp: 'users', stevne: 'run', turnering: 'star', test: 'trend', hendelse: 'party', reise: 'plane' };
+  const EV_IDEAS = { kamp: ['Seriekamp', 'Treningskamp', 'Cupkamp'], konkurranse: ['Mesterskap', 'Løp', 'Kretsmesterskap'], stevne: ['Stevne', 'Friidrettsstevne', 'Svømmestevne'],
+    turnering: ['Turnering', 'Cup'], test: ['Testdag', 'Fysisk test'], hendelse: PC.WS_EVENTS, reise: ['Ferie', 'Jobbreise', 'Treningsleir'] };
+  const EVC = { month: null };
+  const evList = () => (state.events || []).filter((e) => e && e.date).sort((a, b) => a.date.localeCompare(b.date));
+  const evSport = (e) => !!(PC.EV_KINDS[e.kind] && PC.EV_KINDS[e.kind].sport);
+  const evEnd = (e) => (e.end && e.end >= e.date ? e.end : e.date);
+  const evDays = (d) => PC.daysBetween(today(), d);
+  const evWhen = (n) => (n === 0 ? tr('I dag') : n === 1 ? tr('I morgen') : n < 0 ? tr('Ferdig') : `${tr('om')} ${n} ${tr('dager')}`);
+  function evNext() { const t = today(); return evList().find((e) => evSport(e) && evEnd(e) >= t) || null; }
+  // Fase for en dato, til fargene i kalenderen.
+  function evPhaseOn(date) {
+    const L = evList();
+    if (L.some((e) => evSport(e) && e.date <= date && evEnd(e) >= date)) return 'konk';
+    if (L.some((e) => !evSport(e) && e.date <= date && evEnd(e) >= date)) return 'hend';
+    const nx = L.find((e) => evSport(e) && e.date > date);
+    if (nx && (nx.prio || 'B') === 'A' && PC.daysBetween(date, nx.date) <= 14) return 'taper';
+    return '';
+  }
+
+  function evCapFoot() {
+    const nx = evNext();
+    if (!nx) return null;
+    const n = evDays(nx.date);
+    if (n > 21) return null;
+    return n <= 0 ? `<b>${esc(tr('I dag'))}</b><small>${esc(tr(PC.EV_KINDS[nx.kind].label))}</small>` : `<b>${n}</b><small>${esc(tr(n === 1 ? 'dag igjen' : 'dager igjen'))}</small>`;
+  }
+
+  function evFocusHtml(r) {
+    const f = r && r.focus;
+    if (!f || f.days > 56) return '';
+    const e = f.ev;
+    return `<button type="button" class="card tap ev-focus ph-${f.phase}" data-sub="kalender">
+      <span class="ev-count"><b>${f.days <= 0 ? '!' : f.days}</b><small>${esc(tr(f.days <= 0 ? 'i dag' : f.days === 1 ? 'dag' : 'dager'))}</small></span>
+      <span class="ev-ft"><b>${esc(e.title || tr(PC.EV_KINDS[e.kind].label))}</b><small>${esc(tr(PC.EV_PHASE[f.phase]))}</small></span><span class="chev">›</span></button>`;
+  }
+
+  function viewKalender() {
+    const t = today();
+    const m0 = EVC.month || t.slice(0, 7) + '-01';
+    const first = new Date(m0 + 'T12:00:00');
+    const title = first.toLocaleDateString(LOC, { month: 'long', year: 'numeric' });
+    const start = weekStartOf(m0);
+    const L = evList();
+    const cells = [];
+    for (let k = 0; k < 42; k++) {
+      const d = PC.addDays(start, k);
+      if (k >= 35 && d.slice(0, 7) !== m0.slice(0, 7)) break;
+      const on = L.filter((e) => e.date <= d && evEnd(e) >= d);
+      const ph = evPhaseOn(d);
+      const dots = on.slice(0, 3).map((e) => `<i class="ev-dot ${evSport(e) ? 'sp p-' + (e.prio || 'B') : 'k-' + (e.kind === 'reise' ? 'jobbreise' : 'hendelse')}"></i>`).join('');
+      cells.push(`<button type="button" class="ev-cell${d.slice(0, 7) !== m0.slice(0, 7) ? ' out' : ''}${d === t ? ' today' : ''}${ph ? ' ph-' + ph : ''}${d < t ? ' past' : ''}" data-action="ev-day" data-id="${d}" aria-label="${esc(shortDate(d, { weekday: 'long', day: 'numeric', month: 'long' }))}${on.length ? ': ' + esc(on.map((e) => e.title || tr(PC.EV_KINDS[e.kind].label)).join(', ')) : ''}">
+        <span>${Number(d.slice(8))}</span><span class="ev-dots">${dots}</span></button>`);
+    }
+    const nx = evNext();
+    const hero = nx ? (() => {
+      const n = evDays(nx.date);
+      const pr = PC.EV_PRIO[nx.prio || 'B'];
+      const r = wsCompute(weekStartOf(t));
+      const ph = r.focus && r.focus.ev === nx ? r.focus.phase : 'vanlig';
+      const pct = nx.prio === 'A' ? Math.max(0, Math.min(1, 1 - n / 56)) : Math.max(0, Math.min(1, 1 - n / 14));
+      return `<section class="card ev-hero"><span class="ev-ring" style="--p:${Math.round(pct * 100)}%"><b>${n <= 0 ? '0' : n}</b><small>${esc(tr(n === 1 ? 'dag' : 'dager'))}</small></span>
+        <span class="ev-ht"><small class="ev-kicker">${esc(tr('Neste'))} · ${esc(tr(pr.label))}</small><b>${esc(nx.title || tr(PC.EV_KINDS[nx.kind].label))}</b>
+        <small>${esc(shortDate(nx.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${nx.time ? ` ${esc(tr('kl.'))} ${esc(nx.time)}` : ''}</small>
+        <span class="ev-phase ph-${ph}">${esc(tr(PC.EV_PHASE[ph]))}</span></span></section>`;
+    })() : `<section class="card ev-empty"><span class="ws-cta-ic" aria-hidden="true">${glyph('calendar')}</span><span><b>${esc(tr('Har du noe viktig fremover?'))}</b>
+        <small>${esc(tr('Legg inn kamper, konkurranser, stevner og hendelser. Appen trapper ned treningen før det viktigste og gjør uka rolig rundt bryllup, reiser og eksamen.'))}</small></span></section>`;
+    const up = L.filter((e) => evEnd(e) >= t).slice(0, 12).map((e) => {
+      const n = evDays(e.date);
+      return `<button type="button" class="ev-row" data-action="ev-edit" data-id="${esc(e.id)}">
+        <span class="ev-date"><b>${Number(e.date.slice(8))}</b><small>${esc(shortDate(e.date, { month: 'short' }))}</small></span>
+        <span class="ev-ic ${evSport(e) ? 'sp' : 'k-' + (e.kind === 'reise' ? 'jobbreise' : 'hendelse')}" aria-hidden="true">${glyph(EV_IC[e.kind] || 'calendar')}</span>
+        <span class="ev-rt"><b>${esc(e.title || tr(PC.EV_KINDS[e.kind].label))}</b><small>${esc(tr(PC.EV_KINDS[e.kind].label))}${evSport(e) ? ` · ${esc(tr(PC.EV_PRIO[e.prio || 'B'].label))}` : ''}${e.end && e.end > e.date ? ` · ${tr('til')} ${esc(shortDate(e.end, { day: 'numeric', month: 'short' }))}` : ''}</small></span>
+        <span class="ev-in${n <= 7 ? ' soon' : ''}">${esc(evWhen(n))}</span></button>`;
+    }).join('');
+    return `${subHead('Kalender')}
+      ${hero}
+      <button type="button" class="btn block" data-action="ev-new">+ ${esc(tr('Legg til kamp, konkurranse eller hendelse'))}</button>
+      <section class="card ev-cal">
+        <div class="ws-nav ev-nav"><button type="button" class="iconbtn" data-action="ev-month" data-id="-1" aria-label="${esc(tr('Forrige måned'))}">${glyph('left')}</button>
+          <div class="ws-nav-t"><b>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</b>${m0.slice(0, 7) !== t.slice(0, 7) ? `<button type="button" class="back small" data-action="ev-month" data-id="0">${esc(tr('Til i dag'))}</button>` : ''}</div>
+          <button type="button" class="iconbtn" data-action="ev-month" data-id="1" aria-label="${esc(tr('Neste måned'))}">${glyph('right')}</button></div>
+        <div class="ev-grid">${WS_DS.map((x) => `<span class="ev-wd">${esc(tr(x))}</span>`).join('')}${cells.join('')}</div>
+        <div class="ws-legend"><span class="ws-lg"><i class="ev-lg-a"></i>${esc(tr('Hovedmål'))}</span><span class="ws-lg"><i class="ev-lg-b"></i>${esc(tr('Kamp eller konkurranse'))}</span>
+          <span class="ws-lg"><i class="k-hendelse"></i>${esc(tr('Hendelse'))}</span><span class="ws-lg"><i class="ev-lg-t"></i>${esc(tr('Nedtrapping'))}</span></div>
+        <p class="tiny muted ws-hint">${esc(tr('Trykk på en dag for å legge til eller endre.'))}</p></section>
+      ${up ? `<h2>${esc(tr('Kommende'))}</h2><section class="card ev-list">${up}</section>` : ''}
+      <details class="card adv-ev ev-how"><summary>${esc(tr('Slik bygger appen uka rundt konkurranser'))}</summary>
+        <ul><li>${esc(tr('Hovedmål: to uker med nedtrapping. Mengden går ned med 40–60 prosent, men farten og antall økter holdes.'))}<small>Bosquet mfl. 2007, Med Sci Sports Exerc</small></li>
+        <li>${esc(tr('Viktige kamper: et par lettere dager før, ingen harde økter dagen før.'))}</li>
+        <li>${esc(tr('Dagen før: kort aktivering med noen raske drag. Dagen etter: rolig restitusjon.'))}</li>
+        <li>${esc(tr('Hendelser og lange reiser blir hviledager, og øktene flyttes til dager med plass.'))}</li></ul></details>`;
+  }
+
+  // Ark: ny eller endre hendelse.
+  function evBody() {
+    const e = WS.ev;
+    const kinds = Object.keys(PC.EV_KINDS);
+    const sp = PC.EV_KINDS[e.kind].sport;
+    const quick = [[7, '1 uke'], [14, '2 uker'], [28, '4 uker'], [56, '8 uker']];
+    return `<p class="nf-q" style="margin-top:0">${esc(tr('Hva er det?'))}</p>
+      <div class="ev-kinds">${kinds.map((k) => `<button type="button" class="ws-add ${PC.EV_KINDS[k].sport ? 'k-trening' : k === 'reise' ? 'k-jobbreise' : 'k-hendelse'}${e.kind === k ? ' on' : ''}" data-action="ev-kind" data-id="${k}">${glyph(EV_IC[k])}<span>${esc(tr(PC.EV_KINDS[k].label))}</span></button>`).join('')}</div>
+      <input class="nf-big" type="text" maxlength="40" placeholder="${esc(tr('Navn, for eksempel'))} ${esc(tr((EV_IDEAS[e.kind] || [''])[0]))}" value="${esc(e.title)}" data-ev-f="title" autocomplete="off">
+      <div class="nf-ideas">${(EV_IDEAS[e.kind] || []).map((x) => `<button type="button" class="idea" data-action="ev-title" data-v="${esc(tr(x))}">${esc(tr(x))}</button>`).join('')}</div>
+      <p class="nf-q">${esc(tr('Når?'))}</p>
+      <div class="ws-times"><label class="ws-time"><span>${esc(tr('Dato'))}</span><input type="date" value="${esc(e.date)}" min="${today()}" data-ev-f="date"></label>
+        <label class="ws-time"><span>${esc(tr('Klokkeslett (valgfritt)'))}</span><input type="time" step="900" value="${esc(e.time || '')}" data-ev-f="time"></label></div>
+      <div class="pq pk-wrap ev-quick">${quick.map(([n, l]) => `<button type="button" class="pk-c" data-action="ev-in" data-id="${n}"><span>${esc(tr('Om'))} ${esc(tr(l))}</span></button>`).join('')}</div>
+      <label class="ev-multi"><input type="checkbox" data-ev-f="multi" ${e.multi ? 'checked' : ''}><span>${esc(tr('Varer flere dager'))}</span></label>
+      ${e.multi ? `<div class="ws-times"><label class="ws-time"><span>${esc(tr('Siste dag'))}</span><input type="date" value="${esc(e.end || e.date)}" min="${esc(e.date)}" data-ev-f="end"></label></div>` : ''}
+      ${sp ? `<p class="nf-q">${esc(tr('Hvor viktig er den?'))}</p>
+        <div class="pq pk-col">${Object.entries(PC.EV_PRIO).map(([k, v]) => `<button type="button" class="pk-c${e.prio === k ? ' on' : ''}" data-action="ev-prio" data-id="${k}"><span>${esc(tr(v.label))}<small>${esc(tr(v.sub))}</small></span></button>`).join('')}</div>` : ''}
+      <button type="button" class="btn block nf-go" data-action="ev-save">${esc(tr(e.id ? 'Lagre endringer' : 'Legg til'))}</button>
+      ${e.id ? `<button type="button" class="btn block ghost" data-action="ev-del" style="margin-top:8px;color:var(--red)">${esc(tr('Slett'))}</button>` : ''}`;
+  }
+  function evDayBody(date) {
+    const on = evList().filter((e) => e.date <= date && evEnd(e) >= date);
+    return `${on.map((e) => `<button type="button" class="ev-row" data-action="ev-edit" data-id="${esc(e.id)}">
+        <span class="ev-ic ${evSport(e) ? 'sp' : 'k-hendelse'}" aria-hidden="true">${glyph(EV_IC[e.kind] || 'calendar')}</span>
+        <span class="ev-rt"><b>${esc(e.title || tr(PC.EV_KINDS[e.kind].label))}</b><small>${esc(tr(PC.EV_KINDS[e.kind].label))}${e.time ? ` · ${esc(e.time)}` : ''}</small></span><span class="chev">›</span></button>`).join('')}
+      <button type="button" class="btn block" data-action="ev-new" data-id="${esc(date)}" style="margin-top:12px">+ ${esc(tr('Legg til på denne dagen'))}</button>`;
+  }
+  function evSheet(kind, extra) {
+    if (kind === 'ev-new') {
+      const ex = extra && extra.id ? (state.events || []).find((x) => x.id === extra.id) : null;
+      WS.ev = ex ? Object.assign({ multi: !!(ex.end && ex.end > ex.date) }, wsClone(ex)) : { kind: 'kamp', title: '', date: (extra && extra.date) || PC.addDays(today(), 14), time: '', prio: 'B', multi: false, end: '' };
+      return [tr(ex ? 'Endre' : 'Legg til i kalenderen'), `<div id="ws-sheet">${evBody()}</div>`];
+    }
+    if (kind === 'ev-day') return [shortDate(extra, { weekday: 'long', day: 'numeric', month: 'long' }), `<div id="ws-sheet">${evDayBody(extra)}</div>`];
+    return null;
+  }
+
+  function evAct(action, id, btn) {
+    if (action === 'ev-month') {
+      const m = EVC.month || today().slice(0, 7) + '-01';
+      if (id === '0') EVC.month = null;
+      else { const d = new Date(m + 'T12:00:00'); d.setMonth(d.getMonth() + Number(id)); EVC.month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; }
+      render(); return;
+    }
+    if (action === 'ev-day') {
+      const on = evList().filter((e) => e.date <= id && evEnd(e) >= id);
+      if (on.length) openSheet('ev-day', id); else if (id >= today()) openSheet('ev-new', { date: id }); else toast(tr('Velg en dag fremover'));
+      return;
+    }
+    if (action === 'ev-new') { openSheet('ev-new', id ? { date: id } : null); return; }
+    if (action === 'ev-edit') { openSheet('ev-new', { id }); return; }
+    const e = WS.ev;
+    if (!e) return;
+    if (action === 'ev-kind') { e.kind = id; if (!PC.EV_KINDS[id].sport) e.prio = 'B'; wsPaint(evBody); return; }
+    if (action === 'ev-title') { e.title = btn.dataset.v; wsPaint(evBody); return; }
+    if (action === 'ev-prio') { e.prio = id; wsPaint(evBody); return; }
+    if (action === 'ev-in') { e.date = PC.addDays(today(), Number(id)); if (e.end && e.end < e.date) e.end = e.date; wsPaint(evBody); return; }
+    if (action === 'ev-del') {
+      state.events = (state.events || []).filter((x) => x.id !== e.id);
+      WS.ev = null; touch(); closeSheet(); toast(tr('Slettet')); render(); return;
+    }
+    if (action === 'ev-save') {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date)) { toast(tr('Velg en dato'), true); return; }
+      const out = { id: e.id || uid(), kind: e.kind, title: String(e.title || '').trim().slice(0, 40), date: e.date, time: /^\d{2}:\d{2}$/.test(e.time || '') ? e.time : '',
+        end: e.multi && e.end && e.end > e.date ? e.end : '', prio: PC.EV_KINDS[e.kind].sport ? e.prio || 'B' : '' };
+      state.events = (state.events || []).filter((x) => x.id !== out.id).concat(out);
+      // Gamle hendelser ryddes bort etter et halvt år.
+      const old = PC.addDays(today(), -183);
+      state.events = state.events.filter((x) => evEnd(x) >= old).slice(-200);
+      WS.ev = null; touch(); closeSheet();
+      const n = evDays(out.date);
+      toast(PC.EV_KINDS[out.kind].sport && out.prio === 'A' && n > 14 ? tr('Lagt inn. Appen trapper ned treningen de to siste ukene før.') : tr('Lagt inn i kalenderen'));
+      render(); return;
+    }
+  }
+  document.addEventListener('change', (ev) => {
+    const el = ev.target;
+    if (!el || !el.dataset || el.dataset.evF == null || !WS.ev) return;
+    const f = el.dataset.evF;
+    if (f === 'multi') { WS.ev.multi = el.checked; if (el.checked && !WS.ev.end) WS.ev.end = PC.addDays(WS.ev.date, 1); wsPaint(evBody); return; }
+    if (f === 'title') return;
+    WS.ev[f] = el.value;
+    if (f === 'date' && WS.ev.end && WS.ev.end < el.value) WS.ev.end = el.value;
+    if (f === 'date' || f === 'end') wsPaint(evBody);
+  });
+  document.addEventListener('input', (ev) => { const el = ev.target; if (el && el.dataset && el.dataset.evF === 'title' && WS.ev) WS.ev.title = el.value.slice(0, 40); });

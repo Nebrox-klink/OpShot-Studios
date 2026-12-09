@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v147 Kalender (Oppfølging → Uka → Kalender): kamper, konkurranser, stevner, turneringer, testdager, hendelser og reiser fremover, med viktighet (Hovedmål/Viktig/Del av treningen), flerdagers hendelser, månedsvisning og nedtelling. Ukestrukturen bygges rundt kalenderen: 14 dagers nedtrapping før hovedmål (40–60 % mindre mengde, samme intensitet, Bosquet 2007), lette dager før viktige kamper, aktivering dagen før, restitusjon dagen etter, hendelser/reiser gir hviledag. Uka-kapselen teller ned når noe er under 3 uker unna.
 - v146 Ukestruktur: nytt dashboard (erstatter Vekt-kapselen, Vekt flyttet til eget kort). Normal uke-oppsett, tidslinje per dag med søvn, skole/jobb, reise, hendelser, trening og måltider, dagsredigering, maler som kan brukes på kommende uker, legg økter inn i planen. Forslag fra kartlegging og mål med en gang, fra treningsloggen etter 4 uker. Nye profiler får «Lag din normale uke» rett etter profilen, før kartleggingen. Intro nevner Uka.
 - v145 (2026-12-09): Mål-ruten viser en roterende 3D-figur (24 bilder rendret rundt modellen, media/anat-spin-*.webp, CSS-steps). Tester-kurven tegnes i loop, coach-ikonet dulter, ny-melding-prikken pulserer. Respekterer redusert bevegelse.
 - v144 (2026-12-09): Mål-ruten på Oppfølging viser et bilde av 3D-figuren (media/anat-mann/kvinne.png, rendret fra modellen) med en liten fremdriftsstrek i stedet for målskiven. Siden heter «Mål og progresjon».

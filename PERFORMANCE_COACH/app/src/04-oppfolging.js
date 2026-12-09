@@ -291,7 +291,7 @@
   }
 
   function viewInnsjekk() {
-    if (sub) return SUB[sub] && (unlocked() || sub === 'folgere' || sub === 'kartlegging' || sub === 'sosial' || sub === 'ukestruktur') ? SUB[sub]() : viewFolg();
+    if (sub) return SUB[sub] && (unlocked() || sub === 'folgere' || sub === 'kartlegging' || sub === 'sosial' || sub === 'ukestruktur' || sub === 'kalender') ? SUB[sub]() : viewFolg();
     if (wiz) return viewWizard();
     wiz = null;
     return viewFolg();

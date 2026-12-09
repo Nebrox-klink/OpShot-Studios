@@ -122,6 +122,7 @@
     koble() { return viewKoble(); },
     utover() { return isFollower() ? viewAthlete() : viewFolg(); },
     syklus() { return viewSyklus(); },
+    kalender() { return isFollower() ? viewMerList() : viewKalender(); },
     ukestruktur() { return isFollower() ? viewMerList() : viewUkestruktur(); },
     kartlegging() { return viewKartlegging(); },
     sosial() { return viewSosial(); },
