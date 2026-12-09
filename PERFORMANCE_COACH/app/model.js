@@ -2102,32 +2102,45 @@
     konk: { label: 'Konkurranse', focus: 'Utførelse, riktig tempo og ro i hodet.', pitfall: 'Å la seg rive med av press, eller starte for fort.' },
     rest: { label: 'Restitusjon', focus: 'Søvn, påfyll og nedroing.', pitfall: 'Å undervurdere søvn og hvile etter harde perioder.' },
   };
-  // Hvor stort energiunderskudd kroppen tåler, ut fra den samlede belastningen. Utgangspunktet er 20 % under
-  // vedlikeholdsbehovet. Mye trening, fysisk jobb, stress, lite søvn og tegn på lav energitilgjengelighet gjør grensen
-  // strengere (ned mot 5 %), fordi kroppen da trenger energien til restitusjon (IOC 2023 om RED-S).
-  // Et planlagt vektmål gir litt mer slakk, men aldri mer enn 25 %.
+  // Energitilgjengelighet (EA): energien som er igjen til resten av kroppen når treningen er trukket fra,
+  // per kg fettfri masse (kroppen utenom fett). EA = (inntak − energi brukt på trening) / fettfri masse.
+  // Grenser (Loucks mfl. 2011; IOC-konsensus om RED-S, Mountjoy mfl. 2018 og 2023):
+  //   ≥ 45 kcal/kg FFM: nok til vedlikehold, restitusjon og vekst.
+  //   30–45: redusert. Greit kortvarig i en planlagt nedgang i vekt, ellers bør inntaket opp.
+  //   < 30: lav energitilgjengelighet. Hormoner, immunforsvar, skjelett og prestasjon påvirkes.
+  // Under 18 år brukes 40 som nedre grense fordi kroppen også skal vokse (egen, forsiktig tolkning).
+  // Praktisk tilpasning: fysisk jobb (PAL over 1,4) regnes som aktivitet på linje med trening.
+  // Fettfri masse: fra fettprosent målt siste 90 dager, ellers Boer (1984) fra høyde, vekt og kjønn,
+  // ellers 85 % (menn) eller 75 % (kvinner) av vekten.
   function energyGap(need, sg) {
-    const ref = Math.round(need.maintain || need.kcal);
+    const w = Number(need.weightKg) || 0;
+    const h = Number(need.heightCm) || 0;
+    let ffm = Number(need.ffm) > 0 ? Number(need.ffm) : null, ffmSrc = ffm ? 'målt' : null;
+    if (!ffm && w > 0 && h > 0 && (need.sex === 'mann' || need.sex === 'kvinne')) {
+      ffm = need.sex === 'mann' ? 0.407 * w + 0.267 * h - 19.2 : 0.252 * w + 0.473 * h - 48.3; ffmSrc = 'beregnet';
+    }
+    if (!ffm && w > 0) { ffm = w * (need.sex === 'mann' ? 0.85 : need.sex === 'kvinne' ? 0.75 : 0.8); ffmSrc = 'anslått'; }
+    ffm = ffm ? Math.max(w * 0.55, Math.min(w * 0.95, ffm)) : null;
     const f = (sg && sg.flags) || {};
-    const trainShare = ref > 0 ? (need.training || 0) / ref : 0;
-    let allow = 0.2;
-    const why = [];
-    const tCut = Math.min(0.1, trainShare * 0.4);
-    if (tCut >= 0.03) why.push(tCut >= 0.07 ? 'mye trening' : 'en del trening');
-    allow -= tCut;
-    if (need.pal >= 1.7) { allow -= 0.05; why.push('fysisk jobb'); } else if (need.pal >= 1.5) allow -= 0.02;
-    if (f.stressed) { allow -= 0.03; why.push('stress'); }
-    if (f.lowSleep) { allow -= 0.02; why.push('lite søvn'); }
-    if (need.lowEA) { allow -= 0.05; why.push('tegn på for lite energi'); }
-    if ((need.goal === 'vektned' || need.goal === 'vektklasse') && !need.lowEA) allow += 0.05;
-    allow = Math.max(0.05, Math.min(0.25, allow));
     const intake = sg ? sg.intakeKcal : null;
+    const job = need.pal > 1.4 && need.bmr ? (need.pal - 1.4) * need.bmr : 0;
+    const act = Math.round((need.training || 0) + job);
+    const ea = intake != null && ffm ? Math.round((intake - act) / ffm) : null;
+    const young = need.age != null && need.age < 18;
+    const low = young ? 40 : 30;
+    const cut = need.goal === 'vektned' || need.goal === 'vektklasse';
+    const ref = Math.round(need.maintain || need.kcal);
     const pct = intake != null && ref > 0 ? Math.max(0, Math.round((1 - intake / ref) * 100)) : 0;
-    const lim = Math.round(allow * 100);
-    const list = joinNo(why.map((x) => T(x)));  // «og» på riktig språk
-    const text = why.length ? `Med ${list} tåler kroppen mindre underskudd. Grensen for deg er ${lim} % under behovet.`
-      : `Grensen for deg er ${lim} % under behovet.`;
-    return { ref, allow, lim, pct, warn: pct > lim, why: `${text} For lite energi gir dårligere restitusjon, mer sykdom og større skaderisiko.` };
+    // Det som mangler opp til 45 og opp til grensen, i kcal per dag.
+    const to45 = ea != null && ffm ? Math.max(0, Math.round((45 - ea) * ffm / 50) * 50) : 0;
+    const toLow = ea != null && ffm ? Math.max(0, Math.round((low - ea) * ffm / 50) * 50) : 0;
+    // Stress og lite søvn tærer på det samme. Sammen med redusert EA er det grunn til å spise mer, også i en nedgang.
+    const strain = f.stressed || f.lowSleep || need.lowEA;
+    let level = 'ok';
+    if (ea == null) level = 'ukjent';
+    else if (ea < low) level = 'lav';
+    else if (ea < 45) level = cut && !strain ? 'ned' : 'redusert';
+    return { ea, ffm: ffm ? Math.round(ffm * 10) / 10 : null, ffmSrc, act, low, level, warn: level === 'lav' || (level === 'redusert' && !!strain), to45, toLow, pct, ref, young, strain: !!strain };
   }
   function holistic(st, today, opts) {
     st = st || {}; opts = opts || {};
@@ -2155,9 +2168,14 @@
     if (f.sick) L.push({ warn: true, text: 'Du har meldt at du er syk. Hvil til du er frisk, og vask hendene ofte.' });
     if (need && need.kcal && sg.intakeKcal != null && sg.intakeDays >= 3) {
       const e = energyGap(need, sg);
-      L.push(e.warn ? { warn: true, text: `Du spiser rundt ${sg.intakeKcal} kcal, ${e.pct} % under behovet på ${e.ref}. ${e.why}` }
-        : e.pct > 0 ? { ok: true, text: `Du spiser litt under behovet, ${e.pct} %. Det går greit for deg nå, så lenge det ikke øker.` }
-          : { ok: true, text: 'Du spiser omtrent det kroppen trenger.' });
+      if (e.ea != null) {
+        const head = `Etter treningen har kroppen igjen ${e.ea} kcal per kg (kroppen utenom fett). Den trenger rundt 45 for å fungere godt.`;
+        if (e.level === 'lav') L.push({ warn: true, text: `${head} Under ${e.low} er for lite: det går ut over hormoner, immunforsvar, skjelett og prestasjon. Spis rundt ${e.toLow} kcal mer per dag for å komme over grensen, og ${e.to45} kcal mer for å nå 45.` });
+        else if (e.level === 'redusert') L.push(e.warn ? { warn: true, text: `${head} Du ligger litt under, og med stress eller lite søvn i tillegg bør du spise rundt ${e.to45} kcal mer per dag.` }
+          : { text: `${head} Du ligger litt under. Det går kortvarig, men spis rundt ${e.to45} kcal mer per dag hvis det varer mer enn et par uker.` });
+        else if (e.level === 'ned') L.push({ ok: true, text: `${head} Du ligger litt under, som passer i en planlagt nedgang i vekt. Hold deg over ${e.low}.` });
+        else L.push({ ok: true, text: `${head} Du ligger på eller over. Bra.` });
+      }
     }
     const ck = (st.checkins || []).filter((c) => c && c.date >= addDays(t, -13) && c.date <= t).length;
     if (ck < 5) L.push({ text: 'Logg søvn, stress og form et par ganger i uka, så blir vurderingen mer presis.' });
@@ -2412,7 +2430,7 @@
     return {
       kcal, prot, carb, fat,
       bmr: Math.round(bmr), base: Math.round(base), training: Math.round(trainDay), trainingMin: Math.round(minDay), maintain: Math.round(maintain), ffm: ffm ? Math.round(ffm * 10) / 10 : null,
-      form, weekOf: mondayOf(now), carbPerKg, protPerKg, goal, kind, glycogen, lowEA, cutOk, signals: sg, weightKg: w, ratio: maintain > 0 ? kcal / maintain : 1, sport: sport.label, pal: act.pal, age, sleep: sleep == null ? null : Math.round(sleep * 10) / 10, notes, missing,
+      heightCm: h, sex: p.sex || null, form, weekOf: mondayOf(now), carbPerKg, protPerKg, goal, kind, glycogen, lowEA, cutOk, signals: sg, weightKg: w, ratio: maintain > 0 ? kcal / maintain : 1, sport: sport.label, pal: act.pal, age, sleep: sleep == null ? null : Math.round(sleep * 10) / 10, notes, missing,
     };
   }
 
