@@ -76,7 +76,7 @@
       who: 'For deg som trener selv', tag: 'Appen regner på alt du logger: dagsform, trender, belastning og progresjon, koblet til klokka di.',
       groups: [
         ['Alt i Gratis, pluss', ['Dagsform 0–100 med trafikklys og dagens råd', 'Belastning og belastningsforhold (ACWR)', 'Trender over 14 dager, tester og progresjon med grafer']],
-        ['Oppfølging over tid', ['Mål og skader med smertelogg', 'Vekt og kroppssammensetning med vektplan', 'Ukeoppfølging med vurdering og historikk', 'Syklus: fase, råd, kalender, prognose og symptomer', 'Ukesmaler og kopiering av planen']],
+        ['Oppfølging over tid', ['Mål og progresjon med smertelogg', 'Vekt og kroppssammensetning med vektplan', 'Ukeoppfølging med vurdering og historikk', 'Syklus: fase, råd, kalender, prognose og symptomer', 'Ukesmaler og kopiering av planen']],
         ['Koblet sammen', ['Apple Helse, Health Connect og alle klokker: Garmin, Polar, Samsung, Huawei, Suunto, Coros, Fitbit og flere', 'Strava og Whoop', 'AI-coach: helhetsvurdering av restitusjon, kosthold og aktivitet', 'Chat med coachen din, og coachen kan følge deg']],
       ],
     },
@@ -175,7 +175,7 @@
           <div class="pq pk-sm">${INJ_STATUS.map(([v, l]) => `<button type="button" class="pk-c${i.status === v ? ' on' : ''}" data-action="inj-status" data-id="${esc(i.id)}" data-v="${esc(v)}"><span>${esc(tr(l))}</span></button>`).join('')}</div></section>`;
       };
       const inj = sortDesc(state.injuries, 'startDate').sort((x, y) => (x.status === 'gjenopptatt') - (y.status === 'gjenopptatt'));
-      return `${subHead('Mål og skader')}
+      return `${subHead('Mål og progresjon')}
         ${progFigCard()}
         <div class="sec-h"><h2>${esc(tr('Mål'))}</h2><button type="button" class="sec-add" data-open-sheet="goal">+ ${esc(tr('Nytt mål'))}</button></div>
         ${open.length ? `<section class="card gl-list">${open.map(goalRow).join('')}</section>`

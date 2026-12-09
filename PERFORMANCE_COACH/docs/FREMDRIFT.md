@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v144 (2026-12-09): Mål-ruten på Oppfølging viser et bilde av 3D-figuren (media/anat-mann/kvinne.png, rendret fra modellen) med en liten fremdriftsstrek i stedet for målskiven. Siden heter «Mål og progresjon».
 - v143 (2026-12-09): popup ber alle som har gjort kartleggingen om å fylle ut den nye delen Grunnform (Senere = spør igjen om 3 dager). Introduksjonen fornyet (energi låst per uke, Foreslå økt, feed, 3D i Mål og skader, kartlegging med grunnform) og vises én gang for alle (v3). Mer: «Slik bruker du Tenata».
 - v142 (2026-12-09): stabilt kalorimål: låst per uke (fire ukers treningssnitt, signaler fra uka før), dagene innenfor -10/+12 % av snittet, energi heves ikke for karbo. Ny grunnform i kartleggingen (jogg, trapp, jevn trening, knebøy) pluss treningslogg styrer underskudd: lav grunnform = vedlikehold først, middels 10 %, god 15 %. Fettprosent gir Cunningham-snitt og 30 kcal/kg FFM-gulv.
 - v141 (2026-12-09): feed viser treningspunkter fra planen som krysses av som gjort (også uten logget økt), og feeden hentes på nytt i stillhet etter synk og avkrysning.

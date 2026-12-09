@@ -152,7 +152,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '143'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '144'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -3262,9 +3262,10 @@
     const goals = state.goals.filter((g) => !g.done);
     const allG = state.goals.length, doneG = allG - goals.length;
     const inj = state.injuries.filter((i) => i.status !== 'gjenopptatt');
-    const gR = 17, gC = 2 * Math.PI * gR, gp = allG ? doneG / allG : 0;
+    const gp = allG ? doneG / allG : 0;
+    // Mål og progresjon: et bilde av 3D-figuren, med en tynn ring som viser hvor mange mål som er fullført.
     const goalCap = cap('c-goal', 'data-sub="mal"', 'Mål',
-      `<span class="fh-orbit"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="${gR}" class="o-bg"/><circle cx="22" cy="22" r="${gR}" class="o-v" stroke-dasharray="${gC.toFixed(1)}" style="--off:${(gC * (1 - gp)).toFixed(1)};--c:${gC.toFixed(1)}" transform="rotate(-90 22 22)"/><g class="o-spin"><circle cx="22" cy="5" r="2.6"/></g></svg>${glyph('target')}</span>`,
+      `<span class="fh-fig"><img src="media/anat-${state.athlete.sex === 'kvinne' ? 'kvinne' : 'mann'}.png" alt="" draggable="false">${allG ? `<i class="fh-fig-p" style="--p:${Math.round(gp * 100)}%"></i>` : ''}</span>`,
       `<b>${goals.length}</b><small>${esc(tr(goals.length === 1 ? 'aktivt' : 'aktive'))}</small>`,
       inj.length ? `<span class="fh-inj" title="${esc(tr('Skader'))}"><i></i>${inj.length}</span>` : '');
     const tests = (state.tests || []).filter((x) => PC.TESTS[x.test] && Number(x.value) > 0).sort((x, y) => x.date.localeCompare(y.date));
@@ -4133,7 +4134,7 @@
       who: 'For deg som trener selv', tag: 'Appen regner på alt du logger: dagsform, trender, belastning og progresjon, koblet til klokka di.',
       groups: [
         ['Alt i Gratis, pluss', ['Dagsform 0–100 med trafikklys og dagens råd', 'Belastning og belastningsforhold (ACWR)', 'Trender over 14 dager, tester og progresjon med grafer']],
-        ['Oppfølging over tid', ['Mål og skader med smertelogg', 'Vekt og kroppssammensetning med vektplan', 'Ukeoppfølging med vurdering og historikk', 'Syklus: fase, råd, kalender, prognose og symptomer', 'Ukesmaler og kopiering av planen']],
+        ['Oppfølging over tid', ['Mål og progresjon med smertelogg', 'Vekt og kroppssammensetning med vektplan', 'Ukeoppfølging med vurdering og historikk', 'Syklus: fase, råd, kalender, prognose og symptomer', 'Ukesmaler og kopiering av planen']],
         ['Koblet sammen', ['Apple Helse, Health Connect og alle klokker: Garmin, Polar, Samsung, Huawei, Suunto, Coros, Fitbit og flere', 'Strava og Whoop', 'AI-coach: helhetsvurdering av restitusjon, kosthold og aktivitet', 'Chat med coachen din, og coachen kan følge deg']],
       ],
     },
@@ -4232,7 +4233,7 @@
           <div class="pq pk-sm">${INJ_STATUS.map(([v, l]) => `<button type="button" class="pk-c${i.status === v ? ' on' : ''}" data-action="inj-status" data-id="${esc(i.id)}" data-v="${esc(v)}"><span>${esc(tr(l))}</span></button>`).join('')}</div></section>`;
       };
       const inj = sortDesc(state.injuries, 'startDate').sort((x, y) => (x.status === 'gjenopptatt') - (y.status === 'gjenopptatt'));
-      return `${subHead('Mål og skader')}
+      return `${subHead('Mål og progresjon')}
         ${progFigCard()}
         <div class="sec-h"><h2>${esc(tr('Mål'))}</h2><button type="button" class="sec-add" data-open-sheet="goal">+ ${esc(tr('Nytt mål'))}</button></div>
         ${open.length ? `<section class="card gl-list">${open.map(goalRow).join('')}</section>`
@@ -7151,7 +7152,7 @@
         { ic: 'form', vis: 'hjem', t: 'Energi i dag', p: 'Øverst på Hjem ser du hva du har spist og hva du trenger. Målet regnes ut <b>én gang i uka</b> fra treningen din, hverdagen, søvnen og grunnformen, så det står stille. Treningsdager får litt mer, hviledager litt mindre.' },
         { ic: 'plan', vis: 'plan', t: 'Plan og forslag', p: 'Legg opp uka under Plan. Vet du ikke hva du skal trene? Trykk <b>Foreslå økt</b>, svar på tre spørsmål og velg blant tre ferdige økter. Kryss av når du er ferdig.' },
         { ic: 'form', vis: 'form', t: 'Sjekk inn hver morgen' + pro, p: 'Seks raske spørsmål, under ett minutt. Du får en dagsform fra 0 til 100: <b>grønt</b> tren, <b>gult</b> følg med, <b>rødt</b> ta det rolig.' },
-        { ic: 'folg', vis: 'folg', t: 'Oppfølging' + pro, p: 'Rutene øverst viser hva som venter på deg. Under <b>Mål og skader</b> ser du musklene du har trent på en 3D-figur. Er noe nytt fra coachen, <b>rister ruten</b>.' },
+        { ic: 'folg', vis: 'folg', t: 'Oppfølging' + pro, p: 'Rutene øverst viser hva som venter på deg. Under <b>Mål og progresjon</b> ser du musklene du har trent på en 3D-figur. Er noe nytt fra coachen, <b>rister ruten</b>.' },
         { ic: 'folk', vis: 'venner', t: 'Venner og feed', p: 'Følg venner og se øktene deres i feeden. Det du krysser av i planen, kommer med der. Du godkjenner alle som vil følge deg, og bare trening deles, aldri innsjekk, mat eller vekt.' },
         { ic: 'kode', vis: 'kart', t: 'Bli kjent med deg', p: 'Korte spørsmål om søvn, energi, kropp og <b>grunnform</b>. Svar ærlig, slik det er en vanlig uke. Ingen andre ser svarene uten at du deler dem, og de gjør rådene og kalorimålet riktigere.' },
         { ic: 'kode', vis: 'coach', t: 'Coach', p: 'En coach får tilgang med en kode du lager, og ser mer: dagsform og plan. Dere chatter under Oppfølging. Treningsfasen velger du under Mer → Profil og trening.' },

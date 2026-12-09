@@ -3620,3 +3620,7 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .iv-kart i { width: 10px; height: 10px; border-radius: 50%; background: var(--green, #2f9e44); }
 .iv-kart .l-gul i { background: #e8a33d; }
 .iv-kart .l-new { outline: 2px solid var(--accent); } .iv-kart .l-new i { background: var(--accent); }
+.fh-fig { position: relative; height: 74px; display: grid; place-items: center; }
+.fh-fig img { height: 74px; width: auto; filter: drop-shadow(0 4px 8px rgba(0,0,0,.35)); animation: ivIn .5s both; pointer-events: none; }
+.fh-fig-p { position: absolute; left: 50%; bottom: -5px; width: 34px; height: 3px; margin-left: -17px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 22%, transparent); overflow: hidden; }
+.fh-fig-p::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--accent); border-radius: 2px; }

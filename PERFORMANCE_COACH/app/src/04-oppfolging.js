@@ -441,9 +441,10 @@
     const goals = state.goals.filter((g) => !g.done);
     const allG = state.goals.length, doneG = allG - goals.length;
     const inj = state.injuries.filter((i) => i.status !== 'gjenopptatt');
-    const gR = 17, gC = 2 * Math.PI * gR, gp = allG ? doneG / allG : 0;
+    const gp = allG ? doneG / allG : 0;
+    // Mål og progresjon: et bilde av 3D-figuren, med en tynn ring som viser hvor mange mål som er fullført.
     const goalCap = cap('c-goal', 'data-sub="mal"', 'Mål',
-      `<span class="fh-orbit"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="${gR}" class="o-bg"/><circle cx="22" cy="22" r="${gR}" class="o-v" stroke-dasharray="${gC.toFixed(1)}" style="--off:${(gC * (1 - gp)).toFixed(1)};--c:${gC.toFixed(1)}" transform="rotate(-90 22 22)"/><g class="o-spin"><circle cx="22" cy="5" r="2.6"/></g></svg>${glyph('target')}</span>`,
+      `<span class="fh-fig"><img src="media/anat-${state.athlete.sex === 'kvinne' ? 'kvinne' : 'mann'}.png" alt="" draggable="false">${allG ? `<i class="fh-fig-p" style="--p:${Math.round(gp * 100)}%"></i>` : ''}</span>`,
       `<b>${goals.length}</b><small>${esc(tr(goals.length === 1 ? 'aktivt' : 'aktive'))}</small>`,
       inj.length ? `<span class="fh-inj" title="${esc(tr('Skader'))}"><i></i>${inj.length}</span>` : '');
     const tests = (state.tests || []).filter((x) => PC.TESTS[x.test] && Number(x.value) > 0).sort((x, y) => x.date.localeCompare(y.date));
