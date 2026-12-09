@@ -167,20 +167,33 @@
   // Dagsformen fylles opp blokk for blokk. Under: mål og progresjon, melding og «endre» (økt og måltid).
   // Samme kapselstil som Oppfølging. Egne SVG-symboler, ingen emojier.
   const HH_LV = ['l0', 'l1', 'l2', 'l3', 'l4'];
-  function homeHero(S, anim) {
-    const F = S.form; const v = F.total; const tip = formTip(S);
+  // Dagsformkortet: brukes både på utøverens Hjem og i coachens utøverprofil, så de ser like ut.
+  function hhFormHtml(v, traffic, tipText, attr, anim, tag) {
     const li = levelOf(v);
     const n = v == null ? 0 : Math.max(1, Math.min(10, Math.round(v / 10)));
     const segs = Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? 'on' : ''}" style="--i:${i}"></i>`).join('');
     const z = zoneOf(v);
-    const form = `<button type="button" class="hh-form ${v == null ? 'none' : HH_LV[li]}${anim}" data-open-sheet="form" aria-label="${esc(tr('Dagsform'))}: ${v == null ? esc(tr('ukjent')) : v}">
+    const el = tag || 'div';
+    return `<${el}${el === 'button' ? ' type="button"' : ''} class="hh-form ${v == null ? 'none' : HH_LV[li]}${anim || ''}" ${attr || ''} aria-label="${esc(tr('Dagsform'))}: ${v == null ? esc(tr('ukjent')) : v}">
       <span class="hh-top"><span class="hh-lab">${esc(tr('Dagsform'))}</span>
-        <span class="hh-ready">${z ? `${esc(tr('Klar for'))} <b>${esc(tr(z.act))}</b>` : esc(tr('Sjekk inn'))}<i aria-hidden="true">›</i></span></span>
+        <span class="hh-ready">${z ? `${esc(tr('Klar for'))} <b>${esc(tr(z.act))}</b>` : esc(tr(el === 'button' ? 'Sjekk inn' : 'Venter på innsjekk'))}${el === 'button' ? '<i aria-hidden="true">›</i>' : ''}</span></span>
       <span class="hh-mid"><b class="hh-num">${v == null ? '–' : `<span data-count="${v}">${v}</span>`}</b>
-        <span class="hh-lvl"><b>${esc(v == null ? tr('Ikke sjekket inn') : tr(LEVELS[li]))}<span class="hh-tr t-${esc(S.traffic)}"><i></i>${esc(tr(TRAFFIC_TEXT[S.traffic]))}</span></b>
-          <small>${esc(tip.t)}</small></span></span>
+        <span class="hh-lvl"><b>${esc(v == null ? tr('Ikke sjekket inn') : tr(LEVELS[li]))}<span class="hh-tr t-${esc(traffic || 'ukjent')}"><i></i>${esc(tr(TRAFFIC_TEXT[traffic] || TRAFFIC_TEXT.ukjent))}</span></b>
+          <small>${esc(tipText || '')}</small></span></span>
       <span class="hh-seg" aria-hidden="true">${segs}</span>
-      <span class="hh-zones" aria-hidden="true">${ZONES.map((x) => `<span${z === x ? ' class="on"' : ''}>${esc(tr(x.act))}</span>`).join('')}</span></button>
+      <span class="hh-zones" aria-hidden="true">${ZONES.map((x) => `<span${z === x ? ' class="on"' : ''}>${esc(tr(x.act))}</span>`).join('')}</span></${el}>`;
+  }
+  // Kapselknapp i samme stil som Mål/Melding/Logg/Mat på Hjem, med eget symbol.
+  function capHtml(attr, chip, ic, b, small, cls, badge) {
+    return `<button type="button" class="fh-cap hh-cap cap-g${cls ? ' ' + cls : ''}" ${attr}><span class="fh-chip">${esc(tr(chip))}</span>
+      <span class="hh-ic cap-ic">${glyph(ic)}${badge ? `<b class="hh-badge">${esc(badge)}</b>` : ''}</span>
+      <span class="fh-foot"><b>${esc(tr(b))}</b><small>${esc(tr(small))}</small></span></button>`;
+  }
+  function homeHero(S, anim) {
+    const F = S.form; const v = F.total; const tip = formTip(S);
+    const li = levelOf(v);
+    const n = v == null ? 0 : Math.max(1, Math.min(10, Math.round(v / 10)));
+    const form = hhFormHtml(v, S.traffic, tip.t, `data-open-sheet="form"`, anim, 'button') + `
       ${S.checkin ? '' : `<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-2px 0 4px">${esc(tr('Start innsjekk'))}</button>`}`;
     // Mål og progresjon
     const goals = state.goals.filter((g) => !g.done);
@@ -631,12 +644,12 @@
   }
 
   function coachShortcutsHtml() {
-    const b = (kind, ic, label, sub) => `<button type="button" class="sc-btn" data-action="coach-pick" data-kind="${kind}"><span class="sc-ic">${glyph(ic)}</span><b>${esc(label)}</b><small>${esc(sub)}</small></button>`;
-    return `<div class="coach-sc">
-      ${b('plan-next', 'calendar', 'Planlegg', 'neste uke')}
-      ${b('uke', 'week', 'Vurder uke', 'progresjon')}
-      ${b('mnd', 'trend', 'Vurder mnd', 'utvikling')}
-      ${b('juster', 'target', 'Juster', 'mat og last')}</div>`;
+    const b = (kind, ic, chip, label, sub) => capHtml(`data-action="coach-pick" data-kind="${kind}"`, chip, ic, label, sub);
+    return `<div class="hh-caps coach-caps">
+      ${b('plan-next', 'calendar', 'Plan', 'Planlegg', 'neste uke')}
+      ${b('uke', 'week', 'Uke', 'Vurder', 'progresjon')}
+      ${b('mnd', 'trend', 'Måned', 'Vurder', 'utvikling')}
+      ${b('juster', 'target', 'Juster', 'Mål', 'mat og last')}</div>`;
   }
 
   function coachTodoHtml() {

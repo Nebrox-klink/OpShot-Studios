@@ -132,20 +132,18 @@
     const head = `<div class="screen-head"><button class="back" data-sub="">‹ Oppfølging</button></div>
       <div class="ath-head"><span class="avatar lg t-${esc(t)}">${esc(initialsOf(s.name))}</span>
         <div style="flex:1;min-width:0"><h1 style="margin:0">${esc(s.name)}</h1><div class="muted small">Sist innsjekk ${esc(relDay(s.lastCheckin))}</div></div></div>
-      <div class="ath-quick">
-        <button data-action="chat-athlete" data-id="${id}">${glyph('chat')}<span>Melding</span>${th && th.unread ? `<span class="cr-badge">${th.unread}</span>` : ''}</button>
-        <button data-action="coach-do" data-id="${id}" data-kind="plan">${glyph('calendar')}<span>Plan</span></button>
-        <button data-action="coach-assess" data-id="${id}" data-kind="uke">${glyph('week')}<span>Vurder</span>${s.due && (s.due.coachWeek || s.due.coachMonth) ? '<i class="qdot"></i>' : ''}</button>
-        <button data-action="coach-adjust-menu" data-id="${id}">${glyph('target')}<span>Juster</span></button></div>
+      <div class="hh-caps ath-caps">
+        ${capHtml(`data-action="chat-athlete" data-id="${id}"`, 'Melding', 'chat', th && th.unread ? (th.unread === 1 ? 'Ny melding' : 'Nye meldinger') : 'Skriv', 'Chat', th && th.unread ? 'has' : '', th && th.unread ? (th.unread > 9 ? '9+' : th.unread) : '')}
+        ${capHtml(`data-action="coach-do" data-id="${id}" data-kind="plan"`, 'Plan', 'calendar', 'Ukeplan', 'Endre')}
+        ${capHtml(`data-action="coach-assess" data-id="${id}" data-kind="uke"`, 'Vurder', 'week', 'Vurdering', s.due && (s.due.coachWeek || s.due.coachMonth) ? 'Venter' : 'Uke og mnd', s.due && (s.due.coachWeek || s.due.coachMonth) ? 'has' : '')}
+        ${capHtml(`data-action="coach-adjust-menu" data-id="${id}"`, 'Juster', 'target', 'Juster', 'Mat og last')}</div>
       ${s.empty ? '' : `<div class="seg ath-tabs" role="tablist">${[['oversikt', 'Oversikt'], ['kost', 'Kosthold'], ['trening', 'Trening'], ['vurdering', 'Vurdering']].map(([k, l]) => `<button type="button" role="tab" aria-pressed="${athTab === k}" data-action="ath-tab" data-id="${k}">${l}</button>`).join('')}</div>`}`;
     if (s.empty) return `${head}<div class="empty">${esc(s.name)} har ikke synket data ennå. Data vises når utøveren har Utøver (eller får det gjennom deg) og har sjekket inn eller logget en økt.</div>`;
     const ref = (kind, label) => `data-action="chat-ref" data-id="${id}" data-kind="${esc(kind)}" data-label="${esc(label)}"`;
     const c = s.checkin && s.checkin.date === s.lastCheckin ? s.checkin : null;
-    const status = `<section class="card ath-status-card t-${esc(t)}">
-        <div class="asc-top">${ringSvg(t === 'ukjent' ? null : s.readiness, t)}
-          <div><span class="badge ${esc(s.traffic && t !== 'ukjent' ? s.traffic : 'ukjent')}">${esc(t === 'ukjent' ? 'Ingen innsjekk i dag' : TRAFFIC_TEXT[s.traffic])}</span>
-            <h3 style="margin:8px 0 4px">${esc(STATUS[t][0])}</h3><p class="muted small" style="margin:0">${esc(STATUS[t][1])}</p></div></div>
-        ${t === 'ukjent' ? `<button class="btn block ghost" style="margin-top:12px" data-action="chat-remind" data-id="${id}">Minn om innsjekken</button>`
+    const v0 = t === 'ukjent' ? null : s.readiness;
+    const status = `<section class="fh hh ath-hh">${hhFormHtml(v0, t === 'ukjent' ? 'ukjent' : s.traffic, t === 'ukjent' ? STATUS.ukjent[1] : STATUS[t][0], '', '', 'div')}
+        ${t === 'ukjent' ? `<button class="btn block ghost" data-action="chat-remind" data-id="${id}">Minn om innsjekken</button>`
           : s.recs && s.recs.length ? `<p class="small asc-rec">${glyph('bulb', 'inl')} ${esc(s.recs[0])}</p>` : ''}</section>`;
     const ci = c ? `<h2>Innsjekk ${esc(relDay(c.date))}</h2>
         <section class="card">${checkinGrid(c)}

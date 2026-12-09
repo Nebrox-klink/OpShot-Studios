@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v153 Coach i samme stil som utøver: utøverprofilen har samme dagsformkort som Hjem og kapselknapper (Melding, Plan, Vurder, Juster). Snarveiene på Oppfølging bruker samme kapsler.
 - v152 Coach: knapp for å legge til utøver øverst på Hjem og Oppfølging, egen flis i oversikten og et ark med stegene og koden.
 - v151: «Spiser for lite» regnes nå som energitilgjengelighet (inntak minus trening og fysisk jobb, per kg fettfri masse): 45+ er nok, 30–45 redusert (greit kortvarig eller i planlagt vektnedgang), under 30 er lav (IOC RED-S). Under 18 år er grensen 40. Fettfri masse fra målt fettprosent, ellers Boer-formelen. Teksten sier hvor mange kcal mer per dag som trengs.
 - v150: Grensen for «spiser for lite» følger den samlede belastningen: 20 % under vedlikeholdsbehovet som utgangspunkt, strengere ned mot 5 % ved mye trening, fysisk jobb, stress, lite søvn eller tegn på lav energitilgjengelighet. Vektmål gir litt slakk (maks 25 %). Teksten forklarer hvorfor grensen er som den er.

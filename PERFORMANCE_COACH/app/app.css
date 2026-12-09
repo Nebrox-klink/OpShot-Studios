@@ -3905,3 +3905,15 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .add-form { display: grid; gap: 10px; }
 .add-form input { text-align: center; font-size: 20px; letter-spacing: .18em; font-weight: 700; text-transform: uppercase; }
 .add-form input::placeholder { letter-spacing: normal; font-size: 16px; font-weight: 400; text-transform: none; }
+
+/* Kapselknapper med eget symbol (coach), samme stil som Mål/Melding/Logg/Mat på Hjem */
+.cap-ic { border-radius: 14px; background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+.cap-ic .glyph { width: 22px; height: 22px; color: var(--accent); }
+.cap-ic .hh-badge { position: absolute; top: -6px; right: -8px; }
+.cap-g.has .cap-ic { background: color-mix(in srgb, var(--accent) 32%, var(--surface-2)); box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 40%, transparent); }
+.cap-g.has .fh-foot small { color: var(--accent); }
+.coach-caps { margin: 12px 0 6px; }
+.ath-caps { margin: 4px 0 14px; }
+.ath-hh { display: grid; gap: 8px; margin-bottom: 6px; }
+.ath-hh .hh-form:active { transform: none; }
+.ath-hh .asc-rec { margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--surface); }
