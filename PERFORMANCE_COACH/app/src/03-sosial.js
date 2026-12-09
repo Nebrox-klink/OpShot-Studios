@@ -51,6 +51,15 @@
       this.feed = more && this.feed ? this.feed.concat(r.posts) : r.posts;
       this.more = r.more;
     },
+    // Noe i egne data er endret (økt logget, planpunkt krysset av): hent feeden på nytt i stillhet, så den er oppdatert.
+    stale() {
+      if (!token || !this.feed) return;
+      clearTimeout(this.staleT);
+      this.staleT = setTimeout(() => {
+        if (this.busy) return;
+        this.loadFeed().then(() => { if (this.isOpen || tab === 'hjem') render(); }).catch(() => {});
+      }, 400);
+    },
     async loadUsers() {
       const r = await api('GET', '/api/social/users?q=' + encodeURIComponent(this.q));
       this.users = r.users; this.suggested = r.suggested;
@@ -195,7 +204,7 @@
       const iz = x.rpe == null ? null : x.rpe <= 3 ? 'lett' : x.rpe <= 6 ? 'mod' : x.rpe <= 8 ? 'hard' : 'maks';
       const izTxt = { lett: 'Lett', mod: 'Moderat', hard: 'Hard', maks: 'Maks' };
       body = `<div class="sp-top"><b class="sp-tt">${esc(x.title || socType(x.type))}</b>
-          <div class="sp-meta"><span class="sp-dur">${glyph('watch', 'inl')} ${esc(socDur(x.minutes))}</span>
+          <div class="sp-meta">${x.minutes ? `<span class="sp-dur">${glyph('watch', 'inl')} ${esc(socDur(x.minutes))}</span>` : ''}
             ${iz ? `<span class="sp-int i-${iz}"><span class="sp-ib">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= Math.ceil(x.rpe / 2) ? 'on' : ''}"></i>`).join('')}</span>${esc(tr(izTxt[iz]))} · ${x.rpe}/10</span>` : ''}
             ${x.title ? `<span class="sp-type">${esc(socType(x.type))}</span>` : ''}${x.fromPlan ? `<span class="pill plan">${glyph('target')} ${esc(tr('Fra planen'))}</span>` : ''}</div></div>
         ${spVisual(x)}

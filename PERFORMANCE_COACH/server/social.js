@@ -54,7 +54,7 @@ function bestOf(list, higher) {
 }
 
 // Innleggene fra én bruker, nyeste først: økter og tester fra de siste dagene.
-function postsOf(state, share, today, days = 60) {
+function postsOf(state, share, today, days = 60, plan = []) {
   share = share || DEFAULT_SHARE;
   const from = PC.addDays(today, -(days - 1));
   const out = [];
@@ -80,6 +80,23 @@ function postsOf(state, share, today, days = 60) {
       if (reg) p.regions = Object.entries(reg).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => k);
       if (COVERS.includes(s.cover)) p.cover = s.cover;
       if (typeof s.photo === 'string' && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(s.photo) && s.photo.length < 240000) p.photo = s.photo;
+      out.push(p);
+    }
+  }
+  // Treningspunkter i planen som er krysset av som gjort uten at det er logget en økt, vises også.
+  if (share.sessions) {
+    const logged = new Set((state.sessions || []).map((s) => s && s.id));
+    for (const x of plan || []) {
+      if (!x || !x.id || !x.done || x.kind !== 'trening' || !x.date || x.date < from || x.date > today) continue;
+      if (x.sessionId && logged.has(x.sessionId)) continue;
+      const minutes = num(Number(x.minutes)) || 0;
+      const p = { id: 'p:' + x.id, kind: 'okt', date: x.date, type: str(String(x.sessionType || ''), 60) || 'okt', minutes, fromPlan: true };
+      const title = str(String(x.title || ''), 80);
+      if (title) p.title = title;
+      const rpe = num(Number(x.rpe));
+      if (rpe != null && minutes) { p.rpe = rpe; p.load = Math.round(minutes * rpe); }
+      const reg = PC.sessionRegions({ type: x.sessionType, title: x.title });
+      if (reg) p.regions = Object.entries(reg).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => k);
       out.push(p);
     }
   }

@@ -180,6 +180,7 @@
       const r = await api('PATCH', `${this.base()}/${id}`, patch);
       const i = this.items.findIndex((y) => y.id === id);
       if (i >= 0) this.items[i] = r.item;
+      if ('done' in patch && !this.athleteId) Social.stale();
       return r.item;
     },
     async remove(id) {

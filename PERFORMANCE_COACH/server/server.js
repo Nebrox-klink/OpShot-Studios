@@ -1415,7 +1415,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         if (out.visible) {
           const st = db.data[id] || {};
           out.stats = SO.statsOf(st, sp.share, today);
-          out.posts = decorate(id, SO.postsOf(st, sp.share, today, 90).slice(0, 40));
+          out.posts = decorate(id, SO.postsOf(st, sp.share, today, 90, db.plans[id]).slice(0, 40));
         }
         return send(res, 200, { profile: out });
       }
@@ -1466,7 +1466,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         for (const id of ids) {
           const sp = id === u.id ? socOf(u.id) : prof(id);
           if (!sp) continue;
-          all = all.concat(decorate(id, SO.postsOf(db.data[id] || {}, sp.share, today, 30)));
+          all = all.concat(decorate(id, SO.postsOf(db.data[id] || {}, sp.share, today, 30, db.plans[id])));
         }
         all.sort((a, b) => b.date.localeCompare(a.date) || (a.owner.id === u.id) - (b.owner.id === u.id));
         return send(res, 200, { posts: all.slice(skip, skip + 30), more: all.length > skip + 30, following: ids.length - 1 });

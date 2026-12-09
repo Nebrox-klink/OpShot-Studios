@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v141 (2026-12-09): feed viser treningspunkter fra planen som krysses av som gjort (også uten logget økt), og feeden hentes på nytt i stillhet etter synk og avkrysning.
 - v140 (2026-12-09): treningsforslag lettere å finne: knappen «Foreslå økt» med tekst i Plan-toppen, «Foreslå økt» på tomme dager og i dagvisning, arket heter «Forslag til økt» og forklarer hva det gjør.
 - v139 (2026-12-09): lysere anatomifigur: pastellfarger uten blått, mindre skygge, glatt porselenshode i stedet for hodeskalle, dempet blå fokusmarkering.
 - v138 (2026-12-09): anatomifiguren uten hud: hånd- og fotmuskler fjernet (knoklene vises), hodet er hodeskalle med ansiktsmuskler, ingen bryst på kvinneversjonen.

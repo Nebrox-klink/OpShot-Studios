@@ -151,7 +151,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '140'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '141'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -302,6 +302,7 @@
       state._pending = false;
       saveLocal();
       online = true;
+      if (typeof Social !== 'undefined') Social.stale();
       setSync('Synket ' + new Date().toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }));
     } catch (e) {
       if (e.status === 0) { online = false; setSync('Offline – synker når du er tilbake'); }
