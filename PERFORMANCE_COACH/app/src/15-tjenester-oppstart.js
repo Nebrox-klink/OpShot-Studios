@@ -490,7 +490,7 @@
       if (name === 'scan-code') return;
       if (e.target.reset) e.target.reset(); // ellers holder paint() på det som ble skrevet
       if (name === 'auth') { return; }
-      if (name === 'accept-code') { await loadLinks(); toast(msg); render(); return; }
+      if (name === 'accept-code') { await loadLinks(); toast(msg); closeSheet(); render(); return; }
       if (name === 'password') { toast(msg); render(); return; }
       if (name === 'delete-account' || name === 'admin-purge') { toast(msg); render(); return; }
       if (name === 'plan' && Drafts.key) { Drafts.drop(Drafts.key); Drafts.base = Drafts.planSnap(); }

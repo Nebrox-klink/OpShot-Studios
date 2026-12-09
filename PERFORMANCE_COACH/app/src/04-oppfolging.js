@@ -59,7 +59,7 @@
     if (sub) return SUB[sub] ? SUB[sub]() : (sub = null, viewFolgerHjem());
     if (Chat.threads == null) Chat.loadThreads().then(() => { if (tab === 'hjem' && !sub) render(); });
     const head = `<div class="screen-head"><div><div class="greet">${isMod() ? 'Moderator' : me.coaching ? 'Trener' : 'Coach'}</div><h1>Oppfølging</h1></div>
-      <div class="head-right"><button class="iconbtn" data-action="refresh-follow" aria-label="Oppdater">↻</button>${Notif.bell()}</div></div>`;
+      <div class="head-right"><button class="iconbtn" data-action="refresh-follow" aria-label="Oppdater">↻</button>${isFollower() ? addAthBtn() : ''}${Notif.bell()}</div></div>`;
     const addCard = `<section class="card add-ath"><h3>Legg til utøver</h3>
         <p class="muted small">Utøveren lager en kode under <b>Oppfølging → Coach og tilgang</b> og godkjenner deg etterpå.</p>
         <form data-form="accept-code" novalidate class="row" style="gap:8px;margin-top:8px">

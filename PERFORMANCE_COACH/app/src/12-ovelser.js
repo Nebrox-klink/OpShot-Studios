@@ -786,6 +786,9 @@
     } else if (kind === 'soc-settings') {
       title = 'Din sosiale profil';
       body = socSettingsForm((Social.me && Social.me.profile) || {}, false);
+    } else if (kind === 'add-athlete') {
+      title = 'Legg til utøver';
+      body = addAthleteSheet();
     } else if (kind === 'coach-remind') {
       title = 'Send påminnelse';
       body = coachRemindSheet();

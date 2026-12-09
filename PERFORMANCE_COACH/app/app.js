@@ -159,7 +159,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '151'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '152'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -2192,18 +2192,36 @@
         <span class="feed-m"><b>${esc(String(f.summary.name || '').split(' ')[0])}</b><small>${esc(last.text)}</small></span>
         <span class="feed-s">${n ? `<i class="act-dot">${n > 9 ? '9+' : n}</i>` : ''}<time>${esc(agoShort(last.at))}</time></span></button>`).join('')}</section>`;
   }
+  // Legg til utøver: samme knapp øverst på Hjem og Oppfølging, så den alltid er lett å finne.
+  function addAthBtn() {
+    return `<button type="button" class="hbtn" data-open-sheet="add-athlete" aria-label="${esc(tr('Legg til utøver'))}">${glyph('adduser')}</button>`;
+  }
+  function addAthleteSheet() {
+    const pend = (links ? links.asFollower : []).filter((l) => l.status !== 'approved');
+    return `<div class="add-sheet">
+      <ol class="add-steps">
+        <li><span>1</span><p>${esc(tr('Utøveren åpner Oppfølging → Coach og tilgang og trykker Lag kode.'))}</p></li>
+        <li><span>2</span><p>${esc(tr('Du skriver inn koden her.'))}</p></li>
+        <li><span>3</span><p>${esc(tr('Utøveren godkjenner. Da ser du dagsform, plan og økter, og dere kan chatte.'))}</p></li></ol>
+      <form data-form="accept-code" novalidate class="add-form">
+        <input type="text" name="code" autocapitalize="characters" autocomplete="off" placeholder="${esc(tr('Kode, f.eks. 1A2B3C4D'))}" maxlength="8" required>
+        <button class="btn block" type="submit">${esc(tr('Send forespørsel'))}</button></form>
+      ${pend.length ? `<p class="nf-q">${esc(tr('Venter på godkjenning'))}</p><div class="list">${pend.map((l) => `<div class="item"><div><div class="t">${esc(l.person)}</div><div class="s">${esc(tr('Sendt, venter på utøveren'))}</div></div>
+        <button class="btn small ghost" data-action="unlink" data-id="${esc(l.id)}">${esc(tr('Trekk tilbake'))}</button></div>`).join('')}</div>` : ''}
+    </div>`;
+  }
   function viewCoachStart() {
     if (followed == null) { loadFollowed().then(render).catch(() => {}); }
     if (Chat.threads == null) Chat.loadThreads().then(() => { if (tab === 'start') render(); });
     { const ld = Activity.load(); if (ld) ld.then(() => { if (tab === 'start') render(); }); }
     const h = new Date().getHours();
     const hi = h < 10 ? 'God morgen' : h < 17 ? 'Hei' : 'God kveld';
-    const head = `<div class="screen-head"><div><div class="greet">${esc(tr(hi))}${me && me.name ? ', ' + esc(me.name.split(' ')[0]) : ''}</div><h1>${esc(tr('Hjem'))}</h1></div>${Notif.bell()}</div>`;
+    const head = `<div class="screen-head"><div><div class="greet">${esc(tr(hi))}${me && me.name ? ', ' + esc(me.name.split(' ')[0]) : ''}</div><h1>${esc(tr('Hjem'))}</h1></div><div class="head-right">${addAthBtn()}${Notif.bell()}</div></div>`;
     if (followed == null) return `${head}<p class="muted">${esc(tr('Laster…'))}</p>`;
     const list = coachActive();
     if (!list.length) {
-      return `${head}<button type="button" class="card tap empty-cta" data-tab="hjem"><span class="ec-ic">${glyph('adduser')}</span><b>${esc(tr('Legg til din første utøver'))}</b>
-        <span class="muted small">${esc(tr('Utøveren lager en kode under Oppfølging → Coach og tilgang. Du skriver den inn under Oppfølging.'))}</span></button>`;
+      return `${head}<button type="button" class="card tap empty-cta" data-open-sheet="add-athlete"><span class="ec-ic">${glyph('adduser')}</span><b>${esc(tr('Legg til din første utøver'))}</b>
+        <span class="muted small">${esc(tr('Utøveren lager en kode under Oppfølging → Coach og tilgang. Trykk her og skriv den inn.'))}</span></button>`;
     }
     const unread = Chat.unread();
     const need = list.filter((f) => ['rød', 'gul'].includes(traffOf(f.summary))).length;
@@ -2228,7 +2246,7 @@
     }).join('');
     return `<section class="ov${sel ? '' : ' wiggle'}">
       <div class="ov-h"><b>${esc(tr(sel ? 'Utøvere' : 'Velg en utøver'))}</b><button type="button" class="sec-add" data-action="cs-overview">${esc(tr('Ferdig'))}</button></div>
-      <div class="ov-grid">${tiles}</div></section>
+      <div class="ov-grid">${tiles}<button type="button" class="ov-a ov-add" data-open-sheet="add-athlete"><span class="ov-av">${glyph('adduser')}</span><b>${esc(tr('Legg til'))}</b><small>${esc(tr('Ny utøver'))}</small></button></div></section>
       ${sel ? coachWeekHtml(sel) : ''}`;
   }
   function coachWeekHtml(f) {
@@ -2920,7 +2938,7 @@
     if (sub) return SUB[sub] ? SUB[sub]() : (sub = null, viewFolgerHjem());
     if (Chat.threads == null) Chat.loadThreads().then(() => { if (tab === 'hjem' && !sub) render(); });
     const head = `<div class="screen-head"><div><div class="greet">${isMod() ? 'Moderator' : me.coaching ? 'Trener' : 'Coach'}</div><h1>Oppfølging</h1></div>
-      <div class="head-right"><button class="iconbtn" data-action="refresh-follow" aria-label="Oppdater">↻</button>${Notif.bell()}</div></div>`;
+      <div class="head-right"><button class="iconbtn" data-action="refresh-follow" aria-label="Oppdater">↻</button>${isFollower() ? addAthBtn() : ''}${Notif.bell()}</div></div>`;
     const addCard = `<section class="card add-ath"><h3>Legg til utøver</h3>
         <p class="muted small">Utøveren lager en kode under <b>Oppfølging → Coach og tilgang</b> og godkjenner deg etterpå.</p>
         <form data-form="accept-code" novalidate class="row" style="gap:8px;margin-top:8px">
@@ -9765,6 +9783,9 @@
     } else if (kind === 'soc-settings') {
       title = 'Din sosiale profil';
       body = socSettingsForm((Social.me && Social.me.profile) || {}, false);
+    } else if (kind === 'add-athlete') {
+      title = 'Legg til utøver';
+      body = addAthleteSheet();
     } else if (kind === 'coach-remind') {
       title = 'Send påminnelse';
       body = coachRemindSheet();
@@ -11886,7 +11907,7 @@
       if (name === 'scan-code') return;
       if (e.target.reset) e.target.reset(); // ellers holder paint() på det som ble skrevet
       if (name === 'auth') { return; }
-      if (name === 'accept-code') { await loadLinks(); toast(msg); render(); return; }
+      if (name === 'accept-code') { await loadLinks(); toast(msg); closeSheet(); render(); return; }
       if (name === 'password') { toast(msg); render(); return; }
       if (name === 'delete-account' || name === 'admin-purge') { toast(msg); render(); return; }
       if (name === 'plan' && Drafts.key) { Drafts.drop(Drafts.key); Drafts.base = Drafts.planSnap(); }
