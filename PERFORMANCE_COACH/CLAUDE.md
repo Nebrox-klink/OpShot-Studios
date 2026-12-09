@@ -22,7 +22,11 @@ Treningsapp (PWA + Capacitor) med Node-server. Svar brukeren på norsk.
 `free` Gratis (all logging lagres, ingen analyse), `pro` Utøver 20,99, `topp` Toppidrettsutøver 23,99
 (videohopp, 3D-anatomi, mønstre, full AI), `coaching` Trener 37,99. Klient: `isPaid()`, `isTopp()`, `proLock(title, text, plan)`.
 
+## Ny økt
+Les `docs/FREMDRIFT.md` (siste leveranser, hva som gjenstår) og `docs/BESLUTNINGER.md` (hvorfor ting er som de er).
+
 ## Slik leveres en endring
+Bruk ferdigheten `lever` (`.claude/skills/lever`). Agentene `oversetter` og `skjermsjekk` (`.claude/agents`) tar rutinejobbene.
 1. Bump versjonen (samme tall begge steder):
    `sed -i "s/pc-vN/pc-vN+1/" app/sw.js` og `APP_VERSION` i `app/src/00-kjerne.js`.
 2. `npm run build && node --check app/app.js`
