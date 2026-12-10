@@ -99,7 +99,6 @@
 
   const SCAN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8V5.5a2 2 0 0 1 2-2H8M16 3.5h2.5a2 2 0 0 1 2 2V8M20.5 16v2.5a2 2 0 0 1-2 2H16M8 20.5H5.5a2 2 0 0 1-2-2V16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 8v8M10 8v8M12.5 8v8M15 8v8M17.5 8v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
   const SOURCE_TEXT = { mvt: 'Matvaretabellen', slv: 'Livsmedelsverket (Sverige)', fdc: 'USDA (USA)', off: 'Open Food Facts', kassal: 'Norsk dagligvare (Kassalapp)', est: 'Estimat for en typisk rett', egen: 'Egen', dish: 'Egen rett' };
-  const NUT = Object.fromEntries(PC.NUTRIENTS.map((x) => [x.k, x]));
 
   const Food = {
     date: null,

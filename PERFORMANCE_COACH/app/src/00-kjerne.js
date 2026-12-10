@@ -171,7 +171,6 @@
   let adminReset = null;
   let adminQuery = '';
   let syncTimer = null;
-  let pendingTimer = null;
   let afterSubmit = null;
   const APP_VERSION = '178'; // samme tall som VERSION i sw.js
 
