@@ -3958,3 +3958,11 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .ath-tabs { display: flex; flex-wrap: nowrap; }
 .ath-tabs button { flex: 1 1 0; min-width: 0; font-size: 13.5px; white-space: nowrap; padding-left: 2px; padding-right: 2px; }
 .bf-sc b { display: flex; align-items: center; justify-content: center; }
+/* Kartlegging: fokusområder til planleggingen */
+.kart-chips { clear: both; display: flex; flex-wrap: wrap; gap: 8px; }
+.kart-chip { min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14.5px; cursor: pointer; }
+.kart-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.kart-fl { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.kart-fg { display: flex; flex-direction: column; gap: 6px; }
+.kart-fp { display: flex; flex-wrap: wrap; gap: 6px; }
+.kart-sum + .kart-fl { background: var(--surface); border-radius: 16px; padding: 12px 14px; }

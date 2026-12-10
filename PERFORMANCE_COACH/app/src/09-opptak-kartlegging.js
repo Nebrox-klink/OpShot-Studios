@@ -579,11 +579,33 @@
   const Kart = {
     on: false, step: 0, ans: {}, raw: {}, own: {}, ownOpen: {}, sex: null, share: false, only: null,
     // Nye deler i kartleggingen: de som allerede har svart på resten, får bare den nye delen som popup.
-    NEW_PARTS: ['form'],
+    NEW_PARTS: ['form', 'fokus'],
     missingPart() {
       if (isFollower() || !profileDone()) return null;
       const a = (state.profile && state.profile.answers) || {}, o = (state.profile && state.profile.own) || {};
-      return this.NEW_PARTS.find((d) => !Object.keys(a).concat(Object.keys(o)).some((k) => k.startsWith(d + '.'))) || null;
+      return this.NEW_PARTS.find((d) => d === 'fokus' ? !state.profile.focus : !Object.keys(a).concat(Object.keys(o)).some((k) => k.startsWith(d + '.'))) || null;
+    },
+    fStep() { return PC.PROFILE.length + 1; },
+    // Fokusområder: tre grupper med valg og et eget notat. Brukes i ukeplanen og 3D-balansen.
+    focusHtml() {
+      const F = this.focus;
+      const chip = (g, k, label) => `<button type="button" class="kart-chip" data-kart="fx" data-g="${g}" data-k="${k}" aria-pressed="${F[g].includes(k)}">${esc(tr(label))}</button>`;
+      const n = F.str.length + F.end.length + F.inj.length;
+      return `<div class="kart-body">
+        <p class="kart-area">${this.only ? '<span class="pill pro">Ny del</span>' : `<span>Del ${PC.PROFILE.length + 1} av ${PC.PROFILE.length + 1}</span>`} · <span>${esc(tr('Planlegging'))}</span></p>
+        <h2>${esc(tr('Hva bør planen ta hensyn til?'))}</h2>
+        ${this.only ? `<p class="kart-new">${esc(tr('Ny del i kartleggingen: fortell hva du vil styrke og hvilke skader du har hatt. Ukeplanen legger da inn forebygging der det trengs.'))}</p>` : ''}
+        <p class="muted">${esc(tr('Velg så mange du vil, eller ingen. Ukeplanen legger inn korte øvelser for det du velger, og 3D-figuren viser om du får trent det.'))} <span class="kart-count">${n ? `${n} ${esc(tr('valgt'))}` : ''}</span></p>
+        <fieldset class="kart-q${F.str.length ? ' done' : ''}"><legend>${esc(tr('Hvilke områder vil du bli sterkere i?'))}</legend>
+          <div class="kart-chips">${PC.FOCUS_WEAK.map((k) => chip('str', k, PC.BODY_NAME[k])).join('')}</div></fieldset>
+        <fieldset class="kart-q${F.end.length ? ' done' : ''}"><legend>${esc(tr('Hva blir fort slitent? (utholdenhet)'))}</legend>
+          <div class="kart-chips">${PC.FOCUS_END.map((k) => chip('end', k, PC.FOCUS_END_NAME[k] || PC.BODY_NAME[k])).join('')}</div></fieldset>
+        <fieldset class="kart-q${F.inj.length ? ' done' : ''}"><legend>${esc(tr('Har du hatt en skade som kan komme tilbake?'))}</legend>
+          <div class="kart-chips">${Object.entries(PC.FOCUS_INJ).map(([k, v]) => chip('inj', k, v.name)).join('')}</div>
+          <p class="small muted" style="margin:8px 0 0">${esc(tr('Gjelder skader du er ferdig med. En skade du har nå, logger du under Mål og skader.'))}</p></fieldset>
+        <fieldset class="kart-q${F.note.trim() ? ' done' : ''}"><legend>${esc(tr('Noe annet planen bør vite?'))}</legend>
+          <input type="text" class="kart-own-in" data-kart-fnote maxlength="300" placeholder="${esc(tr('For eksempel: operert kne i 2023, stiv i hoftene'))}" value="${esc(F.note)}"></fieldset>
+      </div>`;
     },
     askKey(d) { return 'pc.kartAsk.' + d + '.' + ((me && me.id) || 'local'); },
     maybeAsk() {
@@ -595,7 +617,7 @@
       if (!idle()) return;
       this.askT = setTimeout(() => { this.askT = 0; if (idle() && this.missingPart() === d) this.open(d); }, 1500);
     },
-    steps() { return PC.PROFILE.length + 2; },
+    steps() { return PC.PROFILE.length + 3; },
     q(k) { const [d, id] = k.split('.'); const dom = PC.PROFILE.find((x) => x.id === d); return dom && dom.qs.find((x) => x.id === id); },
     done(k) { return this.ans[k] != null || !!(this.own[k] && this.own[k].trim()); },
     // Ett spørsmål: tall med −/+ og et forslag i midten, eller knapper. Alle har «Skriv selv» for et eget svar.
@@ -647,8 +669,9 @@
     },
     open(only) {
       this.on = true;
-      this.only = typeof only === 'string' && PC.PROFILE.some((x) => x.id === only) ? only : null;
-      this.step = this.only ? PC.PROFILE.findIndex((x) => x.id === this.only) + 1 : 0;
+      this.only = typeof only === 'string' && (only === 'fokus' || PC.PROFILE.some((x) => x.id === only)) ? only : null;
+      this.step = this.only === 'fokus' ? this.fStep() : this.only ? PC.PROFILE.findIndex((x) => x.id === this.only) + 1 : 0;
+      { const f = PC.profileFocus(state.profile && state.profile.focus); this.focus = { str: f.str, end: f.end, inj: f.inj, note: f.note }; }
       this.ans = Object.assign({}, (state.profile && state.profile.answers) || {});
       this.raw = Object.assign({}, (state.profile && state.profile.raw) || {});
       this.own = Object.assign({}, (state.profile && state.profile.own) || {});
@@ -664,10 +687,11 @@
           const t = e.target;
           if (t.dataset.kartIn && t.value !== '') this.setNum(t.dataset.kartIn, t.value.replace(',', '.'), true);
           if (t.dataset.kartOwn) { const k = t.dataset.kartOwn; this.own[k] = t.value; this.mark(k); }
+          if (t.hasAttribute('data-kart-fnote')) { this.focus.note = t.value; t.closest('.kart-q').classList.toggle('done', !!t.value.trim()); }
         });
         // Trykk på forslaget = «det stemmer».
         r.addEventListener('focusin', (e) => { const k = e.target.dataset && e.target.dataset.kartIn; if (k && this.raw[k] == null) this.setNum(k, e.target.value.replace(',', '.')); });
-        r.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.kart-own-in, [data-kart-in]')) { e.preventDefault(); e.target.blur(); } });
+        r.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.kart-own-in, [data-kart-in], [data-kart-fnote]')) { e.preventDefault(); e.target.blur(); } });
       }
       document.body.classList.add('intro-open');
       this.paint();
@@ -686,11 +710,13 @@
             <button type="button" data-kart="sex" data-v="kvinne" aria-pressed="${this.sex === 'kvinne'}">Jente / kvinne</button>
             <button type="button" data-kart="sex" data-v="mann" aria-pressed="${this.sex === 'mann'}">Gutt / mann</button></div></div>`}
         </div>`;
+      } else if (i === this.fStep()) {
+        body = this.focusHtml();
       } else if (i <= PC.PROFILE.length) {
         const d = PC.PROFILE[i - 1];
         const qs = PC.profileQuestions(d, this.sex);
         body = `<div class="kart-body">
-          <p class="kart-area">${this.only ? '<span class="pill pro">Ny del</span>' : `<span>Del ${i} av ${PC.PROFILE.length}</span>`} · <span>${esc(d.area)}</span></p>
+          <p class="kart-area">${this.only ? '<span class="pill pro">Ny del</span>' : `<span>Del ${i} av ${PC.PROFILE.length + 1}</span>`} · <span>${esc(d.area)}</span></p>
           <h2>${esc(d.label)}</h2>
           ${this.only ? `<p class="kart-new">${esc(tr('Vi har lagt til fire korte spørsmål i kartleggingen. Svarene gjør kalorimålet og rådene dine riktigere. Det tar under ett minutt.'))}</p>` : ''}
           <p class="muted">${esc(d.intro)} <span class="kart-count">${qs.filter((q) => this.done(d.id + '.' + q.id)).length} av ${qs.length} besvart</span></p>
@@ -702,6 +728,7 @@
           <h2>Takk!</h2>
           <p class="muted">Slik ser det ut nå. Rådene finner du under Oppfølging → Kartlegging, og du kan endre svarene når du vil.</p>
           <div class="kart-sum">${sum.domains.map((x) => `<div class="kart-row"><span>${esc(x.label)}</span>${levelPill(x.level)}</div>`).join('')}</div>
+          ${focusListHtml(this.focus)}
           ${this.sex === 'kvinne' ? `<label class="checkrow kart-share"><input type="checkbox" name="kart-share" ${this.share ? 'checked' : ''}>
             <span><b>Del syklusen med coachen min</b><small class="muted">Coachen ser fase, syklusdag og når neste mens kommer, så treningen kan tilpasses. Symptomer deles aldri. Kan slås av når som helst.</small></span></label>` : ''}
           <p class="small muted">Coachen din ser vurderingen når dere er koblet, så hen kan hjelpe deg bedre. Dette er ikke en diagnose. Er du bekymret for noe, snakk med lege eller helsesykepleier.</p>
@@ -746,6 +773,15 @@
         return;
       }
       if (a === 'sex') { this.sex = b.dataset.v; this.paint(true); return; }
+      if (a === 'fx') {
+        const L = this.focus[b.dataset.g]; const k = b.dataset.k;
+        const j = L.indexOf(k); if (j >= 0) L.splice(j, 1); else L.push(k);
+        b.setAttribute('aria-pressed', String(j < 0));
+        b.closest('.kart-q').classList.toggle('done', L.length > 0);
+        const c = $('#kart-root .kart-count'); const n = this.focus.str.length + this.focus.end.length + this.focus.inj.length;
+        if (c) c.textContent = n ? `${n} ${tr('valgt')}` : '';
+        return;
+      }
       if (a === 'next') {
         // Et eget svar må skrives før vi går videre, ellers blir det borte.
         const empty = Object.keys(this.ownOpen).find((k) => this.ownOpen[k] && !(this.own[k] || '').trim() && $(`#kart-root [data-kart-own="${k}"]`));
@@ -765,13 +801,14 @@
       for (const [k, v] of Object.entries(this.ans)) if (Number.isInteger(v) && v >= 0 && v < 6) answers[k] = v;
       for (const [k, v] of Object.entries(this.raw)) { const q = this.q(k); if (q && q.num && Number.isFinite(v) && answers[k] != null) raw[k] = v; }
       for (const [k, v] of Object.entries(this.own)) { const t = String(v || '').trim().slice(0, 300); if (t && this.q(k)) { own[k] = t; delete answers[k]; delete raw[k]; } }
-      state.profile = { v: 2, answers, raw, own, at: today() };
+      const fo = PC.profileFocus(this.focus);
+      state.profile = { v: 2, answers, raw, own, focus: { str: fo.str, end: fo.end, inj: fo.inj, note: fo.note }, at: today() };
       if (this.sex && !state.athlete.sex) state.athlete.sex = this.sex;
       if (state.athlete.sex === 'kvinne') state.athlete.cycleShare = this.share;
       touch();
       const part = this.only;
       this.close();
-      toast(part === 'form' ? 'Takk! Kalorimålet ditt tar nå hensyn til grunnformen.' : 'Kartleggingen er lagret');
+      toast(part === 'form' ? 'Takk! Kalorimålet ditt tar nå hensyn til grunnformen.' : part === 'fokus' ? (fo.any ? 'Takk! Ukeplanen tar nå hensyn til dette.' : 'Lagret') : 'Kartleggingen er lagret');
       if (part) { render(); return; }
       if (state.athlete.sex === 'kvinne' && this.share && !cycleOn()) { render(); openSheet(answers['hormon.mens'] === 5 ? 'meno-setup' : 'cycle-setup'); return; }
       render();
@@ -783,11 +820,21 @@
     },
   };
 
+  // Fokusområdene fra kartleggingen, gruppert. Tom streng når ingenting er valgt.
+  function focusListHtml(focus) {
+    const L = PC.focusList(focus); const note = PC.profileFocus(focus).note;
+    if (!L.length && !note) return '';
+    const grp = ['skade', 'styrke', 'utholdenhet'].map((g) => [g, L.filter((x) => x.kind === g)]).filter(([, a]) => a.length);
+    return `<div class="kart-fl">${grp.map(([g, a]) => `<div class="kart-fg"><span class="small muted">${esc(tr(PC.FOCUS_KIND[g]))}</span>
+      <div class="kart-fp">${a.map((x) => `<span class="pill${g === 'skade' ? ' warn' : ''}">${esc(tr(x.name))}</span>`).join('')}</div></div>`).join('')}
+      ${note ? `<p class="small kart-det">«${esc(note)}»</p>` : ''}</div>`;
+  }
+
   function profileCardHtml() {
     if (isFollower()) return '';
     if (!profileDone()) {
       return `<section class="card kart-cta"><h3>Bli kjent med deg</h3>
-        <p class="muted small">Seks korte deler om hode og hverdag, kropp, mat og mage, hormoner, søvn og energi. Rundt tre minutter.</p>
+        <p class="muted small">Korte deler om hode og hverdag, kropp, grunnform, mat og mage, hormoner, søvn, energi og hva planen bør ta hensyn til. Rundt fire minutter.</p>
         <button class="btn block" data-action="kart-start">Start kartleggingen</button></section>`;
     }
     const sum = profileSum();
@@ -815,6 +862,8 @@
       ${sum.domains.map((d) => `<section class="card kart-dom lv-${d.level || 'na'}"><div class="row"><h3 style="margin:0">${esc(d.label)}</h3>${levelPill(d.level)}</div>
         <p class="small" style="margin:8px 0 0">${esc(d.tip || 'Ikke svart ennå.')}</p>
         ${PC.profileDetails(state.profile.answers, state.profile.raw, state.profile.own, { sex: state.athlete.sex }).filter((x) => x.domain === d.id && x.own).map((x) => `<p class="small kart-det"><span class="muted">${esc(x.q)}</span> «${esc(x.a)}»</p>`).join('')}</section>`).join('')}
+      <section class="card kart-dom kart-fokus"><div class="row"><h3 style="margin:0">${esc(tr('Planlegging'))}</h3><button type="button" class="linkbtn" data-action="kart-fokus">${esc(tr('Endre'))}</button></div>
+        ${focusListHtml(state.profile.focus) || `<p class="small" style="margin:8px 0 0">${esc(tr('Ingen områder valgt. Velg hva du vil styrke og hvilke skader du har hatt, så legger ukeplanen inn forebygging.'))}</p>`}</section>
       <button class="btn block" data-action="kart-start" style="margin-top:8px">Endre svarene</button>
       ${state.athlete.sex === 'kvinne' ? `<div class="list" style="margin-top:14px"><label class="setting"><span>Del syklusen med coachen min</span><input type="checkbox" class="switch" data-cycle-share ${state.athlete.cycleShare ? 'checked' : ''}></label></div>` : ''}
       <p class="muted small" style="margin-top:14px">Coachen din ser vurderingen når dere er koblet. Dette er ikke en diagnose. Er du bekymret for noe, snakk med lege eller helsesykepleier.</p>`;
@@ -830,6 +879,7 @@
       ${p.domains.map((d) => `<div class="kart-crow"><div class="row"><b class="small">${esc(d.label)}</b>${levelPill(d.level)}</div>
         ${d.level && d.level !== 'ok' ? `<p class="small muted" style="margin:4px 0 0">${esc(d.coach)}</p>` : ''}
         ${(p.details || []).filter((x) => x.domain === d.id && (x.own || /\d/.test(x.a))).map((x) => `<p class="small kart-det"><span class="muted">${esc(x.q)}</span> ${x.own ? '«' + esc(x.a) + '»' : esc(x.a)}</p>`).join('')}</div>`).join('')}
+      ${p.focus ? `<div class="kart-crow"><b class="small">${esc(tr('Bør tas med i planleggingen'))}</b>${focusListHtml(p.focus)}</div>` : ''}
       ${p.attention ? `<button class="btn block ghost" ${ref('profile', 'Kartlegging')} style="margin-top:10px">Snakk om kartleggingen</button>` : ''}</section>`;
   }
 

@@ -249,10 +249,10 @@
     const ref = (label) => `data-action="chat-ref" data-id="${id}" data-kind="kropp" data-label="${esc(label)}"`;
     const item = (x) => `<div class="bf-i${x.w === 3 ? ' hi' : ''}">
         <button type="button" class="bf-h" ${bfUnit(x.k) ? `data-action="an-pick" data-an-g="${esc(bfUnit(x.k))}"` : ''}><span class="bf-dot" style="background:${orangeMix(x.lv)}"></span>
-          <span class="bf-t"><b>${esc(tr(x.name))}</b><small>${esc(tr(LVL_TXT[x.level]))} · ${esc(tr(x.w === 3 ? 'avgjørende' : x.w === 2 ? 'viktig' : 'nyttig'))}${x.from === 'goal' ? '' : ` ${esc(tr('i'))} ${esc(tr(bl.sport.label || ''))}`}</small></span>
+          <span class="bf-t"><b>${esc(tr(x.name))}</b><small>${esc(tr(LVL_TXT[x.level]))} · ${esc(tr(x.w === 3 ? 'avgjørende' : x.w === 2 ? 'viktig' : 'nyttig'))}${x.from === 'goal' || x.from === 'kart' ? '' : ` ${esc(tr('i'))} ${esc(tr(bl.sport.label || ''))}`}${x.kartText ? ` · ${esc(tr('Kartlegging'))}: ${esc(tr(x.kartText).toLowerCase())}` : ''}</small></span>
           <span class="bf-bar"><i style="width:${Math.max(4, Math.round(x.lv / x.need * 100))}%"></i></span></button>
         <p class="bf-why">${esc(tr(x.why))}</p>
-        ${x.inj ? `<p class="bf-inj">${glyph('alert', 'inl')} ${esc(tr('Skadet område. Bygg opp forsiktig, i samråd med behandler.'))}</p>` : ''}
+        ${x.inj ? `<p class="bf-inj">${glyph('alert', 'inl')} ${esc(tr(x.kart === 'skade' ? 'Tidligere skade. Styrk området jevnlig så den ikke kommer tilbake.' : 'Skadet område. Bygg opp forsiktig, i samråd med behandler.'))}</p>` : ''}
         <p class="bf-tip">${glyph('target', 'inl')} <span>${esc(tr(x.tip))}</span></p>
         <div class="bf-acts"><button type="button" class="btn small ghost" data-action="coach-body-focus" data-id="${id}" data-label="${esc(tr(x.name))}">${esc(tr('Sett som fokus'))}</button>
           <button type="button" class="btn small ghost" ${ref(`${tr('Mer fokus')}: ${tr(x.name)}. ${tr(x.tip)}`)}>${esc(tr('Send forslag'))}</button></div></div>`;
@@ -1002,7 +1002,7 @@
     const weak = bodyWeak();
     if (weak.hjerne) rp.low.hjerne = 1;
     // Det idretten og målet krever, som coachen også ser.
-    try { for (const it of PC.bodyBalance(rp, state.athlete.sport, state.athlete.goal, bodyGoalOf(), []).items) rp.low[it.k] = 1; } catch (e) { /* bare kroppsmålet */ }
+    try { for (const it of PC.bodyBalance(rp, state.athlete.sport, state.athlete.goal, bodyGoalOf(), [], state.profile && state.profile.focus).items) rp.low[it.k] = 1; } catch (e) { /* bare kroppsmålet */ }
     if (Anat.inj) { Anat.inj = null; Anat.sel = null; }
     Anat.sexFor = null;
     Anat.data = rp;

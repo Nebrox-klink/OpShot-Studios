@@ -287,7 +287,7 @@ function bodyOf(db, athleteId) {
       weightKg: (w && Number(w.kg)) || Number(ath.weightKg) || null, kcalNeed: need && need.kcal,
     });
   } catch (e) { return { empty: true, error: true }; }
-  const balance = PC.bodyBalance(rp, ath.sport, ath.goal, ath.bodyGoal, injuries);
+  const balance = PC.bodyBalance(rp, ath.sport, ath.goal, ath.bodyGoal, injuries, state.profile && state.profile.focus);
   for (const it of balance.items) rp.low[it.k] = 1;
   const contrib = {};
   for (const [k, v] of Object.entries(rp.contrib || {})) contrib[k] = v.slice(0, 3);
@@ -303,7 +303,9 @@ function profileOf(state) {
   try {
     const sum = PC.profileSummary(p.answers, { sex: ath.sex });
     const details = PC.profileDetails(p.answers, p.raw, p.own, { sex: ath.sex });
-    return { at: typeof p.at === 'string' ? p.at.slice(0, 10) : null, domains: sum.domains, flags: sum.flags, answered: sum.answered, attention: sum.attention, details };
+    const fo = PC.profileFocus(p.focus);
+    return { at: typeof p.at === 'string' ? p.at.slice(0, 10) : null, domains: sum.domains, flags: sum.flags, answered: sum.answered, attention: sum.attention, details,
+      focus: fo.any ? { str: fo.str, end: fo.end, inj: fo.inj, note: fo.note } : null };
   } catch (e) { return null; }
 }
 

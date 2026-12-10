@@ -374,6 +374,7 @@
     if (action === 'pro-pick') { proPick = id; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     if (action === 'intro-open') { Intro.open(); return; }
     if (action === 'kart-start') { Kart.open(); return; }
+    if (action === 'kart-fokus') { Kart.open('fokus'); return; }
     if (action === 'prof-done') {
       closeSheet();
       // Ny profil: lag en normal uke, så kartleggingen.

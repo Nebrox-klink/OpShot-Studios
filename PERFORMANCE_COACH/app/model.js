@@ -1100,6 +1100,50 @@
   };
   const BODY_NAME = { nakke: 'Nakke', skuldre: 'Skuldre', bryst: 'Bryst', armer: 'Armer', underarmer: 'Underarmer og grep', mage: 'Mage', core: 'Core', rygg: 'Rygg',
     korsrygg: 'Korsrygg', sete: 'Sete', lar: 'Forside lår', baklar: 'Bakside lår', legger: 'Legger', hjerte: 'Hjerte og kondisjon' };
+  // Kartlegging av fokusområder: hva utøveren selv vil styrke, hva som blir fort slitent, og tidligere skader.
+  // Brukes i kroppsbalansen (3D) og i ukeplanen, så planen tar med forebygging der det trengs.
+  const FOCUS_WEAK = ['skuldre', 'nakke', 'bryst', 'armer', 'underarmer', 'rygg', 'korsrygg', 'core', 'sete', 'lar', 'baklar', 'legger'];
+  const FOCUS_END = ['hjerte', 'skuldre', 'underarmer', 'rygg', 'core', 'lar', 'legger'];
+  const FOCUS_END_NAME = { hjerte: 'Kondisjon', underarmer: 'Grep og underarmer' };
+  // Tidligere skader: hvor, hvilke områder som bør styrkes, og hva som forebygger at skaden kommer tilbake.
+  const FOCUS_INJ = {
+    skulder: { name: 'Skulder', to: ['skuldre', 'rygg'], tip: 'Utadrotasjon med strikk og Y-T-W-løft, 2–3 ganger i uka.' },
+    nakke: { name: 'Nakke', to: ['nakke'], tip: 'Rolig nakkestyrke med strikk eller hånd som motstand, 2 ganger i uka.' },
+    albue: { name: 'Albue', to: ['underarmer', 'armer'], tip: 'Sakte håndleddscurl og strikk for underarmen, 2–3 ganger i uka.' },
+    handledd: { name: 'Håndledd', to: ['underarmer'], tip: 'Håndleddscurl begge veier og grepstrening med lett motstand.' },
+    rygg: { name: 'Korsrygg', to: ['korsrygg', 'core'], tip: 'Fuglehund, sideplanke og rumensk markløft med lett vekt.' },
+    hofte: { name: 'Hofte og lyske', to: ['sete', 'core'], tip: 'Copenhagen-planke og hoftehev, 2 ganger i uka.' },
+    baklar: { name: 'Strekk bak på låret', to: ['baklar'], tip: 'Nordic curls og rumensk markløft. 2 korte økter i uka holder.' },
+    kne: { name: 'Kne', to: ['lar', 'sete'], tip: 'Spansk knebøy, ett-beins knebøy til benk og hoftehev. Kontrollert ned.' },
+    legg: { name: 'Legg og akilles', to: ['legger'], tip: 'Tåhev med strakt og bøyd kne. Sakte ned, 3 sett.' },
+    ankel: { name: 'Ankel', to: ['legger'], tip: 'Balanse på ett bein og tåhev. 5 minutter etter økta.' },
+  };
+  const END_TIP = {
+    hjerte: 'To rolige turer i uka der du kan prate, og én med intervaller.', skuldre: 'Lette sidehev og strikktrekk, 15–25 repetisjoner, 2–3 sett.',
+    underarmer: 'Heng i stanga og bondegange til du er sliten, 3 runder.', rygg: 'Lett roing med mange repetisjoner, 15–25, 3 sett.',
+    core: 'Planke og sideplanke med lange holdetider, 3 runder.', lar: 'Utfall og knebøy med egen vekt, mange repetisjoner, 3 sett.',
+    legger: 'Tåhev på ett bein til du er sliten, 3 sett.',
+  };
+  // Rydder og sjekker svarene. Ukjente nøkler blir borte.
+  function profileFocus(f) {
+    f = f && typeof f === 'object' ? f : {};
+    const pick = (a, ok) => (Array.isArray(a) ? [...new Set(a)].filter((k) => ok(k)) : []);
+    const str = pick(f.str, (k) => FOCUS_WEAK.includes(k));
+    const end = pick(f.end, (k) => FOCUS_END.includes(k));
+    const inj = pick(f.inj, (k) => !!FOCUS_INJ[k]);
+    const note = typeof f.note === 'string' ? f.note.trim().slice(0, 300) : '';
+    return { str, end, inj, note, any: !!(str.length || end.length || inj.length || note) };
+  }
+  // Fokusområdene som liste, med navn og råd. Én rad per område, skade først.
+  function focusList(f) {
+    const F = profileFocus(f);
+    const out = [];
+    for (const k of F.inj) out.push({ kind: 'skade', k, keys: FOCUS_INJ[k].to, name: FOCUS_INJ[k].name, tip: FOCUS_INJ[k].tip });
+    for (const k of F.str) out.push({ kind: 'styrke', k, keys: [k], name: BODY_NAME[k], tip: BODY_TIP[k] });
+    for (const k of F.end) out.push({ kind: 'utholdenhet', k, keys: [k], name: FOCUS_END_NAME[k] || BODY_NAME[k], tip: END_TIP[k] });
+    return out;
+  }
+  const FOCUS_KIND = { skade: 'Tidligere skade', styrke: 'Vil bli sterkere', utholdenhet: 'Blir fort sliten' };
   // Hvilke områder idretten og målet krever, med vekt og begrunnelse.
   function bodyDemands(sportId, goal, bodyGoal) {
     const sp = sportOf(sportId);
@@ -1116,8 +1160,20 @@
   // Sammenligner det som er trent siste 4 uker (regionProgress) med det idretten og målet krever.
   // Forventet nivå: avgjørende 0,35, viktig 0,25, nyttig 0,12 (andel av full farge, ca. 40 effektive sett på 4 uker).
   // I tillegg: ubalanse mellom forside og bakside lår og mellom press og trekk.
-  function bodyBalance(rp, sportId, goal, bodyGoal, injuries) {
+  function bodyBalance(rp, sportId, goal, bodyGoal, injuries, focus) {
     const dem = bodyDemands(sportId, goal, bodyGoal);
+    // Fra kartleggingen: områdene utøveren har pekt ut, teller som viktige (minst vekt 2).
+    const byK = Object.fromEntries(dem.list.map((d) => [d.k, d]));
+    for (const f of focusList(focus)) {
+      for (const k of f.keys) {
+        let d = byK[k];
+        if (!d) { d = byK[k] = { k, w: 2, why: f.kind === 'skade' ? `Tidligere skade (${f.name.toLowerCase()}). Styrke her gjør at den sjeldnere kommer tilbake.` : f.kind === 'styrke' ? 'Du har sagt at du vil bli sterkere her.' : 'Du har sagt at dette området blir fort slitent.', from: 'kart' }; dem.list.push(d); }
+        else if (d.w < 2) d.w = 2;
+        d.kart = d.kart || f.kind;
+        if (f.kind === 'skade') d.injTip = f.tip;
+      }
+    }
+    dem.list.sort((a, b) => b.w - a.w);
     const lv = (rp && rp.lv) || {};
     const exp = { 3: 0.35, 2: 0.25, 1: 0.12 };
     const injK = new Set((injuries || []).map((x) => x.k).filter(Boolean));
@@ -1129,8 +1185,9 @@
       const e = exp[d.w];
       max += d.w; got += d.w * Math.min(1, v / e);
       if (!enough || v >= e) continue;
-      items.push({ k: d.k, name: BODY_NAME[d.k], w: d.w, lv: v, need: e, why: d.why, from: d.from, inj: injK.has(d.k),
-        level: v <= 0.02 ? 'ikke' : v < e / 2 ? 'lite' : 'litt', tip: BODY_TIP[d.k], gap: (e - v) / e * d.w });
+      items.push({ k: d.k, name: BODY_NAME[d.k], w: d.w, lv: v, need: e, why: d.why, from: d.from, inj: injK.has(d.k) || d.kart === 'skade',
+        kart: d.kart || null, kartText: d.kart ? FOCUS_KIND[d.kart] : null,
+        level: v <= 0.02 ? 'ikke' : v < e / 2 ? 'lite' : 'litt', tip: d.injTip || (d.kart === 'utholdenhet' && END_TIP[d.k]) || BODY_TIP[d.k], gap: (e - v) / e * d.w * (d.kart ? 1.3 : 1) });
     }
     items.sort((a, b) => b.gap - a.gap);
     const pairs = [];
@@ -2135,6 +2192,37 @@
       }
       d.load = d.items.length ? (hard.has(d.i) ? 'hard' : d.items.every((x) => x.intensity === 'lett') ? 'lett' : 'moderat') : 'hvile';
     }
+    // Fokusområder fra kartleggingen: 10 minutter forebygging lagt på øktene, skader først, to områder per økt.
+    // Ikke på konkurransedagen eller dagen før, og ikke i nedtrappingens siste uke.
+    const kf = focusList(st ? st.profile && st.profile.focus : p.profileFocus);
+    const prehab = [];
+    if (kf.length) {
+      const slots = days.filter((d) => !d.comp && d.phase !== 'dagenfor' && !(d.phase === 'taper' && d.toNext <= 7))
+        .flatMap((d) => d.items.filter((x) => x.kind === 'trening' && !x.event).map((x) => ({ d, x })))
+        .sort((u, v) => (u.x.intensity === 'hard') - (v.x.intensity === 'hard') || u.d.i - v.d.i);
+      const fx = kf.filter((f) => f.k !== 'hjerte');
+      // Hvert område får minst to økter i uka når det er plass (styrke 2 ganger i uka er det som virker).
+      const per = slots.length ? Math.min(2, Math.max(1, Math.floor(slots.length * 2 / Math.max(1, fx.length)))) : 0;
+      const used = new Map();
+      let j = 0;
+      for (const f of fx) {
+        for (let n = 0; n < per && slots.length; n++) {
+          let tries = 0;
+          while (tries < slots.length && ((used.get(slots[j % slots.length].x) || []).length >= 2 || (used.get(slots[j % slots.length].x) || []).includes(f))) { j++; tries++; }
+          if (tries >= slots.length) break;
+          const sl = slots[j % slots.length]; j++;
+          if (!used.has(sl.x)) used.set(sl.x, []);
+          used.get(sl.x).push(f);
+        }
+      }
+      for (const [x, fs] of used) {
+        x.prehab = fs.map((f) => ({ k: f.k, kind: f.kind, name: f.name, tip: f.tip }));
+        // Rådene sier ofte «2 ganger i uka». Det står allerede i planen, så det tas bort her.
+        const short = (t) => t.replace(/,? ?(\d(–\d)? ganger|et par ganger) i uka/g, '').replace(/ ?\d+ minutter etter økta\./, '').replace(/ ?2 korte økter i uka holder\./, '').replace(/\.?$/, '.');
+        x.details = `${x.details ? x.details + ' ' : ''}Forebygging etterpå, 10 min. ${fs.map((f) => `${f.name}: ${short(f.tip)}`).join(' ')}`;
+      }
+      for (const f of kf) prehab.push({ k: f.k, kind: f.kind, name: f.name, tip: f.tip, n: [...used.values()].filter((fs) => fs.includes(f)).length });
+    }
     // Søvn: natten før dagen er kvelden før til du står opp. Leggetid som passer neste morgen.
     const nightH = (bed, wake) => { const x = wsMin(bed), y = wsMin(wake); return Math.round((((y - x) + 1440) % 1440) / 60 * 10) / 10; };
     for (const d of days) {
@@ -2195,7 +2283,7 @@
     }
     if (deload) tips.unshift({ key: 'deload', text: 'Avlastningsuke: belastningen har økt tre uker på rad.', tip: 'Omtrent en tredjedel mindre mengde denne uka, så kroppen tar igjen treningen.' });
     if (fit.level === 'lav' && !adv) tips.push({ key: 'base', text: 'Grunnformen din tilsier en rolig start.', tip: 'Én hard økt i uka de første ukene, så bygger du opp.' });
-    return { monday: mon, days, need, avgSleep, sessions: placed, hard: hard.size, goal, fitness: fit.level, weeksLogged, source: adv ? 'logg' : 'profil', tips, focus, phase, phaseAuto, deload };
+    return { monday: mon, days, need, avgSleep, sessions: placed, hard: hard.size, goal, fitness: fit.level, weeksLogged, source: adv ? 'logg' : 'profil', tips, focus, prehab, phase, phaseAuto, deload };
   }
 
   // ---------- Helhetlig vurdering ----------
@@ -3747,6 +3835,8 @@
       microPct: enoughFood ? Object.fromEntries(NUTRIENTS.filter((n) => n.ref && n.group !== 'makro' && (cover[n.k] || 0) >= 0.5).map((n) => [n.k, Math.round((avg[n.k] || 0) / (n.k === 'fe' && female ? 15 : n.ref) * 100)])) : null,
       cycle: cycle ? { day: cycle.day, phase: cycle.phase, daysToNext: cycle.daysToNext } : null,
       injuries: (S.activeInjuries || []).map((i) => i.area).slice(0, 5),
+      // Fra kartleggingen: hva planen skal ta hensyn til (tidligere skader, svake områder, utholdenhet).
+      planFocus: (() => { const L = focusList(st.profile && st.profile.focus); return L.length ? L.map((f) => ({ kind: f.kind, area: f.name })) : null; })(),
       markers: out.map((m) => ({ k: m.k, status: m.status, verdict: m.verdict, data: m.data })),
     };
     return { markers: out, summary, days: nDays };
@@ -3755,7 +3845,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, athleteType, TESTS, TEST_CATS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, sleepNeed, holistic, energyGap, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, bodyDemands, bodyBalance, BODY_TIP, BODY_NAME, SPORT_DEMANDS,  sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, sleepNeed, holistic, energyGap, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, bodyDemands, bodyBalance, BODY_TIP, BODY_NAME, SPORT_DEMANDS, FOCUS_WEAK, FOCUS_END, FOCUS_END_NAME, FOCUS_INJ, FOCUS_KIND, profileFocus, focusList,  sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
