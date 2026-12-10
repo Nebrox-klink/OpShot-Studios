@@ -136,12 +136,6 @@
     const L = (state.menoLog || {})[d] || { sym: [] };
     return `<div class="chips cyc-sym">${PC.MENO_SYMPTOMS.map(([k, l]) => `<button type="button" class="chip" data-action="meno-sym" data-date="${d}" data-id="${k}" aria-pressed="${(L.sym || []).includes(k)}">${esc(tr(l))}</button>`).join('')}${symOwnHtml('meno', d, L.sym, PC.MENO_SYMPTOMS)}</div>`;
   }
-  function menoMiniHtml() {
-    const st = PC.MENO_STAGES[state.athlete.menoStage] || PC.MENO_STAGES.ukjent;
-    const top = PC.menoSummary(state.menoLog, today(), 14).top[0];
-    return `<button class="card tap cyc-mini" data-sub="syklus"><span class="cm-day" aria-hidden="true">${glyph('moon')}</span>
-      <span style="flex:1;min-width:0"><b>${esc(tr(st.label))}</b><span class="muted small">${top ? `${esc(tr('Mest plaget av'))} ${esc(tr(top.label).toLowerCase())}` : esc(tr('Logg hvordan du har det i dag'))}</span></span><span class="chev">›</span></button>`;
-  }
   function viewOvergang() {
     const a = state.athlete;
     const st = PC.MENO_STAGES[a.menoStage] || PC.MENO_STAGES.ukjent;

@@ -412,23 +412,6 @@
     return n;
   }
 
-  function ringSvg(score, traffic) {
-    const r = 52, C = 2 * Math.PI * r;
-    const pct = score == null ? 0 : Math.max(0, Math.min(100, score));
-    const off = C * (1 - pct / 100);
-    const gid = 'rg-' + String(traffic).replace(/[^a-z]/gi, '');
-    return `<div class="ring t-${esc(traffic)}">
-      <svg viewBox="0 0 128 128" aria-hidden="true">
-        <defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" style="stop-color:var(--tc,#8e8e93);stop-opacity:.7"></stop>
-          <stop offset="1" style="stop-color:var(--tc,#8e8e93)"></stop></linearGradient></defs>
-        <circle class="track" cx="64" cy="64" r="${r}" fill="none" stroke-width="16"></circle>
-        <circle class="bar" cx="64" cy="64" r="${r}" fill="none" stroke-width="16" stroke-linecap="round"
-          stroke="url(#${gid})" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${pct ? off.toFixed(1) : C.toFixed(1)}"></circle>
-      </svg>
-      <div class="val"><div><b>${score == null ? '–' : score}</b><span>dagsform</span></div></div>
-    </div>`;
-  }
 
   function chart(points, unit) {
     const pts = points.filter((p) => p.y != null);

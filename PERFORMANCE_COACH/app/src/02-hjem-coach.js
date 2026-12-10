@@ -131,43 +131,7 @@
     return { t: 'Tren som planlagt', p: mid[goal] || mid.prestasjon };
   }
   // Under skalaen: hva dagsform og grunnform betyr, med vanlige ord, og én setning om hva de to sammen sier i dag.
-  function formMix(F) {
-    const k = F.short, l = F.long;
-    let note = '';
-    if (k != null && l != null) {
-      const d = k - l;
-      note = d >= 10 ? 'Du er i god form i dag. Bygg videre gradvis, så holder det seg.'
-        : d <= -10 ? 'Dagen er tyngre enn vanlig, men du har et godt fundament å stå på.'
-        : 'Dagen din og treningen over tid henger godt sammen.';
-    } else if (k == null) note = 'Gjør dagens innsjekk, så ser du hvordan du er i dag.';
-    else note = 'Grunnformen kommer etter noen uker med trening og innsjekk.';
-    // Liten ring som fylles 0–100 i stedet for tallet, med nivået i ord ved siden av.
-    const ring = (v) => {
-      const C = 2 * Math.PI * 12; const p = v == null ? 0 : Math.max(0, Math.min(100, v)) / 100;
-      return `<svg class="fm-ring" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"></circle>
-        <circle class="on" cx="16" cy="16" r="12" style="stroke-dasharray:${C.toFixed(1)};--off:${(C * (1 - p)).toFixed(1)}"></circle></svg>`;
-    };
-    const row = (cls, name, v, text) => `<div class="fm-row fm-${cls}">
-        <div class="fm-n"><b>${esc(name)}</b><small>${esc(text)}</small></div>
-        <div class="fm-c" aria-label="${v == null ? 'Ukjent' : esc(LEVELS[levelOf(v)])}"><span>${v == null ? '–' : esc(LEVELS[levelOf(v)])}</span>${ring(v)}</div></div>`;
-    return `<div class="fmix">
-      ${row('k', 'Dagsform', k, 'Hvordan du er i dag')}
-      ${row('l', 'Grunnform', l, 'Det du har bygget de siste ukene')}
-      ${formWhy(F) ? '' : `<p class="fm-note">${esc(note)}</p>`}</div>`;
-  }
 
-  function formHero(S, anim) {
-    const F = S.form; const tip = formTip(S);
-    return `<button type="button" class="formhero t-${esc(S.traffic)}${anim}" data-open-sheet="form" aria-label="Form: ${F.total == null ? 'ukjent' : esc(LEVELS[levelOf(F.total)])}">
-      <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="fh-top"><span class="fh-chip"><i></i>${esc(TRAFFIC_TEXT[S.traffic])}</span>
-        <span class="fh-src">${S.checkin ? 'Basert på dagens innsjekk' : 'Du har ikke gjort innsjekk i dag'}${S.readiness && S.readiness.adj ? ' · HRV-justert' : ''}</span></div>
-      <div class="fh-tip"><b>${esc(tip.t)}</b><span>${esc(tip.p)}</span></div>
-      ${formScale(F)}
-      <div class="fh-more"><span>Dagsform, grunnform og detaljer</span><i aria-hidden="true">›</i></div>
-    </button>
-    ${S.checkin ? '' : '<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-4px 0 16px">Start innsjekk</button>'}`;
-  }
 
   // ---------- Hjem: toppen ----------
   // Dagsformen fylles opp blokk for blokk. Under: mål og progresjon, melding og «endre» (økt og måltid).
