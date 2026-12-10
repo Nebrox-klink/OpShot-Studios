@@ -470,4 +470,21 @@ test('ukestruktur: utøveren velger dagene selv, og tipsene sier fra om balansen
   assert.equal(ws(fx).days[1].items.length, 0);
 });
 
+test('ukestruktur: egne økter, flere om dagen, med egen hardhet', () => {
+  const st = { athlete: { birthYear: 2000, goal: 'prestasjon' }, sessions: [], profile: {} };
+  const days = Array.from({ length: 7 }, () => ({ wake: '07:00', bed: '23:00', blocks: [], set: 'hvile' }));
+  days[0] = { wake: '06:30', bed: '23:00', blocks: [{ kind: 'trening', from: '07:00', to: '08:00', title: 'Løping', int: 'lett' }, { kind: 'trening', from: '18:00', to: '19:30', title: 'Kickboksing', int: 'hard' }] };
+  days[2] = { wake: '07:00', bed: '23:00', blocks: [{ kind: 'trening', from: '17:00', to: '18:00', title: 'Teknikk', int: 'lett' }] };
+  const r = PC.weekStructure(st, { today: '2026-12-10', monday: '2026-12-07', days });
+  assert.equal(r.days[0].items.length, 2);
+  assert.deepEqual(r.days[0].items.map((x) => x.intensity), ['lett', 'hard']);
+  assert.equal(r.days[0].load, 'hard');
+  assert.ok(r.days[0].items.every((x) => x.own && x.minutes > 0));
+  assert.equal(r.days[2].load, 'lett');
+  assert.equal(r.sessions, 3);
+  assert.equal(r.hard, 1);
+  // Ingen ekstra økter fra appen på hviledagene.
+  assert.equal(r.days.filter((d) => d.items.length).length, 2);
+});
+
 console.log(`\n${passed} tester bestått`);

@@ -4847,5 +4847,11 @@ window.PC_I18N_DATA = {
     ["Jevnt tempo der du så vidt kan snakke i korte setninger.","A steady pace where you can just about speak in short sentences.","Ritmo constante en el que apenas puedes hablar con frases cortas.","Ujednačen tempo u kojem jedva možeš govoriti kratkim rečenicama.","Gleichmäßiges Tempo, bei dem du gerade noch in kurzen Sätzen sprechen kannst."],
     ["Styrke, middels tung","Strength, medium heavy","Fuerza, peso medio","Snaga, srednje teško","Kraft, mittelschwer"],
     ["Hele kroppen, 2–3 sett, stopp med 2–3 repetisjoner igjen i hvert sett.","Full body, 2–3 sets, stop with 2–3 reps left in each set.","Cuerpo completo, 2–3 series, para con 2–3 repeticiones en reserva en cada serie.","Cijelo tijelo, 2–3 serije, stani kad ti ostanu 2–3 ponavljanja u svakoj seriji.","Ganzkörper, 2–3 Sätze, hör mit 2–3 Wiederholungen in Reserve pro Satz auf."],
+    ["Navn på økta","Session name","Nombre de la sesión","Naziv treninga","Name der Einheit"],
+    ["Fjern økta","Remove session","Quitar sesión","Ukloni trening","Einheit entfernen"],
+    ["Konkurransedag. Endre den i kalenderen.","Competition day. Change it in the calendar.","Día de competición. Cámbialo en el calendario.","Dan takmičenja. Promijeni ga u kalendaru.","Wettkampftag. Ändere ihn im Kalender."],
+    ["Legg til en økt til","Add another session","Añadir otra sesión","Dodaj još jedan trening","Weitere Einheit hinzufügen"],
+    ["Legg til økt","Add session","Añadir sesión","Dodaj trening","Einheit hinzufügen"],
+    ["Lagre i normal uke (alle uker)","Save to normal week (every week)","Guardar en la semana normal (todas las semanas)","Sačuvaj u normalnu sedmicu (sve sedmice)","In normaler Woche speichern (jede Woche)"],
   ]
 };

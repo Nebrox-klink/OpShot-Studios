@@ -4364,3 +4364,14 @@ button.ws-load:active { transform: scale(.95); }
 .ws-lchk { color: var(--accent); display: flex; justify-content: center; }
 .ws-lchk .glyph { width: 18px; height: 18px; }
 .ws-load.l-auto { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--ink); }
+
+/* Ukestruktur: økter i dagsarket */
+.ws-ints { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ws-int { font-family: inherit; font-size: 13px; font-weight: 700; min-height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; }
+.ws-int.on.l-hard { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); border-color: var(--accent); }
+.ws-int.on.l-moderat { background: color-mix(in srgb, #f59e0b 18%, transparent); color: #b45309; border-color: #f59e0b; }
+.ws-int.on.l-lett { background: color-mix(in srgb, #10b981 18%, transparent); color: #047857; border-color: #10b981; }
+:root[data-theme="dark"] .ws-int.on.l-moderat { color: #fbbf24; } :root[data-theme="dark"] .ws-int.on.l-lett { color: #34d399; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ws-int.on.l-moderat { color: #fbbf24; } :root:not([data-theme="light"]) .ws-int.on.l-lett { color: #34d399; } }
+.ws-add-s { margin-top: 4px; }
+.ws-more { color: var(--accent); }

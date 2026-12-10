@@ -174,7 +174,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '177'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '178'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -4130,7 +4130,7 @@
     const fixed = (d.blocks.filter((b) => b.kind !== 'trening' && b.kind !== 'reise').concat(d.blocks.filter((b) => b.kind === 'reise'))).slice(0, 1).map((b) => `${b.title || tr(PC.WS_KINDS[b.kind].label)} ${b.from}–${b.to}`);
     const parts = [];
     if (tr0 && tr0.event) parts.push(`<b class="ev-b">${esc(tr0.title)}</b> ${esc(tr0.from)}`);
-    else if (tr0) parts.push(`<b>${esc(tr(tr0.title))}</b> ${esc(tr0.from)}`);
+    else if (tr0) parts.push(`<b>${esc(tr(tr0.title))}</b> ${esc(tr0.from)}${d.items.length > 1 ? ` <b class="ws-more">+${d.items.length - 1}</b>` : ''}`);
     else if (d.phase === 'etter') parts.push(`<b>${esc(tr('Hvile etter konkurransen'))}</b>`);
     else parts.push(`<b>${esc(tr(d.busy ? (d.why === 'hendelse' ? 'Hendelse, hvile' : 'Reisedag, hvile') : 'Hviledag'))}</b>`);
     if (fixed.length) parts.push(esc(fixed[0]));
@@ -4222,7 +4222,7 @@
     const ev = [];
     ev.push({ at: d.wake, ic: 'sun', t: 'Stå opp', c: 'sleep' });
     for (const b of d.blocks) if (b.kind !== 'trening') ev.push({ at: b.from, to: b.to, ic: WS_IC[b.kind], t: b.title || PC.WS_KINDS[b.kind].label, c: 'k-' + b.kind });
-    for (const x of d.items) ev.push({ at: x.from, to: x.to, ic: 'strength', t: x.title, c: 'k-trening', sub: x.fixed ? 'Fast trening' : `${WS_LOAD[x.intensity]}${x.rpe ? ` · RPE ${x.rpe}` : ''}`, more: x.details });
+    for (const x of d.items) ev.push({ at: x.from, to: x.to, ic: 'strength', t: x.title, c: 'k-trening', sub: x.fixed && !x.own ? 'Fast trening' : `${WS_LOAD[x.intensity]}${x.rpe ? ` · RPE ${x.rpe}` : ''}`, more: x.details });
     for (const m of d.meals) ev.push({ at: m.at, ic: 'food', t: m.label, c: 'meal' + (m.kind !== 'main' ? ' x' : '') });
     ev.push({ at: d.bed, ic: 'moon', t: 'Legg deg', c: 'sleep', sub: d.lateBy ? `${tr('Tidligere er bedre')}: ${d.bedGoal}` : '' });
     const key = (x) => { const n = wsM(x.at); return x.t === 'Legg deg' && n < 300 ? n + 1440 : n; };
@@ -4241,26 +4241,34 @@
     const r = wsCompute(wsMonday(), e.days);
     const d = r.days[i];
     const src = e.days[i];
-    const blocks = src.blocks.map((b, k) => `<div class="ws-blk k-${b.kind}"><span class="ws-blk-ic" aria-hidden="true">${glyph(WS_IC[b.kind])}</span>
+    const ses = src.blocks.map((b, k) => [b, k]).filter(([b]) => b.kind === 'trening').sort((x, y) => wsM(x[0].from) - wsM(y[0].from)).map(([b, k]) => `<div class="ws-blk ws-ses k-trening"><span class="ws-blk-ic" aria-hidden="true">${glyph('strength')}</span>
+        <span class="ws-blk-main"><input type="text" maxlength="40" placeholder="${esc(tr('Navn på økta'))}" value="${esc(tr(b.title || ''))}" data-ws-text="${k}" aria-label="${esc(tr('Navn'))}">
+        <span class="ws-blk-t">${wsTime(`b.${k}.from`, b.from, 'Fra')}${wsTime(`b.${k}.to`, b.to, 'Til')}</span>
+        <span class="ws-ints">${[['lett', 'Rolig'], ['moderat', 'Middels'], ['hard', 'Hard']].map(([v, l]) => `<button type="button" class="ws-int l-${v}${(b.int || 'moderat') === v ? ' on' : ''}" data-action="ws-int" data-id="${k}" data-v="${v}">${esc(tr(l))}</button>`).join('')}</span></span>
+        <button type="button" class="gl-x" data-action="ws-del" data-id="${k}" aria-label="${esc(tr('Fjern økta'))}">×</button></div>`).join('');
+    const blocks = src.blocks.map((b, k) => b.kind === 'trening' ? '' : `<div class="ws-blk k-${b.kind}"><span class="ws-blk-ic" aria-hidden="true">${glyph(WS_IC[b.kind])}</span>
         <span class="ws-blk-main"><input type="text" maxlength="40" placeholder="${esc(tr(PC.WS_KINDS[b.kind].label))}" value="${esc(b.title || '')}" data-ws-text="${k}" aria-label="${esc(tr('Navn'))}">
         <span class="ws-blk-t">${wsTime(`b.${k}.from`, b.from, 'Fra')}${wsTime(`b.${k}.to`, b.to, 'Til')}</span>
         ${b.kind === 'hendelse' && !b.title ? `<span class="ws-sugg">${PC.WS_EVENTS.map((x) => `<button type="button" class="idea" data-action="ws-title" data-id="${k}" data-v="${esc(x)}">${esc(tr(x))}</button>`).join('')}</span>` : ''}</span>
         <button type="button" class="gl-x" data-action="ws-del" data-id="${k}" aria-label="${esc(tr('Fjern'))}">×</button></div>`).join('');
-    const add = Object.keys(PC.WS_KINDS).map((k) => `<button type="button" class="ws-add k-${k}" data-action="ws-add" data-id="${k}">${glyph(WS_IC[k])}<span>${esc(tr(PC.WS_KINDS[k].label))}</span></button>`).join('');
+    const add = Object.keys(PC.WS_KINDS).filter((k) => k !== 'trening').map((k) => `<button type="button" class="ws-add k-${k}" data-action="ws-add" data-id="${k}">${glyph(WS_IC[k])}<span>${esc(tr(PC.WS_KINDS[k].label))}</span></button>`).join('');
     return `<div class="ws-day-sum"><span class="ws-load l-${d.load}">${esc(tr(WS_LOAD[d.load]))}</span>
         <span>${glyph('moon')} ${fmt(d.sleepH, 1)} ${esc(tr('t søvn natta før'))}</span></div>
       ${wsDayAgenda(d)}
       ${d.prep ? `<div class="ws-prep"><b>${esc(tr(d.phase === 'etter' ? 'Etter konkurransen' : d.phase === 'konk' ? 'På konkurransedagen' : 'Dagen før'))}</b><ul>${d.prep.map((x) => `<li>${esc(tr(x))}</li>`).join('')}</ul></div>` : ''}
+      <h4 class="ws-h">${esc(tr('Økter'))}</h4>
+      ${d.comp ? `<p class="small muted">${esc(tr('Konkurransedag. Endre den i kalenderen.'))}</p>` : `${ses ? `<div class="ws-blks">${ses}</div>` : `<p class="small muted">${esc(tr('Ingen økter denne dagen.'))}</p>`}
+      <button type="button" class="btn block ghost ws-add-s" data-action="ws-add-s">${glyph('strength')} ${esc(tr(ses ? 'Legg til en økt til' : 'Legg til økt'))}</button>`}
       <h4 class="ws-h">${esc(tr('Endre dagen'))}</h4>
       <div class="ws-times">${wsTime('wake', src.wake, 'Står opp')}${wsTime('bed', src.bed, 'Legger meg')}</div>
-      ${blocks ? `<div class="ws-blks">${blocks}</div>` : `<p class="small muted">${esc(tr('Ingenting fast denne dagen.'))}</p>`}
+      ${blocks.trim() ? `<div class="ws-blks">${blocks}</div>` : `<p class="small muted">${esc(tr('Ingenting fast denne dagen.'))}</p>`}
       <p class="nf-q">${esc(tr('Legg til'))}</p>
       <div class="ws-adds">${add}</div>
       <div class="ws-copy"><span class="small muted">${esc(tr('Kopier dagen til'))}</span>
         <button type="button" class="pill" data-action="ws-copy" data-id="hverdag">${esc(tr('Alle hverdager'))}</button>
         <button type="button" class="pill" data-action="ws-copy" data-id="alle">${esc(tr('Hele uka'))}</button></div>
       <button type="button" class="btn block" data-action="ws-day-save" data-id="uke">${esc(tr('Lagre for denne uka'))}</button>
-      <button type="button" class="btn block ghost" data-action="ws-day-save" data-id="normal" style="margin-top:8px">${esc(tr('Lagre for alle uker'))}</button>`;
+      <button type="button" class="btn block ghost" data-action="ws-day-save" data-id="normal" style="margin-top:8px">${esc(tr('Lagre i normal uke (alle uker)'))}</button>`;
   }
 
   // ---------- Ark: normal uke ----------
@@ -4364,7 +4372,21 @@
       const i = Number(extra) || 0;
       const mon = wsMonday();
       const s = wsSource(mon);
-      WS.edit = { i, days: wsClone(s.days || wsDefaults()) };
+      const days = wsClone(s.days || wsDefaults());
+      // Øktene appen har foreslått blir vanlige økter i utkastet, så de kan endres, fjernes eller få selskap av flere.
+      const before = wsCompute(mon, days);
+      const d = before.days[i];
+      const day = days[i];
+      if (!d.comp) {
+        day.blocks = day.blocks || [];
+        if (day.set === 'hvile') day.blocks = day.blocks.filter((b) => b.kind !== 'trening');
+        else {
+          for (const b of day.blocks) if (b.kind === 'trening' && !b.int) { const x = d.items.find((y) => y.fixed && y.from === b.from); b.int = x ? x.intensity : 'moderat'; }
+          for (const x of d.items) if (!x.fixed) day.blocks.push({ kind: 'trening', from: x.from, to: x.to, title: x.title, int: x.intensity, details: x.details || '', sessionType: x.sessionType || null, auto: true });
+          delete day.set;
+        }
+      }
+      WS.edit = { i, days, before };
       return [`${tr(WS_DAYN[i])} ${shortDate(PC.addDays(mon, i), { day: 'numeric', month: 'short' })}`, `<div id="ws-sheet">${wsDayBody()}</div>`];
     }
     if (kind === 'ws-setup') { WS.setup = wsSetupInit(); WS.first = extra === 'first'; return [tr(WS.first ? 'Lag din normale uke' : 'Din normale uke'), `<div id="ws-sheet">${wsSetupBody()}</div>`]; }
@@ -4426,7 +4448,11 @@
       return;
     }
     if (action === 'ws-auto') {
-      const strip = (o) => (o && Array.isArray(o.days) ? Object.assign({}, o, { days: o.days.map((d) => { const x = Object.assign({}, d); delete x.set; return x; }) }) : o);
+      // Øktene appen foreslo går tilbake til forslaget. Økter du har lagt inn selv blir stående som faste økter.
+      const strip = (o) => (o && Array.isArray(o.days) ? Object.assign({}, o, { days: o.days.map((d) => {
+        const x = Object.assign({}, d); delete x.set;
+        x.blocks = (x.blocks || []).filter((b) => !b.auto).map((b) => { const y = Object.assign({}, b); delete y.int; return y; });
+        return x; }) }) : o);
       if (state.weekPlans && state.weekPlans[mon]) state.weekPlans = Object.assign({}, state.weekPlans, { [mon]: strip(state.weekPlans[mon]) });
       else if (state.normalWeek) state.normalWeek = strip(state.normalWeek);
       touch(); toast(tr('Uka følger forslaget igjen')); render(); return;
@@ -4442,7 +4468,7 @@
       const items = [];
       r.days.forEach((d) => {
         for (const x of d.items) {
-          if (x.fixed || d.date < t || have.has(`${d.date}|${tr(x.title)}`)) continue;
+          if ((x.fixed && !x.own) || d.date < t || have.has(`${d.date}|${tr(x.title)}`)) continue;
           items.push({ date: d.date, kind: 'trening', time: x.from, title: tr(x.title), details: tr(x.details || ''), minutes: x.minutes || null, rpe: x.rpe || null, sessionType: x.sessionType || null });
         }
       });
@@ -4462,7 +4488,29 @@
       e.days[e.i].blocks.push({ kind: id, from: k.from, to: k.to, title: '' });
       wsPaint(wsDayBody); return;
     }
-    if (e && action === 'ws-del') { e.days[e.i].blocks.splice(Number(id), 1); wsPaint(wsDayBody); return; }
+    if (e && action === 'ws-int') { const b = e.days[e.i].blocks[Number(id)]; if (b) b.int = btn.dataset.v; wsPaint(wsDayBody); return; }
+    if (e && action === 'ws-add-s') {
+      const day = e.days[e.i];
+      delete day.set;
+      const tb = day.blocks.filter((b) => b.kind === 'trening').sort((x, y) => wsM(x.to) - wsM(y.to));
+      const last = tb[tb.length - 1];
+      // Neste økt: to timer etter den siste, ellers kl. 18.
+      let st = last ? wsM(last.to) + 120 : 18 * 60;
+      if (st + 60 > 22 * 60) st = Math.max(wsM(day.wake) + 60, 7 * 60);
+      const hm = (n) => String(Math.floor(n / 60) % 24).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+      day.blocks.push({ kind: 'trening', from: hm(st), to: hm(st + 60), title: '', int: 'moderat' });
+      wsPaint(wsDayBody);
+      setTimeout(() => { const ins = document.querySelectorAll('#ws-sheet .ws-ses input[type=text]'); const el = ins[ins.length - 1]; if (el) el.focus(); }, 30);
+      return;
+    }
+    if (e && action === 'ws-del') {
+      const day = e.days[e.i];
+      const wasTr = day.blocks[Number(id)] && day.blocks[Number(id)].kind === 'trening';
+      day.blocks.splice(Number(id), 1);
+      // Fjernes den siste økta, blir dagen hviledag, så appen ikke fyller den igjen.
+      if (wasTr && !day.blocks.some((b) => b.kind === 'trening')) day.set = 'hvile';
+      wsPaint(wsDayBody); return;
+    }
     if (e && action === 'ws-title') { const b = e.days[e.i].blocks[Number(id)]; if (b) b.title = btn.dataset.v; wsPaint(wsDayBody); return; }
     if (e && action === 'ws-copy') {
       const src = e.days[e.i];
@@ -4471,6 +4519,16 @@
       wsPaint(wsDayBody); return;
     }
     if (e && action === 'ws-day-save') {
+      for (const d of e.days) for (const b of d.blocks || []) if (b.kind === 'trening' && b.int && !String(b.title || '').trim()) b.title = 'Økt';
+      // Resten av uka låses slik den så ut, så ingen økter flytter seg av seg selv når én dag endres.
+      if (e.before) e.days.forEach((day, k) => {
+        const d0 = e.before.days[k];
+        if (k === e.i || !day || !d0 || d0.comp || day.set || (day.blocks || []).some((b) => b.kind === 'trening' && b.int)) return;
+        day.blocks = day.blocks || [];
+        if (!d0.items.length) { day.set = 'hvile'; return; }
+        for (const b of day.blocks) if (b.kind === 'trening') { const x = d0.items.find((y) => y.fixed && y.from === b.from); b.int = x ? x.intensity : 'moderat'; }
+        for (const x of d0.items) if (!x.fixed) day.blocks.push({ kind: 'trening', from: x.from, to: x.to, title: x.title, int: x.intensity, details: x.details || '', sessionType: x.sessionType || null, auto: true });
+      });
       if (id === 'normal') {
         state.normalWeek = Object.assign({}, state.normalWeek || {}, { days: wsClone(e.days), at: Date.now() });
         if (state.weekPlans && state.weekPlans[mon]) { state.weekPlans = Object.assign({}, state.weekPlans); delete state.weekPlans[mon]; }

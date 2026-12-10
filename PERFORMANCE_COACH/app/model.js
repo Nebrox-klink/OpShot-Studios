@@ -2149,7 +2149,8 @@
     const days = src.map((d, i) => {
       d = d || {};
       const blocks = (Array.isArray(d.blocks) ? d.blocks : []).filter((b) => b && WS_KINDS[b.kind] && wsMin(b.from) != null && wsMin(b.to) != null)
-        .map((b) => ({ kind: b.kind, from: b.from, to: b.to, title: String(b.title || '').slice(0, 40) }))
+        .map((b) => Object.assign({ kind: b.kind, from: b.from, to: b.to, title: String(b.title || '').slice(0, 40) },
+          b.kind === 'trening' && ['lett', 'moderat', 'hard'].includes(b.int) ? { int: b.int, details: String(b.details || '').slice(0, 300), sessionType: b.sessionType || null } : {}))
         .sort((x, y) => wsMin(x.from) - wsMin(y.from));
       const wake = wsMin(d.wake) != null ? d.wake : wsDefaultDay(i).wake;
       const bed = wsMin(d.bed) != null ? d.bed : wsDefaultDay(i).bed;
@@ -2253,13 +2254,13 @@
     for (const d of forced) chosen.add(d.i);
     for (const d of days) if (!d.set && d.phase === 'dagenfor' && !d.comp && !d.busy && !d.fixed.length && d.maxWin >= 30 && sportEv.some((e) => e.date === addDays(d.date, 1) && prioOf(e) !== 'C')) chosen.add(d.i);
     const trainDays = days.filter((d) => (chosen.has(d.i) || d.fixed.length) && !d.comp).map((d) => d.i);
-    const hard = new Set(days.filter((d) => d.comp || d.set === 'hard').map((d) => d.i));
+    const hard = new Set(days.filter((d) => d.comp || d.set === 'hard' || (!d.set && d.fixed.some((b) => b.int === 'hard'))).map((d) => d.i));
     H += days.filter((d) => d.comp).length;
     const advHard = adv ? adv.week.filter((x) => x.intensity === 'hard').map((x) => x.day) : [];
     const order = trainDays.slice().sort((x, y) => (advHard.includes(y) ? 1 : 0) - (advHard.includes(x) ? 1 : 0) || days[y].maxWin - days[x].maxWin || x - y);
     for (const i of order) {
       if (hard.size >= H) break;
-      if (days[i].set) continue;
+      if (days[i].set || (days[i].fixed.length && days[i].fixed.every((b) => b.int))) continue;
       if (hard.has(i - 1) || hard.has(i + 1)) continue;
       if (days[i].noHard || (i < 6 && days[i + 1].busy)) continue;
       hard.add(i);
@@ -2307,7 +2308,13 @@
         d.items.push({ kind: 'trening', from: wsHm(s0), to: wsHm(s0 + 120), title: e.title || EV_KINDS[e.kind].label, fixed: true, event: true, prio: prioOf(e), intensity: 'hard',
           details: 'Spis et kjent måltid 3–4 timer før, og ha noe lett å spise tett før start.' });
       }
-      for (const b of d.fixed) if (!d.comp) d.items.push({ kind: 'trening', from: b.from, to: b.to, title: b.title || 'Fast trening', fixed: true, intensity: d.set || (hard.has(d.i) && !d.noHard ? 'hard' : d.noHard ? 'lett' : 'moderat') });
+      // Faste økter: lagtrening og økter utøveren har lagt inn selv (med egen hardhet). Flere per dag går fint.
+      for (const b of d.fixed) if (!d.comp) {
+        const it = d.set || b.int || (hard.has(d.i) && !d.noHard ? 'hard' : d.noHard ? 'lett' : 'moderat');
+        const x = { kind: 'trening', from: b.from, to: b.to, title: b.title || 'Fast trening', fixed: true, intensity: it };
+        if (b.int) Object.assign(x, { own: true, minutes: len(b), rpe: { hard: 8, moderat: 6, lett: 3 }[it], sessionType: b.sessionType || null, details: b.details || '' });
+        d.items.push(x);
+      }
       if (chosen.has(d.i)) {
         const x = d.set ? wsSetSession(pick(d.set === 'hard'), d.set, goal) : d.phase === 'dagenfor' ? { title: 'Aktivering', minutes: 25, rpe: 4, sessionType: 'kondisjon', details: 'Rolig oppvarming og 3–4 korte, raske drag. Skal kjennes lett, så du er skarp i morgen.' }
           : d.phase === 'etter' ? { title: 'Restitusjon', minutes: 30, rpe: 2, sessionType: 'kondisjon', details: 'Rolig sykling, gåtur eller svømming og litt tøying.' }
@@ -2326,6 +2333,7 @@
         if (!best) { const [s, e] = d.win.sort((u, v) => (v[1] - v[0]) - (u[1] - u[0]))[0]; best = { st: s, cost: 0 }; x.minutes = Math.max(30, Math.min(dur, e - s)); }
         d.items.push(Object.assign({ kind: 'trening', from: wsHm(best.st), to: wsHm(best.st + (x.minutes || dur)), auto: true, intensity: d.set || (hard.has(d.i) ? 'hard' : x.rpe <= 4 ? 'lett' : 'moderat') }, x));
       }
+      if (d.items.some((x) => x.intensity === 'hard')) hard.add(d.i); else hard.delete(d.i);
       d.load = d.items.length ? (hard.has(d.i) ? 'hard' : d.items.every((x) => x.intensity === 'lett') ? 'lett' : 'moderat') : 'hvile';
     }
     // Fokusområder fra kartleggingen: 10 minutter forebygging lagt på øktene, skader først, to områder per økt.
@@ -2410,9 +2418,10 @@
     const placed = days.reduce((s, d) => s + d.items.length, 0);
     if (placed < N && !days.some((d) => d.set)) tips.push({ key: 'room', warn: true, text: `Uka har bare plass til ${placed} av ${N} økter.`, tip: 'Korte økter på 30 minutter hjemme kan fylle hullene.' });
     // Balanse: uka sammenlignet med det mål, grunnform og logg tilsier. Viktigst når utøveren har endret dagene selv.
-    const own = days.some((d) => d.set);
+    const own = days.some((d) => d.set || d.blocks.some((b) => b.int));
     const nTr = days.filter((d) => d.items.length && !d.comp).length;
     const nHard = days.filter((d) => hard.has(d.i) && !d.comp).length;
+    const nS = days.reduce((n, d) => n + (d.comp ? 0 : d.items.length), 0);
     const rest = days.filter((d) => !d.items.length).length;
     let b2b = false;
     for (let i = 0; i < 6; i++) if (hard.has(i) && hard.has(i + 1) && !(days[i].comp && days[i + 1].comp)) b2b = true;
@@ -2421,8 +2430,8 @@
     if (!rest && nTr >= 6) tips.push({ key: 'norest', warn: true, text: 'Ingen hviledag denne uka.', tip: 'Minst én hviledag i uka gir kroppen tid til å bygge seg opp. Formen kommer mens du hviler.' });
     if (nHard > recH && nHard >= 2) tips.push({ key: 'muchhard', warn: true, text: `${nHard} harde økter, flere enn de ${recH} du er klar for nå.`, tip: 'Gjør én om til rolig, eller øk med høyst én hard økt om gangen. Med mye hard trening trenger du ekstra søvn, karbohydrat før og etter øktene og protein i hvert måltid.' });
     else if (nHard >= 3 && avgSleep < need.target) tips.push({ key: 'recov', warn: true, text: 'Mye hard trening og lite søvn.', tip: `Med ${nHard} harde økter trenger du rundt ${need.target} timer søvn, og karbohydrat og protein innen en time etter de harde øktene.` });
-    if (own && !quiet && nTr < recN - 1) tips.push({ key: 'less', text: `${nTr} ${nTr === 1 ? 'økt' : 'økter'}, målet ditt tilsier rundt ${recN}.`, tip: 'Øk gradvis: én økt til i uka hver eller annenhver uke. En rolig økt holder som start.' });
-    else if (own && nTr > recN + 1) tips.push({ key: 'more', text: `${nTr} økter, flere enn de rundt ${recN} som passer for deg nå.`, tip: 'Øk mengden med høyst 10 % i uka, og spis mer på treningsdagene, særlig karbohydrat, så kroppen tåler den økte mengden.' });
+    if (own && !quiet && nS < recN - 1) tips.push({ key: 'less', text: `${nS} ${nS === 1 ? 'økt' : 'økter'}, målet ditt tilsier rundt ${recN}.`, tip: 'Øk gradvis: én økt til i uka hver eller annenhver uke. En rolig økt holder som start.' });
+    else if (own && nS > recN + 1) tips.push({ key: 'more', text: `${nS} økter, flere enn de rundt ${recN} som passer for deg nå.`, tip: 'Øk mengden med høyst 10 % i uka, og spis mer på treningsdagene, særlig karbohydrat, så kroppen tåler den økte mengden.' });
     if (own && !quiet && recH >= 1 && nHard < recH && nTr >= 2) tips.push({ key: 'fewhard', text: `${nHard ? nHard : 'Ingen'} ${nHard === 1 ? 'hard økt' : 'harde økter'}, målet ditt tilsier ${recH}.`, tip: 'Gjør en av de rolige øktene om til hard, med minst ett døgn til neste harde. Det er de harde øktene som gir mest framgang.' });
     const nx = sportEv.find((e) => e.date >= t && e.date >= mon) || null;
     let focus = null;
