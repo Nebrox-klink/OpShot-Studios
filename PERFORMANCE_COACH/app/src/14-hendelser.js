@@ -1042,22 +1042,23 @@
       return;
     } else if (action === 'admin-food') {
       const [uid, eid] = String(id).split('|');
-      const row = adminFood && adminFood.rows ? adminFood.rows.find((r) => r.userId === uid && r.id === eid) : null;
+      const typ = btn.dataset.t || 'entry';
+      const row = adminFood && adminFood.rows ? adminFood.rows.find((r) => r.userId === uid && r.id === eid && (r.type || 'entry') === typ) : null;
       if (!row) return;
       let body;
       if (btn.dataset.v === 'kcal') {
-        const inp = document.querySelector(`[data-af-kcal="${CSS.escape(id)}"]`);
+        const inp = document.querySelector(`[data-af-kcal="${CSS.escape(id + '|' + typ)}"]`);
         const k = Number(inp && inp.value);
         if (!(k > 0 && k <= 5000)) { toast('Skriv riktig energi i kcal (1–5000)', true); return; }
-        if (!confirm(`Sette «${row.name}» hos ${row.user} (${row.date}) til ${k} kcal i stedet for ${row.kcal}?`)) return;
-        body = { userId: uid, id: eid, action: 'kcal', kcal: k };
+        if (!confirm(typ === 'dish' ? `Sette én porsjon av retten «${row.name}» hos ${row.user} til ${k} kcal i stedet for ${row.kcal}? Alle ingrediensmengdene skaleres.` : `Sette «${row.name}» hos ${row.user} (${row.date}) til ${k} kcal i stedet for ${row.kcal}?`)) return;
+        body = { type: typ, userId: uid, id: eid, action: 'kcal', kcal: k };
       } else {
-        if (!confirm(`Slette «${row.name}» (${row.kcal} kcal) hos ${row.user}, ${row.date}? Kan ikke angres.`)) return;
-        body = { userId: uid, id: eid, action: 'delete' };
+        if (!confirm(typ === 'dish' ? `Slette retten «${row.name}» fra Mine retter hos ${row.user}? Kan ikke angres.` : `Slette «${row.name}» (${row.kcal} kcal) hos ${row.user}, ${row.date}? Kan ikke angres.`)) return;
+        body = { type: typ, userId: uid, id: eid, action: 'delete' };
       }
       try {
         await api('POST', '/api/admin/food-check', body);
-        toast(body.action === 'delete' ? 'Oppføringen er slettet' : 'Energien er rettet');
+        toast(body.action === 'delete' ? (typ === 'dish' ? 'Retten er slettet' : 'Oppføringen er slettet') : 'Energien er rettet');
         adminFood = await api('GET', '/api/admin/food-check?min=' + (adminFood.min || 2000));
         if (uid === me.id) await pullData();
       } catch (err) { toast(err.message, true); }

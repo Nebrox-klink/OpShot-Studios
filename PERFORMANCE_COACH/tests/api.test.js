@@ -202,6 +202,29 @@ async function run() {
     st = (await call('GET', '/api/data', null, kariTok)).data.state;
     assert.deepEqual(st.foods.map((x) => [x.id, x.grams]), [['f-big', 500], ['f-ok', 60]]);
     assert.equal((await call('GET', '/api/admin/food-check?min=2000', null, adminToken)).data.rows.length, 0);
+    // Mine retter: én porsjon på 7000 kcal slettes, en rett på 2400 kcal per porsjon skaleres til 600.
+    const dBad = { id: 'd-bad', name: 'Kylling og ris', servings: 1, totalG: 5000, n: { kcal: 140 }, ingredients: [{ name: 'ris', grams: 4000 }, { name: 'kylling', grams: 1000 }], updatedAt: 1 };
+    const dBig = { id: 'd-big', name: 'Lasagne', servings: 2, totalG: 3200, n: { kcal: 150 }, ingredients: [{ name: 'lasagne', grams: 3200 }], updatedAt: 1 };
+    const dOk = { id: 'd-ok', name: 'Smoothie', servings: 1, totalG: 300, n: { kcal: 60 }, ingredients: [], updatedAt: 1 };
+    const withDishes = Object.assign(foodState([ok]), { dishes: [dBad, dBig, dOk], foodRecent: [{ id: 'dish:d-bad', name: 'Kylling og ris', portions: [] }, { id: 'dish:d-big', name: 'Lasagne', portions: [{ name: 'porsjon (1/2)', g: 1600 }] }] });
+    await call('PUT', '/api/data', withDishes, kariTok);
+    fc = await call('GET', '/api/admin/food-check?min=2000', null, adminToken);
+    assert.deepEqual(fc.data.rows.map((x) => [x.type, x.id, x.kcal]), [['dish', 'd-bad', 7000], ['dish', 'd-big', 2400]]);
+    assert.equal((await call('POST', '/api/admin/food-check', { type: 'dish', userId: kariId, id: 'd-bad', action: 'delete' }, adminToken)).status, 200);
+    assert.equal((await call('POST', '/api/admin/food-check', { type: 'dish', userId: kariId, id: 'd-big', action: 'kcal', kcal: 600 }, adminToken)).status, 200);
+    const chk = async () => {
+      const s2 = (await call('GET', '/api/data', null, kariTok)).data.state;
+      assert.deepEqual(s2.dishes.map((x) => x.id), ['d-big', 'd-ok']);
+      assert.equal(s2.dishes[0].totalG, 800, '4 ganger mindre'); assert.equal(s2.dishes[0].ingredients[0].grams, 800);
+      assert.deepEqual(s2.foodRecent.map((x) => x.id), ['dish:d-big']); assert.equal(s2.foodRecent[0].portions[0].g, 400);
+    };
+    await chk();
+    await call('PUT', '/api/data', withDishes, kariTok); // gammel kopi fra telefonen
+    await chk();
+    // Endrer brukeren retten selv etterpå, får endringen stå.
+    await call('PUT', '/api/data', Object.assign(foodState([ok]), { dishes: [Object.assign({}, dBig, { totalG: 1000, updatedAt: Date.now() + 1000 })] }), kariTok);
+    assert.equal((await call('GET', '/api/data', null, kariTok)).data.state.dishes[0].totalG, 1000);
+
 
     console.log('ok - API-flyt: registrering, innlogging, synk, invitasjon, godkjenning, tilgang, utlogging');
     console.log('ok - statisk filserving og persistens');

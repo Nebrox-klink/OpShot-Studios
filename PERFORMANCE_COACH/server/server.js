@@ -674,13 +674,40 @@ function createServer(options = {}) {
   // Moderatorens rettinger av feilaktige matoppføringer: slettet eller ny energi (vekten skaleres).
   function applyFoodFixes(userId, st) {
     const fx = db.foodFixes && db.foodFixes[userId];
-    if (!fx || !st || !Array.isArray(st.foods)) return;
+    if (!fx || !st) return;
+    if (!Array.isArray(st.foods)) st.foods = [];
     if (fx.del.length) st.foods = st.foods.filter((e) => !fx.del.includes(e.id));
     for (const e of st.foods) {
       const k = fx.kcal[e.id];
       if (k && e.n && e.n.kcal > 0) { e.grams = Math.round(k / e.n.kcal * 1000) / 10; e.fixed = true; }
     }
+    // Retter: slettet, eller alle ingrediensmengder skalert så én porsjon får riktig energi.
+    // En rett brukeren har endret etter rettingen, røres ikke.
+    if (Array.isArray(st.dishes)) {
+      const del = fx.dishDel || [];
+      if (del.length) {
+        st.dishes = st.dishes.filter((d) => !del.includes(d.id));
+        if (Array.isArray(st.foodRecent)) st.foodRecent = st.foodRecent.filter((r) => !del.some((id) => r && r.id === 'dish:' + id));
+      }
+      for (const d of st.dishes) {
+        const f0 = fx.dishKcal && fx.dishKcal[d.id];
+        if (!f0 || (d.updatedAt || 0) > f0.at) continue;
+        const cur = dishPortionKcal(d);
+        if (!(cur > 0) || Math.abs(cur - f0.kcal) <= 1) continue;
+        const f = f0.kcal / cur;
+        d.totalG = Math.round(d.totalG * f * 10) / 10;
+        for (const g of d.ingredients || []) if (g && g.grams) g.grams = Math.round(g.grams * f * 10) / 10;
+        d.fixed = true;
+        const r = (st.foodRecent || []).find((x) => x && x.id === 'dish:' + d.id);
+        if (r) {
+          const sv = d.servings || 1;
+          r.portions = [{ name: sv > 1 ? `porsjon (1/${sv})` : 'porsjon', g: Math.round(d.totalG / sv) }, ...(sv > 1 ? [{ name: 'hele retten', g: d.totalG }] : [])];
+          r.lastGrams = Math.round(d.totalG / sv);
+        }
+      }
+    }
   }
+  const dishPortionKcal = (d) => (d && d.n && Number(d.n.kcal) > 0 ? Number(d.n.kcal) * (Number(d.totalG) || 0) / 100 / (Number(d.servings) || 1) : 0);
   const aiRun = async (fn) => { try { return await fn(); } catch (e) { if (e instanceof AiError) throw new HttpError(e.status, e.message); throw e; } };
   const publicBase = (req) => {
     const fixed = String(options.publicUrl || process.env.PC_PUBLIC_URL || '').replace(/\/$/, '');
@@ -1027,7 +1054,12 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       for (const x of db.users) {
         for (const e of ((db.data[x.id] || {}).foods || [])) {
           const kcal = entryKcal(e);
-          if (kcal >= min) rows.push({ userId: x.id, user: x.name, username: x.username, id: e.id, date: e.date, meal: e.meal, name: String(e.name || ''), grams: e.grams, kcal: Math.round(kcal), source: e.source || '' });
+          if (kcal >= min) rows.push({ type: 'entry', userId: x.id, user: x.name, username: x.username, id: e.id, date: e.date, meal: e.meal, name: String(e.name || ''), grams: e.grams, kcal: Math.round(kcal), source: e.source || '' });
+        }
+        // Mine retter: energi i én porsjon
+        for (const d of ((db.data[x.id] || {}).dishes || [])) {
+          const kcal = dishPortionKcal(d);
+          if (kcal >= min) rows.push({ type: 'dish', userId: x.id, user: x.name, username: x.username, id: d.id, name: String(d.name || ''), servings: d.servings || 1, grams: Math.round((Number(d.totalG) || 0) / (d.servings || 1)), kcal: Math.round(kcal), totalKcal: Math.round(kcal * (d.servings || 1)) });
         }
       }
       rows.sort((a, b) => b.kcal - a.kcal);
@@ -1038,9 +1070,25 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       if (!isAdmin(u)) throw new HttpError(403, 'Bare moderator');
       const b = await readBody(req);
       const st = db.data[b.userId];
+      const fx = db.foodFixes[b.userId] || (db.foodFixes[b.userId] = { del: [], kcal: {} });
+      if (b.type === 'dish') {
+        const d = st && (st.dishes || []).find((x) => x.id === b.id);
+        if (!d) throw new HttpError(404, 'Fant ikke retten');
+        fx.dishDel = fx.dishDel || []; fx.dishKcal = fx.dishKcal || {};
+        if (b.action === 'delete') { if (!fx.dishDel.includes(d.id)) fx.dishDel.push(d.id); delete fx.dishKcal[d.id]; }
+        else if (b.action === 'kcal') {
+          const k = Number(b.kcal);
+          if (!(k > 0 && k <= 5000)) throw new HttpError(400, 'Skriv kcal per porsjon mellom 1 og 5000');
+          if (!(dishPortionKcal(d) > 0)) throw new HttpError(400, 'Retten mangler energiverdi');
+          fx.dishKcal[d.id] = { kcal: Math.round(k), at: Date.now() };
+        } else throw new HttpError(400, 'Ukjent handling');
+        applyFoodFixes(b.userId, st);
+        st._updatedAt = Date.now();
+        save();
+        return send(res, 200, { ok: true });
+      }
       const e = st && (st.foods || []).find((x) => x.id === b.id);
       if (!e) throw new HttpError(404, 'Fant ikke oppføringen');
-      const fx = db.foodFixes[b.userId] || (db.foodFixes[b.userId] = { del: [], kcal: {} });
       if (b.action === 'delete') { if (!fx.del.includes(e.id)) fx.del.push(e.id); delete fx.kcal[e.id]; }
       else if (b.action === 'kcal') {
         const k = Number(b.kcal);

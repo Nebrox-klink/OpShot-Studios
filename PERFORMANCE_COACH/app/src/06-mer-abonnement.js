@@ -468,14 +468,14 @@
     const body = a == null ? `<button class="btn block ghost" data-action="admin-food-load" data-min="2000">Finn oppføringer over 2000 kcal</button>`
       : a === 'loading' ? '<p class="muted">Leter…</p>'
       : !a.rows.length ? `<p class="small">Ingen oppføringer over ${fmt(a.min, 0)} kcal. Alt ser riktig ut.</p>`
-      : `<div class="af-list">${a.rows.map((r) => { const k = `${r.userId}|${r.id}`; return `<div class="af-row">
-          <div class="af-t"><b>${esc(r.name)}</b><small>${esc(r.user)} (@${esc(r.username)}) · ${esc(r.date)} · ${fmt(r.grams, 0)} g</small></div>
-          <span class="af-k">${fmt(r.kcal, 0)}<small>kcal</small></span>
-          <div class="af-acts"><input type="number" inputmode="numeric" min="1" max="5000" placeholder="Riktig kcal" data-af-kcal="${esc(k)}" aria-label="Riktig energi i kcal">
-            <button class="btn small ghost" data-action="admin-food" data-v="kcal" data-id="${esc(k)}">Rett</button>
-            <button class="btn small danger" data-action="admin-food" data-v="delete" data-id="${esc(k)}">Slett</button></div></div>`; }).join('')}</div>`;
+      : `<div class="af-list">${a.rows.map((r) => { const d = r.type === 'dish'; const k = `${r.userId}|${r.id}`; const sel = `${k}|${d ? 'dish' : 'entry'}`; return `<div class="af-row">
+          <div class="af-t"><b>${d ? '<span class="af-tag">Mine retter</span>' : ''}${esc(r.name)}</b><small>${esc(r.user)} (@${esc(r.username)}) · ${d ? `${r.servings} ${r.servings === 1 ? 'porsjon' : 'porsjoner'} · ${fmt(r.grams, 0)} g per porsjon · ${fmt(r.totalKcal, 0)} kcal hele retten` : `${esc(r.date)} · ${fmt(r.grams, 0)} g`}</small></div>
+          <span class="af-k">${fmt(r.kcal, 0)}<small>${d ? 'kcal/porsjon' : 'kcal'}</small></span>
+          <div class="af-acts"><input type="number" inputmode="numeric" min="1" max="5000" placeholder="${d ? 'Riktig kcal per porsjon' : 'Riktig kcal'}" data-af-kcal="${esc(sel)}" aria-label="Riktig energi i kcal">
+            <button class="btn small ghost" data-action="admin-food" data-t="${d ? 'dish' : 'entry'}" data-v="kcal" data-id="${esc(k)}">Rett</button>
+            <button class="btn small danger" data-action="admin-food" data-t="${d ? 'dish' : 'entry'}" data-v="delete" data-id="${esc(k)}">Slett</button></div></div>`; }).join('')}</div>`;
     return `<section class="card" style="margin-top:24px"><h3>Matoppføringer som ser feil ut</h3>
-      <p class="muted small">Enkeltoppføringer med svært høy energi, ofte fra matbilder før rettingen i v174. Slett, eller skriv riktig kcal så justeres vekten. Brukeren får rettingen ved neste synk.</p>
+      <p class="muted small">Enkeltoppføringer og retter under Mine retter med svært høy energi (per porsjon), ofte fra matbilder før rettingen i v174. Slett, eller skriv riktig kcal så justeres mengdene. Brukeren får rettingen ved neste synk.</p>
       ${body}${a && a.rows ? `<button class="back small" style="margin-top:8px" data-action="admin-food-load" data-min="1500">Vis også over 1500 kcal</button>` : ''}</section>`;
   }
 

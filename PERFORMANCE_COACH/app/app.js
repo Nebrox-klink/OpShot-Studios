@@ -173,7 +173,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '175'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '176'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -5437,14 +5437,14 @@
     const body = a == null ? `<button class="btn block ghost" data-action="admin-food-load" data-min="2000">Finn oppføringer over 2000 kcal</button>`
       : a === 'loading' ? '<p class="muted">Leter…</p>'
       : !a.rows.length ? `<p class="small">Ingen oppføringer over ${fmt(a.min, 0)} kcal. Alt ser riktig ut.</p>`
-      : `<div class="af-list">${a.rows.map((r) => { const k = `${r.userId}|${r.id}`; return `<div class="af-row">
-          <div class="af-t"><b>${esc(r.name)}</b><small>${esc(r.user)} (@${esc(r.username)}) · ${esc(r.date)} · ${fmt(r.grams, 0)} g</small></div>
-          <span class="af-k">${fmt(r.kcal, 0)}<small>kcal</small></span>
-          <div class="af-acts"><input type="number" inputmode="numeric" min="1" max="5000" placeholder="Riktig kcal" data-af-kcal="${esc(k)}" aria-label="Riktig energi i kcal">
-            <button class="btn small ghost" data-action="admin-food" data-v="kcal" data-id="${esc(k)}">Rett</button>
-            <button class="btn small danger" data-action="admin-food" data-v="delete" data-id="${esc(k)}">Slett</button></div></div>`; }).join('')}</div>`;
+      : `<div class="af-list">${a.rows.map((r) => { const d = r.type === 'dish'; const k = `${r.userId}|${r.id}`; const sel = `${k}|${d ? 'dish' : 'entry'}`; return `<div class="af-row">
+          <div class="af-t"><b>${d ? '<span class="af-tag">Mine retter</span>' : ''}${esc(r.name)}</b><small>${esc(r.user)} (@${esc(r.username)}) · ${d ? `${r.servings} ${r.servings === 1 ? 'porsjon' : 'porsjoner'} · ${fmt(r.grams, 0)} g per porsjon · ${fmt(r.totalKcal, 0)} kcal hele retten` : `${esc(r.date)} · ${fmt(r.grams, 0)} g`}</small></div>
+          <span class="af-k">${fmt(r.kcal, 0)}<small>${d ? 'kcal/porsjon' : 'kcal'}</small></span>
+          <div class="af-acts"><input type="number" inputmode="numeric" min="1" max="5000" placeholder="${d ? 'Riktig kcal per porsjon' : 'Riktig kcal'}" data-af-kcal="${esc(sel)}" aria-label="Riktig energi i kcal">
+            <button class="btn small ghost" data-action="admin-food" data-t="${d ? 'dish' : 'entry'}" data-v="kcal" data-id="${esc(k)}">Rett</button>
+            <button class="btn small danger" data-action="admin-food" data-t="${d ? 'dish' : 'entry'}" data-v="delete" data-id="${esc(k)}">Slett</button></div></div>`; }).join('')}</div>`;
     return `<section class="card" style="margin-top:24px"><h3>Matoppføringer som ser feil ut</h3>
-      <p class="muted small">Enkeltoppføringer med svært høy energi, ofte fra matbilder før rettingen i v174. Slett, eller skriv riktig kcal så justeres vekten. Brukeren får rettingen ved neste synk.</p>
+      <p class="muted small">Enkeltoppføringer og retter under Mine retter med svært høy energi (per porsjon), ofte fra matbilder før rettingen i v174. Slett, eller skriv riktig kcal så justeres mengdene. Brukeren får rettingen ved neste synk.</p>
       ${body}${a && a.rows ? `<button class="back small" style="margin-top:8px" data-action="admin-food-load" data-min="1500">Vis også over 1500 kcal</button>` : ''}</section>`;
   }
 
@@ -12220,22 +12220,23 @@
       return;
     } else if (action === 'admin-food') {
       const [uid, eid] = String(id).split('|');
-      const row = adminFood && adminFood.rows ? adminFood.rows.find((r) => r.userId === uid && r.id === eid) : null;
+      const typ = btn.dataset.t || 'entry';
+      const row = adminFood && adminFood.rows ? adminFood.rows.find((r) => r.userId === uid && r.id === eid && (r.type || 'entry') === typ) : null;
       if (!row) return;
       let body;
       if (btn.dataset.v === 'kcal') {
-        const inp = document.querySelector(`[data-af-kcal="${CSS.escape(id)}"]`);
+        const inp = document.querySelector(`[data-af-kcal="${CSS.escape(id + '|' + typ)}"]`);
         const k = Number(inp && inp.value);
         if (!(k > 0 && k <= 5000)) { toast('Skriv riktig energi i kcal (1–5000)', true); return; }
-        if (!confirm(`Sette «${row.name}» hos ${row.user} (${row.date}) til ${k} kcal i stedet for ${row.kcal}?`)) return;
-        body = { userId: uid, id: eid, action: 'kcal', kcal: k };
+        if (!confirm(typ === 'dish' ? `Sette én porsjon av retten «${row.name}» hos ${row.user} til ${k} kcal i stedet for ${row.kcal}? Alle ingrediensmengdene skaleres.` : `Sette «${row.name}» hos ${row.user} (${row.date}) til ${k} kcal i stedet for ${row.kcal}?`)) return;
+        body = { type: typ, userId: uid, id: eid, action: 'kcal', kcal: k };
       } else {
-        if (!confirm(`Slette «${row.name}» (${row.kcal} kcal) hos ${row.user}, ${row.date}? Kan ikke angres.`)) return;
-        body = { userId: uid, id: eid, action: 'delete' };
+        if (!confirm(typ === 'dish' ? `Slette retten «${row.name}» fra Mine retter hos ${row.user}? Kan ikke angres.` : `Slette «${row.name}» (${row.kcal} kcal) hos ${row.user}, ${row.date}? Kan ikke angres.`)) return;
+        body = { type: typ, userId: uid, id: eid, action: 'delete' };
       }
       try {
         await api('POST', '/api/admin/food-check', body);
-        toast(body.action === 'delete' ? 'Oppføringen er slettet' : 'Energien er rettet');
+        toast(body.action === 'delete' ? (typ === 'dish' ? 'Retten er slettet' : 'Oppføringen er slettet') : 'Energien er rettet');
         adminFood = await api('GET', '/api/admin/food-check?min=' + (adminFood.min || 2000));
         if (uid === me.id) await pullData();
       } catch (err) { toast(err.message, true); }

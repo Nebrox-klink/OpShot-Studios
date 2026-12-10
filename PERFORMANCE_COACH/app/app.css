@@ -4344,3 +4344,4 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .af-k { font-weight: 800; font-size: 18px; color: var(--red); text-align: right; } .af-k small { display: block; font-size: 10px; font-weight: 600; color: var(--muted); }
 .af-acts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
 .af-acts input { min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 15px; }
+.af-tag { display: inline-block; margin-right: 6px; padding: 2px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 700; vertical-align: 2px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
