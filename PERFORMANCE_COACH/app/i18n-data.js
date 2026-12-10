@@ -4764,5 +4764,17 @@ window.PC_I18N_DATA = {
     ["Hvor hardt?","How hard?","¿Qué tan duro?","Koliko teško?","Wie hart?"],
     ["Foran","Front","Delante","Naprijed","Vorne"],
     ["Velg hvor hardt det var","Choose how hard it was","Elige qué tan duro fue","Odaberi koliko je bilo teško","Wähle, wie hart es war"],
+    ["Ble det gjort?","Did it happen?","¿Se hizo?","Je li odrađeno?","Wurde es gemacht?"],
+    ["Ikke fullført","Not completed","No completado","Nije završeno","Nicht abgeschlossen"],
+    ["Økta ble gjennomført","The session was completed","La sesión se completó","Trening je odrađen","Die Einheit wurde absolviert"],
+    ["Det ble gjort","It was done","Se hizo","Odrađeno je","Es wurde erledigt"],
+    ["Hoppet over eller avbrutt","Skipped or stopped","Saltado o interrumpido","Preskočeno ili prekinuto","Ausgelassen oder abgebrochen"],
+    ["Logget som ikke fullført","Logged as not completed","Registrado como no completado","Zabilježeno kao nezavršeno","Als nicht abgeschlossen erfasst"],
+    ["avkrysset økt mangler tid","checked session is missing time","sesión marcada sin duración","označeni trening nema vrijeme","abgehakte Einheit ohne Dauer"],
+    ["avkryssede økter mangler tid","checked sessions are missing time","sesiones marcadas sin duración","označena treninga nemaju vrijeme","abgehakte Einheiten ohne Dauer"],
+    ["Fyll inn hvor lenge og hvor hardt, så blir belastningen og innleggene riktige.","Add how long and how hard, so your load and posts are accurate.","Indica cuánto duró y qué tan dura fue, así la carga y las publicaciones serán correctas.","Unesi koliko je trajalo i koliko je bilo teško, da opterećenje i objave budu točni.","Trag ein, wie lange und wie hart, damit Belastung und Beiträge stimmen."],
+    ["Fyll inn","Fill in","Completar","Unesi","Ausfüllen"],
+    ["{} igjen","{} left","Quedan {}","Još {}","Noch {}"],
+    ["Åpne igjen","Reopen","Reabrir","Ponovno otvori","Wieder öffnen"],
   ]
 };

@@ -787,7 +787,7 @@
     for (let i = 0; i < 7; i++) days.push(PC.addDays(Plan.week, i));
     const ready = Plan.loadedKey === Plan.key();
     const total = ready ? Plan.items.length : 0;
-    const done = ready ? Plan.items.filter((x) => x.done).length : 0;
+    const done = ready ? Plan.items.filter((x) => x.done && !x.missed).length : 0;
     const t = today();
     return `<section class="cw">
       <div class="cw-h"><span class="ov-av sm t-${esc(traffOf(s))}">${esc(initialsOf(s.name))}</span>

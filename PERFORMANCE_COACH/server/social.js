@@ -87,7 +87,7 @@ function postsOf(state, share, today, days = 60, plan = []) {
   if (share.sessions) {
     const logged = new Set((state.sessions || []).map((s) => s && s.id));
     for (const x of plan || []) {
-      if (!x || !x.id || !x.done || x.kind !== 'trening' || !x.date || x.date < from || x.date > today) continue;
+      if (!x || !x.id || !x.done || x.missed || x.kind !== 'trening' || !x.date || x.date < from || x.date > today) continue;
       if (x.sessionId && logged.has(x.sessionId)) continue;
       const minutes = num(Number(x.doneMinutes)) || num(Number(x.minutes)) || 0;
       const p = { id: 'p:' + x.id, kind: 'okt', date: x.date, type: str(String(x.sessionType || ''), 60) || 'okt', minutes, fromPlan: true };

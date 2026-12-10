@@ -4269,3 +4269,25 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .spv-figs figcaption { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .spv-body .spv-txt b { display: flex; align-items: center; gap: 8px; }
 .spv-body .spv-txt b i { flex: none; width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 8%, transparent); }
+
+/* v170: Fullført / Ikke fullført og etterslep av avkryssede økter */
+.pmark { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pmark-b { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px 14px; border-radius: 18px; border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; }
+.pmark-b .glyph { width: 28px; height: 28px; margin: 0 0 6px; }
+.pmark-b b { font-size: 16px; }
+.pmark-b small { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.pmark-b.ok .glyph { color: var(--green); }
+.pmark-b.no .glyph { color: var(--red); }
+.pmark-b.ok:active { border-color: var(--green); }
+.pmark-b.no:active { border-color: var(--red); }
+.pmiss { color: var(--red) !important; }
+.pitem.missed .pcheck { background: color-mix(in srgb, var(--red) 16%, transparent) !important; border-color: var(--red) !important; }
+.pitem.missed .pcheck[aria-pressed="true"]::after, .pitem.missed .pcheck[data-on]::after { content: "✕"; left: 0; top: 0; width: 100%; height: 100%; border: 0; transform: none; color: var(--red); font-size: 13px; font-weight: 800; display: grid; place-items: center; line-height: 1; }
+.pitem.missed .ptext .t { text-decoration: line-through; opacity: .7; }
+.card.tap.pback { display: flex; align-items: center; gap: 12px; padding: 14px; margin: 0 0 12px; text-align: left; border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent); }
+.pback-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.pback-ic .glyph { margin: 0; }
+.pback-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pback-t b { font-size: 15px; }
+.pback-t small { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.pback-go { flex: none; font-size: 14px; font-weight: 700; color: #fff; background: var(--accent); padding: 8px 14px; border-radius: 999px; }

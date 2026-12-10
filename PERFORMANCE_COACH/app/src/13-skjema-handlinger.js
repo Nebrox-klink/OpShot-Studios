@@ -431,6 +431,8 @@
       if (rpe == null) return ['Velg hvor hardt det var', true];
       await Plan.update(id, { doneMinutes: numOrNull(fd.get('minutes')), doneRpe: rpe });
       Social.stale();
+      if (Plan.backlog) Plan.backlog = Plan.backlog.filter((y) => y.id !== id);
+      if (fd.get('chain') && Plan.backlog && Plan.backlog.length) { const nx = Plan.backlog[0].id; afterSubmit = () => openSheet('plan-done', nx + '|chain'); }
       return ['Lagret'];
     },
     async auth(fd) {

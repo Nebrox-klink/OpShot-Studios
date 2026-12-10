@@ -490,6 +490,9 @@ function planProgress(b, item) {
     item.done = b.done === true;
     item.doneAt = item.done ? Date.now() : null;
   }
+  // Ikke fullført: punktet er lukket, men telles ikke som gjort.
+  if ('missed' in b) item.missed = b.missed === true;
+  if (!item.done) item.missed = false;
   if ('athleteNote' in b) item.athleteNote = str(b.athleteNote, 1000);
   if ('sessionId' in b) item.sessionId = b.sessionId ? str(b.sessionId, 64) : null;
   // Hvordan økta faktisk ble: tid og intensitet, satt av utøveren når punktet krysses av.
@@ -1364,7 +1367,10 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         if (athleteId === u.id && item.createdBy && item.createdBy !== u.id) {
           // Utøveren krysser av eller kommenterer et punkt coachen la inn.
           const to = { tab: 'plan', athleteId, date: item.date };
-          if (!wasDone && item.done) {
+          if (!wasDone && item.done && item.missed) {
+            notify(item.createdBy, 'plan-done', `${u.name} fullførte ikke`, `${item.title} · ${shortDate(item.date)}`, to);
+            ACT.record(db, u.id, [{ kind: 'plan-missed', ic: 'close', text: `Fullførte ikke ${item.title}`, date: item.date, key: 'pd:' + item.id }]);
+          } else if (!wasDone && item.done) {
             notify(item.createdBy, 'plan-done', `${u.name} fullførte`, `${item.title} · ${shortDate(item.date)}`, to);
             ACT.record(db, u.id, [{ kind: 'plan-done', ic: 'ok', text: `Fullførte ${item.title}`, date: item.date, key: 'pd:' + item.id }]);
           }

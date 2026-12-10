@@ -672,16 +672,28 @@
       Drafts.key = dk; Drafts.open = [kind, extra];
       body = (dd ? Drafts.bar(dk, dd) : '') + planFormHtml(x, extra && kind === 'plan-new' ? extra : today());
       setTimeout(() => { Drafts.base = Drafts.planSnap(); }, 0);
+    } else if (kind === 'plan-mark') {
+      // Krysse av: fullført eller ikke fullført. Begge lukker punktet.
+      const x = Plan.find(extra);
+      if (!x) return;
+      title = x.title;
+      body = `<p class="muted" style="margin-top:0">${esc(tr('Ble det gjort?'))}</p>
+        <div class="pmark">
+          <button type="button" class="pmark-b ok" data-action="plan-mark" data-id="${esc(x.id)}" data-v="done">${glyph('ok')}<b>${esc(tr('Fullført'))}</b><small>${esc(tr(x.kind === 'trening' ? 'Økta ble gjennomført' : 'Det ble gjort'))}</small></button>
+          <button type="button" class="pmark-b no" data-action="plan-mark" data-id="${esc(x.id)}" data-v="missed">${glyph('close')}<b>${esc(tr('Ikke fullført'))}</b><small>${esc(tr('Hoppet over eller avbrutt'))}</small></button>
+        </div>`;
     } else if (kind === 'plan-done') {
       // Rett etter avkryssing: to raske trykk så feeden og belastningen får riktige tall.
-      const x = Plan.find(extra);
+      const [pid, chain] = String(extra).split('|');
+      const x = Plan.find(pid);
       if (!x) return;
       title = 'Hvordan gikk det?';
       const m0 = x.doneMinutes || x.minutes || 60;
       const opts = [20, 30, 45, 60, 75, 90, 120];
       const cur = opts.reduce((a, b) => (Math.abs(b - m0) < Math.abs(a - m0) ? b : a), opts[0]);
-      body = `<form data-form="plandone" novalidate class="nf"><input type="hidden" name="id" value="${esc(x.id)}">
-        <p class="muted" style="margin-top:0">${esc(x.title)}</p>
+      const left = chain ? (Plan.backlog || []).length : 0;
+      body = `<form data-form="plandone" novalidate class="nf"><input type="hidden" name="id" value="${esc(x.id)}">${chain ? '<input type="hidden" name="chain" value="1">' : ''}
+        <p class="muted" style="margin-top:0">${esc(x.title)}${chain ? ` · ${esc(shortDate(x.date))}${left > 1 ? ` · ${esc(tr('{} igjen').replace('{}', left))}` : ''}` : ''}</p>
         <p class="nf-q">${esc(tr('Hvor lenge?'))}</p>
         ${pickChips('minutes', opts.map((v) => [v, socDur(v)]), cur, { cls: 'pk-wrap' })}
         <p class="nf-q">${esc(tr('Hvor hardt?'))}</p>

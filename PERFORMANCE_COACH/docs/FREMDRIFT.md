@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v170 Plan: Fullført / Ikke fullført ved avkryssing (ikke fullført lukker punktet, telles ikke som gjort, vises ikke i feeden, coach varsles «fullførte ikke»), og kort som fyller inn tid og intensitet på avkryssede økter de siste 60 dagene, én etter én.
 - v169 Belastning i feeden: nye grenser (120/250/450/800) og nivået kan ikke gå over intensiteten (8/10 gir høyst 4 streker, bare 9–10/10 kan gi 5). Nivå 2 heter Moderat.
 - v168 Feed: avkrysset planøkt spør «Hvordan gikk det?» (tid og intensitet, lagres som doneMinutes/doneRpe, også på coachens punkter), så alle innlegg får tid, intensitet og belastning. Kroppsfiguren: forfra og bakfra side om side, skiller mellom muskler, sterkere lys og skygge, fargeprikk per muskel.
 - v167 Innlogging: «Hold meg innlogget» (ellers varer innloggingen bare mens appen er åpen, sessionStorage) og «Husk meg» (brukernavnet fylles inn). Fikset skjev tekst i Logg inn-knappen.

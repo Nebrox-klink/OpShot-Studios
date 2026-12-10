@@ -280,9 +280,10 @@
         const x = Plan.find(id);
         if (!x) return;
         const was = x.done;
+        // Åpent punkt: velg Fullført eller Ikke fullført. Lukket punkt: åpnes igjen.
+        if (!was) { openSheet('plan-mark', id); return; }
         btn.disabled = true;
-        await Plan.update(id, { done: !was });
-        if (!was && askPlanDone(x)) return;
+        await Plan.update(id, { done: false, missed: false });
         if ($('#sheet-root').innerHTML) openSheet('plan-item', id);
         if (!was) toast('Gjort');
       } else if (action === 'plan-delete') {
@@ -692,7 +693,20 @@
     if (action === 'cal-step') { calStep(Number(id)); return; }
     if (action === 'cal-pick') { calPick(id); return; }
     if (action === 'plan-view') { planView = id === 'dag' ? 'dag' : 'uke'; localStorage.setItem('pc.planView', planView); render(); return; }
-    if (action === 'ptodo-tick') { PlanTick.tick(id); return; }
+    if (action === 'ptodo-tick') { openSheet('plan-mark', id); return; }
+    if (action === 'plan-mark') {
+      const x = Plan.find(id); if (!x) return;
+      const missed = btn.dataset.v === 'missed';
+      btn.disabled = true;
+      try { await Plan.update(id, { done: true, missed }); } catch (e) { toast(e.message, true); btn.disabled = false; return; }
+      closeSheet();
+      render();
+      const nx = Plan.find(id);
+      if (missed) toast(tr('Logget som ikke fullført'));
+      else if (!askPlanDone(nx)) toast(tr('Gjort'));
+      return;
+    }
+    if (action === 'plan-backlog') { const b = (Plan.backlog || [])[0]; if (b) openSheet('plan-done', b.id + '|chain'); return; }
     if (action === 'ptodo-undo') { PlanTick.undo(id); return; }
     if (action && action.startsWith('plan-')) { await planAction(action, id, btn); return; }
     if (action === 'health-connect' || action === 'health-refresh') {

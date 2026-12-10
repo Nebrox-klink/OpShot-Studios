@@ -532,7 +532,7 @@
     const thisWeek = !Plan.athleteId && Plan.week === weekStartOf(t) && Plan.loadedKey === Plan.key();
     const wk = thisWeek ? Plan.items.filter((x) => x.kind !== 'notat') : [];
     // Ukeprogresjon
-    const wdone = wk.filter((x) => x.done);
+    const wdone = wk.filter((x) => x.done && !x.missed);
     const wmin = wdone.reduce((a, x) => a + (Number(x.minutes) || 0), 0);
     const pct = wk.length ? Math.round((wdone.length / wk.length) * 100) : null;
     const nxt = wk.filter((x) => !x.done && x.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0];

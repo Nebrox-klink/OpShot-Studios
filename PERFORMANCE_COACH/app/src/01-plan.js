@@ -152,7 +152,21 @@
       return this.items.filter((x) => x.date === key)
         .sort((a, b) => (a.time || '99').localeCompare(b.time || '99') || (a.createdAt || 0) - (b.createdAt || 0));
     },
-    find(id) { return this.items.find((x) => x.id === id); },
+    find(id) { return this.items.find((x) => x.id === id) || (this.backlog || []).find((x) => x.id === id); },
+    // Avkryssede treningsøkter de siste 60 dagene som mangler tid eller intensitet (feeden og belastningen trenger begge).
+    backlog: null,
+    backlogLoading: false,
+    async loadBacklog() {
+      if (this.backlog || this.backlogLoading || this.local() || isFollower() || this.athleteId || !token) return;
+      this.backlogLoading = true;
+      try {
+        const t = today();
+        const r = await api('GET', `/api/plan?from=${PC.addDays(t, -60)}&to=${t}`);
+        this.backlog = (r.items || []).filter((x) => x.kind === 'trening' && x.done && !x.missed && !x.sessionId
+          && (!(x.doneMinutes || x.minutes) || (x.doneRpe == null && x.rpe == null))).sort((a, b) => b.date.localeCompare(a.date));
+        if (this.backlog.length && tab === 'plan') render();
+      } catch (e) { this.backlog = []; } finally { this.backlogLoading = false; }
+    },
     async add(list) {
       if (this.local()) {
         const now = Date.now();
@@ -180,6 +194,7 @@
       const r = await api('PATCH', `${this.base()}/${id}`, patch);
       const i = this.items.findIndex((y) => y.id === id);
       if (i >= 0) this.items[i] = r.item;
+      if (this.backlog) { const j = this.backlog.findIndex((y) => y.id === id); if (j >= 0) this.backlog[j] = r.item; }
       if ('done' in patch && !this.athleteId) Social.stale();
       return r.item;
     },
@@ -204,7 +219,7 @@
       const t = this.items.filter((x) => x.kind === 'trening');
       return {
         total: this.items.length,
-        done: this.items.filter((x) => x.done).length,
+        done: this.items.filter((x) => x.done && !x.missed).length,
         sessions: t.length,
         minutes: t.reduce((a, x) => a + (x.minutes || 0), 0),
         load: t.reduce((a, x) => a + (x.minutes || 0) * (x.rpe || 0), 0),
@@ -228,13 +243,13 @@
     const canTick = Plan.canWrite && !isFollower();
     const k = PLAN_KINDS[x.kind] || PLAN_KINDS.notat;
     const drag = Plan.canWrite && Plan.mine(x) && !(isFollower() && !Plan.athleteId);
-    return `<div class="pitem ${x.done ? 'done' : ''}"${drag ? ` data-drag="${esc(x.id)}"` : ''}>
+    return `<div class="pitem ${x.done ? 'done' : ''}${x.missed ? ' missed' : ''}"${drag ? ` data-drag="${esc(x.id)}"` : ''}>
       ${canTick ? `<button class="pcheck" data-action="plan-toggle" data-id="${esc(x.id)}" aria-pressed="${x.done}" aria-label="${x.done ? 'Marker som ikke gjort' : 'Marker som gjort'}" style="--kc:${k.color}"></button>`
         : `<span class="pcheck ro" aria-hidden="true" style="--kc:${k.color}" ${x.done ? 'data-on' : ''}></span>`}
       <button class="pbody" data-open-sheet="plan-item" data-id="${esc(x.id)}">
         ${kindIcon(x.kind, '', x)}
         <span class="ptext"><span class="t">${esc(x.title)}</span>
-          ${planMeta(x) ? `<span class="s">${esc(planMeta(x))}</span>` : ''}
+          ${x.missed ? `<span class="s pmiss">${esc(tr('Ikke fullført'))}</span>` : planMeta(x) ? `<span class="s">${esc(planMeta(x))}</span>` : ''}
           ${x.details ? `<span class="d">${esc(x.details)}</span>` : ''}
           ${x.athleteNote ? `<span class="n">${glyph('chat', 'inl')} ${esc(x.athleteNote)}</span>` : ''}</span>
       </button></div>`;
@@ -242,10 +257,20 @@
 
   // En trening krysset av uten logget økt: spør kort om tid og intensitet, så innlegget i feeden og belastningen blir riktige.
   function askPlanDone(x) {
-    if (!x || x.kind !== 'trening' || x.sessionId || isFollower() || Plan.athleteId) return false;
+    if (!x || x.kind !== 'trening' || x.sessionId || x.missed || isFollower() || Plan.athleteId) return false;
     if (x.doneRpe && (x.doneMinutes || x.minutes)) return false;
     openSheet('plan-done', x.id);
     return true;
+  }
+
+  function planBacklogHtml() {
+    Plan.loadBacklog();
+    const n = (Plan.backlog || []).length;
+    if (!n) return '';
+    return `<button type="button" class="card tap pback" data-action="plan-backlog">
+      <span class="pback-ic">${glyph('watch')}</span>
+      <span class="pback-t"><b>${n} ${esc(tr(n === 1 ? 'avkrysset økt mangler tid' : 'avkryssede økter mangler tid'))}</b><small>${esc(tr('Fyll inn hvor lenge og hvor hardt, så blir belastningen og innleggene riktige.'))}</small></span>
+      <span class="pback-go">${esc(tr('Fyll inn'))}</span></button>`;
   }
 
   // Visning i Plan: hele uken, eller én dag om gangen. Huskes på enheten.
@@ -342,6 +367,7 @@
         <button type="button" data-action="plan-view" data-id="uke" aria-pressed="${!dayMode}">Uke</button>
         <button type="button" data-action="plan-view" data-id="dag" aria-pressed="${dayMode}">Dag</button></div>
       <div class="dstrip">${strip}</div>
+      ${!follower ? planBacklogHtml() : ''}
       ${!dayMode && ready ? planTodoHtml(days, todayK) : ''}
       ${!dayMode && st.total ? `<div class="psum">
         <div><b>${st.done}/${st.total}</b><span>gjort</span></div>
@@ -370,7 +396,7 @@
     const its = Plan.day(d);
     const tr0 = its.filter((x) => x.kind === 'trening');
     const min = tr0.reduce((a, x) => a + (Number(x.minutes) || 0), 0);
-    const done = its.filter((x) => x.done).length;
+    const done = its.filter((x) => x.done && !x.missed).length;
     const name = DAY_NAMES[i >= 0 ? i : (new Date(d + 'T12:00').getDay() + 6) % 7];
     return `<section class="pday pday-full" id="day-${d}">
       <div class="pdf-nav"><button class="iconbtn" data-action="plan-dstep" data-id="-1" aria-label="Forrige dag">‹</button>
@@ -926,13 +952,13 @@
         ${planMeta(x) ? `<p class="muted small" style="margin:10px 0 0">${esc(planMeta(x))}</p>` : ''}
         ${x.details ? `<div class="pdesc">${esc(x.details)}</div>` : ''}
         ${Array.isArray(x.exercises) && x.exercises.length ? `<h3 style="margin:16px 0 8px">Øvelser</h3>${exRows(x.exercises, false).replace(/data-ex-view="/g, `data-plan-id="${esc(x.id)}" data-ex-view="`)}` : ''}
-        ${x.done ? `<p class="small" style="color:var(--green);font-weight:600;margin-top:12px">✓ Gjort${x.doneAt ? ' ' + esc(new Date(x.doneAt).toLocaleDateString(LOC, { weekday: 'long', hour: '2-digit', minute: '2-digit' })) : ''}</p>` : ''}
+        ${x.missed ? `<p class="small pmiss" style="font-weight:600;margin-top:12px">✕ ${esc(tr('Ikke fullført'))}</p>` : x.done ? `<p class="small" style="color:var(--green);font-weight:600;margin-top:12px">✓ Gjort${x.doneAt ? ' ' + esc(new Date(x.doneAt).toLocaleDateString(LOC, { weekday: 'long', hour: '2-digit', minute: '2-digit' })) : ''}</p>` : ''}
       </div>
       ${isAthlete && Plan.canWrite ? `
         ${x.kind === 'trening' && !x.sessionId ? `<button class="btn block start-btn" data-action="plan-start" data-id="${esc(x.id)}">▶ Start økta</button>
           <p class="muted small" style="margin:6px 2px 10px">Tiden tas automatisk. Når du avslutter, svarer du på hvordan kroppen føltes og hvor tungt det var.</p>
           <button class="btn block ghost" data-action="plan-log" data-id="${esc(x.id)}">Logg i etterkant</button>` : ''}
-        <button class="btn block ${x.kind === 'trening' && !x.sessionId ? 'ghost' : ''}" style="margin-top:10px" data-action="plan-toggle" data-id="${esc(x.id)}">${x.done ? 'Marker som ikke gjort' : 'Marker som gjort'}</button>
+        <button class="btn block ${x.kind === 'trening' && !x.sessionId ? 'ghost' : ''}" style="margin-top:10px" data-action="plan-toggle" data-id="${esc(x.id)}">${x.done ? 'Åpne igjen' : 'Marker som gjort'}</button>
         <form data-form="plan-note" novalidate style="margin-top:14px">
           <input type="hidden" name="id" value="${esc(x.id)}">
           <div class="field"><span>Kommentar${x.createdByRole === 'coach' && !Plan.local() ? ' til coach' : ''}</span><textarea name="athleteNote" rows="2" maxlength="1000" placeholder="Hvordan gikk det?">${esc(x.athleteNote || '')}</textarea></div>
