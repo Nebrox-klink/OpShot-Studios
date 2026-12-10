@@ -413,23 +413,6 @@
     return n;
   }
 
-  function ringSvg(score, traffic) {
-    const r = 52, C = 2 * Math.PI * r;
-    const pct = score == null ? 0 : Math.max(0, Math.min(100, score));
-    const off = C * (1 - pct / 100);
-    const gid = 'rg-' + String(traffic).replace(/[^a-z]/gi, '');
-    return `<div class="ring t-${esc(traffic)}">
-      <svg viewBox="0 0 128 128" aria-hidden="true">
-        <defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" style="stop-color:var(--tc,#8e8e93);stop-opacity:.7"></stop>
-          <stop offset="1" style="stop-color:var(--tc,#8e8e93)"></stop></linearGradient></defs>
-        <circle class="track" cx="64" cy="64" r="${r}" fill="none" stroke-width="16"></circle>
-        <circle class="bar" cx="64" cy="64" r="${r}" fill="none" stroke-width="16" stroke-linecap="round"
-          stroke="url(#${gid})" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${pct ? off.toFixed(1) : C.toFixed(1)}"></circle>
-      </svg>
-      <div class="val"><div><b>${score == null ? '–' : score}</b><span>dagsform</span></div></div>
-    </div>`;
-  }
 
   function chart(points, unit) {
     const pts = points.filter((p) => p.y != null);
@@ -1710,43 +1693,7 @@
     return { t: 'Tren som planlagt', p: mid[goal] || mid.prestasjon };
   }
   // Under skalaen: hva dagsform og grunnform betyr, med vanlige ord, og én setning om hva de to sammen sier i dag.
-  function formMix(F) {
-    const k = F.short, l = F.long;
-    let note = '';
-    if (k != null && l != null) {
-      const d = k - l;
-      note = d >= 10 ? 'Du er i god form i dag. Bygg videre gradvis, så holder det seg.'
-        : d <= -10 ? 'Dagen er tyngre enn vanlig, men du har et godt fundament å stå på.'
-        : 'Dagen din og treningen over tid henger godt sammen.';
-    } else if (k == null) note = 'Gjør dagens innsjekk, så ser du hvordan du er i dag.';
-    else note = 'Grunnformen kommer etter noen uker med trening og innsjekk.';
-    // Liten ring som fylles 0–100 i stedet for tallet, med nivået i ord ved siden av.
-    const ring = (v) => {
-      const C = 2 * Math.PI * 12; const p = v == null ? 0 : Math.max(0, Math.min(100, v)) / 100;
-      return `<svg class="fm-ring" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"></circle>
-        <circle class="on" cx="16" cy="16" r="12" style="stroke-dasharray:${C.toFixed(1)};--off:${(C * (1 - p)).toFixed(1)}"></circle></svg>`;
-    };
-    const row = (cls, name, v, text) => `<div class="fm-row fm-${cls}">
-        <div class="fm-n"><b>${esc(name)}</b><small>${esc(text)}</small></div>
-        <div class="fm-c" aria-label="${v == null ? 'Ukjent' : esc(LEVELS[levelOf(v)])}"><span>${v == null ? '–' : esc(LEVELS[levelOf(v)])}</span>${ring(v)}</div></div>`;
-    return `<div class="fmix">
-      ${row('k', 'Dagsform', k, 'Hvordan du er i dag')}
-      ${row('l', 'Grunnform', l, 'Det du har bygget de siste ukene')}
-      ${formWhy(F) ? '' : `<p class="fm-note">${esc(note)}</p>`}</div>`;
-  }
 
-  function formHero(S, anim) {
-    const F = S.form; const tip = formTip(S);
-    return `<button type="button" class="formhero t-${esc(S.traffic)}${anim}" data-open-sheet="form" aria-label="Form: ${F.total == null ? 'ukjent' : esc(LEVELS[levelOf(F.total)])}">
-      <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="fh-top"><span class="fh-chip"><i></i>${esc(TRAFFIC_TEXT[S.traffic])}</span>
-        <span class="fh-src">${S.checkin ? 'Basert på dagens innsjekk' : 'Du har ikke gjort innsjekk i dag'}${S.readiness && S.readiness.adj ? ' · HRV-justert' : ''}</span></div>
-      <div class="fh-tip"><b>${esc(tip.t)}</b><span>${esc(tip.p)}</span></div>
-      ${formScale(F)}
-      <div class="fh-more"><span>Dagsform, grunnform og detaljer</span><i aria-hidden="true">›</i></div>
-    </button>
-    ${S.checkin ? '' : '<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-4px 0 16px">Start innsjekk</button>'}`;
-  }
 
   // ---------- Hjem: toppen ----------
   // Dagsformen fylles opp blokk for blokk. Under: mål og progresjon, melding og «endre» (økt og måltid).
@@ -3017,13 +2964,6 @@
   const relDay = (d) => (!d ? 'aldri' : d === today() ? 'i dag' : d === PC.addDays(today(), -1) ? 'i går' : `${PC.daysBetween(d, today())} dager siden`);
   const traffOf = (s) => (!s || s.empty ? 'ukjent' : s.lastCheckin !== today() ? 'ukjent' : s.traffic || 'ukjent');
 
-  function miniSpark(trend) {
-    const pts = (trend || []).map((x, i) => [i, x.readiness]).filter((x) => x[1] != null);
-    if (pts.length < 2) return '';
-    const w = 64, h = 22;
-    const d = pts.map(([i, v], k) => `${k ? 'L' : 'M'}${((i / 13) * w).toFixed(1)},${(h - 2 - (v / 100) * (h - 4)).toFixed(1)}`).join('');
-    return `<svg class="mspark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}"/></svg>`;
-  }
 
   // Formen til utøveren for coachen: fem streker, et ord og retningen siden i går, i stedet for et tall.
   function athForm(s, t) {
@@ -3310,13 +3250,6 @@
     return list.slice().sort((a, b) => rank(a) - rank(b) || String(a.summary && a.summary.name).localeCompare(String(b.summary && b.summary.name)));
   }
 
-  function teamCounts() {
-    if (!followed || followed.length < 2) return '';
-    const c = { rød: 0, gul: 0, grønn: 0 };
-    followed.forEach((f) => { const t = f.summary && !f.summary.empty && f.summary.traffic; if (t in c) c[t]++; });
-    return `<div class="chips" style="margin-bottom:10px">
-      <span class="badge rød">${c.rød} rød</span><span class="badge gul">${c.gul} gul</span><span class="badge grønn">${c.grønn} grønn</span></div>`;
-  }
 
   // Innsjekk: ett spørsmål om gangen.
   function wizSteps() {
@@ -6116,13 +6049,6 @@
       </div>`;
   }
 
-  function foodHomeCard() {
-    const t = today();
-    const list = Food.entries(t);
-    return `<h2>Kosthold i dag</h2>
-      <button class="card tap" data-action="food-open">${list.length ? foodSummaryHtml(t, true)
-        : `<b>Ingen mat logget i dag</b><div class="muted small">Søk eller skann strekkoden, så regner appen ut kalorier, makro og vitaminer.</div>`}</button>`;
-  }
 
   function logSeg() {
     return `<div class="seg" role="group" aria-label="Hva vil du logge?">
@@ -7748,17 +7674,6 @@
     </div><p class="lg-or">${esc(tr('Ferdig med økta? Logg den her:'))}</p>`;
   }
   // Inngangen i loggen: viser at dette er en live pulsmåler med soner, ikke bare et opptak.
-  function recEntryHtml() {
-    const busy = Rec.status === 'running' || Rec.status === 'paused';
-    const zs = PC.HR_ZONES.map((z) => `<i style="background:${z.color}"></i>`).join('');
-    return `<button type="button" class="rec-entry live" data-action="${busy ? 'hrrec-show' : 'hrrec-open'}">
-      <span class="rec-ic" aria-hidden="true"><span class="rec-ic-h">${glyph('heart')}</span></span>
-      <span class="rec-ent-t"><b>${esc(tr('Live puls og soner'))} <em class="live-tag"><span class="dotlive"></span>LIVE</em></b>
-        <small>${esc(tr(busy ? 'Opptak pågår. Trykk for å se pulsen.' : 'Se pulsen og sonen din i sanntid. Alt lagres når du stopper.'))}</small>
-        <svg class="ecg" viewBox="0 0 120 18" aria-hidden="true"><path class="base" d="M0 10 H30 L35 10 L39 2 L44 17 L48 10 H70 L75 10 L79 2 L84 17 L88 10 H120"></path><path class="run" pathLength="100" d="M0 10 H30 L35 10 L39 2 L44 17 L48 10 H70 L75 10 L79 2 L84 17 L88 10 H120"></path></svg>
-        <span class="zstripe" aria-hidden="true">${zs}</span></span>
-      <span class="chev" aria-hidden="true">›</span></button>`;
-  }
   // Sonemåler: en bue i fem soner, markør for pulsen nå og et hjerte som slår i takt med pulsen.
   const GA = { cx: 130, cy: 128, r: 104, a0: 135, sweep: 270 };
   const gPt = (deg, r) => { const a = (deg * Math.PI) / 180; return [GA.cx + r * Math.cos(a), GA.cy + r * Math.sin(a)]; };
@@ -9566,12 +9481,6 @@
   function menoLogHtml(d) {
     const L = (state.menoLog || {})[d] || { sym: [] };
     return `<div class="chips cyc-sym">${PC.MENO_SYMPTOMS.map(([k, l]) => `<button type="button" class="chip" data-action="meno-sym" data-date="${d}" data-id="${k}" aria-pressed="${(L.sym || []).includes(k)}">${esc(tr(l))}</button>`).join('')}${symOwnHtml('meno', d, L.sym, PC.MENO_SYMPTOMS)}</div>`;
-  }
-  function menoMiniHtml() {
-    const st = PC.MENO_STAGES[state.athlete.menoStage] || PC.MENO_STAGES.ukjent;
-    const top = PC.menoSummary(state.menoLog, today(), 14).top[0];
-    return `<button class="card tap cyc-mini" data-sub="syklus"><span class="cm-day" aria-hidden="true">${glyph('moon')}</span>
-      <span style="flex:1;min-width:0"><b>${esc(tr(st.label))}</b><span class="muted small">${top ? `${esc(tr('Mest plaget av'))} ${esc(tr(top.label).toLowerCase())}` : esc(tr('Logg hvordan du har det i dag'))}</span></span><span class="chev">›</span></button>`;
   }
   function viewOvergang() {
     const a = state.athlete;

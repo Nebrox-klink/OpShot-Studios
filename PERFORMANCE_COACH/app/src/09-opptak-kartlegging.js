@@ -319,17 +319,6 @@
     </div><p class="lg-or">${esc(tr('Ferdig med økta? Logg den her:'))}</p>`;
   }
   // Inngangen i loggen: viser at dette er en live pulsmåler med soner, ikke bare et opptak.
-  function recEntryHtml() {
-    const busy = Rec.status === 'running' || Rec.status === 'paused';
-    const zs = PC.HR_ZONES.map((z) => `<i style="background:${z.color}"></i>`).join('');
-    return `<button type="button" class="rec-entry live" data-action="${busy ? 'hrrec-show' : 'hrrec-open'}">
-      <span class="rec-ic" aria-hidden="true"><span class="rec-ic-h">${glyph('heart')}</span></span>
-      <span class="rec-ent-t"><b>${esc(tr('Live puls og soner'))} <em class="live-tag"><span class="dotlive"></span>LIVE</em></b>
-        <small>${esc(tr(busy ? 'Opptak pågår. Trykk for å se pulsen.' : 'Se pulsen og sonen din i sanntid. Alt lagres når du stopper.'))}</small>
-        <svg class="ecg" viewBox="0 0 120 18" aria-hidden="true"><path class="base" d="M0 10 H30 L35 10 L39 2 L44 17 L48 10 H70 L75 10 L79 2 L84 17 L88 10 H120"></path><path class="run" pathLength="100" d="M0 10 H30 L35 10 L39 2 L44 17 L48 10 H70 L75 10 L79 2 L84 17 L88 10 H120"></path></svg>
-        <span class="zstripe" aria-hidden="true">${zs}</span></span>
-      <span class="chev" aria-hidden="true">›</span></button>`;
-  }
   // Sonemåler: en bue i fem soner, markør for pulsen nå og et hjerte som slår i takt med pulsen.
   const GA = { cx: 130, cy: 128, r: 104, a0: 135, sweep: 270 };
   const gPt = (deg, r) => { const a = (deg * Math.PI) / 180; return [GA.cx + r * Math.cos(a), GA.cy + r * Math.sin(a)]; };

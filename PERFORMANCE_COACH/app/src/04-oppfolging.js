@@ -16,13 +16,6 @@
   const relDay = (d) => (!d ? 'aldri' : d === today() ? 'i dag' : d === PC.addDays(today(), -1) ? 'i går' : `${PC.daysBetween(d, today())} dager siden`);
   const traffOf = (s) => (!s || s.empty ? 'ukjent' : s.lastCheckin !== today() ? 'ukjent' : s.traffic || 'ukjent');
 
-  function miniSpark(trend) {
-    const pts = (trend || []).map((x, i) => [i, x.readiness]).filter((x) => x[1] != null);
-    if (pts.length < 2) return '';
-    const w = 64, h = 22;
-    const d = pts.map(([i, v], k) => `${k ? 'L' : 'M'}${((i / 13) * w).toFixed(1)},${(h - 2 - (v / 100) * (h - 4)).toFixed(1)}`).join('');
-    return `<svg class="mspark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}"/></svg>`;
-  }
 
   // Formen til utøveren for coachen: fem streker, et ord og retningen siden i går, i stedet for et tall.
   function athForm(s, t) {
@@ -309,13 +302,6 @@
     return list.slice().sort((a, b) => rank(a) - rank(b) || String(a.summary && a.summary.name).localeCompare(String(b.summary && b.summary.name)));
   }
 
-  function teamCounts() {
-    if (!followed || followed.length < 2) return '';
-    const c = { rød: 0, gul: 0, grønn: 0 };
-    followed.forEach((f) => { const t = f.summary && !f.summary.empty && f.summary.traffic; if (t in c) c[t]++; });
-    return `<div class="chips" style="margin-bottom:10px">
-      <span class="badge rød">${c.rød} rød</span><span class="badge gul">${c.gul} gul</span><span class="badge grønn">${c.grønn} grønn</span></div>`;
-  }
 
   // Innsjekk: ett spørsmål om gangen.
   function wizSteps() {

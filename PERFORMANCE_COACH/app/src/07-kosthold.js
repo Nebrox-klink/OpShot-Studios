@@ -381,13 +381,6 @@
       </div>`;
   }
 
-  function foodHomeCard() {
-    const t = today();
-    const list = Food.entries(t);
-    return `<h2>Kosthold i dag</h2>
-      <button class="card tap" data-action="food-open">${list.length ? foodSummaryHtml(t, true)
-        : `<b>Ingen mat logget i dag</b><div class="muted small">Søk eller skann strekkoden, så regner appen ut kalorier, makro og vitaminer.</div>`}</button>`;
-  }
 
   function logSeg() {
     return `<div class="seg" role="group" aria-label="Hva vil du logge?">
