@@ -160,7 +160,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '162'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '163'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -7784,7 +7784,7 @@
   const LEVEL = { ok: ['Bra', 'ok'], gul: ['Følg med', 'warn'], rod: ['Ta tak i', 'bad'] };
   const levelPill = (l) => l ? `<span class="pill ${LEVEL[l][1]}">${esc(LEVEL[l][0])}</span>` : '<span class="pill">Ikke svart</span>';
   const profileDone = () => !!(state.profile && state.profile.at);
-  const profileSum = () => state.profile ? PC.profileSummary(state.profile.answers, { sex: state.athlete.sex }) : null;
+  const profileSum = () => state.profile ? PC.profileSummary(state.profile.answers, { sex: state.athlete.sex, raw: state.profile.raw, own: state.profile.own, sessions: state.sessions, ref: today() }) : null;
 
   const Kart = {
     on: false, step: 0, ans: {}, raw: {}, own: {}, ownOpen: {}, sex: null, share: false, only: null, isNew: false, quick: false,
@@ -7920,7 +7920,7 @@
     quickHtml() {
       const ks = this.qkeys; const i = this.step; const n = ks.length;
       if (i >= n) {
-        const sum = PC.profileSummary(this.ans, { sex: this.sex });
+        const sum = PC.profileSummary(this.ans, { sex: this.sex, raw: this.raw, own: this.own, sessions: state.sessions, ref: today() });
         return `<div class="kart-body">
           <h2>${esc(tr('Takk!'))}</h2>
           <p class="muted">${esc(tr('Rådene og kalorimålet bruker nå svarene dine. Vil du at de skal treffe enda bedre, kan du svare på flere spørsmål om hvert område under Oppfølging → Kartlegging når det passer.'))}</p>
@@ -7989,7 +7989,7 @@
           ${qs.map((q) => this.qHtml(d, q)).join('')}
         </div>`;
       } else {
-        const sum = PC.profileSummary(this.ans, { sex: this.sex });
+        const sum = PC.profileSummary(this.ans, { sex: this.sex, raw: this.raw, own: this.own, sessions: state.sessions, ref: today() });
         body = `<div class="kart-body">
           <h2>Takk!</h2>
           <p class="muted">Slik ser det ut nå. Rådene finner du under Oppfølging → Kartlegging, og du kan endre svarene når du vil.</p>
@@ -8186,7 +8186,7 @@
       <p class="muted small" style="margin-top:0">Svart ${esc(shortDate(state.profile.at, { day: 'numeric', month: 'long', year: 'numeric' }))}. Fargen viser hvor du står nå, og rådet sier hva du kan gjøre.</p>
       ${sum.domains.map((d) => `<section class="card kart-dom lv-${d.level || 'na'}"><div class="row"><h3 style="margin:0">${esc(d.label)}</h3>${levelPill(d.level)}</div>
         <p class="small" style="margin:8px 0 0">${esc(d.tip || 'Ikke svart ennå.')}</p>
-        ${d.id === 'form' ? fitLevelHtml(PC.baseFitness({ profileAnswers: state.profile.answers, profileRaw: state.profile.raw, profileOwn: state.profile.own, sessions: state.sessions }, today())) : ''}
+        ${d.id === 'form' ? fitLevelHtml(d.fitness) : ''}
         ${PC.profileDetails(state.profile.answers, state.profile.raw, state.profile.own, { sex: state.athlete.sex }).filter((x) => x.domain === d.id && x.own).map((x) => `<p class="small kart-det"><span class="muted">${esc(x.q)}</span> «${esc(x.a)}»</p>`).join('')}
         ${(() => { const left = PC.profileQuestions(PC.PROFILE.find((x) => x.id === d.id), state.athlete.sex || null).length - d.answered; return left > 0 ? `<button type="button" class="linkbtn kart-more" data-action="kart-dom" data-id="${d.id}">${esc(tr(d.answered ? `Svar på ${left} spørsmål til` : `Svar på ${left} korte spørsmål`))} ›</button>` : ''; })()}</section>`).join('')}
       <section class="card kart-dom kart-fokus"><div class="row"><h3 style="margin:0">${esc(tr('Planlegging'))}</h3><button type="button" class="linkbtn" data-action="kart-fokus">${esc(tr('Endre'))}</button></div>

@@ -3680,6 +3680,9 @@
       const s = (qq.score || [0, 1, 2])[v];
       if (s != null && s >= min) flags.push({ domain: d, text });
     }
+    // Med opts.sessions regnes grunnformnivået ut her (svar, tallsvar og logg). opts.fitness kan sendes ferdig utregnet.
+    let fit = (opts && opts.fitness) || null;
+    if (!fit && opts && opts.sessions) { try { fit = baseFitness({ profileAnswers: a, profileRaw: opts.raw, profileOwn: opts.own, sessions: opts.sessions }, opts.ref || dayKey(new Date())); } catch (e) { fit = null; } }
     const domains = PROFILE.map((dom) => {
       let sum = 0; let max = 0; let n = 0;
       for (const q of profileQuestions(dom, sex)) {
@@ -3691,9 +3694,16 @@
       }
       const pct = max ? sum / max : null;
       let level = pct == null ? null : pct < 0.3 ? 'ok' : pct < 0.55 ? 'gul' : 'rod';
-      if (flags.some((f) => f.domain === dom.id)) level = 'rod';
+      let tip = level ? dom.tips[level] : null;
+      // Grunnform: samme vurdering som grunnformnivået (svar og treningslogg sammen), så fargen og nivået aldri sier imot hverandre.
+      // Lav grunnform er ikke et helsevarsel, så den blir gul med rådet for å bygge seg opp.
+      if (dom.id === 'form' && fit && fit.level) {
+        level = { topp: 'ok', god: 'ok', middels: 'gul', lav: 'gul' }[fit.level];
+        tip = dom.tips[fit.level === 'lav' ? 'rod' : level];
+      }
+      if (flags.some((f) => f.domain === dom.id)) { level = 'rod'; tip = dom.tips.rod; }
       return { id: dom.id, label: dom.label, area: dom.area, level, score: pct == null ? null : Math.round(100 - pct * 100), answered: n,
-        tip: level ? dom.tips[level] : null, coach: dom.coach };
+        tip, coach: dom.coach, fitness: dom.id === 'form' ? fit : undefined };
     });
     const answered = domains.reduce((s, d) => s + d.answered, 0);
     return { domains, flags, answered, attention: domains.filter((d) => d.level === 'rod').length };

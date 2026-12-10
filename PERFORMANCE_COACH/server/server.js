@@ -340,12 +340,13 @@ function profileOf(state) {
   if (!p || !p.answers || typeof p.answers !== 'object') return null;
   const ath = state.athlete || {};
   try {
-    const sum = PC.profileSummary(p.answers, { sex: ath.sex });
+    const fitness = (() => { try { return PC.baseFitness({ profileAnswers: p.answers, profileRaw: p.raw, profileOwn: p.own, sessions: state.sessions || [] }, PC.dayKey(new Date())); } catch (e) { return null; } })();
+    const sum = PC.profileSummary(p.answers, { sex: ath.sex, fitness });
     const details = PC.profileDetails(p.answers, p.raw, p.own, { sex: ath.sex });
     const fo = PC.profileFocus(p.focus);
-    return { at: typeof p.at === 'string' ? p.at.slice(0, 10) : null, domains: sum.domains, flags: sum.flags, answered: sum.answered, attention: sum.attention, details,
+    return { at: typeof p.at === 'string' ? p.at.slice(0, 10) : null, domains: sum.domains.map(({ fitness: _f, ...d }) => d), flags: sum.flags, answered: sum.answered, attention: sum.attention, details,
       focus: fo.any ? { str: fo.str, end: fo.end, inj: fo.inj, note: fo.note } : null,
-      fitness: (() => { try { return PC.baseFitness({ profileAnswers: p.answers, profileRaw: p.raw, profileOwn: p.own, sessions: state.sessions || [] }, PC.dayKey(new Date())); } catch (e) { return null; } })() };
+      fitness };
   } catch (e) { return null; }
 }
 

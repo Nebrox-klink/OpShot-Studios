@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v163 Grunnform: områdefargen i kartleggingen bruker nå samme vurdering som grunnformnivået (svar, tall og treningslogg), også hos coachen. Lav grunnform er gul med råd om å bygge seg opp, ikke rød.
 - v162 Lavere terskel: kartleggingen første gang er 8 kjernespørsmål, ett per skjerm, der et trykk går videre (under ett minutt). Resten kan utdypes per område under Oppfølging → Kartlegging ("Svar på N spørsmål til"). Appen spør ikke om nye deler de første 3 dagene. Introen er kortet fra 10 til 8 skjermer.
 - v161 CNS-belastning: nivå per økt (tunge løft, sprint, hopp, harde intervaller, kamp), 48-timersregel, samme-dag-sjekk, tegn fra HRV, hvilepuls, søvn og dagsform. Kort i Ukestruktur med 5-barsmåler og konkrete justeringstips, varsel på Hjem ved høy belastning. Oversatt.
 - v160 Feed: belastning vises som fem streker som fylles opp (grønn, gul, oransje, rød) med «Belastning» og nivå ved siden av, i stedet for tall og utregning.
