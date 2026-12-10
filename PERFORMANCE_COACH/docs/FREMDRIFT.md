@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v162 Lavere terskel: kartleggingen første gang er 8 kjernespørsmål, ett per skjerm, der et trykk går videre (under ett minutt). Resten kan utdypes per område under Oppfølging → Kartlegging ("Svar på N spørsmål til"). Appen spør ikke om nye deler de første 3 dagene. Introen er kortet fra 10 til 8 skjermer.
 - v161 CNS-belastning: nivå per økt (tunge løft, sprint, hopp, harde intervaller, kamp), 48-timersregel, samme-dag-sjekk, tegn fra HRV, hvilepuls, søvn og dagsform. Kort i Ukestruktur med 5-barsmåler og konkrete justeringstips, varsel på Hjem ved høy belastning. Oversatt.
 - v160 Feed: belastning vises som fem streker som fylles opp (grønn, gul, oransje, rød) med «Belastning» og nivå ved siden av, i stedet for tall og utregning.
 - v159 Topp grunnform deles i nedre sjikt (6–7 tegn) og øvre sjikt (8–9 tegn, bekreftet av loggen), med konkret fokus for hvert tegn som mangler. Tall skrevet med «Annet, skriv selv» (f.eks. 200 knebøy) teller nå som tall. Feeden forklarer belastning: nivå (lett/middels/hard/svært hard økt) og utregning (min × RPE). Dagsform på Hjem: «Klar for HARD trening» og forklaring om at skalaen er anbefalt innsats og belastning på trening.

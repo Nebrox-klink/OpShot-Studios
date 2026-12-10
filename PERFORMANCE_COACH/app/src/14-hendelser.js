@@ -377,6 +377,7 @@
     if (action === 'intro-open') { Intro.open(); return; }
     if (action === 'kart-start') { Kart.open(); return; }
     if (action === 'kart-fokus') { Kart.open('fokus'); return; }
+    if (action === 'kart-dom') { Kart.open(id); return; }
     if (action === 'prof-done') {
       closeSheet();
       // Ny profil: lag en normal uke, så kartleggingen.

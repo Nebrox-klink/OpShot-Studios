@@ -4044,3 +4044,12 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .cns-meter.l5 .sp-lbar i.on { background: var(--red, #e5484d); }
 .cns-signs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
 .cns-card .adv-stats { grid-template-columns: 1fr 1fr; }
+/* Rask kartlegging: ett spørsmål per skjerm, store svarknapper */
+.kart-quick h2 { font-size: 24px; line-height: 1.25; }
+.kart-opts.col { flex-direction: column; }
+.kart-opts.col button { text-align: left; min-height: 54px; padding: 12px 16px; font-size: 16px; border-radius: 14px; background: var(--surface); }
+.kart-opts.col button[aria-pressed="true"] { background: var(--accent); }
+.kart-quick .kart-q { background: transparent; padding: 0; }
+.kart-more { display: inline-block; margin-top: 10px; font-size: 14px; }
+.kart-more { padding-left: 0; padding-right: 0; }
+.kart-quick .kart-skip { align-self: flex-start; padding-left: 0; font-size: 15px; }

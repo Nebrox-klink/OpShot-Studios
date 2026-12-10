@@ -44,8 +44,6 @@
         { ic: 'form', vis: 'form', t: 'Sjekk inn hver morgen' + pro, p: 'Seks raske spørsmål, under ett minutt. Du får en dagsform fra 0 til 100: <b>grønt</b> tren, <b>gult</b> følg med, <b>rødt</b> ta det rolig.' },
         { ic: 'folg', vis: 'folg', t: 'Oppfølging' + pro, p: 'Rutene øverst viser hva som venter på deg. Under <b>Mål og progresjon</b> ser du musklene du har trent på en 3D-figur, og <b>Uka</b> foreslår når du bør trene, spise og sove rundt skole, jobb og hendelser. Er noe nytt fra coachen, <b>rister ruten</b>.' },
         { ic: 'folk', vis: 'venner', t: 'Venner og feed', p: 'Følg venner og se øktene deres i feeden. Det du krysser av i planen, kommer med der. Du godkjenner alle som vil følge deg, og bare trening deles, aldri innsjekk, mat eller vekt.' },
-        { ic: 'kode', vis: 'kart', t: 'Bli kjent med deg', p: 'Korte spørsmål om søvn, energi, kropp og <b>grunnform</b>. Svar ærlig, slik det er en vanlig uke. Ingen andre ser svarene uten at du deler dem, og de gjør rådene og kalorimålet riktigere.' },
-        { ic: 'kode', vis: 'coach', t: 'Coach', p: 'En coach får tilgang med en kode du lager, og ser mer: dagsform og plan. Dere chatter under Oppfølging. Treningsfasen velger du under Mer → Profil og trening.' },
         { ic: 'klar', vis: 'klar', t: 'Klar!', p: 'Du finner denne gjennomgangen igjen under Mer → Slik bruker du Tenata.' + (unlocked() ? '' : ' Gratis gir deg Logg og Plan.'), end: true },
       ];
     },

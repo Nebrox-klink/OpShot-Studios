@@ -3623,6 +3623,10 @@
     const v = ['form.jogg', 'form.trapp', 'form.jevnt', 'form.bein'].map((k) => (answers || {})[k]).filter((x) => x != null);
     return v.filter((x) => x === 0).length >= 2 && !v.includes(2);
   }
+  // Rask kartlegging: ett kjernespørsmål per område (to for grunnform), ett per skjerm. Resten kan utdypes senere.
+  function profileQuick(sex) {
+    return ['energi.sliten', 'hode.stress', 'kropp.vondt', sex === 'kvinne' ? 'hormon.mens' : 'hormon.vekttap', 'form.jogg', 'form.jevnt', 'sovn.timer', 'mage.maltid'];
+  }
   function profileQuestions(domain, sex, answers) {
     return domain.qs.filter((q) => (!q.who || q.who === sex) && (!q.elite || (answers !== undefined && eliteOpen(answers))));
   }
@@ -4040,7 +4044,7 @@
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
     MARKERS, assessAthlete,
-    CYCLE_PHASES, CYCLE_GUIDE, CYCLE_SYMPTOMS, MENO_STAGES, MENO_GUIDE, MENO_SYMPTOMS, MENO_SYMPTOM_TIPS, menoTips, menoSummary, cycleInfo, cycleDays, PROFILE, profileQuestions, eliteOpen, cnsLoad, cnsLevel, ownNum, profileQuestion, profileNumIndex, profileDetails, profileSummary, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
+    CYCLE_PHASES, CYCLE_GUIDE, CYCLE_SYMPTOMS, MENO_STAGES, MENO_GUIDE, MENO_SYMPTOMS, MENO_SYMPTOM_TIPS, menoTips, menoSummary, cycleInfo, cycleDays, PROFILE, profileQuestions, profileQuick, eliteOpen, cnsLoad, cnsLevel, ownNum, profileQuestion, profileNumIndex, profileDetails, profileSummary, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
     NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, processingInsight, ACTIVITY, energyNeeds, weekEnergy, baseFitness, intakeReminder, lowEnergySigns, ingredientGrams, dishNutrition,
     HR_ZONES, maxHrOf, hrZone, parseHrMeasurement, hexToBytes, hrSummary, hrDownsample,
     AMOUNT_UNITS, unitKey, unitsFor, unitGrams, parseAmount, gramsAs, amountText, qtyText,

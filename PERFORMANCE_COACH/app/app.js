@@ -160,7 +160,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '161'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '162'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -7787,7 +7787,7 @@
   const profileSum = () => state.profile ? PC.profileSummary(state.profile.answers, { sex: state.athlete.sex }) : null;
 
   const Kart = {
-    on: false, step: 0, ans: {}, raw: {}, own: {}, ownOpen: {}, sex: null, share: false, only: null,
+    on: false, step: 0, ans: {}, raw: {}, own: {}, ownOpen: {}, sex: null, share: false, only: null, isNew: false, quick: false,
     // Nye deler i kartleggingen: de som allerede har svart på resten, får bare den nye delen som popup.
     NEW_PARTS: ['form', 'fokus'],
     missingPart() {
@@ -7802,9 +7802,9 @@
       const chip = (g, k, label) => `<button type="button" class="kart-chip" data-kart="fx" data-g="${g}" data-k="${k}" aria-pressed="${F[g].includes(k)}">${esc(tr(label))}</button>`;
       const n = F.str.length + F.end.length + F.inj.length;
       return `<div class="kart-body">
-        <p class="kart-area">${this.only ? '<span class="pill pro">Ny del</span>' : `<span>Del ${PC.PROFILE.length + 1} av ${PC.PROFILE.length + 1}</span>`} · <span>${esc(tr('Planlegging'))}</span></p>
+        <p class="kart-area">${this.isNew ? '<span class="pill pro">Ny del</span> · ' : this.only ? '' : `<span>Del ${PC.PROFILE.length + 1} av ${PC.PROFILE.length + 1}</span> · `}<span>${esc(tr('Planlegging'))}</span></p>
         <h2>${esc(tr('Hva bør planen ta hensyn til?'))}</h2>
-        ${this.only ? `<p class="kart-new">${esc(tr('Ny del i kartleggingen: fortell hva du vil styrke og hvilke skader du har hatt. Ukeplanen legger da inn forebygging der det trengs.'))}</p>` : ''}
+        ${this.isNew ? `<p class="kart-new">${esc(tr('Ny del i kartleggingen: fortell hva du vil styrke og hvilke skader du har hatt. Ukeplanen legger da inn forebygging der det trengs.'))}</p>` : ''}
         <p class="muted">${esc(tr('Velg så mange du vil, eller ingen. Ukeplanen legger inn korte øvelser for det du velger, og 3D-figuren viser om du får trent det.'))} <span class="kart-count">${n ? `${n} ${esc(tr('valgt'))}` : ''}</span></p>
         <fieldset class="kart-q${F.str.length ? ' done' : ''}"><legend>${esc(tr('Hvilke områder vil du bli sterkere i?'))}</legend>
           <div class="kart-chips">${PC.FOCUS_WEAK.map((k) => chip('str', k, PC.BODY_NAME[k])).join('')}</div></fieldset>
@@ -7821,11 +7821,12 @@
     maybeAsk() {
       const d = this.missingPart();
       if (!d || this.askT) return;
+      if (state.profile.at && PC.daysBetween(state.profile.at, today()) < 3) return;
       const later = Number(localStorage.getItem(this.askKey(d))) || 0;
       if (Date.now() - later < 3 * 864e5) return;
       const idle = () => !this.on && !Intro.on && !Intro.due() && !Social.isOpen && !$('#sheet-root').innerHTML.trim() && !$('#intro-root') && !$('#kart-root') && !(me && me.introPending);
       if (!idle()) return;
-      this.askT = setTimeout(() => { this.askT = 0; if (idle() && this.missingPart() === d) this.open(d); }, 1500);
+      this.askT = setTimeout(() => { this.askT = 0; if (idle() && this.missingPart() === d) this.open(d, true); }, 1500);
     },
     steps() { return PC.PROFILE.length + 3; },
     q(k) { const [d, id] = k.split('.'); const dom = PC.PROFILE.find((x) => x.id === d); return dom && dom.qs.find((x) => x.id === id); },
@@ -7878,8 +7879,10 @@
       }
       this.mark(k);
     },
-    open(only) {
-      this.on = true;
+    open(only, isNew) {
+      this.on = true; this.isNew = !!isNew;
+      // Første gang: rask variant med åtte spørsmål. «Endre svarene» og ett område om gangen viser alt.
+      this.quick = !only && !profileDone();
       this.only = typeof only === 'string' && (only === 'fokus' || PC.PROFILE.some((x) => x.id === only)) ? only : null;
       this.step = this.only === 'fokus' ? this.fStep() : this.only ? PC.PROFILE.findIndex((x) => x.id === this.only) + 1 : 0;
       { const f = PC.profileFocus(state.profile && state.profile.focus); this.focus = { str: f.str, end: f.end, inj: f.inj, note: f.note }; }
@@ -7909,10 +7912,57 @@
         r.addEventListener('focusin', (e) => { const k = e.target.dataset && e.target.dataset.kartIn; if (k && this.raw[k] == null) this.setNum(k, e.target.value.replace(',', '.')); });
         r.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.kart-own-in, [data-kart-in], [data-kart-fnote]')) { e.preventDefault(); e.target.blur(); } });
       }
+      if (this.quick) { this.qkeys = (this.sex ? [] : ['sex']).concat(PC.profileQuick(this.sex)); this.step = 0; }
       document.body.classList.add('intro-open');
       this.paint();
     },
+    // Rask kartlegging: ett spørsmål per skjerm. Trykk på et svar går videre av seg selv.
+    quickHtml() {
+      const ks = this.qkeys; const i = this.step; const n = ks.length;
+      if (i >= n) {
+        const sum = PC.profileSummary(this.ans, { sex: this.sex });
+        return `<div class="kart-body">
+          <h2>${esc(tr('Takk!'))}</h2>
+          <p class="muted">${esc(tr('Rådene og kalorimålet bruker nå svarene dine. Vil du at de skal treffe enda bedre, kan du svare på flere spørsmål om hvert område under Oppfølging → Kartlegging når det passer.'))}</p>
+          <div class="kart-sum">${sum.domains.filter((x) => x.level).map((x) => `<div class="kart-row"><span>${esc(x.label)}</span>${levelPill(x.level)}</div>`).join('')}</div>
+          ${this.sex === 'kvinne' ? `<label class="checkrow kart-share"><input type="checkbox" name="kart-share" ${this.share ? 'checked' : ''}>
+            <span><b>Del syklusen med coachen min</b><small class="muted">Coachen ser fase, syklusdag og når neste mens kommer, så treningen kan tilpasses. Symptomer deles aldri. Kan slås av når som helst.</small></span></label>` : ''}
+          <p class="small muted">${esc(tr('Dette er ikke en diagnose. Er du bekymret for noe, snakk med lege eller helsesykepleier.'))}</p>
+        </div>`;
+      }
+      const k = ks[i];
+      const head = `<p class="kart-area"><span>${i + 1} ${esc(tr('av'))} ${n}</span>${i === 0 ? ` · <span>${esc(tr('Under ett minutt'))}</span>` : ''}</p>`;
+      if (k === 'sex') {
+        return `<div class="kart-body kart-quick">${head}<h2>${esc(tr('Er du'))}</h2>
+          <div class="kart-opts col">${[['kvinne', 'Jente / kvinne'], ['mann', 'Gutt / mann']].map(([v, l]) => `<button type="button" data-kart="qsex" data-v="${v}" aria-pressed="${this.sex === v}">${esc(tr(l))}</button>`).join('')}</div>
+          <p class="small muted">${esc(tr('Noen få spørsmål om søvn, energi, kropp og grunnform. Ingen riktige eller gale svar, og ingen andre ser dem uten at du deler.'))}</p></div>`;
+      }
+      const [did] = k.split('.'); const d = PC.PROFILE.find((x) => x.id === did); const q = this.q(k);
+      const ctl = q.num ? this.qHtml(d, q).replace(/<legend>[\s\S]*?<\/legend>/, '').replace('Forslag. Trykk − eller +, eller trykk på tallet hvis det stemmer.', 'Juster med − og +, og trykk Neste.')
+          + `<button type="button" class="linkbtn kart-skip" data-kart="qnext">${esc(tr('Hopp over'))}</button>`
+        : `<div class="kart-opts col">${q.opts.map((o, v) => `<button type="button" data-kart="qans" data-k="${k}" data-v="${v}" aria-pressed="${this.ans[k] === v}">${esc(o)}</button>`).join('')}</div>`;
+      return `<div class="kart-body kart-quick">${head.replace('</p>', ` · <span>${esc(d.label)}</span></p>`)}<h2>${esc(q.q)}</h2>${ctl}
+        ${i === 0 && this.sex ? `<p class="small muted">${esc(tr('Noen få spørsmål om søvn, energi, kropp og grunnform. Ingen riktige eller gale svar, og ingen andre ser dem uten at du deler.'))}</p>` : ''}</div>`;
+    },
+    paintQuick() {
+      const box = $('#kart-root .kart'); if (!box) return;
+      const n = this.qkeys.length; const i = this.step; const end = i >= n;
+      const k = this.qkeys[i]; const q = k && k !== 'sex' ? this.q(k) : null;
+      const pct = Math.round((Math.min(i, n) / n) * 100);
+      box.innerHTML = `
+        <div class="intro-top"><div class="kart-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(tr('Fremdrift'))}"><i style="width:${pct}%"></i></div>
+          ${end ? '' : `<button type="button" class="btn small ghost" data-kart="later">${esc(tr('Senere'))}</button>`}</div>
+        <div class="kart-scroll">${this.quickHtml()}</div>
+        <div class="intro-foot">
+          ${i > 0 ? `<button type="button" class="btn ghost" data-kart="qprev">${esc(tr('Tilbake'))}</button>` : ''}
+          ${end ? `<button type="button" class="btn" data-kart="save">${esc(tr('Ferdig'))}</button>`
+            : q && q.num ? `<button type="button" class="btn" data-kart="qnext" data-accept="1">${esc(tr('Neste'))}</button>`
+            : `<button type="button" class="btn ghost" data-kart="qnext">${esc(tr('Hopp over'))}</button>`}
+        </div>`;
+      const sc = box.querySelector('.kart-scroll'); if (sc) sc.scrollTop = 0;
+    },
     paint(keepScroll) {
+      if (this.quick) { this.paintQuick(); return; }
       const box = $('#kart-root .kart'); if (!box) return;
       const n = this.steps(); const i = this.step;
       const pct = Math.round((i / (n - 1)) * 100);
@@ -7932,9 +7982,9 @@
         const d = PC.PROFILE[i - 1];
         const qs = PC.profileQuestions(d, this.sex, this.ans);
         body = `<div class="kart-body">
-          <p class="kart-area">${this.only ? '<span class="pill pro">Ny del</span>' : `<span>Del ${i} av ${PC.PROFILE.length + 1}</span>`} · <span>${esc(d.area)}</span></p>
+          <p class="kart-area">${this.isNew ? '<span class="pill pro">Ny del</span> · ' : this.only ? '' : `<span>Del ${i} av ${PC.PROFILE.length + 1}</span> · `}<span>${esc(d.area)}</span></p>
           <h2>${esc(d.label)}</h2>
-          ${this.only ? `<p class="kart-new">${esc(tr('Vi har lagt til fire korte spørsmål i kartleggingen. Svarene gjør kalorimålet og rådene dine riktigere. Det tar under ett minutt.'))}</p>` : ''}
+          ${this.isNew ? `<p class="kart-new">${esc(tr('Vi har lagt til fire korte spørsmål i kartleggingen. Svarene gjør kalorimålet og rådene dine riktigere. Det tar under ett minutt.'))}</p>` : ''}
           <p class="muted">${esc(d.intro)} <span class="kart-count">${qs.filter((q) => this.done(d.id + '.' + q.id)).length} av ${qs.length} besvart</span></p>
           ${qs.map((q) => this.qHtml(d, q)).join('')}
         </div>`;
@@ -7956,7 +8006,7 @@
           ${last ? '' : '<button type="button" class="btn small ghost" data-kart="later">Senere</button>'}</div>
         <div class="kart-scroll">${body}</div>
         <div class="intro-foot">
-          ${this.only ? '<button type="button" class="btn ghost" data-kart="later">Senere</button>' : i > 0 ? '<button type="button" class="btn ghost" data-kart="prev">Tilbake</button>' : ''}
+          ${this.only ? `<button type="button" class="btn ghost" data-kart="later">${this.isNew ? 'Senere' : 'Avbryt'}</button>` : i > 0 ? '<button type="button" class="btn ghost" data-kart="prev">Tilbake</button>' : ''}
           <button type="button" class="btn" data-kart="${last ? 'save' : 'next'}">${this.only ? 'Lagre' : last ? 'Ferdig' : i === 0 ? 'Start' : 'Neste'}</button>
         </div>`;
       if (!keepScroll) { const sc = box.querySelector('.kart-scroll'); if (sc) sc.scrollTop = 0; }
@@ -7974,6 +8024,19 @@
       return r;
     },
     act0(a, b) {
+      if (a === 'qsex') { this.sex = b.dataset.v; this.qkeys = ['sex'].concat(PC.profileQuick(this.sex)); b.setAttribute('aria-pressed', 'true'); setTimeout(() => { this.step = 1; this.paint(); }, 200); return; }
+      if (a === 'qans') {
+        const k = b.dataset.k; this.ans[k] = Number(b.dataset.v); delete this.own[k]; delete this.raw[k];
+        b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        clearTimeout(this.qT); this.qT = setTimeout(() => { this.step++; this.paint(); }, 220); return;
+      }
+      if (a === 'qnext') {
+        // «Neste» på et tallspørsmål godtar tallet som står (forslaget). «Hopp over» lar det stå tomt.
+        const k = this.qkeys[this.step]; const q = k && k !== 'sex' ? this.q(k) : null;
+        if (b.dataset.accept && q && q.num && this.raw[k] == null && !(this.own[k] || '').trim()) { const inp = $(`#kart-root [data-kart-in="${k}"]`); this.setNum(k, inp ? inp.value.replace(',', '.') : q.num.def); }
+        this.step++; this.paint(); return;
+      }
+      if (a === 'qprev') { this.step = Math.max(0, this.step - 1); this.paint(); return; }
       if (a === 'ans') {
         const k = b.dataset.k; const v = Number(b.dataset.v);
         if (this.ownOpen[k]) { delete this.ownOpen[k]; delete this.own[k]; }
@@ -8018,8 +8081,9 @@
       }
       if (a === 'prev') { this.step = Math.max(this.step - 1, 0); this.paint(); return; }
       if (a === 'later') {
-        if (this.only) localStorage.setItem(this.askKey(this.only), String(Date.now()));
-        this.close(); toast(this.only ? 'Vi spør igjen om noen dager. Du finner den under Oppfølging → Kartlegging.' : 'Du finner kartleggingen under Oppfølging'); render(); return;
+        if (this.only && this.isNew) localStorage.setItem(this.askKey(this.only), String(Date.now()));
+        const quiet = this.only && !this.isNew;
+        this.close(); if (!quiet) toast(this.only ? 'Vi spør igjen om noen dager. Du finner den under Oppfølging → Kartlegging.' : 'Du finner kartleggingen under Oppfølging'); render(); return;
       }
       if (a === 'save') this.save();
     },
@@ -8043,7 +8107,7 @@
       touch();
       const part = this.only;
       this.close();
-      toast(part === 'form' ? 'Takk! Kalorimålet ditt tar nå hensyn til grunnformen.' : part === 'fokus' ? (fo.any ? 'Takk! Ukeplanen tar nå hensyn til dette.' : 'Lagret') : 'Kartleggingen er lagret');
+      toast(!this.isNew && part ? 'Lagret' : part === 'form' ? 'Takk! Kalorimålet ditt tar nå hensyn til grunnformen.' : part === 'fokus' ? (fo.any ? 'Takk! Ukeplanen tar nå hensyn til dette.' : 'Lagret') : 'Kartleggingen er lagret');
       if (part) { render(); return; }
       if (state.athlete.sex === 'kvinne' && this.share && !cycleOn()) { render(); openSheet(answers['hormon.mens'] === 5 ? 'meno-setup' : 'cycle-setup'); return; }
       render();
@@ -8123,7 +8187,8 @@
       ${sum.domains.map((d) => `<section class="card kart-dom lv-${d.level || 'na'}"><div class="row"><h3 style="margin:0">${esc(d.label)}</h3>${levelPill(d.level)}</div>
         <p class="small" style="margin:8px 0 0">${esc(d.tip || 'Ikke svart ennå.')}</p>
         ${d.id === 'form' ? fitLevelHtml(PC.baseFitness({ profileAnswers: state.profile.answers, profileRaw: state.profile.raw, profileOwn: state.profile.own, sessions: state.sessions }, today())) : ''}
-        ${PC.profileDetails(state.profile.answers, state.profile.raw, state.profile.own, { sex: state.athlete.sex }).filter((x) => x.domain === d.id && x.own).map((x) => `<p class="small kart-det"><span class="muted">${esc(x.q)}</span> «${esc(x.a)}»</p>`).join('')}</section>`).join('')}
+        ${PC.profileDetails(state.profile.answers, state.profile.raw, state.profile.own, { sex: state.athlete.sex }).filter((x) => x.domain === d.id && x.own).map((x) => `<p class="small kart-det"><span class="muted">${esc(x.q)}</span> «${esc(x.a)}»</p>`).join('')}
+        ${(() => { const left = PC.profileQuestions(PC.PROFILE.find((x) => x.id === d.id), state.athlete.sex || null).length - d.answered; return left > 0 ? `<button type="button" class="linkbtn kart-more" data-action="kart-dom" data-id="${d.id}">${esc(tr(d.answered ? `Svar på ${left} spørsmål til` : `Svar på ${left} korte spørsmål`))} ›</button>` : ''; })()}</section>`).join('')}
       <section class="card kart-dom kart-fokus"><div class="row"><h3 style="margin:0">${esc(tr('Planlegging'))}</h3><button type="button" class="linkbtn" data-action="kart-fokus">${esc(tr('Endre'))}</button></div>
         ${focusListHtml(state.profile.focus) || `<p class="small" style="margin:8px 0 0">${esc(tr('Ingen områder valgt. Velg hva du vil styrke og hvilke skader du har hatt, så legger ukeplanen inn forebygging.'))}</p>`}</section>
       <button class="btn block" data-action="kart-start" style="margin-top:8px">Endre svarene</button>
@@ -8207,8 +8272,6 @@
         { ic: 'form', vis: 'form', t: 'Sjekk inn hver morgen' + pro, p: 'Seks raske spørsmål, under ett minutt. Du får en dagsform fra 0 til 100: <b>grønt</b> tren, <b>gult</b> følg med, <b>rødt</b> ta det rolig.' },
         { ic: 'folg', vis: 'folg', t: 'Oppfølging' + pro, p: 'Rutene øverst viser hva som venter på deg. Under <b>Mål og progresjon</b> ser du musklene du har trent på en 3D-figur, og <b>Uka</b> foreslår når du bør trene, spise og sove rundt skole, jobb og hendelser. Er noe nytt fra coachen, <b>rister ruten</b>.' },
         { ic: 'folk', vis: 'venner', t: 'Venner og feed', p: 'Følg venner og se øktene deres i feeden. Det du krysser av i planen, kommer med der. Du godkjenner alle som vil følge deg, og bare trening deles, aldri innsjekk, mat eller vekt.' },
-        { ic: 'kode', vis: 'kart', t: 'Bli kjent med deg', p: 'Korte spørsmål om søvn, energi, kropp og <b>grunnform</b>. Svar ærlig, slik det er en vanlig uke. Ingen andre ser svarene uten at du deler dem, og de gjør rådene og kalorimålet riktigere.' },
-        { ic: 'kode', vis: 'coach', t: 'Coach', p: 'En coach får tilgang med en kode du lager, og ser mer: dagsform og plan. Dere chatter under Oppfølging. Treningsfasen velger du under Mer → Profil og trening.' },
         { ic: 'klar', vis: 'klar', t: 'Klar!', p: 'Du finner denne gjennomgangen igjen under Mer → Slik bruker du Tenata.' + (unlocked() ? '' : ' Gratis gir deg Logg og Plan.'), end: true },
       ];
     },
@@ -11146,6 +11209,7 @@
     if (action === 'intro-open') { Intro.open(); return; }
     if (action === 'kart-start') { Kart.open(); return; }
     if (action === 'kart-fokus') { Kart.open('fokus'); return; }
+    if (action === 'kart-dom') { Kart.open(id); return; }
     if (action === 'prof-done') {
       closeSheet();
       // Ny profil: lag en normal uke, så kartleggingen.
