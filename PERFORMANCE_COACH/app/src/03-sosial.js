@@ -189,10 +189,12 @@
   }
 
   // Belastning (minutter × anstrengelse) vises som fem streker som fylles opp, med ordet ved siden av. Ikke tall.
-  const LOAD_LV = ['Lett', 'Lett', 'Middels', 'Hard', 'Svært hard'];
+  // Nivået følger total belastning, men kan aldri gå over intensiteten: 8/10 gir høyst fire streker, bare 9–10/10 kan gi fem.
+  const LOAD_LV = ['Lett', 'Moderat', 'Middels', 'Hard', 'Svært hard'];
   function socLoadHtml(x) {
     const L = Number(x.load); if (!(L > 0)) return '';
-    const n = L < 100 ? 1 : L < 200 ? 2 : L < 350 ? 3 : L < 600 ? 4 : 5;
+    let n = L < 120 ? 1 : L < 250 ? 2 : L < 450 ? 3 : L < 800 ? 4 : 5;
+    if (x.rpe != null) n = Math.min(n, Math.max(1, Math.ceil(Number(x.rpe) / 2)));
     return `<div class="sp-load l${n}" role="img" aria-label="${esc(tr('Belastning'))}: ${esc(tr(LOAD_LV[n - 1]))}, ${n} ${esc(tr('av'))} 5">
       <span class="sp-lbar" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>
       <span class="sp-ltx"><b>${esc(tr('Belastning'))}</b><small>${esc(tr(LOAD_LV[n - 1]))}</small></span></div>`;
