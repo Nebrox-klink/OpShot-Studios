@@ -377,6 +377,12 @@
       await Coach.refresh(id);
       return ['Vurderingen er sendt til utøveren'];
     },
+    async 'parent-code'(fd) {
+      const code = String(fd.get('code') || '').toUpperCase().replace(/\s/g, '');
+      if (code.length < 6) return ['Skriv inn foreldrekoden', true];
+      await api('POST', '/api/parents/accept', { code });
+      return ['Forespørsel sendt. Barnet må godkjenne.'];
+    },
     async 'accept-code'(fd) {
       const code = String(fd.get('code') || '').toUpperCase().replace(/\s/g, '');
       if (code.length < 6) return ['Skriv inn koden du har fått', true];
@@ -445,6 +451,7 @@
     try {
       links = await api('GET', '/api/links');
     } catch (e) { links = links || { asAthlete: [], asFollower: [] }; }
+    await loadParents();
     await loadCoachSet();
   }
 

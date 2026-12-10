@@ -159,7 +159,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '155'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '156'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1474,6 +1474,7 @@
         ${Notif.bell()}
       </div>
       ${freeBanner()}
+      ${parentHomeHtml()}
       ${profileDone() ? profileFocusHtml() : profileCardHtml()}
       <button type="button" class="formhero t-ukjent locked${anim}" data-go="mer" data-sub="pro">
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -2014,6 +2015,7 @@
       ${socStoriesHtml()}
       ${newUser ? `<div class="ok-note"><b>Velkommen!</b> Start med innsjekk, logg en økt, og legg inn en test når du er klar.</div>` : ''}
       ${coachSetCardHtml(true)}
+      ${parentHomeHtml()}
       ${homeHero(S, anim)}
       ${profileFocusHtml()}
       ${energyCardHtml(true)}
@@ -2231,10 +2233,11 @@
     const hi = h < 10 ? 'God morgen' : h < 17 ? 'Hei' : 'God kveld';
     const head = `<div class="screen-head"><div><div class="greet">${esc(tr(hi))}${me && me.name ? ', ' + esc(me.name.split(' ')[0]) : ''}</div><h1>${esc(tr('Hjem'))}</h1></div><div class="head-right">${addAthBtn()}${Notif.bell()}</div></div>`;
     if (followed == null) return `${head}<p class="muted">${esc(tr('Laster…'))}</p>`;
+    const parBox = parentHomeHtml();
     const list = coachActive();
     if (!list.length) {
       return `${head}<button type="button" class="card tap empty-cta" data-open-sheet="add-athlete"><span class="ec-ic">${glyph('adduser')}</span><b>${esc(tr('Legg til din første utøver'))}</b>
-        <span class="muted small">${esc(tr('Utøveren lager en kode under Oppfølging → Coach og tilgang. Trykk her og skriv den inn.'))}</span></button>`;
+        <span class="muted small">${esc(tr('Utøveren lager en kode under Oppfølging → Coach og tilgang. Trykk her og skriv den inn.'))}</span></button>${parBox}`;
     }
     const unread = Chat.unread();
     const need = list.filter((f) => ['rød', 'gul'].includes(traffOf(f.summary))).length;
@@ -4881,6 +4884,7 @@
         ${row('pro', 'Abonnement', isPaid() ? `<span class="pill pro">${esc(TIER_TEXT[tier()])}</span>` : '<span class="pill warn">Gratis · Oppgrader</span>')}
         ${isFollower() ? '' : row('plan', 'Profil og trening', profileMissing().length ? '<span class="pill warn">Mangler info</span>' : '›')}
         <button type="button" class="setting" data-action="soc-open"><span>${esc(tr('Venner og feed'))}</span><span>›</span></button>
+        ${row('foreldre', tr('Foreldre'), (() => { const n = parents ? parents.asChild.filter((l) => l.status === 'pending').length : 0; return n ? `<span class="pill warn">${n} ${esc(tr('venter'))}</span>` : '›'; })())}
         ${row('data', 'Konto og data', me && me.mustChangePassword ? '<span class="pill warn">Bytt passord</span>' : '›')}
         ${isMod() ? row('admin', 'Moderator: brukere og tilgang', '<span class="pill pro">Mod</span>') : ''}
       </section>
@@ -5138,6 +5142,7 @@
           <button class="btn block" style="margin-top:8px" data-action="invite">${invite ? 'Lag ny kode' : 'Lag kode'}</button>
           <p class="muted small" style="margin-top:12px">Er du under 18 år, bør foresatt være enig før dere deler koden. Du kan fjerne tilgang når som helst.</p>
         </section>
+        <button type="button" class="card tap par-link" data-go="mer" data-sub="foreldre"><span class="par-ic">${glyph('users')}</span><span style="flex:1;min-width:0"><b>${esc(tr('Foreldre'))}</b><small class="muted">${esc(tr('Gi foreldrene innsyn i belastning, restitusjon og kosthold'))}</small></span><span class="chev">›</span></button>
         <h2>Forespørsler og følgere${pendingCount ? ` (${pendingCount} venter)` : ''}</h2>
         <div class="list">${asA.length ? asA.map((l) => `<div class="item"><div><div class="t">${esc(l.person)}</div><div class="s">${l.status === 'approved' ? 'Ser sammendrag' : 'Venter på din godkjenning'}</div></div>
             <div class="row-actions" style="display:flex;gap:6px">
@@ -5356,6 +5361,130 @@
     }
   });
 
+
+  // ---------- Foreldre ----------
+  // En forelder bruker sin vanlige konto og kobler seg til barnet med en foreldrekode. Barnet godkjenner.
+  // Forelderen ser belastning, aktivitet, anbefalt restitusjon og kostholdsråd, og kan minne om å spise.
+  // Ikke: notater, vekt, syklus, chat, plan eller hva som er spist.
+  let parents = null, parentInvite = null, parentSel = null, parentsLoading = null;
+  function loadParents() {
+    if (!token) return Promise.resolve();
+    parentsLoading = api('GET', '/api/parents').then((r) => { parents = r; }).catch(() => { parents = parents || { asChild: [], asParent: [] }; }).finally(() => { parentsLoading = null; });
+    return parentsLoading;
+  }
+  // Første gang en side trenger listen: hent den og tegn på nytt.
+  function parentsEnsure() {
+    if (parents || parentsLoading || !token) return;
+    loadParents().then(() => { if (parents.asParent.length || parents.asChild.length) render(); });
+  }
+  const ParentView = {
+    cache: {}, busy: {},
+    get(id) {
+      const c = this.cache[id];
+      if ((!c || Date.now() - c.at > 60000) && !this.busy[id]) {
+        this.busy[id] = api('GET', `/api/parents/${id}/view`).then((r) => { this.cache[id] = { at: Date.now(), v: r.view }; })
+          .catch((e) => { this.cache[id] = { at: Date.now(), err: e.message }; })
+          .finally(() => { delete this.busy[id]; if (tab === 'mer' && sub === 'barn' && parentSel === id) render(); });
+      }
+      return c || null;
+    },
+    drop(id) { delete this.cache[id]; },
+  };
+  const TRAFFIC_TXT = { 'grønn': ['Klar for trening', 'ok'], gul: ['Litt sliten', 'gul'], 'rød': ['Trenger hvile', 'rod'] };
+  const FOOD_TXT = { lite: ['Spiser for lite', 'rod'], mye: ['Spiser mer enn behovet', 'gul'], ok: ['Spiser passe', 'ok'], ukjent: ['Ikke nok logget', 'na'] };
+
+  // Kort på Hjem for den som følger barn.
+  function parentHomeHtml() {
+    parentsEnsure();
+    const kids = parents ? parents.asParent.filter((l) => l.status === 'approved') : [];
+    if (!kids.length) return '';
+    return `<section class="card par-home"><div class="row"><h3 style="margin:0">${esc(tr(kids.length === 1 ? 'Barnet ditt' : 'Barna dine'))}</h3>
+        <button type="button" class="linkbtn" data-go="mer" data-sub="foreldre">${esc(tr('Alle'))}</button></div>
+      ${kids.map((k) => `<button type="button" class="par-kid" data-action="parent-open" data-id="${esc(k.id)}">
+        <span class="par-dot lv-${(TRAFFIC_TXT[k.traffic] || ['', 'na'])[1]}"></span>
+        <span class="par-kt"><b>${esc(k.person)}</b><small>${esc(tr((TRAFFIC_TXT[k.traffic] || ['Ingen innsjekk i dag'])[0]))}</small></span>
+        ${k.low40 ? `<span class="pill warn">${esc(tr('Har spist lite'))}</span>` : ''}<span class="chev">›</span></button>`).join('')}</section>`;
+  }
+
+  SUB.foreldre = function () {
+    parentsEnsure();
+    const P = parents || { asChild: [], asParent: [] };
+    const kids = P.asParent;
+    const mine = P.asChild;
+    const pend = mine.filter((l) => l.status === 'pending').length;
+    return `${subHead('Foreldre')}
+      <section class="card par-sec">
+        <div class="par-h"><span class="par-ic">${glyph('users')}</span><div><h3>${esc(tr('Følg barnet ditt'))}</h3>
+          <p class="muted small">${esc(tr('Se treningsbelastning, aktivitet, anbefalt restitusjon og råd om mat. Barnet lager en foreldrekode under Mer → Foreldre og godkjenner deg.'))}</p></div></div>
+        <form data-form="parent-code" novalidate class="add-form" style="margin-top:12px">
+          <input type="text" name="code" autocapitalize="characters" autocomplete="off" placeholder="${esc(tr('Foreldrekode'))}" maxlength="8" required>
+          <button class="btn block" type="submit" style="margin-top:10px">${esc(tr('Send forespørsel'))}</button></form>
+        ${kids.length ? `<div class="list" style="margin-top:12px">${kids.map((l) => l.status === 'approved'
+          ? `<button type="button" class="item tap" data-action="parent-open" data-id="${esc(l.id)}"><span class="par-dot lv-${(TRAFFIC_TXT[l.traffic] || ['', 'na'])[1]}"></span><div style="flex:1;min-width:0"><div class="t">${esc(l.person)}</div><div class="s">${esc(tr((TRAFFIC_TXT[l.traffic] || ['Ingen innsjekk i dag'])[0]))}</div></div>${l.low40 ? `<span class="pill warn">${esc(tr('Har spist lite'))}</span>` : ''}<span class="chev">›</span></button>`
+          : `<div class="item"><div style="flex:1"><div class="t">${esc(l.person)}</div><div class="s">${esc(tr('Venter på godkjenning'))}</div></div><button class="btn small danger" data-action="parent-unlink" data-id="${esc(l.id)}">${esc(tr('Trekk tilbake'))}</button></div>`).join('')}</div>` : ''}
+      </section>
+      ${isFollower() ? '' : `<h2>${esc(tr('Foreldre som ser deg'))}${pend ? ` (${pend} ${esc(tr('venter'))})` : ''}</h2>
+      <section class="card par-sec">
+        <p class="small" style="margin-top:0">${esc(tr('Foreldre ser belastning, aktivitet, dagsform, søvn og om du spiser nok til treningen. De kan sende deg en påminnelse om å spise.'))}</p>
+        <p class="muted small">${esc(tr('De ser ikke notater, vekt, syklus, meldinger eller hva du har spist.'))}</p>
+        ${parentInvite ? `<div class="code">${esc(parentInvite.code)}</div><p class="muted small" style="text-align:center">${esc(tr('Utløper'))} ${new Date(parentInvite.expires).toLocaleDateString(LOC)}</p>` : ''}
+        <button class="btn block" style="margin-top:8px" data-action="parent-invite">${esc(tr(parentInvite ? 'Lag ny kode' : 'Lag foreldrekode'))}</button>
+        <div class="list" style="margin-top:12px">${mine.length ? mine.map((l) => `<div class="item"><div style="flex:1;min-width:0"><div class="t">${esc(l.person)}</div><div class="s">${esc(tr(l.status === 'approved' ? 'Ser treningen din' : 'Venter på din godkjenning'))}</div></div>
+          <div style="display:flex;gap:6px">${l.status === 'pending' ? `<button class="btn small" data-action="parent-approve" data-id="${esc(l.id)}">${esc(tr('Godkjenn'))}</button>` : ''}
+          <button class="btn small danger" data-action="parent-unlink" data-id="${esc(l.id)}">${esc(tr('Fjern'))}</button></div></div>`).join('') : `<div class="empty">${esc(tr('Ingen foreldre er koblet til.'))}</div>`}</div>
+      </section>`}`;
+  };
+
+  SUB.barn = function () {
+    parentsEnsure();
+    const link = parents && parents.asParent.find((l) => l.id === parentSel);
+    const back = `<div class="screen-head"><button class="back" data-sub="foreldre">‹ ${esc(tr('Foreldre'))}</button></div>`;
+    if (!parentSel || (parents && !link)) return `${back}<p class="muted">${esc(tr('Fant ikke barnet.'))}</p>`;
+    const c = ParentView.get(parentSel);
+    if (!c) return `${back}<h1 style="margin:0 0 14px">${esc(link ? link.person : '')}</h1><p class="muted">${esc(tr('Laster…'))}</p>`;
+    if (c.err) return `${back}<p class="muted">${esc(c.err)}</p>`;
+    const v = c.v;
+    if (v.empty) return `${back}<h1 style="margin:0 0 14px">${esc(v.name)}</h1><section class="card"><p class="muted small" style="margin:0">${esc(tr('Ingen trening er logget ennå.'))}</p></section>`;
+    const tt = TRAFFIC_TXT[v.traffic] || ['Ingen innsjekk i dag', 'na'];
+    const ft = FOOD_TXT[v.food.status] || FOOD_TXT.ukjent;
+    const recent = v.remindedAt && Date.now() - v.remindedAt < 2 * 3600 * 1000;
+    const remindBtn = (cls) => `<button type="button" class="btn ${cls || 'block'}" data-action="parent-remind" data-id="${esc(parentSel)}"${recent ? ' disabled' : ''}>${glyph('bell', 'inl')} ${esc(tr(recent ? 'Påminnelse sendt' : 'Send påminnelse om å spise'))}</button>`;
+    const max = Math.max(60, ...v.days.map((d) => d.minutes));
+    const zone = { lav: ['Lav', 'na'], optimal: ['Passe', 'ok'], 'forhøy': ['Litt høy', 'gul'], 'høy': ['Høy', 'rod'], ukjent: ['For lite data', 'na'] }[v.load.zone] || [v.load.zone || '–', 'na'];
+    const pct = v.food.pct;
+    const ring = (p, cls) => `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" class="bf-r0"/><circle cx="32" cy="32" r="27" class="bf-r1 ${cls}" stroke-dasharray="${(2 * Math.PI * 27).toFixed(1)}" stroke-dashoffset="${(2 * Math.PI * 27 * (1 - Math.min(100, p || 0) / 100)).toFixed(1)}" transform="rotate(-90 32 32)"/></svg>`;
+    const wd = (d) => new Date(d + 'T12:00:00').toLocaleDateString(LOC, { weekday: 'short' }).replace('.', '');
+    return `${back}
+      <h1 style="margin:0 0 4px">${esc(v.name)}</h1>
+      <p class="muted small" style="margin:0 0 14px">${[v.sport && tr(v.sport), v.age ? `${v.age} ${tr('år')}` : null].filter(Boolean).map(esc).join(' · ')}</p>
+      <section class="card par-hero lv-${tt[1]}">
+        <span class="par-big"><b>${v.readiness != null ? v.readiness : '–'}</b><small>${esc(tr('dagsform'))}</small></span>
+        <span style="flex:1;min-width:0"><b>${esc(tr(tt[0]))}</b><small class="muted">${esc(tr(v.checkedIn ? 'Sjekket inn i dag' : 'Ikke sjekket inn i dag'))}</small>
+          ${v.injuries.length ? `<small class="par-inj">${glyph('alert', 'inl')} ${esc(tr('Aktiv skade'))}: ${v.injuries.map(esc).join(', ')}</small>` : ''}</span></section>
+      ${v.food.low40 ? `<section class="card par-alert"><div class="par-h"><span class="par-ic warn">${glyph('food')}</span><div><b>${esc(tr('Har spist lite i dag'))}</b>
+        <p class="small" style="margin:4px 0 0">${esc(tr('Rundt'))} ${pct} % ${esc(tr('av planlagt mat. Et måltid eller et godt mellommåltid gir energi til treningen.'))}</p></div></div>${remindBtn()}</section>` : ''}
+      <h2>${esc(tr('Treningsbelastning'))}</h2>
+      <section class="card par-load">
+        <div class="par-stats"><div><b>${v.load.sessions}</b><small>${esc(tr('økter'))}</small></div><div><b>${v.load.minutes}</b><small>${esc(tr('minutter'))}</small></div><div><b>${v.load.hard}</b><small>${esc(tr('harde'))}</small></div></div>
+        <div class="row" style="margin-top:12px"><span class="small">${esc(tr('Belastning mot vanlig nivå'))}</span><span class="pill lv-${zone[1]}">${esc(tr(zone[0]))}${v.load.acwr != null ? ` · ${String(v.load.acwr).replace('.', ',')}` : ''}</span></div>
+        <p class="muted small" style="margin:6px 0 0">${esc(tr('Siste 7 dager sammenlignet med snittet siste 4 uker. Rundt 0,8–1,3 er passe. Over 1,5 har treningen økt for raskt.'))}</p></section>
+      <h2>${esc(tr('Aktivitet siste 7 dager'))}</h2>
+      <section class="card par-act"><div class="par-bars">${v.days.map((d) => `<div class="par-bar"><span class="par-m">${d.minutes || ''}</span><i class="${d.hard ? 'hard' : d.minutes ? 'on' : ''}" style="height:${Math.max(3, Math.round(d.minutes / max * 100))}%"></i><small>${esc(wd(d.date))}</small></div>`).join('')}</div>
+        <p class="muted small" style="margin:10px 0 0"><span class="par-key hard"></span> ${esc(tr('hard økt'))} <span class="par-key on"></span> ${esc(tr('rolig eller middels'))}</p>
+        ${v.recent.length ? `<div class="list par-rec">${v.recent.map((s) => `<div class="item"><div style="flex:1"><div class="t">${esc(tr(SESSION_TYPES[s.type] || s.type || 'Økt'))}</div><div class="s">${esc(shortDate(s.date))} · ${esc(s.minutes || '–')} min${s.rpe ? ` · ${esc(tr('innsats'))} ${esc(s.rpe)}/10` : ''}</div></div></div>`).join('')}</div>` : ''}</section>
+      <h2>${esc(tr('Anbefalt restitusjon'))}</h2>
+      <section class="card par-recv">
+        ${v.sleep != null ? `<div class="row"><span class="small">${glyph('sleep', 'inl')} ${esc(tr('Søvn i natt'))}</span><b>${String(v.sleep).replace('.', ',')} t <small class="muted">/ ${v.sleepNeed.min}–${v.sleepNeed.max} t</small></b></div>` : ''}
+        ${v.recovery.map((r) => `<p class="par-tip"><span class="par-dot lv-${r.lvl}"></span><span>${esc(tr(r.text))}</span></p>`).join('')}</section>
+      <h2>${esc(tr('Kosthold'))}</h2>
+      <section class="card par-food">
+        <div class="par-fh">${v.food.goal ? `<div class="bf-sc">${ring(pct, pct >= 40 ? 'ok' : 'low')}<b>${pct}<small>%</small></b></div>` : ''}
+          <div style="flex:1;min-width:0"><span class="pill lv-${ft[1]}">${esc(tr(ft[0]))}</span>
+            ${v.food.goal ? `<p class="small" style="margin:8px 0 0">${esc(tr('I dag'))}: ${v.food.today} ${esc(tr('av'))} ${v.food.goal} kcal${v.food.avgPct != null ? ` · ${esc(tr('snitt siste uke'))} ${v.food.avgPct} %` : ''}</p>` : ''}</div></div>
+        ${v.food.advice.map((t) => `<p class="par-tip"><span class="par-dot lv-na"></span><span>${esc(tr(t))}</span></p>`).join('')}
+        ${v.food.low40 ? '' : remindBtn('block ghost')}</section>
+      <p class="muted small" style="margin-top:14px">${esc(tr('Du ser ikke notater, vekt, syklus, meldinger eller hva som er spist. Dette er veiledning, ikke en diagnose. Er dere bekymret, snakk med helsesykepleier eller lege.'))}</p>`;
+  };
   // ---------- Felles skjemadeler: valg man trykker på i stedet for felt man fyller ut ----------
   // Knapper der ett valg er aktivt. Virker som vanlige radioknapper, så FormData får verdien.
   function pickChips(name, items, cur, opts) {
@@ -10360,6 +10489,12 @@
       await Coach.refresh(id);
       return ['Vurderingen er sendt til utøveren'];
     },
+    async 'parent-code'(fd) {
+      const code = String(fd.get('code') || '').toUpperCase().replace(/\s/g, '');
+      if (code.length < 6) return ['Skriv inn foreldrekoden', true];
+      await api('POST', '/api/parents/accept', { code });
+      return ['Forespørsel sendt. Barnet må godkjenne.'];
+    },
     async 'accept-code'(fd) {
       const code = String(fd.get('code') || '').toUpperCase().replace(/\s/g, '');
       if (code.length < 6) return ['Skriv inn koden du har fått', true];
@@ -10428,6 +10563,7 @@
     try {
       links = await api('GET', '/api/links');
     } catch (e) { links = links || { asAthlete: [], asFollower: [] }; }
+    await loadParents();
     await loadCoachSet();
   }
 
@@ -10661,6 +10797,8 @@
       sub = subBtn.dataset.sub || null;
       if (sub === 'folgere') loadLinks().then(render);
       if (sub === 'admin') { adminReset = null; loadAdminUsers().then(render); }
+      if (sub === 'foreldre') loadParents().then(render);
+      if (sub === 'barn' && parentSel) ParentView.drop(parentSel);
       if (sub === 'pro') refreshMe().then(render).catch(() => {});
       render();
       return;
@@ -11472,6 +11610,24 @@
       followed = null;
       render();
       await Promise.all([loadFollowed(), Chat.loadThreads()]);
+    } else if (action === 'parent-invite') {
+      try { parentInvite = await api('POST', '/api/parent-invites'); render(); toast('Ny foreldrekode laget'); } catch (err) { toast(err.message, true); }
+      return;
+    } else if (action === 'parent-open') {
+      parentSel = id; tab = 'mer'; sub = 'barn'; render(); window.scrollTo(0, 0); return;
+    } else if (action === 'parent-approve' || action === 'parent-unlink') {
+      try {
+        if (action === 'parent-approve') await api('POST', `/api/parents/${id}/approve`); else await api('DELETE', `/api/parents/${id}`);
+        await loadParents(); toast(action === 'parent-approve' ? 'Godkjent. Forelderen ser nå treningen din.' : 'Fjernet');
+      } catch (err) { toast(err.message, true); }
+      render(); return;
+    } else if (action === 'parent-remind') {
+      try {
+        const r = await api('POST', `/api/parents/${id}/remind`);
+        const c = ParentView.cache[id]; if (c && c.v) c.v.remindedAt = r.remindedAt;
+        toast('Påminnelsen er sendt');
+      } catch (err) { toast(err.message, true); }
+      render(); return;
     } else if (action === 'invite') {
       try {
         const inv = await api('POST', '/api/invites');
@@ -11604,7 +11760,7 @@
     async refreshFor(list) {
       const types = new Set(list.map((x) => x.type));
       if (types.has('billing')) { try { await refreshMe(); } catch (e) { /* offline */ } }
-      if (types.has('request') || types.has('approved')) await loadLinks();
+      if (types.has('request') || types.has('approved') || types.has('eat-low')) await loadLinks();
       else if (types.has('coach-set') || types.has('assessment')) await loadCoachSet();
       if (isFollower() && (types.has('approved') || types.has('red'))) await loadFollowed();
       if (types.has('plan') || types.has('plan-done') || types.has('plan-note')) Plan.loadedKey = null;
@@ -11686,6 +11842,8 @@
       if (t.athleteId && (isFollower() || isMod()) && (t.tab || 'hjem') === 'hjem') { await openAthlete(t.athleteId); return; }
       if (t.athleteId && !isFollower() && isMod()) await switchModView('coach');
       if (t.sub === 'sosial') { await Social.open(t.social === 'requests' ? 'finn' : 'feed', t.user); return; }
+      if (t.tab === 'kost') { tab = 'okter'; logMode = 'mat'; sub = null; Food.date = today(); render(); return; }
+      if (t.parentLink) { parentSel = t.parentLink; ParentView.drop(t.parentLink); await loadParents(); }
       tab = t.tab || 'hjem';
       sub = t.sub || null;
       if (FOLG_SUBS.includes(sub)) tab = isFollower() ? 'hjem' : 'innsjekk';
@@ -12053,6 +12211,7 @@
       if (e.target.reset) e.target.reset(); // ellers holder paint() på det som ble skrevet
       if (name === 'auth') { return; }
       if (name === 'accept-code') { await loadLinks(); toast(msg); closeSheet(); render(); return; }
+      if (name === 'parent-code') { await loadParents(); toast(msg); render(); return; }
       if (name === 'password') { toast(msg); render(); return; }
       if (name === 'delete-account' || name === 'admin-purge') { toast(msg); render(); return; }
       if (name === 'plan' && Drafts.key) { Drafts.drop(Drafts.key); Drafts.base = Drafts.planSnap(); }

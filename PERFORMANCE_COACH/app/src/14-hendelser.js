@@ -119,6 +119,8 @@
       sub = subBtn.dataset.sub || null;
       if (sub === 'folgere') loadLinks().then(render);
       if (sub === 'admin') { adminReset = null; loadAdminUsers().then(render); }
+      if (sub === 'foreldre') loadParents().then(render);
+      if (sub === 'barn' && parentSel) ParentView.drop(parentSel);
       if (sub === 'pro') refreshMe().then(render).catch(() => {});
       render();
       return;
@@ -930,6 +932,24 @@
       followed = null;
       render();
       await Promise.all([loadFollowed(), Chat.loadThreads()]);
+    } else if (action === 'parent-invite') {
+      try { parentInvite = await api('POST', '/api/parent-invites'); render(); toast('Ny foreldrekode laget'); } catch (err) { toast(err.message, true); }
+      return;
+    } else if (action === 'parent-open') {
+      parentSel = id; tab = 'mer'; sub = 'barn'; render(); window.scrollTo(0, 0); return;
+    } else if (action === 'parent-approve' || action === 'parent-unlink') {
+      try {
+        if (action === 'parent-approve') await api('POST', `/api/parents/${id}/approve`); else await api('DELETE', `/api/parents/${id}`);
+        await loadParents(); toast(action === 'parent-approve' ? 'Godkjent. Forelderen ser nå treningen din.' : 'Fjernet');
+      } catch (err) { toast(err.message, true); }
+      render(); return;
+    } else if (action === 'parent-remind') {
+      try {
+        const r = await api('POST', `/api/parents/${id}/remind`);
+        const c = ParentView.cache[id]; if (c && c.v) c.v.remindedAt = r.remindedAt;
+        toast('Påminnelsen er sendt');
+      } catch (err) { toast(err.message, true); }
+      render(); return;
     } else if (action === 'invite') {
       try {
         const inv = await api('POST', '/api/invites');

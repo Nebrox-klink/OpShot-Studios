@@ -65,7 +65,7 @@ function gzipped(full, buf) {
 // ---------- Lagring ----------
 
 function emptyDb() {
-  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {}, connections: [], messages: [], chatRead: {}, purged: [], coachSet: {}, assessments: {}, social: {}, follows: [], kudos: {}, activity: {} };
+  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {}, connections: [], messages: [], chatRead: {}, purged: [], coachSet: {}, assessments: {}, social: {}, follows: [], kudos: {}, activity: {}, parents: [] };
 }
 
 function loadDb(file) {
@@ -293,6 +293,45 @@ function bodyOf(db, athleteId) {
   for (const [k, v] of Object.entries(rp.contrib || {})) contrib[k] = v.slice(0, 3);
   return { sex: ath.sex === 'kvinne' ? 'kvinne' : '', sport: balance.sport.label || ath.sport || '', injuries,
     rp: { lv: rp.lv, trend: rp.trend, low: rp.low, sets: rp.sets, contrib, sessions: rp.sessions, mapped: rp.mapped }, balance };
+}
+
+// Foreldre: belastning, aktivitet, anbefalt restitusjon og kosthold mot målet. Ingen vekt, notater, syklus, chat eller enkeltmåltider.
+function osloHour() {
+  try { return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', hour12: false }).format(new Date())) % 24; } catch (e) { return new Date().getHours(); }
+}
+function parentViewOf(db, childId) {
+  const child = db.users.find((u) => u.id === childId);
+  const state = db.data[childId];
+  if (!child || !state) return { name: child ? child.name : 'Ukjent', empty: true };
+  const today = PC.dayKey(new Date());
+  let S;
+  try { S = PC.computeState(state, today); } catch (e) { return { name: child.name, empty: true, error: true }; }
+  const ath = state.athlete || {};
+  const age = Number(ath.birthYear) > 1900 ? Number(today.slice(0, 4)) - Number(ath.birthYear) : null;
+  const sessions = (state.sessions || []).filter((x) => x && x.date > PC.addDays(today, -7) && x.date <= today);
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = PC.addDays(today, -i);
+    const ss = sessions.filter((x) => x.date === d);
+    days.push({ date: d, sessions: ss.length, minutes: ss.reduce((a, x) => a + (Number(x.minutes) || 0), 0), load: Math.round(ss.reduce((a, x) => a + (PC.sessionLoad(x) || 0), 0)), hard: ss.some((x) => Number(x.rpe) >= 7) });
+  }
+  const last = (state.checkins || []).slice().sort((a, b) => b.date.localeCompare(a.date))[0];
+  const sleep = last && last.date >= PC.addDays(today, -1) ? numOrNull(last.sleepHours) : null;
+  const nutrition = CT.nutritionOf(state, today, ((db.coachSet && db.coachSet[childId]) || {}).foodGoal);
+  const hard7 = sessions.filter((x) => Number(x.rpe) >= 7).length;
+  const guide = PC.parentGuide({ traffic: S.traffic, acwr: S.load.ratio, zone: S.load.zone, hard7, sleep, age, nutrition, hour: osloHour() });
+  return {
+    name: child.name, age, sport: PC.sportOf(ath.sport).label || '', empty: false,
+    traffic: S.traffic, readiness: S.readiness ? S.readiness.score : null, checkedIn: !!(last && last.date === today),
+    load: { acwr: S.load.ratio, zone: S.load.zone, week: S.monotony.weekLoad, sessions: sessions.length, minutes: days.reduce((a, d) => a + d.minutes, 0), hard: hard7 },
+    days,
+    recent: (state.sessions || []).slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map((x) => ({ date: x.date, type: x.type, minutes: x.minutes, rpe: x.rpe })),
+    sleep, sleepNeed: guide.sleepNeed,
+    injuries: S.activeInjuries.map((i) => String(i.area || '').slice(0, 60)),
+    food: { goal: nutrition.goal ? nutrition.goal.kcal : null, today: nutrition.today ? nutrition.today.kcal : 0, avg: nutrition.avg ? nutrition.avg.kcal : null, loggedDays: nutrition.loggedDays,
+      status: guide.food.status, pct: guide.food.pct, avgPct: guide.food.avgPct, low40: guide.food.low40, advice: guide.food.advice },
+    recovery: guide.recovery,
+  };
 }
 
 // Kartleggingen fra første innlogging, vurdert per område. Coachen ser vurderingen og enkeltsvarene som bør tas opp.
@@ -531,6 +570,20 @@ function createServer(options = {}) {
   // ---------- Varsler ----------
   // Lagres per mottaker. Appen henter dem jevnlig, viser et banner for nye og en liste bak bjelleikonet.
   // target sier hvor appen skal gå når varselet trykkes: { tab, sub?, athleteId?, date? }.
+  // Maten under 40 % av planen etter kl. 15: én påminnelse til barnet og én beskjed til foreldrene per dag.
+  // Bare for den som logger mat jevnlig (minst 3 av de siste 7 dagene), ellers sier tallet ingenting.
+  function parentFoodCheck(u) {
+    const day = PC.dayKey(new Date());
+    if (u.eatNotified === day) return;
+    const par = (db.parents || []).filter((l) => l.childId === u.id && l.status === 'approved');
+    if (!par.length) return;
+    let v; try { v = parentViewOf(db, u.id); } catch (e) { return; }
+    if (!v.food || !v.food.low40) return;
+    u.eatNotified = day;
+    notify(u.id, 'eat', 'Husk å spise', `Du har spist rundt ${v.food.pct} % av det som er planlagt i dag. Et måltid eller et godt mellommåltid gir energi til treningen.`, { tab: 'kost' });
+    for (const l of par) notify(l.parentId, 'eat-low', `${u.name} har spist lite i dag`, `Rundt ${v.food.pct} % av planlagt mat. ${u.name} har fått en påminnelse. Du kan også minne om et måltid.`, { tab: 'mer', sub: 'barn', parentLink: l.id });
+  }
+
   function notify(userId, type, title, body, target) {
     if (!userId || !db.users.some((x) => x.id === userId)) return;
     db.notifications.push({
@@ -648,6 +701,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
     db.sessions = db.sessions.filter((s) => s.userId !== u.id);
     db.invites = db.invites.filter((i) => i.athleteId !== u.id);
     db.links = db.links.filter((l) => l.athleteId !== u.id && l.followerId !== u.id);
+    db.parents = (db.parents || []).filter((l) => l.childId !== u.id && l.parentId !== u.id);
     db.messages = db.messages.filter((x) => db.links.some((l) => l.id === x.linkId));
     for (const k of Object.keys(db.chatRead)) if (k.startsWith(u.id + ':')) delete db.chatRead[k];
     db.notifications = db.notifications.filter((x) => x.userId !== u.id);
@@ -1047,6 +1101,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         u.noteNotified = day + ':' + sha(note).slice(0, 12);
         for (const f of followersOf(u.id)) notify(f.id, 'checkin', `${u.name} skrev i innsjekken`, note, { tab: 'hjem', athleteId: u.id });
       }
+      parentFoodCheck(u);
       if (u.redNotified !== day && followersOf(u.id).length) {
         const sum = summaryOf(db, u.id);
         if (sum.traffic === 'rød') {
@@ -1058,6 +1113,82 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       }
       save();
       return send(res, 200, { updatedAt });
+    }
+
+    // ---------- Foreldre ----------
+    // Egen kobling, atskilt fra coachene: gir bare foreldrevisningen og påminnelser, ingen chat eller plan.
+    if (m === 'POST' && p === '/api/parent-invites') {
+      const u = requireUser(req);
+      if (!canBeFollowed(u)) throw new HttpError(403, 'Bare utøvere kan lage foreldrekode');
+      const code = crypto.randomBytes(4).toString('hex').toUpperCase();
+      const expires = Date.now() + INVITE_TTL_MS;
+      db.invites.push({ code, athleteId: u.id, expires, used: false, kind: 'forelder' });
+      save();
+      return send(res, 201, { code, expires });
+    }
+    if (m === 'POST' && p === '/api/parents/accept') {
+      const u = requireUser(req);
+      const b = await readBody(req);
+      const code = String(b.code || '').toUpperCase().trim();
+      const invite = db.invites.find((i) => i.code === code && !i.used && i.expires > Date.now());
+      if (!invite) throw new HttpError(404, 'Ugyldig eller utløpt kode');
+      if (invite.kind !== 'forelder') throw new HttpError(400, 'Dette er en coachkode. Be om en foreldrekode fra Mer → Foreldre hos barnet.');
+      if (invite.athleteId === u.id) throw new HttpError(400, 'Du kan ikke følge deg selv');
+      if (db.parents.some((l) => l.childId === invite.athleteId && l.parentId === u.id)) throw new HttpError(409, 'Du har allerede en forespørsel hit');
+      if (db.parents.filter((l) => l.parentId === u.id).length >= 8) throw new HttpError(400, 'Du kan følge opptil 8 barn');
+      invite.used = true;
+      const link = { id: crypto.randomUUID(), childId: invite.athleteId, parentId: u.id, status: 'pending', createdAt: new Date().toISOString() };
+      db.parents.push(link);
+      notify(invite.athleteId, 'request', 'Ny forelder', `${u.name} vil se treningen din som forelder. Godkjenn eller avslå under Mer → Foreldre.`, { tab: 'mer', sub: 'foreldre' });
+      save();
+      return send(res, 201, { link });
+    }
+    if (m === 'GET' && p === '/api/parents') {
+      const u = requireUser(req);
+      const asChild = db.parents.filter((l) => l.childId === u.id).map((l) => ({ id: l.id, status: l.status, person: nameOf(db, l.parentId), createdAt: l.createdAt }));
+      const asParent = db.parents.filter((l) => l.parentId === u.id).map((l) => {
+        const out = { id: l.id, status: l.status, person: nameOf(db, l.childId), childId: l.childId, createdAt: l.createdAt };
+        if (l.status === 'approved') {
+          const v = parentViewOf(db, l.childId);
+          out.traffic = v.traffic || null; out.low40 = !!(v.food && v.food.low40); out.foodStatus = v.food ? v.food.status : null;
+        }
+        return out;
+      });
+      return send(res, 200, { asChild, asParent });
+    }
+    const parMatch = /^\/api\/parents\/([\w-]+)(?:\/(approve|view|remind))?$/.exec(p);
+    if (parMatch) {
+      const u = requireUser(req);
+      const link = db.parents.find((l) => l.id === parMatch[1]);
+      if (!link) throw new HttpError(404, 'Fant ikke koblingen');
+      const isChild = link.childId === u.id, isParent = link.parentId === u.id;
+      if (!isChild && !isParent) throw new HttpError(403, 'Ingen tilgang');
+      const act = parMatch[2];
+      if (m === 'POST' && act === 'approve') {
+        if (!isChild) throw new HttpError(403, 'Bare utøveren kan godkjenne');
+        link.status = 'approved';
+        notify(link.parentId, 'approved', 'Forespørsel godkjent', `${u.name} har godkjent deg. Du ser nå belastning, restitusjon og kosthold.`, { tab: 'mer', sub: 'barn', parentLink: link.id });
+        save();
+        return send(res, 200, { link });
+      }
+      if (m === 'GET' && act === 'view') {
+        if (!isParent || link.status !== 'approved') throw new HttpError(403, 'Venter på godkjenning');
+        return send(res, 200, { view: Object.assign(parentViewOf(db, link.childId), { remindedAt: link.remindedAt || null }) });
+      }
+      if (m === 'POST' && act === 'remind') {
+        if (!isParent || link.status !== 'approved') throw new HttpError(403, 'Venter på godkjenning');
+        if (link.remindedAt && Date.now() - link.remindedAt < 2 * 3600 * 1000) throw new HttpError(429, 'Du sendte en påminnelse for under to timer siden');
+        link.remindedAt = Date.now();
+        notify(link.childId, 'eat', 'Husk å spise', `${u.name} minner deg på å spise et måltid eller et godt mellommåltid. Kroppen trenger energi til treningen.`, { tab: 'kost' });
+        save();
+        return send(res, 200, { ok: true, remindedAt: link.remindedAt });
+      }
+      if (m === 'DELETE' && !act) {
+        db.parents = db.parents.filter((l) => l.id !== link.id);
+        save();
+        return send(res, 200, { ok: true });
+      }
+      throw new HttpError(405, 'Metode ikke støttet');
     }
 
     if (m === 'POST' && p === '/api/invites') {
@@ -1077,6 +1208,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const code = String(b.code || '').toUpperCase().trim();
       const invite = db.invites.find((i) => i.code === code && !i.used && i.expires > Date.now());
       if (!invite) throw new HttpError(404, 'Ugyldig eller utløpt kode');
+      if (invite.kind === 'forelder') throw new HttpError(400, 'Dette er en foreldrekode. Foreldre legger den inn under Mer → Foreldre.');
       if (invite.athleteId === u.id) throw new HttpError(400, 'Du kan ikke følge deg selv');
       if (db.links.some((l) => l.athleteId === invite.athleteId && l.followerId === u.id)) {
         throw new HttpError(409, 'Du har allerede en forespørsel til denne utøveren');

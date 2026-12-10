@@ -1200,6 +1200,50 @@
     return { sport: dem.sport, goal: dem.goal, demands: dem.list, items, pairs, strong, enough: !!enough, score: max ? Math.round(got / max * 100) : null };
   }
 
+  // ---------- Foreldre ----------
+  // Det en forelder ser: belastning, aktivitet, anbefalt restitusjon og kostholdsråd.
+  // Bygger på tall som allerede er regnet ut (computeState, kosthold mot målet). Ingen vekt, notater eller enkeltmåltider.
+  // in: { traffic, acwr, zone, hard7, sleep, age, nutrition: { goal, avg, today, loggedDays }, hour }
+  function parentGuide(inp) {
+    inp = inp || {};
+    const need = sleepNeed(inp.age);
+    const rec = [];
+    if (inp.traffic === 'rød') rec.push({ lvl: 'rod', text: 'Kroppen er sliten i dag. En rolig dag eller hviledag er best, og tidlig i seng i kveld.' });
+    else if (inp.traffic === 'gul') rec.push({ lvl: 'gul', text: 'Litt sliten i dag. Lett trening går fint, men ikke press ekstra.' });
+    if (inp.acwr != null && inp.acwr > 1.5) rec.push({ lvl: 'rod', text: 'Treningen har økt mye den siste uka sammenlignet med før. Neste dag bør være lett eller fri, så kroppen rekker å henge med.' });
+    else if (inp.acwr != null && inp.acwr > 1.3) rec.push({ lvl: 'gul', text: 'Treningen har økt litt raskt. Sørg for en rolig dag etter de harde øktene.' });
+    else if (inp.acwr != null && inp.acwr < 0.8 && inp.acwr > 0) rec.push({ lvl: 'ok', text: 'Mindre trening enn vanlig nå. Det er greit i perioder med hvile, sykdom eller mye skole.' });
+    if (inp.hard7 >= 3) rec.push({ lvl: 'gul', text: `${inp.hard7} harde økter siste uke. Minst én hel hviledag i uka hjelper kroppen å bli sterkere.` });
+    if (inp.sleep != null && inp.sleep < need.min) rec.push({ lvl: 'gul', text: `Sov ${String(Math.round(inp.sleep * 10) / 10).replace('.', ',')} timer i natt. Anbefalt i denne alderen er ${need.min}–${need.max} timer. Fast leggetid og ingen skjerm siste halvtime hjelper.` });
+    if (!rec.length) rec.push({ lvl: 'ok', text: 'Belastning og restitusjon ser bra ut. Vanlig hverdag med mat, søvn og noe fritid utenom treningen.' });
+    const n = inp.nutrition || {};
+    const goal = n.goal && n.goal.kcal > 0 ? n.goal.kcal : null;
+    const food = { status: 'ukjent', pct: null, avgPct: null, low40: false, advice: [] };
+    const habit = (n.loggedDays || 0) >= 3;
+    if (goal) {
+      const todayK = n.today ? n.today.kcal : 0;
+      food.pct = Math.round(todayK / goal * 100);
+      // Under 40 % av planlagt mat etter klokka 15 er for lite til å trene og vokse på resten av dagen.
+      food.low40 = habit && (inp.hour == null || inp.hour >= 15) && food.pct < 40;
+      if (n.avg && habit) {
+        food.avgPct = Math.round(n.avg.kcal / goal * 100);
+        food.status = food.avgPct < 80 ? 'lite' : food.avgPct > 125 ? 'mye' : 'ok';
+      }
+    }
+    if (food.status === 'lite') food.advice.push(
+      'Spiser mindre enn kroppen trenger til treningen. Over tid gir det mindre energi, dårligere fremgang og høyere risiko for skader og sykdom.',
+      'Hjelp med faste måltider: frokost, lunsj, middag og 2–3 mellommåltider. Et mellommåltid før og etter trening, for eksempel brødskive, yoghurt, banan eller sjokolademelk.',
+      'Snakk om mat som drivstoff, ikke om vekt eller utseende. Er dere bekymret, ta det opp med helsesykepleier eller lege.');
+    else if (food.status === 'mye') food.advice.push(
+      'Spiser en del mer enn beregnet behov. Det kan stemme på dager med mye trening eller i vekst, så se på flere uker, ikke én dag.',
+      'Hjelp med faste måltider og mer grønnsaker, frukt og grovt brød. Vann som tørstedrikk, og søtt og snacks til spesielle anledninger.',
+      'Ikke snakk om slanking eller vekt. Fokuser på gode vaner som hele familien kan følge.');
+    else if (food.status === 'ok') food.advice.push('Spiser omtrent det kroppen trenger. Fortsett med faste måltider og noe å spise rundt treningen.');
+    else food.advice.push('For lite kosthold er logget til å gi råd. Det trengs minst tre dager med logget mat den siste uka.');
+    if (food.low40) food.advice.unshift(`Har bare spist rundt ${food.pct} % av det som er planlagt i dag. Minn gjerne om et måltid eller et godt mellommåltid.`);
+    return { recovery: rec, food, sleepNeed: need };
+  }
+
   // ---------- Rundetimer (som en bokseklokke) ----------
   // cfg: { rounds, work, rest, warn, prep } i sekunder. Gir fasen ved et gitt antall sekunder siden start:
   // prep (nedtelling før første runde), work, rest, done. left = sekunder igjen av fasen, warn = varseltiden før rundeslutt.
@@ -3845,7 +3889,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, athleteType, TESTS, TEST_CATS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, sleepNeed, holistic, energyGap, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, bodyDemands, bodyBalance, BODY_TIP, BODY_NAME, SPORT_DEMANDS, FOCUS_WEAK, FOCUS_END, FOCUS_END_NAME, FOCUS_INJ, FOCUS_KIND, profileFocus, focusList,  sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, sleepNeed, holistic, energyGap, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, bodyDemands, bodyBalance, BODY_TIP, BODY_NAME, SPORT_DEMANDS, FOCUS_WEAK, FOCUS_END, FOCUS_END_NAME, FOCUS_INJ, FOCUS_KIND, profileFocus, focusList, parentGuide,  sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,

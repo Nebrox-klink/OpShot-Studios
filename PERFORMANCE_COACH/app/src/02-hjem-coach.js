@@ -522,6 +522,7 @@
       ${socStoriesHtml()}
       ${newUser ? `<div class="ok-note"><b>Velkommen!</b> Start med innsjekk, logg en økt, og legg inn en test når du er klar.</div>` : ''}
       ${coachSetCardHtml(true)}
+      ${parentHomeHtml()}
       ${homeHero(S, anim)}
       ${profileFocusHtml()}
       ${energyCardHtml(true)}
@@ -739,10 +740,11 @@
     const hi = h < 10 ? 'God morgen' : h < 17 ? 'Hei' : 'God kveld';
     const head = `<div class="screen-head"><div><div class="greet">${esc(tr(hi))}${me && me.name ? ', ' + esc(me.name.split(' ')[0]) : ''}</div><h1>${esc(tr('Hjem'))}</h1></div><div class="head-right">${addAthBtn()}${Notif.bell()}</div></div>`;
     if (followed == null) return `${head}<p class="muted">${esc(tr('Laster…'))}</p>`;
+    const parBox = parentHomeHtml();
     const list = coachActive();
     if (!list.length) {
       return `${head}<button type="button" class="card tap empty-cta" data-open-sheet="add-athlete"><span class="ec-ic">${glyph('adduser')}</span><b>${esc(tr('Legg til din første utøver'))}</b>
-        <span class="muted small">${esc(tr('Utøveren lager en kode under Oppfølging → Coach og tilgang. Trykk her og skriv den inn.'))}</span></button>`;
+        <span class="muted small">${esc(tr('Utøveren lager en kode under Oppfølging → Coach og tilgang. Trykk her og skriv den inn.'))}</span></button>${parBox}`;
     }
     const unread = Chat.unread();
     const need = list.filter((f) => ['rød', 'gul'].includes(traffOf(f.summary))).length;

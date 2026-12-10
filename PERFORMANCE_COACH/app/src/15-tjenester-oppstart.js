@@ -42,7 +42,7 @@
     async refreshFor(list) {
       const types = new Set(list.map((x) => x.type));
       if (types.has('billing')) { try { await refreshMe(); } catch (e) { /* offline */ } }
-      if (types.has('request') || types.has('approved')) await loadLinks();
+      if (types.has('request') || types.has('approved') || types.has('eat-low')) await loadLinks();
       else if (types.has('coach-set') || types.has('assessment')) await loadCoachSet();
       if (isFollower() && (types.has('approved') || types.has('red'))) await loadFollowed();
       if (types.has('plan') || types.has('plan-done') || types.has('plan-note')) Plan.loadedKey = null;
@@ -124,6 +124,8 @@
       if (t.athleteId && (isFollower() || isMod()) && (t.tab || 'hjem') === 'hjem') { await openAthlete(t.athleteId); return; }
       if (t.athleteId && !isFollower() && isMod()) await switchModView('coach');
       if (t.sub === 'sosial') { await Social.open(t.social === 'requests' ? 'finn' : 'feed', t.user); return; }
+      if (t.tab === 'kost') { tab = 'okter'; logMode = 'mat'; sub = null; Food.date = today(); render(); return; }
+      if (t.parentLink) { parentSel = t.parentLink; ParentView.drop(t.parentLink); await loadParents(); }
       tab = t.tab || 'hjem';
       sub = t.sub || null;
       if (FOLG_SUBS.includes(sub)) tab = isFollower() ? 'hjem' : 'innsjekk';
@@ -491,6 +493,7 @@
       if (e.target.reset) e.target.reset(); // ellers holder paint() på det som ble skrevet
       if (name === 'auth') { return; }
       if (name === 'accept-code') { await loadLinks(); toast(msg); closeSheet(); render(); return; }
+      if (name === 'parent-code') { await loadParents(); toast(msg); render(); return; }
       if (name === 'password') { toast(msg); render(); return; }
       if (name === 'delete-account' || name === 'admin-purge') { toast(msg); render(); return; }
       if (name === 'plan' && Drafts.key) { Drafts.drop(Drafts.key); Drafts.base = Drafts.planSnap(); }

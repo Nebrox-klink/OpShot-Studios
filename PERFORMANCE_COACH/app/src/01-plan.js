@@ -986,6 +986,7 @@
         ${Notif.bell()}
       </div>
       ${freeBanner()}
+      ${parentHomeHtml()}
       ${profileDone() ? profileFocusHtml() : profileCardHtml()}
       <button type="button" class="formhero t-ukjent locked${anim}" data-go="mer" data-sub="pro">
         <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>

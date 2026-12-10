@@ -33,6 +33,7 @@ async function run() {
     assert.equal(r.status, 201);
     const athleteToken = r.data.token;
     assert.equal(r.data.user.role, 'utover');
+    const tanteToken = r.data.token;
     r = await call('POST', '/api/register', { username: 'kari', name: 'Annen', password: 'lang-nok-passord', role: 'utover', consent: true });
     assert.equal(r.status, 409, 'duplikat brukernavn');
 
@@ -138,6 +139,30 @@ async function run() {
     assert.match(await idx.text(), /Tenata/);
     const trav = await fetch(base + '/..%2Fserver%2Fserver.js');
     assert.notEqual(trav.status, 200);
+
+    // Foreldre: egen kode og kobling. Gir foreldrevisning og påminnelse, ikke coachens tilgang.
+    {
+      const kari = (await call('POST', '/api/login', { username: 'kari', password: 'lang-nok-passord' })).data;
+      const tante = (await call('POST', '/api/login', { username: 'tante', password: 'lang-nok-passord' })).data.token || tanteToken;
+      const inv = (await call('POST', '/api/parent-invites', null, kari.token)).data;
+      assert.ok(inv.code);
+      assert.equal((await call('POST', '/api/links/accept', { code: inv.code }, followerToken)).status, 400, 'foreldrekode gir ikke coachtilgang');
+      const acc = await call('POST', '/api/parents/accept', { code: inv.code }, tante);
+      assert.equal(acc.status, 201);
+      const lid = acc.data.link.id;
+      assert.equal((await call('GET', `/api/parents/${lid}/view`, null, tante)).status, 403, 'venter på godkjenning');
+      assert.equal((await call('POST', `/api/parents/${lid}/approve`, null, tante)).status, 403, 'bare barnet godkjenner');
+      assert.equal((await call('POST', `/api/parents/${lid}/approve`, null, kari.token)).status, 200);
+      const v = await call('GET', `/api/parents/${lid}/view`, null, tante);
+      assert.equal(v.status, 200);
+      assert.ok(v.data.view.load && v.data.view.food && Array.isArray(v.data.view.recovery));
+      assert.ok(!('weighIns' in v.data.view) && !('checkin' in v.data.view), 'ingen vekt eller notater');
+      assert.equal((await call('GET', `/api/athletes/${kari.user.id}/summary`, null, tante)).status, 403, 'ingen coachtilgang');
+      assert.equal((await call('POST', `/api/parents/${lid}/remind`, null, tante)).status, 200);
+      assert.equal((await call('POST', `/api/parents/${lid}/remind`, null, tante)).status, 429, 'høyst én påminnelse hver andre time');
+      assert.equal((await call('DELETE', `/api/parents/${lid}`, null, kari.token)).status, 200);
+      assert.equal((await call('GET', `/api/parents/${lid}/view`, null, tante)).status, 404);
+    }
 
     // Persistens: ny server på samme fil finner brukerne
     const again = createServer({ dataFile });
