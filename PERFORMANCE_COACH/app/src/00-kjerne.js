@@ -100,6 +100,8 @@
     watch: '<rect x="6.5" y="6.5" width="11" height="11" rx="3"/><path d="M9 6.5l.6-3h4.8l.6 3M9 17.5l.6 3h4.8l.6-3M12 9.5V12l1.6 1"/>',
     play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
     pause: '<rect x="6.5" y="5.5" width="3.6" height="13" rx="1" fill="currentColor" stroke="none"/><rect x="13.9" y="5.5" width="3.6" height="13" rx="1" fill="currentColor" stroke="none"/>',
+    female: '<circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V22M8.5 18.5h7"/>',
+    male: '<circle cx="10" cy="14" r="5.5"/><path d="M14 10l6-6M15 4h5v5"/>',
     heart: '<path d="M12 20s-7.5-4.5-8.8-9.4C2.4 7.2 4.6 4.5 7.6 4.5c1.9 0 3.4 1 4.4 2.6 1-1.6 2.5-2.6 4.4-2.6 3 0 5.2 2.7 4.4 6.1C19.5 15.5 12 20 12 20z" fill="currentColor" stroke="none"/>',
   };
   // Lange lister (nylig brukt, retter, logg): viser de første tre, resten ligger bak «Vis flere».
@@ -159,7 +161,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '163'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '164'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 

@@ -576,6 +576,20 @@
   const profileDone = () => !!(state.profile && state.profile.at);
   const profileSum = () => state.profile ? PC.profileSummary(state.profile.answers, { sex: state.athlete.sex, raw: state.profile.raw, own: state.profile.own, sessions: state.sessions, ref: today() }) : null;
 
+  // Rask kartlegging: symbol per område, hvorfor vi spør, og et vennlig svar på tallet.
+  const DOM_GLYPH = { hode: 'mood', kropp: 'body', form: 'run', mage: 'food', hormon: 'hormone', sovn: 'sleep', energi: 'battery' };
+  const QUICK_WHY = {
+    'energi.sliten': 'Sliten hele tiden kan bety at kroppen får for lite energi til treningen.',
+    'hode.stress': 'Stress tærer på restitusjonen like mye som hard trening.',
+    'kropp.vondt': 'Da kan ukeplanen trene rundt det som gjør vondt.',
+    'hormon.mens': 'Mensen er et av de beste tegnene på at kroppen får nok energi.',
+    'hormon.vekttap': 'Vekttap du ikke vil ha, er et tidlig tegn på for lite energi.',
+    'form.jogg': 'Utholdenheten din bestemmer hvor hardt planen kan starte.',
+    'form.jevnt': 'Jevn trening over tid løfter grunnformen mer enn enkeltøkter.',
+    'sovn.timer': 'Søvn er den beste restitusjonen som finnes, og helt gratis.',
+    'mage.maltid': 'Jevne måltider gir jevn energi gjennom økta.',
+  };
+  const NUM_SAY = [['Sterkt', 'ok'], ['Godt utgangspunkt', 'warn'], ['Mye å hente her', 'bad']];
   const Kart = {
     on: false, step: 0, ans: {}, raw: {}, own: {}, ownOpen: {}, sex: null, share: false, only: null, isNew: false, quick: false,
     // Nye deler i kartleggingen: de som allerede har svart på resten, får bare den nye delen som popup.
@@ -661,6 +675,7 @@
       const x = Math.min(n.max, Math.max(n.min, Math.round(Number(v) / n.step) * n.step));
       if (!Number.isFinite(x)) return;
       this.raw[k] = x; this.ans[k] = PC.profileNumIndex(q, x); delete this.own[k];
+      { const rg = $(`#kart-root [data-kart-range="${k}"]`); if (rg && document.activeElement !== rg) rg.value = x; const sy = $(`#kart-root [data-kq-say="${k}"]`); if (sy) sy.innerHTML = this.sayHtml(k, q, x); }
       const f = $(`#kart-root [data-q="${k}"]`);
       if (f) {
         f.querySelector('.kart-num').classList.remove('sugg');
@@ -689,6 +704,11 @@
         r.addEventListener('change', (e) => { if (e.target.name === 'kart-share') this.share = e.target.checked; });
         r.addEventListener('input', (e) => {
           const t = e.target;
+          if (t.dataset.kartRange) {
+            const k = t.dataset.kartRange; this.setNum(k, t.value);
+            const q = this.q(k); const sy = $(`#kart-root [data-kq-say="${k}"]`); if (sy && q) sy.innerHTML = this.sayHtml(k, q, this.raw[k]);
+            return;
+          }
           if (t.dataset.kartIn && t.value !== '') { const e0 = PC.eliteOpen(this.ans); this.setNum(t.dataset.kartIn, t.value.replace(',', '.'), true); this.eliteCheck(e0); }
           if (t.dataset.kartOwn) {
             const k = t.dataset.kartOwn; this.own[k] = t.value; this.mark(k);
@@ -712,12 +732,12 @@
       if (i >= n) {
         const sum = PC.profileSummary(this.ans, { sex: this.sex, raw: this.raw, own: this.own, sessions: state.sessions, ref: today() });
         return `<div class="kart-body">
-          <h2>${esc(tr('Takk!'))}</h2>
-          <p class="muted">${esc(tr('Rådene og kalorimålet bruker nå svarene dine. Vil du at de skal treffe enda bedre, kan du svare på flere spørsmål om hvert område under Oppfølging → Kartlegging når det passer.'))}</p>
-          <div class="kart-sum">${sum.domains.filter((x) => x.level).map((x) => `<div class="kart-row"><span>${esc(x.label)}</span>${levelPill(x.level)}</div>`).join('')}</div>
+          <h2>${esc(tr('Profilen din er klar'))}</h2>
+          ${this.ringHtml(sum)}
+          <div class="kq-unlock">${[['scale', 'Kalorimålet er justert etter formen din'], ['calendar', 'Ukeplanen vet hvor hardt du tåler'], ['sun', 'Sjekk inn i morgen tidlig og få din første dagsform']].map(([g, t], j) => `<div style="--j:${j}"><span class="kq-ic">${glyph(g)}</span><span>${esc(tr(t))}</span></div>`).join('')}</div>
           ${this.sex === 'kvinne' ? `<label class="checkrow kart-share"><input type="checkbox" name="kart-share" ${this.share ? 'checked' : ''}>
             <span><b>Del syklusen med coachen min</b><small class="muted">Coachen ser fase, syklusdag og når neste mens kommer, så treningen kan tilpasses. Symptomer deles aldri. Kan slås av når som helst.</small></span></label>` : ''}
-          <p class="small muted">${esc(tr('Dette er ikke en diagnose. Er du bekymret for noe, snakk med lege eller helsesykepleier.'))}</p>
+          <p class="small muted">${esc(tr('Vil du at rådene skal treffe enda bedre, kan du svare på flere spørsmål om hvert område under Oppfølging → Kartlegging. Dette er ikke en diagnose.'))}</p>
         </div>`;
       }
       const k = ks[i];
@@ -728,11 +748,33 @@
           <p class="small muted">${esc(tr('Noen få spørsmål om søvn, energi, kropp og grunnform. Ingen riktige eller gale svar, og ingen andre ser dem uten at du deler.'))}</p></div>`;
       }
       const [did] = k.split('.'); const d = PC.PROFILE.find((x) => x.id === did); const q = this.q(k);
-      const ctl = q.num ? this.qHtml(d, q).replace(/<legend>[\s\S]*?<\/legend>/, '').replace('Forslag. Trykk − eller +, eller trykk på tallet hvis det stemmer.', 'Juster med − og +, og trykk Neste.')
+      const ctl = q.num ? this.qHtml(d, q).replace(/<legend>[\s\S]*?<\/legend>/, '').replace(/<p class="kart-hint[^>]*>[\s\S]*?<\/p>/, this.rangeHtml(k, q))
           + `<button type="button" class="linkbtn kart-skip" data-kart="qnext">${esc(tr('Hopp over'))}</button>`
         : `<div class="kart-opts col">${q.opts.map((o, v) => `<button type="button" data-kart="qans" data-k="${k}" data-v="${v}" aria-pressed="${this.ans[k] === v}">${esc(o)}</button>`).join('')}</div>`;
-      return `<div class="kart-body kart-quick">${head.replace('</p>', ` · <span>${esc(d.label)}</span></p>`)}<h2>${esc(q.q)}</h2>${ctl}
+      return `<div class="kart-body kart-quick"><div class="kq-head"><span class="kq-ic">${glyph(DOM_GLYPH[did] || 'dot')}</span>${head.replace('</p>', ` · <span>${esc(d.label)}</span></p>`)}</div><h2>${esc(q.q)}</h2>
+        ${QUICK_WHY[k] ? `<p class="kq-why">${esc(tr(QUICK_WHY[k]))}</p>` : ''}${ctl}
         ${i === 0 && this.sex ? `<p class="small muted">${esc(tr('Noen få spørsmål om søvn, energi, kropp og grunnform. Ingen riktige eller gale svar, og ingen andre ser dem uten at du deler.'))}</p>` : ''}</div>`;
+    },
+    rangeHtml(k, q) {
+      const n = q.num; const v = this.raw[k] != null ? this.raw[k] : n.def;
+      const hi = Math.min(n.max, Math.max(n.cut[0] * 2, n.cut[1] * 2, n.def * 2, 10));
+      return `<input type="range" class="kart-range" data-kart-range="${k}" min="${n.min}" max="${hi}" step="${n.step}" value="${Math.min(v, hi)}" aria-label="${esc(q.q)}">
+        <p class="kq-say" data-kq-say="${k}">${this.sayHtml(k, q, v)}</p>`;
+    },
+    sayHtml(k, q, v) {
+      const ix = PC.profileNumIndex(q, v); if (ix == null) return '';
+      const [t, c] = NUM_SAY[ix];
+      return `<span class="kq-dot ${c}"></span>${esc(tr(t))}`;
+    },
+    // Sju områder som en ring: grønt bra, gult følg med, rødt ta tak i, grått ikke svart.
+    ringHtml(sum) {
+      const D = sum.domains; const n = D.length; const R = 52; const C = 2 * Math.PI * R; const gap = 4; const seg = C / n - gap;
+      const col = { ok: 'var(--green)', gul: 'var(--accent)', rod: 'var(--red)' };
+      const good = D.filter((x) => x.level === 'ok').length;
+      return `<div class="kq-ring"><svg viewBox="0 0 128 128" aria-hidden="true">${D.map((x, j) => `<circle cx="64" cy="64" r="${R}" fill="none" stroke="${col[x.level] || 'var(--surface-2)'}" stroke-width="12" stroke-linecap="butt"
+          stroke-dasharray="${seg.toFixed(1)} ${(C - seg).toFixed(1)}" stroke-dashoffset="${(-j * (seg + gap)).toFixed(1)}" transform="rotate(-90 64 64)" style="--j:${j}"/>`).join('')}</svg>
+          <div class="kq-rc"><b>${good}</b><span>${esc(tr('av'))} ${n} ${esc(tr('bra'))}</span></div></div>
+        <div class="kq-legend">${D.map((x) => `<span><i style="background:${col[x.level] || 'var(--surface-2)'}"></i>${esc(tr(x.label))}</span>`).join('')}</div>`;
     },
     paintQuick() {
       const box = $('#kart-root .kart'); if (!box) return;

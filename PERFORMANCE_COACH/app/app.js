@@ -101,6 +101,8 @@
     watch: '<rect x="6.5" y="6.5" width="11" height="11" rx="3"/><path d="M9 6.5l.6-3h4.8l.6 3M9 17.5l.6 3h4.8l.6-3M12 9.5V12l1.6 1"/>',
     play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
     pause: '<rect x="6.5" y="5.5" width="3.6" height="13" rx="1" fill="currentColor" stroke="none"/><rect x="13.9" y="5.5" width="3.6" height="13" rx="1" fill="currentColor" stroke="none"/>',
+    female: '<circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V22M8.5 18.5h7"/>',
+    male: '<circle cx="10" cy="14" r="5.5"/><path d="M14 10l6-6M15 4h5v5"/>',
     heart: '<path d="M12 20s-7.5-4.5-8.8-9.4C2.4 7.2 4.6 4.5 7.6 4.5c1.9 0 3.4 1 4.4 2.6 1-1.6 2.5-2.6 4.4-2.6 3 0 5.2 2.7 4.4 6.1C19.5 15.5 12 20 12 20z" fill="currentColor" stroke="none"/>',
   };
   // Lange lister (nylig brukt, retter, logg): viser de første tre, resten ligger bak «Vis flere».
@@ -160,7 +162,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '163'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '164'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -7786,6 +7788,20 @@
   const profileDone = () => !!(state.profile && state.profile.at);
   const profileSum = () => state.profile ? PC.profileSummary(state.profile.answers, { sex: state.athlete.sex, raw: state.profile.raw, own: state.profile.own, sessions: state.sessions, ref: today() }) : null;
 
+  // Rask kartlegging: symbol per område, hvorfor vi spør, og et vennlig svar på tallet.
+  const DOM_GLYPH = { hode: 'mood', kropp: 'body', form: 'run', mage: 'food', hormon: 'hormone', sovn: 'sleep', energi: 'battery' };
+  const QUICK_WHY = {
+    'energi.sliten': 'Sliten hele tiden kan bety at kroppen får for lite energi til treningen.',
+    'hode.stress': 'Stress tærer på restitusjonen like mye som hard trening.',
+    'kropp.vondt': 'Da kan ukeplanen trene rundt det som gjør vondt.',
+    'hormon.mens': 'Mensen er et av de beste tegnene på at kroppen får nok energi.',
+    'hormon.vekttap': 'Vekttap du ikke vil ha, er et tidlig tegn på for lite energi.',
+    'form.jogg': 'Utholdenheten din bestemmer hvor hardt planen kan starte.',
+    'form.jevnt': 'Jevn trening over tid løfter grunnformen mer enn enkeltøkter.',
+    'sovn.timer': 'Søvn er den beste restitusjonen som finnes, og helt gratis.',
+    'mage.maltid': 'Jevne måltider gir jevn energi gjennom økta.',
+  };
+  const NUM_SAY = [['Sterkt', 'ok'], ['Godt utgangspunkt', 'warn'], ['Mye å hente her', 'bad']];
   const Kart = {
     on: false, step: 0, ans: {}, raw: {}, own: {}, ownOpen: {}, sex: null, share: false, only: null, isNew: false, quick: false,
     // Nye deler i kartleggingen: de som allerede har svart på resten, får bare den nye delen som popup.
@@ -7871,6 +7887,7 @@
       const x = Math.min(n.max, Math.max(n.min, Math.round(Number(v) / n.step) * n.step));
       if (!Number.isFinite(x)) return;
       this.raw[k] = x; this.ans[k] = PC.profileNumIndex(q, x); delete this.own[k];
+      { const rg = $(`#kart-root [data-kart-range="${k}"]`); if (rg && document.activeElement !== rg) rg.value = x; const sy = $(`#kart-root [data-kq-say="${k}"]`); if (sy) sy.innerHTML = this.sayHtml(k, q, x); }
       const f = $(`#kart-root [data-q="${k}"]`);
       if (f) {
         f.querySelector('.kart-num').classList.remove('sugg');
@@ -7899,6 +7916,11 @@
         r.addEventListener('change', (e) => { if (e.target.name === 'kart-share') this.share = e.target.checked; });
         r.addEventListener('input', (e) => {
           const t = e.target;
+          if (t.dataset.kartRange) {
+            const k = t.dataset.kartRange; this.setNum(k, t.value);
+            const q = this.q(k); const sy = $(`#kart-root [data-kq-say="${k}"]`); if (sy && q) sy.innerHTML = this.sayHtml(k, q, this.raw[k]);
+            return;
+          }
           if (t.dataset.kartIn && t.value !== '') { const e0 = PC.eliteOpen(this.ans); this.setNum(t.dataset.kartIn, t.value.replace(',', '.'), true); this.eliteCheck(e0); }
           if (t.dataset.kartOwn) {
             const k = t.dataset.kartOwn; this.own[k] = t.value; this.mark(k);
@@ -7922,12 +7944,12 @@
       if (i >= n) {
         const sum = PC.profileSummary(this.ans, { sex: this.sex, raw: this.raw, own: this.own, sessions: state.sessions, ref: today() });
         return `<div class="kart-body">
-          <h2>${esc(tr('Takk!'))}</h2>
-          <p class="muted">${esc(tr('Rådene og kalorimålet bruker nå svarene dine. Vil du at de skal treffe enda bedre, kan du svare på flere spørsmål om hvert område under Oppfølging → Kartlegging når det passer.'))}</p>
-          <div class="kart-sum">${sum.domains.filter((x) => x.level).map((x) => `<div class="kart-row"><span>${esc(x.label)}</span>${levelPill(x.level)}</div>`).join('')}</div>
+          <h2>${esc(tr('Profilen din er klar'))}</h2>
+          ${this.ringHtml(sum)}
+          <div class="kq-unlock">${[['scale', 'Kalorimålet er justert etter formen din'], ['calendar', 'Ukeplanen vet hvor hardt du tåler'], ['sun', 'Sjekk inn i morgen tidlig og få din første dagsform']].map(([g, t], j) => `<div style="--j:${j}"><span class="kq-ic">${glyph(g)}</span><span>${esc(tr(t))}</span></div>`).join('')}</div>
           ${this.sex === 'kvinne' ? `<label class="checkrow kart-share"><input type="checkbox" name="kart-share" ${this.share ? 'checked' : ''}>
             <span><b>Del syklusen med coachen min</b><small class="muted">Coachen ser fase, syklusdag og når neste mens kommer, så treningen kan tilpasses. Symptomer deles aldri. Kan slås av når som helst.</small></span></label>` : ''}
-          <p class="small muted">${esc(tr('Dette er ikke en diagnose. Er du bekymret for noe, snakk med lege eller helsesykepleier.'))}</p>
+          <p class="small muted">${esc(tr('Vil du at rådene skal treffe enda bedre, kan du svare på flere spørsmål om hvert område under Oppfølging → Kartlegging. Dette er ikke en diagnose.'))}</p>
         </div>`;
       }
       const k = ks[i];
@@ -7938,11 +7960,33 @@
           <p class="small muted">${esc(tr('Noen få spørsmål om søvn, energi, kropp og grunnform. Ingen riktige eller gale svar, og ingen andre ser dem uten at du deler.'))}</p></div>`;
       }
       const [did] = k.split('.'); const d = PC.PROFILE.find((x) => x.id === did); const q = this.q(k);
-      const ctl = q.num ? this.qHtml(d, q).replace(/<legend>[\s\S]*?<\/legend>/, '').replace('Forslag. Trykk − eller +, eller trykk på tallet hvis det stemmer.', 'Juster med − og +, og trykk Neste.')
+      const ctl = q.num ? this.qHtml(d, q).replace(/<legend>[\s\S]*?<\/legend>/, '').replace(/<p class="kart-hint[^>]*>[\s\S]*?<\/p>/, this.rangeHtml(k, q))
           + `<button type="button" class="linkbtn kart-skip" data-kart="qnext">${esc(tr('Hopp over'))}</button>`
         : `<div class="kart-opts col">${q.opts.map((o, v) => `<button type="button" data-kart="qans" data-k="${k}" data-v="${v}" aria-pressed="${this.ans[k] === v}">${esc(o)}</button>`).join('')}</div>`;
-      return `<div class="kart-body kart-quick">${head.replace('</p>', ` · <span>${esc(d.label)}</span></p>`)}<h2>${esc(q.q)}</h2>${ctl}
+      return `<div class="kart-body kart-quick"><div class="kq-head"><span class="kq-ic">${glyph(DOM_GLYPH[did] || 'dot')}</span>${head.replace('</p>', ` · <span>${esc(d.label)}</span></p>`)}</div><h2>${esc(q.q)}</h2>
+        ${QUICK_WHY[k] ? `<p class="kq-why">${esc(tr(QUICK_WHY[k]))}</p>` : ''}${ctl}
         ${i === 0 && this.sex ? `<p class="small muted">${esc(tr('Noen få spørsmål om søvn, energi, kropp og grunnform. Ingen riktige eller gale svar, og ingen andre ser dem uten at du deler.'))}</p>` : ''}</div>`;
+    },
+    rangeHtml(k, q) {
+      const n = q.num; const v = this.raw[k] != null ? this.raw[k] : n.def;
+      const hi = Math.min(n.max, Math.max(n.cut[0] * 2, n.cut[1] * 2, n.def * 2, 10));
+      return `<input type="range" class="kart-range" data-kart-range="${k}" min="${n.min}" max="${hi}" step="${n.step}" value="${Math.min(v, hi)}" aria-label="${esc(q.q)}">
+        <p class="kq-say" data-kq-say="${k}">${this.sayHtml(k, q, v)}</p>`;
+    },
+    sayHtml(k, q, v) {
+      const ix = PC.profileNumIndex(q, v); if (ix == null) return '';
+      const [t, c] = NUM_SAY[ix];
+      return `<span class="kq-dot ${c}"></span>${esc(tr(t))}`;
+    },
+    // Sju områder som en ring: grønt bra, gult følg med, rødt ta tak i, grått ikke svart.
+    ringHtml(sum) {
+      const D = sum.domains; const n = D.length; const R = 52; const C = 2 * Math.PI * R; const gap = 4; const seg = C / n - gap;
+      const col = { ok: 'var(--green)', gul: 'var(--accent)', rod: 'var(--red)' };
+      const good = D.filter((x) => x.level === 'ok').length;
+      return `<div class="kq-ring"><svg viewBox="0 0 128 128" aria-hidden="true">${D.map((x, j) => `<circle cx="64" cy="64" r="${R}" fill="none" stroke="${col[x.level] || 'var(--surface-2)'}" stroke-width="12" stroke-linecap="butt"
+          stroke-dasharray="${seg.toFixed(1)} ${(C - seg).toFixed(1)}" stroke-dashoffset="${(-j * (seg + gap)).toFixed(1)}" transform="rotate(-90 64 64)" style="--j:${j}"/>`).join('')}</svg>
+          <div class="kq-rc"><b>${good}</b><span>${esc(tr('av'))} ${n} ${esc(tr('bra'))}</span></div></div>
+        <div class="kq-legend">${D.map((x) => `<span><i style="background:${col[x.level] || 'var(--surface-2)'}"></i>${esc(tr(x.label))}</span>`).join('')}</div>`;
     },
     paintQuick() {
       const box = $('#kart-root .kart'); if (!box) return;
@@ -8265,14 +8309,13 @@
       }
       const fresh = !!(me && me.introPending);
       return [
-        { ic: 'hei', vis: 'hei', t: fresh ? 'Velkommen til Tenata' : 'Nytt i Tenata', p: fresh ? 'Tren smart, spis riktig og hvil nok. Her er appen på ett minutt.' : 'Appen har fått nytt utseende og flere smarte funksjoner. Her er det viktigste på ett minutt.' },
-        { ic: 'logg', vis: 'logg', t: 'Logg med +', p: 'Den runde knappen nederst. Logg en økt (eller ta den opp med puls), mat og drikke, eller en test. Mat kan du søke opp, skanne eller ta bilde av.' },
-        { ic: 'form', vis: 'hjem', t: 'Energi i dag', p: 'Øverst på Hjem ser du hva du har spist og hva du trenger. Målet regnes ut <b>én gang i uka</b> fra treningen din, hverdagen, søvnen og grunnformen, så det står stille. Treningsdager får litt mer, hviledager litt mindre.' },
-        { ic: 'plan', vis: 'plan', t: 'Plan og forslag', p: 'Legg opp uka under Plan. Vet du ikke hva du skal trene? Trykk <b>Foreslå økt</b>, svar på tre spørsmål og velg blant tre ferdige økter. Kryss av når du er ferdig.' },
-        { ic: 'form', vis: 'form', t: 'Sjekk inn hver morgen' + pro, p: 'Seks raske spørsmål, under ett minutt. Du får en dagsform fra 0 til 100: <b>grønt</b> tren, <b>gult</b> følg med, <b>rødt</b> ta det rolig.' },
-        { ic: 'folg', vis: 'folg', t: 'Oppfølging' + pro, p: 'Rutene øverst viser hva som venter på deg. Under <b>Mål og progresjon</b> ser du musklene du har trent på en 3D-figur, og <b>Uka</b> foreslår når du bør trene, spise og sove rundt skole, jobb og hendelser. Er noe nytt fra coachen, <b>rister ruten</b>.' },
-        { ic: 'folk', vis: 'venner', t: 'Venner og feed', p: 'Følg venner og se øktene deres i feeden. Det du krysser av i planen, kommer med der. Du godkjenner alle som vil følge deg, og bare trening deles, aldri innsjekk, mat eller vekt.' },
-        { ic: 'klar', vis: 'klar', t: 'Klar!', p: 'Du finner denne gjennomgangen igjen under Mer → Slik bruker du Tenata.' + (unlocked() ? '' : ' Gratis gir deg Logg og Plan.'), end: true },
+        { ic: 'hei', vis: 'hei', t: fresh ? 'Velkommen til Tenata' : 'Nytt i Tenata', p: fresh ? 'Treneren i lomma: tren smart, spis riktig og hvil nok. Tre minutter nå, så kjenner appen deg.' : 'Nytt utseende og smartere råd. Her er det viktigste.' },
+        { ic: 'form', vis: 'form', t: 'Hvordan er formen i dag?' + pro, p: 'Seks trykk hver morgen gir deg en dagsform fra 0 til 100: <b>grønt</b> kjør på, <b>gult</b> følg med, <b>rødt</b> ta det rolig.' },
+        { ic: 'form', vis: 'hjem', t: 'Mat som passer treningen', p: 'Appen regner ut hva <b>akkurat du</b> trenger. Treningsdager får mer, hviledager litt mindre.' },
+        { ic: 'logg', vis: 'logg', t: 'Alt logges med +', p: 'Økt, mat eller test. Mat kan du søke opp, skanne eller ta bilde av.' },
+        { ic: 'plan', vis: 'plan', t: 'Vet ikke hva du skal trene?', p: 'Trykk <b>Foreslå økt</b>, svar på tre spørsmål og velg blant tre ferdige økter.' },
+        { ic: 'folk', vis: 'venner', t: 'Tren sammen med venner', p: 'Se hverandres økter i feeden. Bare treningen deles, aldri mat, vekt eller innsjekk.' },
+        { ic: 'klar', vis: 'klar', t: fresh ? 'Nå skal appen bli din' : 'Klar!', p: fresh ? 'Noen raske trykk om deg, så får du ditt eget energibehov og din første profil.' : 'Du finner denne gjennomgangen igjen under Mer → Slik bruker du Tenata.' + (unlocked() ? '' : ' Gratis gir deg Logg og Plan.'), end: true },
       ];
     },
     // Små levende utsnitt av appen, så man kjenner igjen det man ser etterpå.
@@ -8314,7 +8357,8 @@
     paint() {
       const r = $('#intro-root'); if (!r) return;
       const s = this.slides[this.i]; const n = this.slides.length; const last = this.i === n - 1;
-      const first = isFollower() ? 'Legg til første utøver' : unlocked() ? 'Gjør første innsjekk' : 'Logg første økt';
+      const fresh = !!(me && me.introPending);
+      const first = isFollower() ? 'Legg til første utøver' : fresh ? 'Kom i gang' : unlocked() ? 'Gjør første innsjekk' : 'Logg første økt';
       let box = r.querySelector('.intro');
       if (!box) { r.innerHTML = '<div class="intro" role="dialog" aria-modal="true" aria-label="Introduksjon til appen"></div>'; box = r.querySelector('.intro'); }
       box.innerHTML = `
@@ -8328,7 +8372,7 @@
         <div class="intro-foot">
           ${last ? `<button type="button" class="btn full" data-intro="go">${first}</button>` : ''}
           ${this.i > 0 ? '<button type="button" class="btn ghost" data-intro="prev">Tilbake</button>' : ''}
-          ${last ? '<button type="button" class="btn ghost" data-intro="done">Gå til appen</button>'
+          ${last && fresh && !isFollower() ? '' : last ? '<button type="button" class="btn ghost" data-intro="done">Gå til appen</button>'
             : '<button type="button" class="btn" data-intro="next">Neste</button>'}
         </div>`;
     },
@@ -8336,6 +8380,7 @@
       if (a === 'next' && this.i < this.slides.length - 1) { this.i++; this.paint(); }
       else if (a === 'prev' && this.i > 0) { this.i--; this.paint(); }
       else if (a === 'skip' || a === 'done') this.finish();
+      else if (a === 'go' && me && me.introPending && !isFollower()) this.finish();
       else if (a === 'go') {
         this.finish(true);
         if (isFollower()) { tab = 'hjem'; sub = null; render(); setTimeout(() => { const i = $('#app input[name="code"]'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 120); }
@@ -8356,11 +8401,149 @@
       if (!quiet) render();
       if (firstRun && !isFollower()) {
         const a = state.athlete;
-        if (!a.birthYear || !a.heightCm || !latestWeight()) openSheet('onboard-profile', 'first');
+        if (!a.birthYear || !a.heightCm || !latestWeight()) Onb.open();
         else if (!profileDone()) Kart.open();
       }
     },
   };
+
+  // ---------- Første oppsett: «Om deg» som en rask, levende flyt ----------
+  // Ett spørsmål per skjerm, glidebrytere og store kort. Energibehovet vokser fram øverst mens man svarer,
+  // så man ser hva svarene gjør. Lagres med samme skjema-handler som profilen (FORMS.athlete).
+  const Onb = {
+    on: false, i: 0, touched: false,
+    steps: ['sex', 'age', 'height', 'weight', 'sport', 'goal', 'activity', 'result'],
+    open() {
+      this.on = true; this.i = 0;
+      const a = state.athlete; const y = new Date().getFullYear(); const w = latestWeight();
+      const r = document.createElement('div'); r.id = 'onb-root'; document.body.appendChild(r);
+      const sexDef = a.sex === 'kvinne' ? [168, 64] : a.sex === 'mann' ? [181, 80] : [174, 72];
+      r.innerHTML = `<div class="intro onb" role="dialog" aria-modal="true" aria-label="${esc(tr('Om deg'))}"><form id="onb-form" novalidate onsubmit="return false">
+        <input type="hidden" name="sex" value="${esc(a.sex || '')}" data-picked="${a.sex ? 1 : ''}"><input type="hidden" name="goal" value="${esc(PC.GOALS[a.goal] ? a.goal : '')}"><input type="hidden" name="activity" value="${esc(a.activity || '')}">
+        <input type="hidden" name="birthYear" value="${esc(a.birthYear || y - 25)}"><input type="hidden" name="heightCm" value="${esc(a.heightCm || sexDef[0])}"><input type="hidden" name="weightKg" value="${esc(w != null ? w : sexDef[1])}"><input type="hidden" name="sport" value="${esc(PC.SPORTS[a.sport] ? a.sport : 'mosjon')}"><input type="hidden" name="sportName" value="${esc(a.sportName || '')}">
+        <div class="intro-top"><div class="kart-bar" role="progressbar" aria-label="${esc(tr('Fremdrift'))}"><i></i></div><span class="onb-kcal" aria-live="polite"></span></div>
+        <div class="kart-scroll"><div class="onb-step"></div></div>
+        <div class="intro-foot"></div></form></div>`;
+      r.addEventListener('click', (e) => { const b = e.target.closest('[data-onb]'); if (b) this.act(b.dataset.onb, b); else if (e.target.closest('[data-sport]')) setTimeout(() => this.kcal(), 0); });
+      r.addEventListener('input', (e) => {
+        const t = e.target;
+        if (t.hasAttribute('data-onb-sn')) { this.form().elements.sportName.value = t.value; return; }
+        if (t.dataset.sportQ != null) setTimeout(() => this.kcal(), 0);
+        if (!t.dataset.onbRange) return;
+        this.set(t.dataset.onbRange, t.value); this.touched = true;
+      });
+      document.body.classList.add('intro-open');
+      this.paint();
+    },
+    form() { return $('#onb-form'); },
+    val(n) { const f = this.form(); return f && f.elements[n] ? f.elements[n].value : ''; },
+    set(n, v) {
+      const f = this.form(); if (!f) return;
+      f.elements[n].value = v;
+      const big = $('#onb-root [data-onb-big]'); if (big) big.innerHTML = this.bigHtml();
+      this.kcal();
+    },
+    kcal() {
+      const el = $('#onb-root .onb-kcal'); if (!el) return;
+      const n = needFor(athleteDraft(this.form()));
+      el.innerHTML = n && this.i >= 3 && this.steps[this.i] !== 'result' ? `${glyph('food', 'inl')}<b>${fmt(n.kcal, 0)}</b> kcal` : '';
+      el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    },
+    bigHtml() {
+      const k = this.steps[this.i]; const y = new Date().getFullYear();
+      if (k === 'age') { const by = Number(this.val('birthYear')); return `<b>${y - by}</b><span>${esc(tr('år'))}</span><small>${esc(tr('født'))} ${by}</small>`; }
+      if (k === 'height') return `<b>${this.val('heightCm')}</b><span>cm</span>`;
+      if (k === 'weight') return `<b>${String(this.val('weightKg')).replace('.', ',')}</b><span>kg</span>`;
+      return '';
+    },
+    slider(name, min, max, step, rev) {
+      const v = this.val(name);
+      return `<div class="onb-big" data-onb-big>${this.bigHtml()}</div>
+        <div class="onb-range"><button type="button" class="onb-pm" data-onb="pm" data-n="${name}" data-d="${rev ? step : -step}" aria-label="${esc(tr('Mindre'))}">−</button>
+          <input type="range" data-onb-range="${name}" min="${min}" max="${max}" step="${step}" value="${v}"${rev ? ' class="rev"' : ''} aria-label="${esc(tr('Velg'))}">
+          <button type="button" class="onb-pm" data-onb="pm" data-n="${name}" data-d="${rev ? -step : step}" aria-label="${esc(tr('Mer'))}">+</button></div>`;
+    },
+    cards(name, items) {
+      const cur = name === 'sex' && !this.form().elements.sex.dataset.picked ? null : this.val(name);
+      return `<div class="onb-cards">${items.map(([v, l, d, g]) => `<button type="button" class="onb-card" data-onb="pick" data-n="${name}" data-v="${esc(v)}" aria-pressed="${cur === v}">
+        ${g ? `<span class="onb-ic">${glyph(g)}</span>` : ''}<span class="onb-ct"><b>${esc(tr(l))}</b>${d ? `<small>${esc(tr(d))}</small>` : ''}</span><span class="onb-tick">${glyph('ok')}</span></button>`).join('')}</div>`;
+    },
+    stepHtml() {
+      const k = this.steps[this.i]; const y = new Date().getFullYear();
+      const H = (t, p) => `<h2>${esc(tr(t))}</h2>${p ? `<p class="onb-why">${esc(tr(p))}</p>` : ''}`;
+      if (k === 'sex') return `${H(`Hei${(state.athlete.name || (me && me.name)) ? ', ' + String(state.athlete.name || me.name).split(' ')[0] : ''}! La oss gjøre appen til din.`, 'Sju raske trykk, så regner appen ut hva kroppen din trenger. Først: er du')}
+        ${this.cards('sex', [['kvinne', 'Jente / kvinne', '', 'female'], ['mann', 'Gutt / mann', '', 'male'], ['', 'Vil ikke oppgi', 'Appen bruker et snitt', 'dot']])}`;
+      if (k === 'age') return `${H('Hvor gammel er du?', 'Forbrenningen endrer seg med alderen. Under 18 får du aldri kaloriunderskudd.')}${this.slider('birthYear', y - 90, y - 8, 1, true)}`;
+      if (k === 'height') return `${H('Hvor høy er du?', 'Høyde og vekt gir hvileforbrenningen, grunnmuren i energibehovet.')}${this.slider('heightCm', 120, 220, 1)}`;
+      if (k === 'weight') return `${H('Og vekten?', 'Protein og karbohydrater regnes per kilo. Ingen andre ser tallet.')}${this.slider('weightKg', 35, 160, 0.5)}`;
+      if (k === 'sport') return `${H('Hva trener du mest?', 'Matrådene, testene og ukeplanen følger idretten din.')}${sportPicker({ sport: this.val('sport'), sportName: this.val('sportName') }).replace('<span>Idrett eller aktivitet</span>', '').replace(/<input type="hidden" name="sport"[^>]*>/, '').replace('name="sportName"', 'data-onb-sn')}`;
+      if (k === 'goal') return `${H('Hva vil du oppnå?', 'Målet styrer om du får litt over, likt eller litt under det du forbruker.')}
+        ${this.cards('goal', Object.keys(PC.GOALS).filter((g) => g !== 'vektklasse').map((g) => [g, PC.GOALS[g], PC.GOAL_INFO ? PC.GOAL_INFO[g] : '', { prestasjon: 'star', styrke: 'strength', utholdenhet: 'lungs', helse: 'heart', vektned: 'scale' }[g]]))}`;
+      if (k === 'activity') return `${H('Hvordan ser hverdagen ut, utenom trening?', 'Trening legges til av seg selv fra øktene du logger.')}
+        ${this.cards('activity', Object.entries(PC.ACTIVITY).map(([v, x]) => [v, x.label, '', { lav: 'book', middels: 'move', hoy: 'bag' }[v]]))}`;
+      const n = needFor(athleteDraft(this.form()));
+      return `<div class="onb-res">${H('Dette trenger kroppen din', 'Et snitt per dag. På treningsdager får du mer, særlig karbohydrater, og på hviledager litt mindre.')}
+        ${n ? `<div class="onb-kbig"><b data-count="${Math.round(n.kcal)}">0</b><span>kcal ${esc(tr('per dag'))}</span></div>
+        <div class="onb-mac">${[['protein', n.prot, 'g'], ['karbo', n.carb, 'g'], ['fett', n.fat, 'g']].map(([l, v, u], j) => `<span style="--j:${j}"><b>${v} ${u}</b>${esc(tr(l))}</span>`).join('')}</div>` : `<p class="muted">${esc(tr('Legg inn vekten for å få et tall.'))}</p>`}
+        <p class="onb-next">${glyph('spark', 'inl')} ${esc(tr('Neste: 8 raske spørsmål om søvn, energi og form, så blir rådene dine personlige.'))}</p></div>`;
+    },
+    paint() {
+      const root = $('#onb-root'); if (!root) return;
+      const n = this.steps.length; const k = this.steps[this.i]; const last = k === 'result';
+      root.querySelector('.kart-bar i').style.width = Math.round((this.i / (n - 1)) * 100) + '%';
+      const st = root.querySelector('.onb-step');
+      st.innerHTML = this.stepHtml(); st.classList.remove('in'); void st.offsetWidth; st.classList.add('in');
+      root.querySelector('.kart-scroll').scrollTop = 0;
+      const tapOnly = ['sex', 'goal', 'activity'].includes(k);
+      root.querySelector('.intro-foot').innerHTML = `
+        ${this.i > 0 ? `<button type="button" class="btn ghost" data-onb="prev">${esc(tr('Tilbake'))}</button>` : `<button type="button" class="btn ghost" data-onb="skip">${esc(tr('Senere'))}</button>`}
+        ${last ? `<button type="button" class="btn" data-onb="save">${esc(tr('Fortsett'))}</button>`
+          : tapOnly ? `<button type="button" class="btn ghost" data-onb="next">${esc(tr('Hopp over'))}</button>`
+          : `<button type="button" class="btn" data-onb="next">${esc(tr('Neste'))}</button>`}`;
+      this.kcal();
+      if (last) this.countUp();
+    },
+    countUp() {
+      const b = $('#onb-root [data-count]'); if (!b) return;
+      const to = Number(b.dataset.count); const t0 = performance.now();
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const step = (t) => { const x = reduce ? 1 : Math.min(1, (t - t0) / 900); b.textContent = fmt(Math.round(to * (1 - Math.pow(1 - x, 3))), 0); if (x < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    },
+    act(a, b) {
+      if (a === 'pick') {
+        if (b.dataset.n === 'sex') {
+          const E = this.form().elements; E.sex.dataset.picked = '1';
+          // Forslaget til høyde og vekt følger kjønnet, så glidebryteren starter nær der folk flest er.
+          if (!this.touched && !state.athlete.heightCm && latestWeight() == null) { const d = b.dataset.v === 'kvinne' ? [168, 64] : b.dataset.v === 'mann' ? [181, 80] : [174, 72]; E.heightCm.value = d[0]; E.weightKg.value = d[1]; }
+        }
+        this.set(b.dataset.n, b.dataset.v);
+        b.parentElement.querySelectorAll('.onb-card').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        clearTimeout(this.t); this.t = setTimeout(() => { this.i++; this.paint(); }, 260); return;
+      }
+      if (a === 'pm') {
+        const n = b.dataset.n; const r = $(`#onb-root [data-onb-range="${n}"]`);
+        const v = Math.min(Number(r.max), Math.max(Number(r.min), Math.round((Number(this.val(n)) + Number(b.dataset.d)) * 10) / 10));
+        r.value = v; this.set(n, v); return;
+      }
+      if (a === 'next') { this.i = Math.min(this.i + 1, this.steps.length - 1); this.paint(); return; }
+      if (a === 'prev') { this.i = Math.max(0, this.i - 1); this.paint(); return; }
+      if (a === 'skip') { this.close(); afterOnb(); return; }
+      if (a === 'save') {
+        const f = this.form(); const fd = new FormData(f);
+        if (!fd.get('goal')) fd.set('goal', PC.goalOf({ sport: fd.get('sport') }));
+        if (!fd.get('activity')) fd.set('activity', 'lav');
+        FORMS.athlete(fd); afterSubmit = null;
+        this.close(); render(); afterOnb();
+      }
+    },
+    close() { this.on = false; const r = $('#onb-root'); if (r) r.remove(); document.body.classList.remove('intro-open'); },
+  };
+  // Etter «Om deg» første gang: normal uke, så kartleggingen.
+  function afterOnb() {
+    if (!state.normalWeek) { openSheet('ws-setup', 'first'); return; }
+    if (!profileDone()) Kart.open();
+  }
 
   const QUICK = {
     coach: ['Bra jobba!', 'Hvordan kjennes kroppen?', 'Ta det rolig i dag', 'Husk søvn og mat'],

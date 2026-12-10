@@ -1,6 +1,6 @@
 // Tenata – service worker. Cacher appskallet for offline bruk.
 // API-kall går alltid til nettverket; dataene lagres lokalt i appen.
-const VERSION = 'pc-v163';
+const VERSION = 'pc-v164';
 const SHELL = ['./', 'index.html', 'app.css', 'theme.js', 'i18n.js', 'i18n-data.js', 'config.js', 'app.js', 'model.js', 'exercises.js', 'pdf.js', 'personvern.html', 'manifest.webmanifest', 'tenata-192.png', 'tenata-512.png', 'vendor/fonts/inter-latin-wght-normal.woff2', 'vendor/fonts/inter-tight-latin-wght-normal.woff2'];
 
 self.addEventListener('install', (event) => {
