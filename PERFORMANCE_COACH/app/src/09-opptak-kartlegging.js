@@ -687,7 +687,12 @@
         r.addEventListener('input', (e) => {
           const t = e.target;
           if (t.dataset.kartIn && t.value !== '') { const e0 = PC.eliteOpen(this.ans); this.setNum(t.dataset.kartIn, t.value.replace(',', '.'), true); this.eliteCheck(e0); }
-          if (t.dataset.kartOwn) { const k = t.dataset.kartOwn; this.own[k] = t.value; this.mark(k); }
+          if (t.dataset.kartOwn) {
+            const k = t.dataset.kartOwn; this.own[k] = t.value; this.mark(k);
+            // Et tall skrevet selv (f.eks. over det telleren går til) teller som tall.
+            const q = this.q(k); const x = PC.ownNum(t.value);
+            if (q && q.num) { const e0 = PC.eliteOpen(this.ans); if (x != null) { this.raw[k] = x; this.ans[k] = PC.profileNumIndex(q, x); } else { delete this.raw[k]; delete this.ans[k]; } this.eliteCheck(e0); }
+          }
           if (t.hasAttribute('data-kart-fnote')) { this.focus.note = t.value; t.closest('.kart-q').classList.toggle('done', !!t.value.trim()); }
         });
         // Trykk på forslaget = «det stemmer».
@@ -813,7 +818,14 @@
       const raw = {}; const own = {};
       for (const [k, v] of Object.entries(this.ans)) if (Number.isInteger(v) && v >= 0 && v < 6) answers[k] = v;
       for (const [k, v] of Object.entries(this.raw)) { const q = this.q(k); if (q && q.num && Number.isFinite(v) && answers[k] != null) raw[k] = v; }
-      for (const [k, v] of Object.entries(this.own)) { const t = String(v || '').trim().slice(0, 300); if (t && this.q(k)) { own[k] = t; delete answers[k]; delete raw[k]; } }
+      for (const [k, v] of Object.entries(this.own)) {
+        const t = String(v || '').trim().slice(0, 300); const q = this.q(k); if (!t || !q) continue;
+        const x = q.num ? PC.ownNum(t) : null;
+        // Rent tall («200», «200 stk»): lagres som tall. Ellers som eget svar, med tallet i tillegg hvis det finnes.
+        if (x != null && /^\D{0,6}\d+([.,]\d+)?\s*[a-zæøå.]{0,8}$/i.test(t)) { raw[k] = x; answers[k] = PC.profileNumIndex(q, x); continue; }
+        own[k] = t; delete answers[k]; delete raw[k];
+        if (x != null) { raw[k] = x; answers[k] = PC.profileNumIndex(q, x); }
+      }
       const fo = PC.profileFocus(this.focus);
       state.profile = { v: 2, answers, raw, own, focus: { str: fo.str, end: fo.end, inj: fo.inj, note: fo.note }, at: today() };
       if (this.sex && !state.athlete.sex) state.athlete.sex = this.sex;
@@ -835,14 +847,28 @@
 
   // Grunnformnivå: topp, veldig god, god, lav. Mellom topp og veldig god vises hva som mangler.
   const FIT_TXT = { topp: ['Topp grunnform', 'ok'], god: ['Veldig god grunnform', 'ok'], middels: ['God grunnform, på vei', 'gul'], lav: ['Mye å gå på', 'gul'] };
+  // Topp deles i to sjikt, så det går an å se hvor du ligger og hva som løfter deg.
+  function fitTierHtml(fit) {
+    const top = fit.top; const n = top.hits.length;
+    const up = fit.tier === 'ovre';
+    const bar = `<div class="kart-tier" role="img" aria-label="${esc(tr('Topp grunnform'))}: ${esc(tr(up ? 'øvre sjikt' : 'nedre sjikt'))}">
+      <span class="${up ? '' : 'on'}">${esc(tr('Nedre sjikt'))}<small>6–7 ${esc(tr('tegn'))}</small></span>
+      <span class="${up ? 'on' : ''}">${esc(tr('Øvre sjikt'))}<small>8–9 ${esc(tr('tegn'))}${esc(tr(', med logg'))}</small></span></div>`;
+    const why = up
+      ? `<p class="small muted">${esc(tr('Du er i øvre sjikt. Hold kontinuiteten, og bruk planen til å finslipe kvaliteten på de harde øktene.'))}</p>`
+      : `<p class="small muted">${esc(tr('Du har'))} ${n} ${esc(tr('av 9 tegn.'))} ${esc(tr(n >= 8 ? 'Loggen må bekrefte mengden for øvre sjikt.' : 'Øvre sjikt krever minst 8, og at loggen bekrefter mengden.'))}</p>`;
+    const nx = (top.next || []).slice(0, up ? 1 : 3);
+    const list = nx.length ? `<p class="small muted">${esc(tr(up ? 'Det siste tegnet' : 'Fokus for øvre sjikt'))}:</p><ul class="kart-next">${nx.map((x) => `<li><b>${esc(tr(x.label))}</b><span>${esc(tr(x.tip))}</span></li>`).join('')}</ul>` : '';
+    return `${bar}${why}${list}<p class="small muted">${esc(tr('Planen legger opp til flere økter og mer kvalitet, med ekstra vekt på restitusjon.'))}</p>`;
+  }
   function fitLevelHtml(fit) {
     if (!fit || !fit.level) return '';
     const t = FIT_TXT[fit.level];
     const top = fit.top;
     return `<div class="kart-fit"><span class="pill lv-${t[1]}">${esc(tr(t[0]))}</span>
-      ${fit.level === 'topp' ? `<p class="small muted">${esc(tr('Planen legger opp til flere økter og mer kvalitet, med ekstra vekt på restitusjon.'))}</p>` : ''}
+      ${fit.level === 'topp' ? fitTierHtml(fit) : ''}
       ${fit.level === 'god' && top ? `<p class="small muted">${esc(tr('Topp krever minst'))} ${top.need} ${esc(tr('av'))} ${top.hits.length + top.missing.length} ${esc(tr('tegn. Du har'))} ${top.hits.length}.</p>
-        ${top.missing.length ? `<p class="small kart-det"><span class="muted">${esc(tr('Mangler for topp'))}:</span> ${top.missing.slice(0, 4).map((x) => esc(tr(x))).join(', ')}</p>` : ''}` : ''}</div>`;
+        ${(top.next || []).length ? `<p class="small muted">${esc(tr('Mangler for topp'))}:</p><ul class="kart-next">${top.next.slice(0, 3).map((x) => `<li><b>${esc(tr(x.label))}</b><span>${esc(tr(x.tip))}</span></li>`).join('')}</ul>` : ''}` : ''}</div>`;
   }
 
   // Fokusområdene fra kartleggingen, gruppert. Tom streng når ingenting er valgt.
@@ -886,7 +912,7 @@
       <p class="muted small" style="margin-top:0">Svart ${esc(shortDate(state.profile.at, { day: 'numeric', month: 'long', year: 'numeric' }))}. Fargen viser hvor du står nå, og rådet sier hva du kan gjøre.</p>
       ${sum.domains.map((d) => `<section class="card kart-dom lv-${d.level || 'na'}"><div class="row"><h3 style="margin:0">${esc(d.label)}</h3>${levelPill(d.level)}</div>
         <p class="small" style="margin:8px 0 0">${esc(d.tip || 'Ikke svart ennå.')}</p>
-        ${d.id === 'form' ? fitLevelHtml(PC.baseFitness({ profileAnswers: state.profile.answers, profileRaw: state.profile.raw, sessions: state.sessions }, today())) : ''}
+        ${d.id === 'form' ? fitLevelHtml(PC.baseFitness({ profileAnswers: state.profile.answers, profileRaw: state.profile.raw, profileOwn: state.profile.own, sessions: state.sessions }, today())) : ''}
         ${PC.profileDetails(state.profile.answers, state.profile.raw, state.profile.own, { sex: state.athlete.sex }).filter((x) => x.domain === d.id && x.own).map((x) => `<p class="small kart-det"><span class="muted">${esc(x.q)}</span> «${esc(x.a)}»</p>`).join('')}</section>`).join('')}
       <section class="card kart-dom kart-fokus"><div class="row"><h3 style="margin:0">${esc(tr('Planlegging'))}</h3><button type="button" class="linkbtn" data-action="kart-fokus">${esc(tr('Endre'))}</button></div>
         ${focusListHtml(state.profile.focus) || `<p class="small" style="margin:8px 0 0">${esc(tr('Ingen områder valgt. Velg hva du vil styrke og hvilke skader du har hatt, så legger ukeplanen inn forebygging.'))}</p>`}</section>

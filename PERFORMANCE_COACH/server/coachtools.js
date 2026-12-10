@@ -77,7 +77,7 @@ function nutritionOf(state, today, coachGoal) {
   else if (ath.foodGoal && ath.foodGoal.kcal) { goal = ath.foodGoal; source = 'utøver'; }
   else {
     try {
-      const n = PC.energyNeeds(Object.assign({}, ath, { weightKg: latestWeight(state), sessions: state.sessions || [], checkins: state.checkins || [], profileAnswers: state.profile && state.profile.answers, profileRaw: state.profile && state.profile.raw }), today);
+      const n = PC.energyNeeds(Object.assign({}, ath, { weightKg: latestWeight(state), sessions: state.sessions || [], checkins: state.checkins || [], profileAnswers: state.profile && state.profile.answers, profileRaw: state.profile && state.profile.raw, profileOwn: state.profile && state.profile.own }), today);
       if (n) { goal = { kcal: n.kcal, prot: n.prot, carb: n.carb, fat: n.fat }; source = 'beregnet'; }
     } catch (e) { goal = null; }
   }

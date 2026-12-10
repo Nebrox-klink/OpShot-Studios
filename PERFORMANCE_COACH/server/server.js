@@ -345,7 +345,7 @@ function profileOf(state) {
     const fo = PC.profileFocus(p.focus);
     return { at: typeof p.at === 'string' ? p.at.slice(0, 10) : null, domains: sum.domains, flags: sum.flags, answered: sum.answered, attention: sum.attention, details,
       focus: fo.any ? { str: fo.str, end: fo.end, inj: fo.inj, note: fo.note } : null,
-      fitness: (() => { try { return PC.baseFitness({ profileAnswers: p.answers, profileRaw: p.raw, sessions: state.sessions || [] }, PC.dayKey(new Date())); } catch (e) { return null; } })() };
+      fitness: (() => { try { return PC.baseFitness({ profileAnswers: p.answers, profileRaw: p.raw, profileOwn: p.own, sessions: state.sessions || [] }, PC.dayKey(new Date())); } catch (e) { return null; } })() };
   } catch (e) { return null; }
 }
 

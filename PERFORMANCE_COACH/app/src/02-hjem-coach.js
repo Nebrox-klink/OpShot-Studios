@@ -176,12 +176,13 @@
     const el = tag || 'div';
     return `<${el}${el === 'button' ? ' type="button"' : ''} class="hh-form ${v == null ? 'none' : HH_LV[li]}${anim || ''}" ${attr || ''} aria-label="${esc(tr('Dagsform'))}: ${v == null ? esc(tr('ukjent')) : v}">
       <span class="hh-top"><span class="hh-lab">${esc(tr('Dagsform'))}</span>
-        <span class="hh-ready">${z ? `${esc(tr('Klar for'))} <b>${esc(tr(z.act))}</b>` : esc(tr(el === 'button' ? 'Sjekk inn' : 'Venter på innsjekk'))}${el === 'button' ? '<i aria-hidden="true">›</i>' : ''}</span></span>
+        <span class="hh-ready">${z ? `${esc(tr('Klar for'))} <b>${esc(tr(z.act))}</b> ${esc(tr('trening'))}` : esc(tr(el === 'button' ? 'Sjekk inn' : 'Venter på innsjekk'))}${el === 'button' ? '<i aria-hidden="true">›</i>' : ''}</span></span>
       <span class="hh-mid"><b class="hh-num">${v == null ? '–' : `<span data-count="${v}">${v}</span>`}</b>
         <span class="hh-lvl"><b>${esc(v == null ? tr('Ikke sjekket inn') : tr(LEVELS[li]))}<span class="hh-tr t-${esc(traffic || 'ukjent')}"><i></i>${esc(tr(TRAFFIC_TEXT[traffic] || TRAFFIC_TEXT.ukjent))}</span></b>
           <small>${esc(tipText || '')}</small></span></span>
       <span class="hh-seg" aria-hidden="true">${segs}</span>
-      <span class="hh-zones" aria-hidden="true">${ZONES.map((x) => `<span${z === x ? ' class="on"' : ''}>${esc(tr(x.act))}</span>`).join('')}</span></${el}>`;
+      <span class="hh-zones" aria-hidden="true">${ZONES.map((x) => `<span${z === x ? ' class="on"' : ''}>${esc(tr(x.act))}</span>`).join('')}</span>
+      ${v == null ? '' : `<span class="hh-zcap">${esc(tr('Anbefalt innsats og belastning på trening i dag'))}</span>`}</${el}>`;
   }
   // Kapselknapp i samme stil som Mål/Melding/Logg/Mat på Hjem, med eget symbol.
   function capHtml(attr, chip, ic, b, small, cls, badge) {

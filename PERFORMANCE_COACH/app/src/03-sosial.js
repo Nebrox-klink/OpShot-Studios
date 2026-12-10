@@ -186,6 +186,13 @@
     return `<div class="spv spv-num">${x.load != null ? `<b>${fmt(x.load, 0)}<small> ${esc(tr('belastning'))}</small></b>` : ''}${feel}</div>`;
   }
 
+  // Belastning = minutter × anstrengelse (RPE 1–10). Tallet alene sier lite, så det får nivå og utregning.
+  function socLoadSub(x) {
+    const L = Number(x.load); if (!(L > 0)) return '';
+    const lv = L < 150 ? 'Lett økt' : L < 350 ? 'Middels økt' : L < 600 ? 'Hard økt' : 'Svært hard økt';
+    const how = x.minutes && x.rpe ? ` · ${Math.round(x.minutes)} min × RPE ${x.rpe}` : '';
+    return tr(lv) + how;
+  }
   const socDur = (m) => { m = Math.round(Number(m) || 0); return m >= 60 ? `${Math.floor(m / 60)} t${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`; };
   function socPostHtml(x, showOwner) {
     const o = x.owner || {};
@@ -199,7 +206,7 @@
         <div class="sp-big">${esc(socFmtVal(x.value, x.unit))}${x.delta != null && x.delta !== 0 ? ` <small class="${better ? 'up' : 'down'}">${x.delta > 0 ? '+' : ''}${esc(fmt(x.delta, x.unit === 's' ? 2 : 1))} ${esc(x.unit)}</small>` : ''}</div>`;
     } else {
       // Øverst: tittel, varighet og intensitet, så det er lett å se hva økta var. Visualiseringen og resten av tallene under.
-      const st = [x.km ? [fmt(x.km, 1) + ' km', 'Distanse'] : null, x.load != null && (x.cover === 'kropp' || x.cover === 'intensitet' || (!x.cover && x.regions && x.regions.length) || x.photo) ? [fmt(x.load, 0), 'Belastning'] : null,
+      const st = [x.km ? [fmt(x.km, 1) + ' km', 'Distanse'] : null, x.load != null && (x.cover === 'kropp' || x.cover === 'intensitet' || (!x.cover && x.regions && x.regions.length) || x.photo) ? [fmt(x.load, 0), 'Belastning', socLoadSub(x)] : null,
         x.hrAvg ? [x.hrAvg + ' bpm', 'Snittpuls'] : null, x.rounds ? [String(x.rounds), 'Runder'] : null, x.sprints ? [String(x.sprints), 'Sprinter'] : null].filter(Boolean).slice(0, 3);
       const iz = x.rpe == null ? null : x.rpe <= 3 ? 'lett' : x.rpe <= 6 ? 'mod' : x.rpe <= 8 ? 'hard' : 'maks';
       const izTxt = { lett: 'Lett', mod: 'Moderat', hard: 'Hard', maks: 'Maks' };
@@ -208,7 +215,7 @@
             ${iz ? `<span class="sp-int i-${iz}"><span class="sp-ib">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= Math.ceil(x.rpe / 2) ? 'on' : ''}"></i>`).join('')}</span>${esc(tr(izTxt[iz]))} · ${x.rpe}/10</span>` : ''}
             ${x.title ? `<span class="sp-type">${esc(socType(x.type))}</span>` : ''}${x.fromPlan ? `<span class="pill plan">${glyph('target')} ${esc(tr('Fra planen'))}</span>` : ''}</div></div>
         ${spVisual(x)}
-        ${st.length ? `<div class="sp-stats">${st.map(([v, l]) => `<div><b>${esc(v)}</b><small>${esc(tr(l))}</small></div>`).join('')}</div>` : ''}`;
+        ${st.length ? `<div class="sp-stats">${st.map(([v, l, sub]) => `<div><b>${esc(v)}</b><small>${esc(tr(l))}</small>${sub ? `<em class="sp-sub">${esc(sub)}</em>` : ''}</div>`).join('')}</div>` : ''}`;
     }
     const by = x.kudosBy && x.kudosBy.length ? `<span class="muted small">${esc(x.kudosBy.join(', '))}${x.kudos > x.kudosBy.length ? ` ${esc(tr('og'))} ${x.kudos - x.kudosBy.length} ${esc(tr('til'))}` : ''}</span>` : '';
     const own = me && o.id === me.id;
