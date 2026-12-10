@@ -240,6 +240,14 @@
       </button></div>`;
   }
 
+  // En trening krysset av uten logget økt: spør kort om tid og intensitet, så innlegget i feeden og belastningen blir riktige.
+  function askPlanDone(x) {
+    if (!x || x.kind !== 'trening' || x.sessionId || isFollower() || Plan.athleteId) return false;
+    if (x.doneRpe && (x.doneMinutes || x.minutes)) return false;
+    openSheet('plan-done', x.id);
+    return true;
+  }
+
   // Visning i Plan: hele uken, eller én dag om gangen. Huskes på enheten.
   let planToolsOpen = false;
   let planView = localStorage.getItem('pc.planView') === 'dag' ? 'dag' : 'uke';
@@ -255,7 +263,7 @@
         this.pending.delete(id);
         const r = document.querySelector(`.ptodo-row[data-id="${CSS.escape(id)}"]`);
         if (r) r.classList.add('gone');
-        try { await Plan.update(id, { done: true }); } catch (e) { toast(e.message, true); }
+        try { await Plan.update(id, { done: true }); const x = Plan.find(id); if (x) askPlanDone(x); } catch (e) { toast(e.message, true); }
         setTimeout(() => { if (tab === 'plan') render(); }, r ? 220 : 0);
       }, 2000);
       this.pending.set(id, t);

@@ -172,7 +172,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '167'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '168'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -750,6 +750,14 @@
       </button></div>`;
   }
 
+  // En trening krysset av uten logget økt: spør kort om tid og intensitet, så innlegget i feeden og belastningen blir riktige.
+  function askPlanDone(x) {
+    if (!x || x.kind !== 'trening' || x.sessionId || isFollower() || Plan.athleteId) return false;
+    if (x.doneRpe && (x.doneMinutes || x.minutes)) return false;
+    openSheet('plan-done', x.id);
+    return true;
+  }
+
   // Visning i Plan: hele uken, eller én dag om gangen. Huskes på enheten.
   let planToolsOpen = false;
   let planView = localStorage.getItem('pc.planView') === 'dag' ? 'dag' : 'uke';
@@ -765,7 +773,7 @@
         this.pending.delete(id);
         const r = document.querySelector(`.ptodo-row[data-id="${CSS.escape(id)}"]`);
         if (r) r.classList.add('gone');
-        try { await Plan.update(id, { done: true }); } catch (e) { toast(e.message, true); }
+        try { await Plan.update(id, { done: true }); const x = Plan.find(id); if (x) askPlanDone(x); } catch (e) { toast(e.message, true); }
         setTimeout(() => { if (tab === 'plan') render(); }, r ? 220 : 0);
       }, 2000);
       this.pending.set(id, t);
@@ -2742,9 +2750,11 @@
     const feel = x.feel ? `<span class="spv-feel" title="${esc(tr(FEEL_TEXT[x.feel]))}">${FEEL_FACE[x.feel]}<small>${esc(tr(FEEL_TEXT[x.feel]))}</small></span>` : '';
     if (kind === 'kropp' && x.regions && x.regions.length) {
       const lv = Object.fromEntries(x.regions.map((r, i) => [r, 1 - i * 0.22]));
-      const back = x.regions.filter((r) => ['rygg', 'korsrygg', 'sete', 'baklar', 'nakke'].includes(r)).length > x.regions.length / 2;
-      return `<div class="spv spv-body"><div class="spv-fig">${bodyFig({ view: back ? 'back' : 'front', lv })}</div>
-        <div class="spv-txt"><small>${esc(tr('Trente'))}</small>${x.regions.slice(0, 3).map((r) => `<b>${esc(tr(FIG_REGIONS[r] || r))}</b>`).join('')}${feel}</div></div>`;
+      // Forfra og bakfra side om side når økta traff begge sider, så rygg og sete også synes. Prikken ved navnet har samme farge som muskelen.
+      const BACK = ['rygg', 'korsrygg', 'sete', 'baklar', 'nakke'];
+      const views = [x.regions.some((r) => !BACK.includes(r)) ? 'front' : null, x.regions.some((r) => BACK.includes(r)) ? 'back' : null].filter(Boolean);
+      return `<div class="spv spv-body"><div class="spv-figs n${views.length}">${views.map((v) => `<figure><div class="spv-fig">${bodyFig({ view: v, lv })}</div><figcaption>${esc(tr(v === 'back' ? 'Bak' : 'Foran'))}</figcaption></figure>`).join('')}</div>
+        <div class="spv-txt"><small>${esc(tr('Trente'))}</small>${x.regions.slice(0, 4).map((r) => `<b><i style="background:${figMix(lv[r])}"></i>${esc(tr(FIG_REGIONS[r] || r))}</b>`).join('')}${feel}</div></div>`;
     }
     if (kind === 'intensitet' && x.rpe != null) {
       const a = Math.max(0, Math.min(10, x.rpe)) / 10;
@@ -6813,7 +6823,7 @@
     const nerves = brainOn ? `<path class="fig-nerve${mark.hjerne ? ' weak' : low.hjerne ? ' low' : ''}" d="M100,50 L100,232 M100,90 L${X(sw - 4)},100 M100,90 L${200 - X(sw - 4)},100 M100,200 L${X(hw - 8)},300 M100,200 L${200 - X(hw - 8)},300" style="${fill('hjerne') ? `stroke:${fill('hjerne')}` : ''}"/>` : '';
     return `<svg class="fig${f ? ' f' : ' m'}" viewBox="0 0 200 400" role="img" aria-label="${esc(tr(f ? 'Kvinnekropp' : 'Mannskropp'))}, ${esc(tr(back ? 'bakfra' : 'forfra'))}">
       <defs><radialGradient id="${id}b" cx="50%" cy="35%" r="70%"><stop offset="0" class="fig-s0"/><stop offset="1" class="fig-s1"/></radialGradient>
-        <linearGradient id="${id}h" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+        <linearGradient id="${id}h" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".2"/><stop offset=".3" stop-color="#fff" stop-opacity=".45"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
         <filter id="${id}g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
       <ellipse cx="100" cy="396" rx="${hw + 18}" ry="5" class="fig-shadow"/>
       <g class="fig-body" fill="url(#${id}b)">${half(body)}<rect x="91" y="54" width="18" height="16" rx="5"/><ellipse cx="100" cy="36" rx="${f ? 18 : 19}" ry="23"/></g>
@@ -10304,6 +10314,22 @@
       Drafts.key = dk; Drafts.open = [kind, extra];
       body = (dd ? Drafts.bar(dk, dd) : '') + planFormHtml(x, extra && kind === 'plan-new' ? extra : today());
       setTimeout(() => { Drafts.base = Drafts.planSnap(); }, 0);
+    } else if (kind === 'plan-done') {
+      // Rett etter avkryssing: to raske trykk så feeden og belastningen får riktige tall.
+      const x = Plan.find(extra);
+      if (!x) return;
+      title = 'Hvordan gikk det?';
+      const m0 = x.doneMinutes || x.minutes || 60;
+      const opts = [20, 30, 45, 60, 75, 90, 120];
+      const cur = opts.reduce((a, b) => (Math.abs(b - m0) < Math.abs(a - m0) ? b : a), opts[0]);
+      body = `<form data-form="plandone" novalidate class="nf"><input type="hidden" name="id" value="${esc(x.id)}">
+        <p class="muted" style="margin-top:0">${esc(x.title)}</p>
+        <p class="nf-q">${esc(tr('Hvor lenge?'))}</p>
+        ${pickChips('minutes', opts.map((v) => [v, socDur(v)]), cur, { cls: 'pk-wrap' })}
+        <p class="nf-q">${esc(tr('Hvor hardt?'))}</p>
+        ${scalePick('rpe', 1, 10, x.doneRpe || x.rpe || '', (v) => tr(RPE_TEXT[v]), [tr('Lett'), tr('Maks')])}
+        <button class="btn block nf-go" type="submit">${esc(tr('Lagre'))}</button>
+        <button type="button" class="btn block ghost" data-close style="margin-top:8px">${esc(tr('Hopp over'))}</button></form>`;
     } else if (kind === 'plan-item') {
       const x = Plan.find(extra);
       if (!x) return;
@@ -10903,6 +10929,14 @@
       sub = null;
       return ['Kontoen er slettet'];
     },
+    async plandone(fd) {
+      const id = String(fd.get('id') || '');
+      const rpe = numOrNull(fd.get('rpe'));
+      if (rpe == null) return ['Velg hvor hardt det var', true];
+      await Plan.update(id, { doneMinutes: numOrNull(fd.get('minutes')), doneRpe: rpe });
+      Social.stale();
+      return ['Lagret'];
+    },
     async auth(fd) {
       const username = String(fd.get('username') || '').trim().toLowerCase();
       const password = String(fd.get('password') || '');
@@ -11329,6 +11363,7 @@
         const was = x.done;
         btn.disabled = true;
         await Plan.update(id, { done: !was });
+        if (!was && askPlanDone(x)) return;
         if ($('#sheet-root').innerHTML) openSheet('plan-item', id);
         if (!was) toast('Gjort');
       } else if (action === 'plan-delete') {

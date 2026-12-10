@@ -4760,5 +4760,9 @@ window.PC_I18N_DATA = {
     ["AI-coach som kjenner treningen din","AI coach that knows your training","Entrenador IA que conoce tu entreno","AI trener koji poznaje tvoj trening","KI-Coach, der dein Training kennt"],
     ["Hold meg innlogget","Keep me signed in","Mantener la sesión iniciada","Ostavi me prijavljenog","Angemeldet bleiben"],
     ["Husk meg","Remember me","Recordarme","Zapamti me","Benutzernamen merken"],
+    ["Hvor lenge?","How long?","¿Cuánto tiempo?","Koliko dugo?","Wie lange?"],
+    ["Hvor hardt?","How hard?","¿Qué tan duro?","Koliko teško?","Wie hart?"],
+    ["Foran","Front","Delante","Naprijed","Vorne"],
+    ["Velg hvor hardt det var","Choose how hard it was","Elige qué tan duro fue","Odaberi koliko je bilo teško","Wähle, wie hart es war"],
   ]
 };

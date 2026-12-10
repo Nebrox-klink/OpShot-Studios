@@ -1748,7 +1748,7 @@ button .glyph:only-child { margin: auto; }
 .sp-stats small { color: var(--muted); font-size: 12px; }
 .sp-load { grid-column: span 2; display: flex !important; flex-direction: row !important; align-items: center; gap: 10px; }
 .sp-lbar { display: inline-flex; gap: 4px; }
-.sp-lbar i { width: 16px; height: 20px; border-radius: 4px; background: rgba(255,255,255,.08); }
+.sp-lbar i { width: 16px; height: 20px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .sp-load.l1 .sp-lbar i.on, .sp-load.l2 .sp-lbar i.on { background: var(--green); }
 .sp-load.l3 .sp-lbar i.on { background: var(--yellow, #e8b931); }
 .sp-load.l4 .sp-lbar i.on { background: var(--accent); }
@@ -4254,3 +4254,18 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 /* v167: Hold meg innlogget og Husk meg */
 .a2-opts { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 4px 2px 14px; }
 .a2-consent.a2-opt { align-items: center; margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; }
+
+/* v168: tydeligere kroppsfigur. Skiller mellom musklene, sterkere lys og skygge, forfra og bakfra i feeden. */
+.fig .fig-m { fill: rgba(150,158,170,.2); stroke: rgba(0,0,0,.22); stroke-width: .7; }
+:root[data-theme="dark"] .fig .fig-m { fill: rgba(160,170,186,.16); stroke: rgba(0,0,0,.55); }
+.fig .fig-m.on { stroke: rgba(255,255,255,.75); stroke-width: .8; }
+.fig .fig-body path, .fig .fig-body ellipse, .fig .fig-body rect { stroke: rgba(0,0,0,.12); stroke-width: .8; }
+:root[data-theme="dark"] .fig .fig-body path, :root[data-theme="dark"] .fig .fig-body ellipse, :root[data-theme="dark"] .fig .fig-body rect { stroke: rgba(255,255,255,.1); }
+.spv-figs { position: relative; flex: none; display: flex; gap: 2px; padding: 4px 2px 0; }
+.spv-figs::before { content: ""; position: absolute; inset: 6% -6% 10%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent); pointer-events: none; }
+.spv-figs figure { position: relative; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.spv-figs .spv-fig { width: 78px; }
+.spv-figs.n2 .spv-fig { width: 64px; }
+.spv-figs figcaption { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.spv-body .spv-txt b { display: flex; align-items: center; gap: 8px; }
+.spv-body .spv-txt b i { flex: none; width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 8%, transparent); }

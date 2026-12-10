@@ -89,11 +89,11 @@ function postsOf(state, share, today, days = 60, plan = []) {
     for (const x of plan || []) {
       if (!x || !x.id || !x.done || x.kind !== 'trening' || !x.date || x.date < from || x.date > today) continue;
       if (x.sessionId && logged.has(x.sessionId)) continue;
-      const minutes = num(Number(x.minutes)) || 0;
+      const minutes = num(Number(x.doneMinutes)) || num(Number(x.minutes)) || 0;
       const p = { id: 'p:' + x.id, kind: 'okt', date: x.date, type: str(String(x.sessionType || ''), 60) || 'okt', minutes, fromPlan: true };
       const title = str(String(x.title || ''), 80);
       if (title) p.title = title;
-      const rpe = num(Number(x.rpe));
+      const rpe = num(Number(x.doneRpe)) != null ? num(Number(x.doneRpe)) : num(Number(x.rpe));
       if (rpe != null && minutes) { p.rpe = rpe; p.load = Math.round(minutes * rpe); }
       const reg = PC.sessionRegions({ type: x.sessionType, title: x.title });
       if (reg) p.regions = Object.entries(reg).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => k);

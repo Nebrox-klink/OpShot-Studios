@@ -672,6 +672,22 @@
       Drafts.key = dk; Drafts.open = [kind, extra];
       body = (dd ? Drafts.bar(dk, dd) : '') + planFormHtml(x, extra && kind === 'plan-new' ? extra : today());
       setTimeout(() => { Drafts.base = Drafts.planSnap(); }, 0);
+    } else if (kind === 'plan-done') {
+      // Rett etter avkryssing: to raske trykk så feeden og belastningen får riktige tall.
+      const x = Plan.find(extra);
+      if (!x) return;
+      title = 'Hvordan gikk det?';
+      const m0 = x.doneMinutes || x.minutes || 60;
+      const opts = [20, 30, 45, 60, 75, 90, 120];
+      const cur = opts.reduce((a, b) => (Math.abs(b - m0) < Math.abs(a - m0) ? b : a), opts[0]);
+      body = `<form data-form="plandone" novalidate class="nf"><input type="hidden" name="id" value="${esc(x.id)}">
+        <p class="muted" style="margin-top:0">${esc(x.title)}</p>
+        <p class="nf-q">${esc(tr('Hvor lenge?'))}</p>
+        ${pickChips('minutes', opts.map((v) => [v, socDur(v)]), cur, { cls: 'pk-wrap' })}
+        <p class="nf-q">${esc(tr('Hvor hardt?'))}</p>
+        ${scalePick('rpe', 1, 10, x.doneRpe || x.rpe || '', (v) => tr(RPE_TEXT[v]), [tr('Lett'), tr('Maks')])}
+        <button class="btn block nf-go" type="submit">${esc(tr('Lagre'))}</button>
+        <button type="button" class="btn block ghost" data-close style="margin-top:8px">${esc(tr('Hopp over'))}</button></form>`;
     } else if (kind === 'plan-item') {
       const x = Plan.find(extra);
       if (!x) return;

@@ -168,9 +168,11 @@
     const feel = x.feel ? `<span class="spv-feel" title="${esc(tr(FEEL_TEXT[x.feel]))}">${FEEL_FACE[x.feel]}<small>${esc(tr(FEEL_TEXT[x.feel]))}</small></span>` : '';
     if (kind === 'kropp' && x.regions && x.regions.length) {
       const lv = Object.fromEntries(x.regions.map((r, i) => [r, 1 - i * 0.22]));
-      const back = x.regions.filter((r) => ['rygg', 'korsrygg', 'sete', 'baklar', 'nakke'].includes(r)).length > x.regions.length / 2;
-      return `<div class="spv spv-body"><div class="spv-fig">${bodyFig({ view: back ? 'back' : 'front', lv })}</div>
-        <div class="spv-txt"><small>${esc(tr('Trente'))}</small>${x.regions.slice(0, 3).map((r) => `<b>${esc(tr(FIG_REGIONS[r] || r))}</b>`).join('')}${feel}</div></div>`;
+      // Forfra og bakfra side om side når økta traff begge sider, så rygg og sete også synes. Prikken ved navnet har samme farge som muskelen.
+      const BACK = ['rygg', 'korsrygg', 'sete', 'baklar', 'nakke'];
+      const views = [x.regions.some((r) => !BACK.includes(r)) ? 'front' : null, x.regions.some((r) => BACK.includes(r)) ? 'back' : null].filter(Boolean);
+      return `<div class="spv spv-body"><div class="spv-figs n${views.length}">${views.map((v) => `<figure><div class="spv-fig">${bodyFig({ view: v, lv })}</div><figcaption>${esc(tr(v === 'back' ? 'Bak' : 'Foran'))}</figcaption></figure>`).join('')}</div>
+        <div class="spv-txt"><small>${esc(tr('Trente'))}</small>${x.regions.slice(0, 4).map((r) => `<b><i style="background:${figMix(lv[r])}"></i>${esc(tr(FIG_REGIONS[r] || r))}</b>`).join('')}${feel}</div></div>`;
     }
     if (kind === 'intensitet' && x.rpe != null) {
       const a = Math.max(0, Math.min(10, x.rpe)) / 10;

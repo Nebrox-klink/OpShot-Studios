@@ -282,6 +282,7 @@
         const was = x.done;
         btn.disabled = true;
         await Plan.update(id, { done: !was });
+        if (!was && askPlanDone(x)) return;
         if ($('#sheet-root').innerHTML) openSheet('plan-item', id);
         if (!was) toast('Gjort');
       } else if (action === 'plan-delete') {

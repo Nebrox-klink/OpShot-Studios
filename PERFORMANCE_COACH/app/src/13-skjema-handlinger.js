@@ -425,6 +425,14 @@
       sub = null;
       return ['Kontoen er slettet'];
     },
+    async plandone(fd) {
+      const id = String(fd.get('id') || '');
+      const rpe = numOrNull(fd.get('rpe'));
+      if (rpe == null) return ['Velg hvor hardt det var', true];
+      await Plan.update(id, { doneMinutes: numOrNull(fd.get('minutes')), doneRpe: rpe });
+      Social.stale();
+      return ['Lagret'];
+    },
     async auth(fd) {
       const username = String(fd.get('username') || '').trim().toLowerCase();
       const password = String(fd.get('password') || '');

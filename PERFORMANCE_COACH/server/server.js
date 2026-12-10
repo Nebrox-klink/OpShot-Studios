@@ -492,6 +492,9 @@ function planProgress(b, item) {
   }
   if ('athleteNote' in b) item.athleteNote = str(b.athleteNote, 1000);
   if ('sessionId' in b) item.sessionId = b.sessionId ? str(b.sessionId, 64) : null;
+  // Hvordan økta faktisk ble: tid og intensitet, satt av utøveren når punktet krysses av.
+  if ('doneMinutes' in b) item.doneMinutes = intIn(b.doneMinutes, 1, 600);
+  if ('doneRpe' in b) item.doneRpe = intIn(b.doneRpe, 1, 10);
 }
 
 function newPlanItem(b, author) {
