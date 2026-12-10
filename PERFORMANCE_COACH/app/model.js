@@ -1982,6 +1982,20 @@
   // ---------- Ukestruktur ----------
   // Et forslag til hvordan uka kan se ut: søvn, måltider og økter lagt rundt skole, jobb, reiser og hendelser.
   // Bygger på kartlegging og mål med en gang, og på treningsloggen når den har nok data (minst fire økter).
+  const WS_SET = ['hvile', 'lett', 'moderat', 'hard'];
+  // En økt som passer det utøveren har valgt for dagen.
+  function wsSetSession(x, set, goal) {
+    x = Object.assign({}, x || {});
+    if (set === 'lett' && (x.rpe || 5) > 4) {
+      return goal === 'utholdenhet' || x.sessionType === 'kondisjon' ? { title: 'Rolig kondisjon', minutes: 40, rpe: 3, sessionType: 'kondisjon', details: 'Så rolig at du kan snakke hele veien.' }
+        : { title: 'Lett styrke og bevegelighet', minutes: 40, rpe: 4, sessionType: 'styrke', details: 'Lette sett, mage, rygg og tøying.' };
+    }
+    if (set === 'moderat' && ((x.rpe || 5) <= 4 || (x.rpe || 5) >= 8 || /^(Lett|Rolig)/.test(x.title || ''))) {
+      return goal === 'utholdenhet' ? { title: 'Jevn kondisjon', minutes: 50, rpe: 6, sessionType: 'kondisjon', details: 'Jevnt tempo der du så vidt kan snakke i korte setninger.' }
+        : { title: 'Styrke, middels tung', minutes: 50, rpe: 6, sessionType: 'styrke', details: 'Hele kroppen, 2–3 sett, stopp med 2–3 repetisjoner igjen i hvert sett.' };
+    }
+    return x;
+  }
   const WS_KINDS = {
     skole: { label: 'Skole', from: '08:15', to: '15:00' },
     jobb: { label: 'Jobb', from: '08:00', to: '16:00' },
@@ -2139,7 +2153,9 @@
         .sort((x, y) => wsMin(x.from) - wsMin(y.from));
       const wake = wsMin(d.wake) != null ? d.wake : wsDefaultDay(i).wake;
       const bed = wsMin(d.bed) != null ? d.bed : wsDefaultDay(i).bed;
-      return { i, date: addDays(mon, i), wake, bed, blocks };
+      // Utøverens eget valg for dagen (hvile, rolig, middels eller hard). Uten valg lager appen forslaget.
+      const set = WS_SET.includes(d.set) ? d.set : null;
+      return { i, date: addDays(mon, i), wake, bed, blocks, set };
     });
     // Kalenderen: konkurranser og kamper styrer belastningen, hendelser og reiser gjør dagen travel.
     const evs = (Array.isArray(opts.events) ? opts.events : []).filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && EV_KINDS[e.kind]);
@@ -2159,8 +2175,9 @@
       const tripMin = d.blocks.filter((b) => b.kind === 'reise' || b.kind === 'jobbreise').reduce((s, b) => s + len(b), 0);
       d.busy = evMin >= 180 || tripMin >= 240 || d.blocks.some((b) => b.kind === 'jobbreise' && len(b) >= 360);
       d.why = d.busy ? (evMin >= 180 ? 'hendelse' : 'reise') : null;
-      d.fixed = d.blocks.filter((b) => b.kind === 'trening');
+      d.fixed = d.set === 'hvile' ? [] : d.blocks.filter((b) => b.kind === 'trening');
       d.comp = d.events.find((e) => EV_KINDS[e.kind].sport) || null;
+      if (d.comp) d.set = null;
       // Fase mot neste konkurranse (Bosquet mfl. 2007: 8–14 dagers nedtrapping, 40–60 % mindre mengde, samme intensitet).
       const next = sportEv.find((e) => e.date > d.date);
       const prev = sportEv.filter((e) => evEnd(e) < d.date).pop();
@@ -2217,11 +2234,14 @@
     // Nedtrapping: litt færre økter og færre harde, men behold noen korte, raske drag.
     if (days.some((d) => d.phase === 'taper' && d.toNext <= 7)) { N = Math.max(2, Math.round(N * 0.8)); H = Math.min(H, 1); }
     else if (days.some((d) => d.phase === 'taper')) H = Math.min(H, 2);
+    const recN = N, recH = H;
     const nComp = days.filter((d) => d.comp).length;
     const nFixed = days.reduce((s, d) => s + (d.comp ? 0 : d.fixed.length), 0);
-    let toPlace = Math.max(0, N - nFixed - nComp);
+    // Dager utøveren har valgt selv: de med trening teller med, de andre dagene fyller opp resten.
+    const forced = days.filter((d) => d.set && d.set !== 'hvile' && !d.comp && !d.fixed.length);
+    let toPlace = Math.max(0, N - nFixed - nComp - forced.length);
     const PAT = { 1: [2], 2: [1, 4], 3: [0, 2, 4], 4: [0, 1, 3, 5], 5: [0, 1, 3, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
-    const ok = (d) => !d.busy && !d.fixed.length && !d.comp && d.maxWin >= 45;
+    const ok = (d) => !d.set && !d.busy && !d.fixed.length && !d.comp && d.maxWin >= 45;
     const chosen = new Set();
     for (const want of PAT[toPlace] || []) {
       if (chosen.size >= toPlace) break;
@@ -2230,14 +2250,16 @@
     }
     // Harde økter: minst ett døgn mellom, aldri dagen før en travel dag eller en hendelse.
     // Dagen før en viktig konkurranse: kort aktivering, også om dagen ellers var hvile.
-    for (const d of days) if (d.phase === 'dagenfor' && !d.comp && !d.busy && !d.fixed.length && d.maxWin >= 30 && sportEv.some((e) => e.date === addDays(d.date, 1) && prioOf(e) !== 'C')) chosen.add(d.i);
+    for (const d of forced) chosen.add(d.i);
+    for (const d of days) if (!d.set && d.phase === 'dagenfor' && !d.comp && !d.busy && !d.fixed.length && d.maxWin >= 30 && sportEv.some((e) => e.date === addDays(d.date, 1) && prioOf(e) !== 'C')) chosen.add(d.i);
     const trainDays = days.filter((d) => (chosen.has(d.i) || d.fixed.length) && !d.comp).map((d) => d.i);
-    const hard = new Set(days.filter((d) => d.comp).map((d) => d.i));
-    H += hard.size;
+    const hard = new Set(days.filter((d) => d.comp || d.set === 'hard').map((d) => d.i));
+    H += days.filter((d) => d.comp).length;
     const advHard = adv ? adv.week.filter((x) => x.intensity === 'hard').map((x) => x.day) : [];
     const order = trainDays.slice().sort((x, y) => (advHard.includes(y) ? 1 : 0) - (advHard.includes(x) ? 1 : 0) || days[y].maxWin - days[x].maxWin || x - y);
     for (const i of order) {
       if (hard.size >= H) break;
+      if (days[i].set) continue;
       if (hard.has(i - 1) || hard.has(i + 1)) continue;
       if (days[i].noHard || (i < 6 && days[i + 1].busy)) continue;
       hard.add(i);
@@ -2285,9 +2307,9 @@
         d.items.push({ kind: 'trening', from: wsHm(s0), to: wsHm(s0 + 120), title: e.title || EV_KINDS[e.kind].label, fixed: true, event: true, prio: prioOf(e), intensity: 'hard',
           details: 'Spis et kjent måltid 3–4 timer før, og ha noe lett å spise tett før start.' });
       }
-      for (const b of d.fixed) if (!d.comp) d.items.push({ kind: 'trening', from: b.from, to: b.to, title: b.title || 'Fast trening', fixed: true, intensity: hard.has(d.i) && !d.noHard ? 'hard' : d.noHard ? 'lett' : 'moderat' });
+      for (const b of d.fixed) if (!d.comp) d.items.push({ kind: 'trening', from: b.from, to: b.to, title: b.title || 'Fast trening', fixed: true, intensity: d.set || (hard.has(d.i) && !d.noHard ? 'hard' : d.noHard ? 'lett' : 'moderat') });
       if (chosen.has(d.i)) {
-        const x = d.phase === 'dagenfor' ? { title: 'Aktivering', minutes: 25, rpe: 4, sessionType: 'kondisjon', details: 'Rolig oppvarming og 3–4 korte, raske drag. Skal kjennes lett, så du er skarp i morgen.' }
+        const x = d.set ? wsSetSession(pick(d.set === 'hard'), d.set, goal) : d.phase === 'dagenfor' ? { title: 'Aktivering', minutes: 25, rpe: 4, sessionType: 'kondisjon', details: 'Rolig oppvarming og 3–4 korte, raske drag. Skal kjennes lett, så du er skarp i morgen.' }
           : d.phase === 'etter' ? { title: 'Restitusjon', minutes: 30, rpe: 2, sessionType: 'kondisjon', details: 'Rolig sykling, gåtur eller svømming og litt tøying.' }
             : pick(hard.has(d.i));
         if (d.vol < 1) { x.minutes = Math.max(20, Math.round((x.minutes || 45) * d.vol / 5) * 5); x.details = `${x.details} ${d.vol <= 0.6 ? 'Nedtrapping: omtrent halve mengden, samme fart.' : 'Litt mindre mengde enn vanlig, samme fart.'}`; }
@@ -2300,8 +2322,9 @@
           const cost = Math.abs(st0 - pref);
           if (!best || cost < best.cost) best = { st: st0, cost };
         }
+        if (!best && !d.win.length) best = { st: pref, cost: 0 };
         if (!best) { const [s, e] = d.win.sort((u, v) => (v[1] - v[0]) - (u[1] - u[0]))[0]; best = { st: s, cost: 0 }; x.minutes = Math.max(30, Math.min(dur, e - s)); }
-        d.items.push(Object.assign({ kind: 'trening', from: wsHm(best.st), to: wsHm(best.st + (x.minutes || dur)), auto: true, intensity: hard.has(d.i) ? 'hard' : x.rpe <= 4 ? 'lett' : 'moderat' }, x));
+        d.items.push(Object.assign({ kind: 'trening', from: wsHm(best.st), to: wsHm(best.st + (x.minutes || dur)), auto: true, intensity: d.set || (hard.has(d.i) ? 'hard' : x.rpe <= 4 ? 'lett' : 'moderat') }, x));
       }
       d.load = d.items.length ? (hard.has(d.i) ? 'hard' : d.items.every((x) => x.intensity === 'lett') ? 'lett' : 'moderat') : 'hvile';
     }
@@ -2385,7 +2408,22 @@
     const lost = days.filter((d) => d.busy).length;
     if (lost) tips.push({ key: 'busy', text: `${lost} ${lost === 1 ? 'dag er travel' : 'dager er travle'}, så de blir hviledager.`, tip: 'Øktene er flyttet til dager med bedre plass.' });
     const placed = days.reduce((s, d) => s + d.items.length, 0);
-    if (placed < N) tips.push({ key: 'room', warn: true, text: `Uka har bare plass til ${placed} av ${N} økter.`, tip: 'Korte økter på 30 minutter hjemme kan fylle hullene.' });
+    if (placed < N && !days.some((d) => d.set)) tips.push({ key: 'room', warn: true, text: `Uka har bare plass til ${placed} av ${N} økter.`, tip: 'Korte økter på 30 minutter hjemme kan fylle hullene.' });
+    // Balanse: uka sammenlignet med det mål, grunnform og logg tilsier. Viktigst når utøveren har endret dagene selv.
+    const own = days.some((d) => d.set);
+    const nTr = days.filter((d) => d.items.length && !d.comp).length;
+    const nHard = days.filter((d) => hard.has(d.i) && !d.comp).length;
+    const rest = days.filter((d) => !d.items.length).length;
+    let b2b = false;
+    for (let i = 0; i < 6; i++) if (hard.has(i) && hard.has(i + 1) && !(days[i].comp && days[i + 1].comp)) b2b = true;
+    const quiet = phase === 'taper' || phase === 'overgang' || deload || days.some((d) => d.phase === 'taper');
+    if (b2b) tips.push({ key: 'b2b', warn: true, text: 'To harde dager på rad.', tip: 'La det gå minst 48 timer mellom de harde øktene, eller gjør den ene rolig. Da får du mer ut av begge.' });
+    if (!rest && nTr >= 6) tips.push({ key: 'norest', warn: true, text: 'Ingen hviledag denne uka.', tip: 'Minst én hviledag i uka gir kroppen tid til å bygge seg opp. Formen kommer mens du hviler.' });
+    if (nHard > recH && nHard >= 2) tips.push({ key: 'muchhard', warn: true, text: `${nHard} harde økter, flere enn de ${recH} du er klar for nå.`, tip: 'Gjør én om til rolig, eller øk med høyst én hard økt om gangen. Med mye hard trening trenger du ekstra søvn, karbohydrat før og etter øktene og protein i hvert måltid.' });
+    else if (nHard >= 3 && avgSleep < need.target) tips.push({ key: 'recov', warn: true, text: 'Mye hard trening og lite søvn.', tip: `Med ${nHard} harde økter trenger du rundt ${need.target} timer søvn, og karbohydrat og protein innen en time etter de harde øktene.` });
+    if (own && !quiet && nTr < recN - 1) tips.push({ key: 'less', text: `${nTr} ${nTr === 1 ? 'økt' : 'økter'}, målet ditt tilsier rundt ${recN}.`, tip: 'Øk gradvis: én økt til i uka hver eller annenhver uke. En rolig økt holder som start.' });
+    else if (own && nTr > recN + 1) tips.push({ key: 'more', text: `${nTr} økter, flere enn de rundt ${recN} som passer for deg nå.`, tip: 'Øk mengden med høyst 10 % i uka, og spis mer på treningsdagene, særlig karbohydrat, så kroppen tåler den økte mengden.' });
+    if (own && !quiet && recH >= 1 && nHard < recH && nTr >= 2) tips.push({ key: 'fewhard', text: `${nHard ? nHard : 'Ingen'} ${nHard === 1 ? 'hard økt' : 'harde økter'}, målet ditt tilsier ${recH}.`, tip: 'Gjør en av de rolige øktene om til hard, med minst ett døgn til neste harde. Det er de harde øktene som gir mest framgang.' });
     const nx = sportEv.find((e) => e.date >= t && e.date >= mon) || null;
     let focus = null;
     if (nx) {
@@ -2400,7 +2438,7 @@
     if (fit.level === 'topp') tips.push({ key: 'base', text: 'Topp grunnform. Nå er det små marginer som avgjør.', tip: 'Hold de rolige øktene rolige (rundt 80 % av tiden), full kvalitet på de harde, 8–10 timer søvn og karbohydrat rundt øktene. Avlastningsuke hver 3.–4. uke.' });
     else if (fit.level === 'god' && fit.top && fit.top.hits.length >= 3) tips.push({ key: 'base', text: 'Veldig god grunnform, nær toppnivå.', tip: `For å nå toppnivå: øk mengden gradvis, høyst 10 % i uka, og legg inn mer spesifikk kvalitet. Mangler mest: ${fit.top.missing.slice(0, 2).join(' · ')}.` });
     if (fit.level === 'lav' && !adv) tips.push({ key: 'base', text: 'Grunnformen din tilsier en rolig start.', tip: 'Én hard økt i uka de første ukene, så bygger du opp.' });
-    return { monday: mon, days, need, avgSleep, sessions: placed, hard: hard.size, goal, fitness: fit.level, fitnessTop: fit.top || null, weeksLogged, source: adv ? 'logg' : 'profil', tips, focus, prehab, phase, phaseAuto, deload };
+    return { monday: mon, days, need, avgSleep, sessions: placed, hard: hard.size, recN, recH, own, goal, fitness: fit.level, fitnessTop: fit.top || null, weeksLogged, source: adv ? 'logg' : 'profil', tips, focus, prehab, phase, phaseAuto, deload };
   }
 
   // ---------- Helhetlig vurdering ----------
@@ -2501,6 +2539,8 @@
     try { const S = computeState(st, t); ratio = S && S.load ? S.load.ratio : null; } catch (e) { ratio = null; }
     if (ratio != null && ratio > 1.5) L.push({ warn: true, text: 'Belastningen har økt brått den siste uka. Øk heller litt hver uke.' });
     else if (ratio != null && ratio >= 0.8) L.push({ ok: true, text: 'Belastningen øker jevnt, ikke for brått.' });
+    if (ws && Array.isArray(ws.tips) && ws.tips.some((x) => x.key === 'muchhard' || x.key === 'b2b')) L.push({ warn: true, text: 'Ukeplanen er hardere enn kroppen er klar for nå. Se tipsene under uka.' });
+    else if (ws && Array.isArray(ws.tips) && ws.tips.some((x) => x.key === 'less' || x.key === 'fewhard')) L.push({ text: 'Ukeplanen er lettere enn målet ditt tilsier. Øk gradvis.' });
     if (ws && ws.deload) L.push({ text: 'Denne uka er en avlastningsuke etter tre uker med økende belastning.' });
     if (ss.length >= 6 && !ss.some((s) => s.type === 'styrke')) L.push({ warn: true, text: 'Ingen styrkeøkter de siste fire ukene. Styrke og bevegelighet forebygger skader.' });
     if (sg.injuries) L.push({ warn: true, text: 'Du har en aktiv skade. Tilpass øktene, og ikke tren gjennom smerte.' });

@@ -49,6 +49,7 @@
   const HEART = '<svg class="hk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.6-9.3-9.6C1.6 7 4 4 7.2 4c2 0 3.6 1.1 4.8 2.9C13.2 5.1 14.8 4 16.8 4 20 4 22.4 7 21.3 10.7c-1.5 5-9.3 9.6-9.3 9.6z"/></svg>';
   // Egne symboler i stedet for emoji: tynne konturer i samme stil som fanelinjen. Farge fra currentColor.
   const GLYPH = {
+    down: '<path d="m7 10 5 5 5-5"/>',
     book: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15.5H5.5A1.5 1.5 0 0 0 4 21z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15.5h5.5A1.5 1.5 0 0 1 20 21z"/>',
     bag: '<rect x="3.5" y="7.5" width="17" height="12" rx="2.2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/>',
     car: '<path d="M5 16.5V12l1.8-4.6A1.5 1.5 0 0 1 8.2 6.5h7.6a1.5 1.5 0 0 1 1.4.9L19 12v4.5z"/><path d="M5 12h14"/><circle cx="8" cy="16.5" r="1.8"/><circle cx="16" cy="16.5" r="1.8"/>',
@@ -173,7 +174,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '176'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '177'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -4065,7 +4066,9 @@
   const WS_IC = { skole: 'book', jobb: 'bag', reise: 'car', jobbreise: 'plane', hendelse: 'party', trening: 'strength', fritid: 'mood' };
   const WS_LOAD = { hard: 'Hard', moderat: 'Middels', lett: 'Rolig', hvile: 'Hvile' };
   const WS_T0 = 5 * 60, WS_T1 = 24 * 60;
-  const WS = { week: null, edit: null, setup: null, tplPick: null, range: 'denne' };
+  const WS = { week: null, edit: null, setup: null, tplPick: null, range: 'denne', scope: 'uke' };
+  const WS_SETS = [['hard', 'Hard', 'Tunge løft, harde intervaller, sparring eller kamp.'], ['moderat', 'Middels', 'En vanlig økt i jevnt tempo.'],
+    ['lett', 'Rolig', 'Teknikk, rolig kondisjon eller bevegelighet.'], ['hvile', 'Hvile', 'Ingen trening. En gåtur og litt tøying er fint.']];
 
   const wsM = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
   const wsPct = (t, end) => {
@@ -4179,10 +4182,14 @@
     const stats = `<div class="ws-stats">${stat(`${fmt(r.avgSleep, 1)} ${esc(tr('t'))}`, `${tr('søvn, mål')} ${fmt(r.need.target, 1)}`, r.avgSleep < r.need.min)}
       ${stat(r.sessions, 'økter')}${stat(r.hard, 'harde')}${stat(r.days.filter((d) => d.load === 'hvile').length, 'hviledager')}</div>`;
     const axis = `<div class="ws-axis" aria-hidden="true"><span></span><span class="ws-ticks">${[6, 9, 12, 15, 18, 21].map((h) => `<i style="left:${wsPct(String(h).padStart(2, '0') + ':00')}%">${String(h).padStart(2, '0')}</i>`).join('')}</span><span></span></div>`;
-    const rows = r.days.map((d, i) => `<button type="button" class="ws-row${d.date === today() ? ' today' : ''}" data-open-sheet="ws-day" data-id="${i}" style="--i:${i}">
-      <span class="ws-dn">${esc(tr(WS_DS[i]))}<small>${Number(d.date.slice(8))}.</small></span>
-      <span class="ws-mid">${wsTrack(d, d.date === today())}<span class="ws-line">${wsDayLine(d)}</span></span>
-      <span class="ws-load l-${d.load}">${esc(tr(d.comp ? 'Kamp' : d.phase === 'taper' && d.load !== 'hvile' ? 'Ned' : WS_LOAD[d.load]))}</span></button>`).join('');
+    // Raden: trykk på dagen for å se og endre tidene, trykk på merket for å velge hvor hard dagen skal være.
+    const rows = r.days.map((d, i) => `<div class="ws-row${d.date === today() ? ' today' : ''}" style="--i:${i}">
+      <button type="button" class="ws-rb" data-open-sheet="ws-day" data-id="${i}"><span class="ws-dn">${esc(tr(WS_DS[i]))}<small>${Number(d.date.slice(8))}.</small></span>
+      <span class="ws-mid">${wsTrack(d, d.date === today())}<span class="ws-line">${wsDayLine(d)}</span></span></button>
+      ${d.comp ? `<span class="ws-load l-${d.load}">${esc(tr('Kamp'))}</span>`
+        : `<button type="button" class="ws-load l-${d.load}${d.set ? ' set' : ''}" data-open-sheet="ws-load" data-id="${i}" aria-label="${esc(tr(WS_DAYN[i]))}: ${esc(tr(WS_LOAD[d.load]))}. ${esc(tr('Endre'))}">${esc(tr(d.phase === 'taper' && d.load !== 'hvile' && !d.set ? 'Ned' : WS_LOAD[d.load]))}${glyph('down')}</button>`}</div>`).join('');
+    const editBar = `<div class="ws-edit"><span>${esc(tr(r.own ? 'Du har valgt dagene selv' : 'Forslag fra appen'))}<small>${esc(tr('Trykk på Hard, Middels, Rolig eller Hvile for å endre en dag.'))}</small></span>
+      ${r.own ? `<button type="button" class="pill" data-action="ws-auto">${esc(tr('Tilbake til forslaget'))}</button>` : ''}</div>`;
     const legend = [['sleep', 'Søvn', 'moon'], ['k-skole', 'Skole/jobb', 'book'], ['k-reise', 'Reise', 'car'], ['k-hendelse', 'Hendelse', 'party'], ['k-trening', 'Trening', 'strength'], ['meal', 'Måltid', 'food']]
       .map(([c, l]) => `<span class="ws-lg"><i class="${c}"></i>${esc(tr(l))}</span>`).join('');
     const tips = r.tips.map((x) => `<li class="pat-row${x.warn ? ' warn' : ''}"><span class="pat-ic" aria-hidden="true">${glyph(x.key === 'sleep' ? 'moon' : x.warn ? 'alert' : 'bulb')}</span>
@@ -4194,8 +4201,8 @@
       ${evFocusHtml(r)}
       ${prec}
       ${stats}
-      <section class="card ws-board">${axis}${rows}<div class="ws-legend">${legend}</div>
-        <p class="tiny muted ws-hint">${esc(tr('Trykk på en dag for å se hele dagen og endre den.'))}</p></section>
+      <section class="card ws-board">${editBar}${axis}${rows}<div class="ws-legend">${legend}</div>
+        <p class="tiny muted ws-hint">${esc(tr('Trykk på en dag for å se hele dagen og endre tidene.'))}</p></section>
       ${tips ? `<ul class="pat-list ws-tips">${tips}</ul>` : ''}
       ${holiHtml(r)}
       <button type="button" class="btn block" data-action="ws-plan">${glyph('calendar')} ${esc(tr('Legg øktene inn i planen'))}</button>
@@ -4311,6 +4318,22 @@
     });
   }
 
+  // ---------- Ark: hvor hard dagen skal være ----------
+  function wsLoadBody() {
+    const i = WS.loadDay;
+    const mon = wsMonday();
+    const r = wsCompute(mon);
+    const d = r.days[i];
+    const cur = d.set || 'auto';
+    const opt = (v, l, sub, cls) => `<button type="button" class="ws-lopt${cur === v ? ' on' : ''}" data-action="ws-load-set" data-id="${v}">
+      <span class="ws-load l-${cls}">${esc(tr(l))}</span><small>${esc(tr(sub))}</small><i class="ws-lchk" aria-hidden="true">${cur === v ? glyph('ok') : ''}</i></button>`;
+    const auto = r.own ? `${tr('Appen velger ut fra resten av uka.')}` : `${tr('Nå')}: ${tr(WS_LOAD[d.load])}. ${tr('Ut fra mål, grunnform og treningsloggen.')}`;
+    return `<p class="muted small" style="margin-top:0">${esc(tr('Velg selv hvor hard dagen skal være. Appen finner en økt som passer, og sier fra hvis uka blir for hard eller for lett.'))}</p>
+      <div class="ws-lopts">${WS_SETS.map(([v, l, sub]) => opt(v, l, sub, v)).join('')}${opt('auto', 'Forslag', auto, 'auto')}</div>
+      <p class="nf-q">${esc(tr('Gjelder'))}</p>
+      <div class="pq">${[['uke', 'Bare denne uka'], ['normal', 'Alle uker']].map(([v, l]) => `<button type="button" class="pk-c${WS.scope === v ? ' on' : ''}" data-action="ws-scope" data-id="${v}"><span>${esc(tr(l))}</span></button>`).join('')}</div>`;
+  }
+
   // ---------- Ark: maler ----------
   function wsSaveBody() {
     const ideas = ['Skoleuke', 'Jobbuke', 'Ferieuke', 'Eksamensuke', 'Reiseuke', 'Konkurranseuke'];
@@ -4345,6 +4368,11 @@
       return [`${tr(WS_DAYN[i])} ${shortDate(PC.addDays(mon, i), { day: 'numeric', month: 'short' })}`, `<div id="ws-sheet">${wsDayBody()}</div>`];
     }
     if (kind === 'ws-setup') { WS.setup = wsSetupInit(); WS.first = extra === 'first'; return [tr(WS.first ? 'Lag din normale uke' : 'Din normale uke'), `<div id="ws-sheet">${wsSetupBody()}</div>`]; }
+    if (kind === 'ws-load') {
+      const i = Number(extra) || 0;
+      WS.loadDay = i;
+      return [`${tr(WS_DAYN[i])} ${shortDate(PC.addDays(wsMonday(), i), { day: 'numeric', month: 'short' })}`, `<div id="ws-sheet">${wsLoadBody()}</div>`];
+    }
     if (kind === 'ws-save') return [tr('Lagre som mal'), `<div id="ws-sheet">${wsSaveBody()}</div>`];
     if (kind === 'ws-apply') { WS.tplPick = null; return [tr('Bruk på flere uker'), `<div id="ws-sheet">${wsApplyBody()}</div>`]; }
     return null;
@@ -4378,6 +4406,30 @@
       if (tab === 'plan') tab = 'innsjekk'; sub = 'plan'; render();
       setTimeout(() => { const el = $('#phase-sec'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
       return;
+    }
+    if (action === 'ws-scope') { WS.scope = id; wsPaint(wsLoadBody); return; }
+    if (action === 'ws-load-set') {
+      const i = WS.loadDay;
+      const src = wsSource(mon);
+      const r = wsCompute(mon);
+      const days = wsClone(src.days || wsDefaults());
+      // Første gang en dag endres, låses resten av uka slik den er nå, så ingen økter flytter seg av seg selv.
+      if (!days.some((d) => d && d.set)) r.days.forEach((d, k) => { if (!d.comp && days[k]) days[k].set = d.load; });
+      if (id === 'auto') delete days[i].set; else days[i].set = id;
+      if (WS.scope === 'normal') {
+        state.normalWeek = Object.assign({}, state.normalWeek || {}, { days, at: Date.now() });
+        if (state.weekPlans && state.weekPlans[mon]) { state.weekPlans = Object.assign({}, state.weekPlans); delete state.weekPlans[mon]; }
+      } else wsSaveWeek(mon, days, src.kind === 'mal' ? src.name : '');
+      touch(); closeSheet(); render();
+      const lab = id === 'auto' ? tr('Forslag') : tr(WS_LOAD[id]);
+      toast(`${tr(WS_DAYN[i])}: ${lab}${WS.scope === 'normal' ? ` · ${tr('alle uker')}` : ''}`);
+      return;
+    }
+    if (action === 'ws-auto') {
+      const strip = (o) => (o && Array.isArray(o.days) ? Object.assign({}, o, { days: o.days.map((d) => { const x = Object.assign({}, d); delete x.set; return x; }) }) : o);
+      if (state.weekPlans && state.weekPlans[mon]) state.weekPlans = Object.assign({}, state.weekPlans, { [mon]: strip(state.weekPlans[mon]) });
+      else if (state.normalWeek) state.normalWeek = strip(state.normalWeek);
+      touch(); toast(tr('Uka følger forslaget igjen')); render(); return;
     }
     if (action === 'ws-reset') {
       if (state.weekPlans) { state.weekPlans = Object.assign({}, state.weekPlans); delete state.weekPlans[mon]; }

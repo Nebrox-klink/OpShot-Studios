@@ -3678,11 +3678,12 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .ws-stat b { font-size: 18px; } .ws-stat span { font-size: 11px; color: var(--muted); line-height: 1.2; }
 .ws-stat.warn b { color: var(--red); }
 .ws-board { padding: 12px 12px 10px; }
-.ws-axis, .ws-row { display: grid; grid-template-columns: 38px 1fr 58px; gap: 8px; align-items: center; }
+.ws-axis, .ws-row { display: grid; grid-template-columns: 38px 1fr 70px; gap: 8px; align-items: center; }
 .ws-ticks { position: relative; height: 14px; }
 .ws-ticks i { position: absolute; transform: translateX(-50%); font-style: normal; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.ws-row { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; padding: 8px 0; border-top: 1px solid var(--line); cursor: pointer; animation: wsIn .5s ease both; animation-delay: calc(var(--i) * 50ms); }
-.ws-row:active { background: var(--surface-2); }
+.ws-row { grid-template-columns: 1fr 70px; padding: 8px 0; border-top: 1px solid var(--line); animation: wsIn .5s ease both; animation-delay: calc(var(--i) * 50ms); }
+.ws-rb { display: grid; grid-template-columns: 38px 1fr; gap: 8px; align-items: center; min-width: 0; width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; padding: 0; cursor: pointer; border-radius: 10px; }
+.ws-rb:active { background: var(--surface-2); }
 .ws-row.today .ws-dn { color: var(--accent); }
 @keyframes wsIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
 .ws-dn { font-weight: 800; font-size: 14px; display: flex; flex-direction: column; line-height: 1.1; }
@@ -4345,3 +4346,21 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .af-acts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
 .af-acts input { min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 15px; }
 .af-tag { display: inline-block; margin-right: 6px; padding: 2px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 700; vertical-align: 2px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+
+/* Ukestruktur: velg selv hvor hard dagen er */
+button.ws-load { border: 0; font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 1px; padding: 6px 4px 6px 8px; min-height: 30px; }
+button.ws-load .glyph { width: 13px; height: 13px; margin: 0 -1px 0 0; opacity: .7; }
+button.ws-load.set { box-shadow: inset 0 0 0 1.5px currentColor; }
+button.ws-load:active { transform: scale(.95); }
+.ws-edit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; margin: 0 0 10px; }
+.ws-edit > span { flex: 1 1 200px; display: flex; flex-direction: column; font-weight: 700; font-size: 13.5px; min-width: 0; }
+.ws-edit small { font-weight: 500; font-size: 12px; color: var(--muted); line-height: 1.3; }
+.ws-edit .pill { flex: none; cursor: pointer; }
+.ws-lopts { display: flex; flex-direction: column; gap: 8px; }
+.ws-lopt { display: grid; grid-template-columns: 76px 1fr 22px; gap: 10px; align-items: center; width: 100%; text-align: left; font-family: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; cursor: pointer; }
+.ws-lopt.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.ws-lopt .ws-load { justify-self: start; font-size: 12px; }
+.ws-lopt small { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.ws-lchk { color: var(--accent); display: flex; justify-content: center; }
+.ws-lchk .glyph { width: 18px; height: 18px; }
+.ws-load.l-auto { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--ink); }

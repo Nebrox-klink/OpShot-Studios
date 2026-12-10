@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v177 Ukestruktur: Velg selv hvor hard hver dag er (Hard, Middels, Rolig, Hvile eller appens forslag) ved å trykke på merket til høyre. Gjelder denne uka eller alle uker, og «Tilbake til forslaget» nullstiller. Appen finner en økt som passer, og nye tips sier fra om to harde dager på rad, flere harde økter enn grunnformen tåler (med søvn og mat), ingen hviledag, eller for lite trening og for få harde økter i forhold til målet. Helhetlig vurdering følger med.
 - v176 Moderator: «Matoppføringer som ser feil ut» tar også med retter under Mine retter (energi per porsjon). Slett fjerner retten og den fra Nylig brukt. Rett skalerer alle ingrediensmengdene så én porsjon får riktig kcal. Rettingen holder mot eldre kopier, men ikke over endringer brukeren gjør i retten etterpå.
 - v175 Moderator: «Matoppføringer som ser feil ut» finner enkeltoppføringer over 2000 (eller 1500) kcal hos alle brukere. Slett, eller skriv riktig kcal så skaleres vekten. Rettingene lagres i db.foodFixes og brukes ved hver synk, så en eldre kopi fra telefonen ikke tar dem tilbake.
 - v174 Matbilde: AI-ens gram gjelder for ferdig mat (ikke «1 pose»/«1 pakke», som ga flere tusen kcal for kylling og ris). Bilde av mat i ingrediensliste-flyten behandles som mat og brukeren får beskjed. Ny modus «Bilde av hele retten» (gryte, langpanne, pizza) med anslag og porsjoner. Ingredienslisten er merket «kun for skrevne ingredienslister».

@@ -442,4 +442,32 @@ test('rundetimer: forberedelse, runder, pauser, varsel og ferdig', () => {
   assert.deepEqual(PC.roundCfg({ rounds: 999, work: 'x' }), { rounds: 50, work: 180, rest: 60, warn: 10, prep: 10 });
 });
 
+test('ukestruktur: utøveren velger dagene selv, og tipsene sier fra om balansen', () => {
+  const st = { athlete: { birthYear: 2000, goal: 'prestasjon' }, sessions: [], profile: {} };
+  const base = Array.from({ length: 7 }, (_, i) => ({ wake: '07:00', bed: '23:00', blocks: i < 5 ? [{ kind: 'jobb', from: '08:00', to: '16:00' }] : [] }));
+  const ws = (days) => PC.weekStructure(st, { today: '2026-12-10', monday: '2026-12-07', days });
+  const r0 = ws(base);
+  assert.equal(r0.own, false);
+  // Valgt hvile blir hvile, valgt hard blir hard, og en økt som er valgt rolig er rolig.
+  const sets = ['hard', 'hvile', 'lett', 'hvile', 'moderat', 'hard', 'hvile'];
+  const r1 = ws(base.map((d, i) => Object.assign({}, d, { set: sets[i] })));
+  assert.deepEqual(r1.days.map((d) => d.load), sets);
+  assert.ok(r1.days[2].items[0].rpe <= 4);
+  assert.equal(r1.tips.some((x) => x.warn), false);
+  // For mange harde dager, og to på rad: advarsel.
+  const r2 = ws(base.map((d, i) => Object.assign({}, d, { set: i < 4 ? 'hard' : 'hvile' })));
+  assert.ok(r2.tips.some((x) => x.key === 'b2b'));
+  assert.ok(r2.tips.some((x) => x.key === 'muchhard'));
+  // For lite trening i forhold til målet: øk gradvis. Ingen harde: legg til.
+  const r3 = ws(base.map((d, i) => Object.assign({}, d, { set: i === 0 ? 'lett' : 'hvile' })));
+  assert.ok(r3.tips.some((x) => x.key === 'less'));
+  const r4 = ws(base.map((d, i) => Object.assign({}, d, { set: i % 2 ? 'hvile' : 'lett' })));
+  assert.ok(r4.tips.some((x) => x.key === 'fewhard'));
+  // Hver dag trening: ingen hviledag.
+  assert.ok(ws(base.map((d) => Object.assign({}, d, { set: 'moderat' }))).tips.some((x) => x.key === 'norest'));
+  // En hviledag på en dag med fast trening fjerner treningen.
+  const fx = base.map((d, i) => (i === 1 ? Object.assign({}, d, { blocks: d.blocks.concat({ kind: 'trening', from: '18:00', to: '19:30', title: 'Lag' }), set: 'hvile' }) : d));
+  assert.equal(ws(fx).days[1].items.length, 0);
+});
+
 console.log(`\n${passed} tester bestått`);
