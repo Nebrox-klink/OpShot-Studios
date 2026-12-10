@@ -4783,5 +4783,16 @@ window.PC_I18N_DATA = {
     ["søvn","sleep","sueño","san","Schlaf"],
     ["Start med din normale uke. Tar ett minutt.","Start with your normal week. Takes one minute.","Empieza con tu semana normal. Lleva un minuto.","Počni sa svojim uobičajenim tjednom. Traje jednu minutu.","Starte mit deiner normalen Woche. Dauert eine Minute."],
     ["Trykk for å se dagene og flytte ting rundt","Tap to see the days and move things around","Toca para ver los días y mover cosas","Dodirni da vidiš dane i premjestiš stvari","Tippe, um die Tage zu sehen und Dinge zu verschieben"],
+    ["Din coach","Your coach","Tu entrenador","Tvoj trener","Dein Coach"],
+    ["Tester og fremgang","Tests and progress","Tests y progreso","Testovi i napredak","Tests und Fortschritt"],
+    ["Koble til coach","Connect a coach","Conectar entrenador","Poveži trenera","Coach verbinden"],
+    ["aktivt mål","active goal","objetivo activo","aktivan cilj","aktives Ziel"],
+    ["aktive mål","active goals","objetivos activos","aktivna cilja","aktive Ziele"],
+    ["Hva vil du nå?","What do you want to reach?","¿Qué quieres lograr?","Što želiš postići?","Was willst du erreichen?"],
+    ["Ta første test","Take your first test","Haz tu primer test","Napravi prvi test","Ersten Test machen"],
+    ["tester bedre","tests improved","tests mejores","testova bolje","Tests besser"],
+    ["økt i uka","session this week","sesión esta semana","trening ovaj tjedan","Einheit diese Woche"],
+    ["økter i uka","sessions this week","sesiones esta semana","treninga ovaj tjedan","Einheiten diese Woche"],
+    ["Søvn, skole, trening","Sleep, school, training","Sueño, estudios, entreno","San, škola, trening","Schlaf, Schule, Training"],
   ]
 };

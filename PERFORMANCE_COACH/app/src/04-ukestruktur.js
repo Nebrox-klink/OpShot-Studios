@@ -45,7 +45,7 @@
     const r = wsCompute(weekStartOf(t));
     const bars = r.days.map((d, i) => `<i class="l-${d.load}${d.date === t ? ' now' : ''}" style="--i:${i}"></i>`).join('');
     return { body: `<span class="fh-wk" aria-hidden="true">${bars}</span>`,
-      foot: evCapFoot() || (state.normalWeek ? `<b>${r.sessions}</b><small>${esc(tr(r.sessions === 1 ? 'økt' : 'økter'))}</small>` : `<b>${esc(tr('Ny'))}</b><small>${esc(tr('Lag uka'))}</small>`) };
+      foot: evCapFoot() || (state.normalWeek ? `<b>${r.sessions}</b><small>${esc(tr(r.sessions === 1 ? 'økt i uka' : 'økter i uka'))}</small>` : `<b>${esc(tr('Lag uka'))}</b><small>${esc(tr('Søvn, skole, trening'))}</small>`) };
   }
 
   // En dag som en tidslinje fra 05 til 24: søvn i endene, faste ting, trening og måltider.

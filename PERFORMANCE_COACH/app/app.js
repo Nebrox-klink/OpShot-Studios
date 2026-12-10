@@ -172,7 +172,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '172'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '173'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -3502,33 +3502,33 @@
       <span class="fh-wt"><b>${esc(tr('INNSJEKK'))}</b><span>${!done ? esc(tr('Ikke gjort i dag')) : avg != null ? `${esc(tr('Snitt'))} ${avg}` : esc(tr('Gjort i dag'))}</span></span>
       ${streak >= 2 ? `<span class="fh-gold">${streak} ${esc(tr('DAGER'))}</span>` : ''}</button>`;
     // Kapsler: det som bare følges opp her (coach, mål, tester, ukestruktur).
-    const cap = (cls, attr, label, body, foot, badge) => `<button type="button" class="fh-cap ${cls}" ${attr}><span class="fh-chip">${esc(tr(label))}</span>${body}<span class="fh-foot">${foot}</span>${badge || ''}</button>`;
+    const cap = (cls, attr, label, body, foot, badge) => `<button type="button" class="fh-cap ${cls}" ${attr}><span class="fh-chip">${esc(tr(label)).replace('Ukestruktur', 'Uke\u00adstruktur')}</span>${body}<span class="fh-foot">${foot}</span>${badge || ''}</button>`;
     const coachAttr = unread ? (coaches.filter((x) => x.unread).length > 1 ? 'data-open-sheet="chats"' : `data-action="chat-open" data-id="${esc(c0.linkId)}"`) : 'data-sub="folgere"';
     const coachCap = c0
-      ? cap('c-coach', coachAttr, 'Coach', `<span class="fh-ava"><span>${esc(initialsOf(c0.person))}</span><i class="${unread ? 'on' : ''}"></i></span>`,
+      ? cap('c-coach', coachAttr, 'Din coach', `<span class="fh-ava"><span>${esc(initialsOf(c0.person))}</span><i class="${unread ? 'on' : ''}"></i></span>`,
         `<b>${esc(String(c0.person).split(/\s+/)[0])}</b><small>${esc(tr(unread ? (unread === 1 ? 'Ny melding' : 'Nye meldinger') : coaches.length > 1 ? `${coaches.length} coacher` : 'Tilkoblet'))}</small>`,
         unread ? `<b class="fh-badge">${unread > 9 ? '9+' : unread}</b>` : '')
-      : cap('c-coach', 'data-sub="folgere"', 'Coach', `<span class="fh-ava none">${glyph('adduser')}</span>`, `<b>${esc(tr('Ingen'))}</b><small>${esc(tr('Koble til'))}</small>`);
+      : cap('c-coach', 'data-sub="folgere"', 'Din coach', `<span class="fh-ava none">${glyph('adduser')}</span>`, `<b>${esc(tr('Ingen'))}</b><small>${esc(tr('Koble til coach'))}</small>`);
     const goals = state.goals.filter((g) => !g.done);
     const allG = state.goals.length, doneG = allG - goals.length;
     const inj = state.injuries.filter((i) => i.status !== 'gjenopptatt');
     const gp = allG ? doneG / allG : 0;
     // Mål og progresjon: et bilde av 3D-figuren, med en tynn ring som viser hvor mange mål som er fullført.
-    const goalCap = cap('c-goal', 'data-sub="mal"', 'Mål',
+    const goalCap = cap('c-goal', 'data-sub="mal"', 'Mål og skader',
       `<span class="fh-fig"><span class="fh-spin ${state.athlete.sex === 'kvinne' ? 'k' : 'm'}" aria-hidden="true"></span>${allG ? `<i class="fh-fig-p" style="--p:${Math.round(gp * 100)}%"></i>` : ''}</span>`,
-      `<b>${goals.length}</b><small>${esc(tr(goals.length === 1 ? 'aktivt' : 'aktive'))}</small>`,
+      allG || inj.length ? `<b>${goals.length}</b><small>${esc(tr(goals.length === 1 ? 'aktivt mål' : 'aktive mål'))}</small>` : `<b>${esc(tr('Sett mål'))}</b><small>${esc(tr('Hva vil du nå?'))}</small>`,
       inj.length ? `<span class="fh-inj" title="${esc(tr('Skader'))}"><i></i>${inj.length}</span>` : '');
     const tests = (state.tests || []).filter((x) => PC.TESTS[x.test] && Number(x.value) > 0).sort((x, y) => x.date.localeCompare(y.date));
     const trs = [...new Set(tests.map((x) => x.test))].map(testTrend).filter((x) => x && x.d != null);
     const nUp = trs.filter((x) => x.good).length;
     const lt = tests[tests.length - 1];
     const tSeries = lt ? tests.filter((x) => x.test === lt.test).slice(-8).map((x) => Number(x.value)) : [];
-    const testCap = cap('c-test', 'data-sub="progresjon"', 'Tester',
+    const testCap = cap('c-test', 'data-sub="progresjon"', 'Tester og fremgang',
       `<span class="fh-spark">${tSeries.length > 1 ? sparkline(tSeries) : glyph('trend')}</span>`,
-      trs.length ? `<b>${nUp}/${trs.length}</b><small>${esc(tr('bedre'))}</small>` : lt ? `<b>${fmt(Number(lt.value), 2)}</b><small>${esc(PC.TESTS[lt.test].unit)}</small>` : `<b>–</b><small>${esc(tr('Ny test'))}</small>`);
+      trs.length ? `<b>${nUp}/${trs.length}</b><small>${esc(tr('tester bedre'))}</small>` : lt ? `<b>${fmt(Number(lt.value), 2)}</b><small>${esc(PC.TESTS[lt.test].unit)}</small>` : `<b>${esc(tr('Ny'))}</b><small>${esc(tr('Ta første test'))}</small>`);
     // Ukestruktur: en liten ukestripe med dagens belastning. Vekt ligger som eget kort lenger ned.
     const wsc = wsCapHtml();
-    const weekCap = cap('c-wk', 'data-sub="ukestruktur"', 'Uka', wsc.body, wsc.foot);
+    const weekCap = cap('c-wk', 'data-sub="ukestruktur"', 'Ukestruktur', wsc.body, wsc.foot);
     const thisWeek = !Plan.athleteId && Plan.week === weekStartOf(t) && Plan.loadedKey === Plan.key();
     const wk = thisWeek ? Plan.items.filter((x) => x.kind !== 'notat') : [];
     // Ukeprogresjon
@@ -3544,7 +3544,7 @@
       <span class="fh-pct${pct === 100 ? ' full' : ''}">${pct == null ? esc(tr('Planlegg')) : pct + '%'}</span></button>`;
     return `<section class="fh">
       <div class="fh-pills">${ckPill}${wave}</div>
-      <div class="fh-caps">${coachCap}${goalCap}${testCap}${weekCap}</div>
+      <div class="fh-caps named">${coachCap}${goalCap}${testCap}${weekCap}</div>
       ${weekCard}</section>`;
   }
 
@@ -4102,7 +4102,7 @@
     const r = wsCompute(weekStartOf(t));
     const bars = r.days.map((d, i) => `<i class="l-${d.load}${d.date === t ? ' now' : ''}" style="--i:${i}"></i>`).join('');
     return { body: `<span class="fh-wk" aria-hidden="true">${bars}</span>`,
-      foot: evCapFoot() || (state.normalWeek ? `<b>${r.sessions}</b><small>${esc(tr(r.sessions === 1 ? 'økt' : 'økter'))}</small>` : `<b>${esc(tr('Ny'))}</b><small>${esc(tr('Lag uka'))}</small>`) };
+      foot: evCapFoot() || (state.normalWeek ? `<b>${r.sessions}</b><small>${esc(tr(r.sessions === 1 ? 'økt i uka' : 'økter i uka'))}</small>` : `<b>${esc(tr('Lag uka'))}</b><small>${esc(tr('Søvn, skole, trening'))}</small>`) };
   }
 
   // En dag som en tidslinje fra 05 til 24: søvn i endene, faste ting, trening og måltider.
