@@ -172,7 +172,6 @@
   let adminReset = null;
   let adminQuery = '';
   let syncTimer = null;
-  let pendingTimer = null;
   let afterSubmit = null;
   const APP_VERSION = '178'; // samme tall som VERSION i sw.js
 
@@ -3640,7 +3639,6 @@
       ${tips ? `<ul class="pat-list">${tips}</ul>` : `<p class="small muted">${esc(tr('Nervesystemet ser ut til å henge med. Fortsett med høyst tre tunge økter i uka og 48 timer imellom.'))}</p>`}</section>`;
   }
   // Ukestruktur: hva de siste fire ukene viser, og en foreslått uke som kan legges rett inn i planen.
-  const ADV_LBL = { hard: 'Hard', moderat: 'Moderat', lett: 'Rolig', hvile: 'Hvile' };
   const ADV_DAYS = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
   function adviceCardHtml() {
     if (isFollower()) return '';
@@ -3851,12 +3849,6 @@
   // Lys turkis = litt, neonblå = mye. Gult stiplet = forsømt i forhold til målet. Rødt = skade.
   const trendIc = (d) => d > 0 ? '<svg class="pf-tr up" viewBox="0 0 12 12" aria-label="Opp"><path d="M6 2.5 10 7H2z" fill="currentColor"/></svg>'
     : d < 0 ? '<svg class="pf-tr down" viewBox="0 0 12 12" aria-label="Ned"><path d="M6 9.5 2 5h8z" fill="currentColor"/></svg>' : '';
-  const LOW_WHY = {
-    hjerne: 'Søvn og stress trekker ned. Hvile gjør at kroppen faktisk blir sterkere.',
-    hjerte: 'Lite kondisjon siste uker. Legg inn 2 rolige turer i uka.', mage: 'Lite magetrening. 10 minutter core etter to økter i uka holder.',
-    core: 'Lite coretrening. Planke og sidehev etter økta holder.', legger: 'Leggene blir sjelden trent. Tåhev etter løping eller styrke.',
-  };
-  const FIG_KEYS_UI = ['nakke', 'skuldre', 'bryst', 'armer', 'underarmer', 'mage', 'core', 'rygg', 'korsrygg', 'sete', 'lar', 'baklar', 'legger', 'hjerte'];
   // 3D-anatomi: muskelgruppene i 3D-modellen og hvilke områder i appen de svarer til.
   const AN_UNITS = {
     shoulders: { r: ['skuldre', 'nakke'], n: 'Skuldre og nakke' }, chest: { r: ['bryst'], n: 'Bryst' }, arms: { r: ['armer'], n: 'Armer' },
@@ -5842,7 +5834,6 @@
 
   const SCAN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8V5.5a2 2 0 0 1 2-2H8M16 3.5h2.5a2 2 0 0 1 2 2V8M20.5 16v2.5a2 2 0 0 1-2 2H16M8 20.5H5.5a2 2 0 0 1-2-2V16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 8v8M10 8v8M12.5 8v8M15 8v8M17.5 8v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
   const SOURCE_TEXT = { mvt: 'Matvaretabellen', slv: 'Livsmedelsverket (Sverige)', fdc: 'USDA (USA)', off: 'Open Food Facts', kassal: 'Norsk dagligvare (Kassalapp)', est: 'Estimat for en typisk rett', egen: 'Egen', dish: 'Egen rett' };
-  const NUT = Object.fromEntries(PC.NUTRIENTS.map((x) => [x.k, x]));
 
   const Food = {
     date: null,
