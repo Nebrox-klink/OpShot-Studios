@@ -4735,5 +4735,17 @@ window.PC_I18N_DATA = {
     ["Se hverandres økter i feeden. Bare treningen deles, aldri mat, vekt eller innsjekk.","See each other's sessions in the feed. Only training is shared, never food, weight or check-ins.","Mirad las sesiones de los demás en el feed. Solo se comparte el entrenamiento, nunca comida, peso ni check-ins.","Gledajte treninge jedni drugih u feedu. Dijeli se samo trening, nikad hrana, težina ili prijave.","Seht eure Einheiten gegenseitig im Feed. Nur Training wird geteilt, nie Essen, Gewicht oder Check-ins."],
     ["Nå skal appen bli din","Now let's make the app yours","Ahora la app será tuya","Sad aplikacija postaje tvoja","Jetzt wird die App zu deiner"],
     ["Noen raske trykk om deg, så får du ditt eget energibehov og din første profil.","A few quick taps about you, and you get your own energy needs and your first profile.","Unos toques rápidos sobre ti y obtendrás tus propias necesidades de energía y tu primer perfil.","Nekoliko brzih dodira o tebi i dobivaš vlastite energetske potrebe i prvi profil.","Ein paar schnelle Tipps über dich, und du bekommst deinen eigenen Energiebedarf und dein erstes Profil."],
+    ["Velkommen tilbake","Welcome back","Bienvenido de nuevo","Dobro došli nazad","Willkommen zurück"],
+    ["Bli din beste versjon","Become your best self","Sé tu mejor versión","Postani najbolja verzija sebe","Werde die beste Version von dir"],
+    ["Klar for hard trening","Ready for hard training","Listo para entrenar duro","Spreman za težak trening","Bereit für hartes Training"],
+    ["Vis passord","Show password","Mostrar contraseña","Prikaži lozinku","Passwort anzeigen"],
+    ["Skjul passord","Hide password","Ocultar contraseña","Sakrij lozinku","Passwort verbergen"],
+    ["eller","or","o","ili","oder"],
+    ["Logg trening, form og mat","Log training, form and food","Registra entrenos, forma y comida","Bilježi trening, formu i hranu","Training, Form und Essen erfassen"],
+    ["Følg og planlegg for utøvere","Follow and plan for athletes","Sigue y planifica para atletas","Prati i planiraj za sportaše","Athleten betreuen und planen"],
+    ["Personlig oppfølging av utøvere med Trener","Personal athlete follow-up with Coach","Seguimiento personal de atletas con Entrenador","Lično praćenje sportaša uz Trener","Persönliche Betreuung von Athleten mit Trainer"],
+    ["Utøverne dine får Utøver inkludert.","Your athletes get Athlete included.","Tus atletas tienen Atleta incluido.","Tvoji sportaši dobijaju Sportaš uključeno.","Deine Athleten bekommen Athlet inklusive."],
+    ["Passord: minst 8 tegn. Dataene synkes trygt mellom enhetene dine.","Password: at least 8 characters. Your data syncs securely between your devices.","Contraseña: mínimo 8 caracteres. Tus datos se sincronizan de forma segura entre tus dispositivos.","Lozinka: najmanje 8 znakova. Podaci se sigurno sinhronizuju između tvojih uređaja.","Passwort: mindestens 8 Zeichen. Deine Daten werden sicher zwischen deinen Geräten synchronisiert."],
+    ["8 t 10 min","8 h 10 min","8 h 10 min","8 h 10 min","8 Std. 10 Min."],
   ]
 };

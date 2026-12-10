@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v165 Ny innloggingsskjerm: animert dagsform-ring, flytende feltetiketter, vis passord, rollekort, segmentert Logg inn / Ny konto. Lys og mørk modus.
 - v164 Start som drar folk inn: ny «Om deg»-flyt første gang (ett spørsmål per skjerm, store kort med egne symboler, glidebrytere, energibehovet vokser fram øverst og telles opp til slutt). Rask kartlegging med symbol per område, en linje om hvorfor vi spør, glidebryter med vennlig dom (Sterkt / Godt utgangspunkt / Mye å hente), og en profilring med det som er låst opp til slutt. Kortere og mer fengende intro (7 skjermer, «Kom i gang»). Nye symboler: female, male.
 - v163 Grunnform: områdefargen i kartleggingen bruker nå samme vurdering som grunnformnivået (svar, tall og treningslogg), også hos coachen. Lav grunnform er gul med råd om å bygge seg opp, ikke rød.
 - v162 Lavere terskel: kartleggingen første gang er 8 kjernespørsmål, ett per skjerm, der et trykk går videre (under ett minutt). Resten kan utdypes per område under Oppfølging → Kartlegging ("Svar på N spørsmål til"). Appen spør ikke om nye deler de første 3 dagene. Introen er kortet fra 10 til 8 skjermer.

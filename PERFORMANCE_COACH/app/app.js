@@ -103,6 +103,10 @@
     pause: '<rect x="6.5" y="5.5" width="3.6" height="13" rx="1" fill="currentColor" stroke="none"/><rect x="13.9" y="5.5" width="3.6" height="13" rx="1" fill="currentColor" stroke="none"/>',
     female: '<circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V22M8.5 18.5h7"/>',
     male: '<circle cx="10" cy="14" r="5.5"/><path d="M14 10l6-6M15 4h5v5"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14.5v2.5"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l2.5 2.5M14 9l2 2"/>',
+    eyeoff: '<path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 8.5 4.2 9.5 6-.5.9-1.6 2.5-3.2 3.8M6.3 7.8C4.5 9 3.2 10.8 2.5 12c1 1.8 4.5 6 9.5 6 1.6 0 3-.4 4.3-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
     heart: '<path d="M12 20s-7.5-4.5-8.8-9.4C2.4 7.2 4.6 4.5 7.6 4.5c1.9 0 3.4 1 4.4 2.6 1-1.6 2.5-2.6 4.4-2.6 3 0 5.2 2.7 4.4 6.1C19.5 15.5 12 20 12 20z" fill="currentColor" stroke="none"/>',
   };
   // Lange lister (nylig brukt, retter, logg): viser de første tre, resten ligger bak «Vis flere».
@@ -162,7 +166,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '164'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '165'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -451,41 +455,47 @@
 
   function viewAuth() {
     const isReg = authMode === 'register';
-    return `<div class="auth">
-      <img class="logo" src="tenata-192.png" alt="">
-      <h1>Tenata</h1>
-      <p class="lead">Dagsform, belastning og ukeplan. For utøvere og coacher.</p>
-      <div class="auth-lang">${langSelect()}</div>
-      <div class="seg" role="group" aria-label="Velg innlogging">
-        <button type="button" data-auth-mode="login" aria-pressed="${!isReg}">Logg inn</button>
-        <button type="button" data-auth-mode="register" aria-pressed="${isReg}">Ny konto</button>
+    const F = (ic, inner) => `<label class="af">${glyph(ic, 'af-ic')}${inner}</label>`;
+    // Dagsform-ringen i toppen: merkevaren i ett bilde. Tallet teller opp, ringen fylles og pulsen går.
+    const R = 64; const C = 2 * Math.PI * R;
+    return `<div class="auth2${isReg ? ' reg' : ''}">
+      <div class="a2-glow" aria-hidden="true"><i></i><i></i></div>
+      <div class="a2-top"><span class="a2-brand"><img src="tenata-192.png" alt="">Tenata</span><div class="auth-lang">${langSelect()}</div></div>
+      <div class="a2-hero" aria-hidden="true">
+        <div class="a2-ring"><svg viewBox="0 0 160 160">
+          <defs><linearGradient id="a2g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb37a"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs>
+          <circle cx="80" cy="80" r="${R}" class="a2-track"/>
+          <circle cx="80" cy="80" r="${R}" class="a2-arc" stroke-dasharray="${C.toFixed(1)}" style="--c:${C.toFixed(1)};--to:${(C * 0.18).toFixed(1)}" transform="rotate(-90 80 80)"/>
+          <polyline class="a2-pulse" points="38,84 56,84 63,70 70,98 78,62 86,92 92,84 122,84"/>
+        </svg><div class="a2-num"><b>82</b><span>${esc(tr('Dagsform'))}</span></div></div>
+        <div class="a2-chips"><span style="--i:0"><em class="g"></em>${esc(tr('Klar for hard trening'))}</span><span style="--i:1">${glyph('sleep')}8 t 10 min</span><span style="--i:2">${glyph('food')}2 640 kcal</span></div>
       </div>
-      <form data-form="auth" novalidate>
-        <label class="field"><span>Brukernavn</span>
-          <input type="text" name="username" autocomplete="username" autocapitalize="none" required placeholder="f.eks. kari_23"></label>
-        ${isReg ? `<label class="field"><span>Navn</span>
-          <input type="text" name="name" autocomplete="name" required maxlength="40"></label>` : ''}
-        <label class="field"><span>Passord</span>
-          <input type="password" name="password" autocomplete="${isReg ? 'new-password' : 'current-password'}" required minlength="8"></label>
-        ${isReg && signupRequired ? `<label class="field"><span>Registreringskode</span>
-          <input type="text" name="signupCode" autocomplete="off" autocapitalize="none" required placeholder="Får du av den som satte opp appen"></label>` : ''}
-        ${isReg ? `<div class="field"><span>Jeg er</span>
-          <div class="chips">
-            <button type="button" class="chip" data-auth-role="utover" aria-pressed="${authRole === 'utover'}">Utøver</button>
-            <button type="button" class="chip" data-auth-role="coach" aria-pressed="${authRole === 'coach'}">Coach</button>
-          </div>
-          <p class="muted small" style="margin-top:6px">${esc({ utover: 'Du logger trening og helse, og velger selv hvem som får se.', coach: `Personlig oppfølging av utøvere med Trener (${CFG.plans.coaching.price}). Utøverne dine får Utøver inkludert.` }[authRole])}</p></div>
-          <label class="row" style="justify-content:flex-start;gap:10px;margin:6px 0 14px;align-items:flex-start;cursor:pointer">
-            <input type="checkbox" name="consent" value="1" style="width:22px;height:22px;flex:none;margin-top:2px">
-            <span class="small">Jeg er minst 13 år. Er jeg under 18, vet en foresatt om kontoen. Jeg godtar <a href="personvern.html" target="_blank" rel="noopener" style="color:var(--accent)">personvern og vilkår</a>.</span>
-          </label>` : ''}
-        <p class="err-text" id="auth-err"></p>
-        <button class="btn block" type="submit">${isReg ? 'Lag konto' : 'Logg inn'}</button>
-      </form>
-      <button class="btn ghost block" style="margin-top:10px" data-action="demo-start">Prøv uten konto</button>
-      <p class="muted small" style="margin-top:18px">Passord: minst 8 tegn. Dataene lagres på serveren du bruker og synkes mellom enhetene dine.
-        Er du under 18 år, bør foresatt være med når dere lager konto og godkjenner tilgang.
-        <a href="personvern.html" target="_blank" rel="noopener" style="color:var(--accent)">Personvern og vilkår</a></p>
+      <div class="a2-copy"><h1>${esc(tr(isReg ? 'Bli din beste versjon' : 'Velkommen tilbake'))}</h1>
+        <p>${esc(tr('Dagsform, belastning og ukeplan. For utøvere og coacher.'))}</p></div>
+      <div class="a2-card">
+        <div class="a2-seg" role="group" aria-label="${esc(tr('Velg innlogging'))}">
+          <button type="button" data-auth-mode="login" aria-pressed="${!isReg}">${esc(tr('Logg inn'))}</button>
+          <button type="button" data-auth-mode="register" aria-pressed="${isReg}">${esc(tr('Ny konto'))}</button><i></i>
+        </div>
+        <form data-form="auth" novalidate>
+          ${F('user', `<input type="text" name="username" autocomplete="username" autocapitalize="none" required placeholder=" " aria-label="${esc(tr('Brukernavn'))}"><span>${esc(tr('Brukernavn'))}</span>`)}
+          ${isReg ? F('users', `<input type="text" name="name" autocomplete="name" required maxlength="40" placeholder=" " aria-label="${esc(tr('Navn'))}"><span>${esc(tr('Navn'))}</span>`) : ''}
+          ${F('lock', `<input type="password" name="password" autocomplete="${isReg ? 'new-password' : 'current-password'}" required minlength="8" placeholder=" " aria-label="${esc(tr('Passord'))}"><span>${esc(tr('Passord'))}</span>
+            <button type="button" class="af-eye" data-pw-toggle aria-label="${esc(tr('Vis passord'))}" aria-pressed="false">${glyph('eye')}</button>`)}
+          ${isReg && signupRequired ? F('key', `<input type="text" name="signupCode" autocomplete="off" autocapitalize="none" required placeholder=" " aria-label="${esc(tr('Registreringskode'))}"><span>${esc(tr('Registreringskode'))}</span>`) : ''}
+          ${isReg ? `<div class="a2-roles" role="group" aria-label="${esc(tr('Jeg er'))}">
+              ${[['utover', 'Utøver', 'Logg trening, form og mat', 'run'], ['coach', 'Coach', 'Følg og planlegg for utøvere', 'users']].map(([v, l, d, g]) => `<button type="button" data-auth-role="${v}" aria-pressed="${authRole === v}">${glyph(g)}<b>${esc(tr(l))}</b><small>${esc(tr(d))}</small></button>`).join('')}
+            </div>
+            <p class="a2-note">${esc({ utover: tr('Du logger trening og helse, og velger selv hvem som får se.'), coach: `${tr('Personlig oppfølging av utøvere med Trener')} (${CFG.plans.coaching.price}). ${tr('Utøverne dine får Utøver inkludert.')}` }[authRole])}</p>
+            <label class="a2-consent"><input type="checkbox" name="consent" value="1"><span class="a2-box">${glyph('ok')}</span>
+              <span>${esc(tr('Jeg er minst 13 år. Er jeg under 18, vet en foresatt om kontoen. Jeg godtar'))} <a href="personvern.html" target="_blank" rel="noopener">${esc(tr('personvern og vilkår'))}</a>.</span></label>` : ''}
+          <p class="err-text" id="auth-err" role="alert"></p>
+          <button class="btn block a2-go" type="submit">${esc(tr(isReg ? 'Lag konto' : 'Logg inn'))}${glyph('right', 'a2-arrow')}</button>
+        </form>
+        <div class="a2-or"><span>${esc(tr('eller'))}</span></div>
+        <button class="btn ghost block a2-demo" data-action="demo-start">${esc(tr('Prøv uten konto'))}</button>
+      </div>
+      <p class="a2-foot">${esc(tr('Passord: minst 8 tegn. Dataene synkes trygt mellom enhetene dine.'))} <a href="personvern.html" target="_blank" rel="noopener">${esc(tr('Personvern og vilkår'))}</a></p>
     </div>`;
   }
 
@@ -11180,6 +11190,8 @@
       return;
     }
     if (t.closest('[data-close]') || (t.matches('[data-close-backdrop]') && e.target === t)) { closeSheet(); return; }
+    const pwBtn = t.closest('[data-pw-toggle]');
+    if (pwBtn) { const i = pwBtn.parentElement.querySelector('input'); const on = i.type === 'password'; i.type = on ? 'text' : 'password'; pwBtn.setAttribute('aria-pressed', String(on)); pwBtn.setAttribute('aria-label', tr(on ? 'Skjul passord' : 'Vis passord')); pwBtn.innerHTML = glyph(on ? 'eyeoff' : 'eye'); return; }
     const authModeBtn = t.closest('[data-auth-mode]');
     if (authModeBtn) { authMode = authModeBtn.dataset.authMode; render(); return; }
     const roleBtn = t.closest('[data-auth-role]');

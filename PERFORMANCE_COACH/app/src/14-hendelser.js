@@ -165,6 +165,8 @@
       return;
     }
     if (t.closest('[data-close]') || (t.matches('[data-close-backdrop]') && e.target === t)) { closeSheet(); return; }
+    const pwBtn = t.closest('[data-pw-toggle]');
+    if (pwBtn) { const i = pwBtn.parentElement.querySelector('input'); const on = i.type === 'password'; i.type = on ? 'text' : 'password'; pwBtn.setAttribute('aria-pressed', String(on)); pwBtn.setAttribute('aria-label', tr(on ? 'Skjul passord' : 'Vis passord')); pwBtn.innerHTML = glyph(on ? 'eyeoff' : 'eye'); return; }
     const authModeBtn = t.closest('[data-auth-mode]');
     if (authModeBtn) { authMode = authModeBtn.dataset.authMode; render(); return; }
     const roleBtn = t.closest('[data-auth-role]');
