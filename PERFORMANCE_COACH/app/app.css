@@ -1746,7 +1746,16 @@ button .glyph:only-child { margin: auto; }
 .sp-stats div { display: flex; flex-direction: column; }
 .sp-stats b { font: 700 18px var(--round); font-variant-numeric: tabular-nums; }
 .sp-stats small { color: var(--muted); font-size: 12px; }
-.sp-stats .sp-sub { font-style: normal; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.sp-load { grid-column: span 2; display: flex !important; flex-direction: row !important; align-items: center; gap: 10px; }
+.sp-lbar { display: inline-flex; gap: 4px; }
+.sp-lbar i { width: 16px; height: 20px; border-radius: 4px; background: rgba(255,255,255,.08); }
+.sp-load.l1 .sp-lbar i.on, .sp-load.l2 .sp-lbar i.on { background: var(--green); }
+.sp-load.l3 .sp-lbar i.on { background: var(--yellow, #e8b931); }
+.sp-load.l4 .sp-lbar i.on { background: var(--accent); }
+.sp-load.l5 .sp-lbar i.on { background: var(--red, #e5484d); }
+.sp-ltx { display: flex; flex-direction: column; }
+.sp-ltx b { font-size: 14px; font-weight: 700; }
+.sp-ltx small { color: var(--muted); font-size: 12px; }
 .sp-foot { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: .5px solid var(--line); }
 .sp-kudos { appearance: none; border: 0; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
   padding: 6px 12px; border-radius: 999px; cursor: pointer; }

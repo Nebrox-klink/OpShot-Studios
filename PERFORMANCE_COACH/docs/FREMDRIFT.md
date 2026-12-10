@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v160 Feed: belastning vises som fem streker som fylles opp (grønn, gul, oransje, rød) med «Belastning» og nivå ved siden av, i stedet for tall og utregning.
 - v159 Topp grunnform deles i nedre sjikt (6–7 tegn) og øvre sjikt (8–9 tegn, bekreftet av loggen), med konkret fokus for hvert tegn som mangler. Tall skrevet med «Annet, skriv selv» (f.eks. 200 knebøy) teller nå som tall. Feeden forklarer belastning: nivå (lett/middels/hard/svært hard økt) og utregning (min × RPE). Dagsform på Hjem: «Klar for HARD trening» og forklaring om at skalaen er anbefalt innsats og belastning på trening.
 - v158 Oversettelser: 1000+ tekster som manglet på engelsk, spansk, serbokroatisk og tysk er lagt inn (Plan, Logg, Oppfølging, Mer, abonnement, coach, tester, faser, forebygging m.m.). Oversetteren blander ikke lenger språk når et kort mønster («Velg {}», «{} av {}») treffer en lang norsk setning. Forebyggingsrådene i ukeplanen og «Mangler mest» for topp grunnform oversettes del for del.
 - v157 Grunnform: skiller topp fra veldig god. Fem ekstra spørsmål (økter og timer i uka, år med jevn trening, konkurransenivå, restitusjon) vises bare for dem som svarer best; topp krever 6 av 9 tegn inkl. logg. Ukeplanen gir flere økter, maks/eksplosiv styrke og egne råd for topp; coach og Kartlegging viser nivå og hva som mangler.
