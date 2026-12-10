@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v175 Moderator: «Matoppføringer som ser feil ut» finner enkeltoppføringer over 2000 (eller 1500) kcal hos alle brukere. Slett, eller skriv riktig kcal så skaleres vekten. Rettingene lagres i db.foodFixes og brukes ved hver synk, så en eldre kopi fra telefonen ikke tar dem tilbake.
 - v174 Matbilde: AI-ens gram gjelder for ferdig mat (ikke «1 pose»/«1 pakke», som ga flere tusen kcal for kylling og ris). Bilde av mat i ingrediensliste-flyten behandles som mat og brukeren får beskjed. Ny modus «Bilde av hele retten» (gryte, langpanne, pizza) med anslag og porsjoner. Ingredienslisten er merket «kun for skrevne ingredienslister».
 - v173 Oppfølging: kapslene har fulle navn (Din coach, Mål og skader, Tester og fremgang, Ukestruktur) på opptil to linjer, og undertekster som sier hva man gjør der (Koble til coach, Hva vil du nå?, Ta første test, Søvn, skole, trening). Under 360 px står kapslene 2 × 2.
 - v172 Plan: kort «Ukestruktur» i ukevisningen med belastningsstripe for uka, kort forklaring og det viktigste funnet. Åpner Ukestruktur i samme uke inne i Plan, med «‹ Plan» tilbake. Lenker videre (kalender, fase) går til Oppfølging.

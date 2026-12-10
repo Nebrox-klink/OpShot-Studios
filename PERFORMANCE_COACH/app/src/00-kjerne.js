@@ -166,12 +166,13 @@
   let authRole = 'utover';
   let signupRequired = false;
   let adminUsers = null;
+  let adminFood = null; // null: ikke hentet, 'loading', eller { min, rows }
   let adminReset = null;
   let adminQuery = '';
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '174'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '175'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 

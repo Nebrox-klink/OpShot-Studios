@@ -167,12 +167,13 @@
   let authRole = 'utover';
   let signupRequired = false;
   let adminUsers = null;
+  let adminFood = null; // null: ikke hentet, 'loading', eller { min, rows }
   let adminReset = null;
   let adminQuery = '';
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '174'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '175'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -5398,6 +5399,7 @@
         <p class="muted small">Trykk på en bruker for å gi Utøver, Toppidrettsutøver eller Trener, endre rolle, gjøre til moderator eller nullstille passord.</p>
         <div class="field" style="margin-top:8px"><input type="search" id="admin-q" placeholder="Søk etter navn eller brukernavn" value="${esc(adminQuery)}" autocomplete="off"></div>
         <div class="list" id="admin-list">${rows}</div>
+        ${adminFoodHtml()}
         <section class="card" style="margin-top:24px"><h3>Nullstill appen</h3>
           <p class="muted small">Sletter alle brukere og alle data unntatt din konto og moderatorene i serveroppsettet. De som er slettet får beskjed om å lage ny bruker når de prøver å logge inn. Kan ikke angres.</p>
           <form data-form="admin-purge" novalidate>
@@ -5427,6 +5429,24 @@
         </section>`;
     },
   };
+
+  // Moderator: matoppføringer med svært høy energi (typisk feil fra bildeanalysen før v174). Slett eller sett riktig kcal.
+  // Rettingen lagres på serveren og gjelder også om telefonen sender en eldre kopi.
+  function adminFoodHtml() {
+    const a = adminFood;
+    const body = a == null ? `<button class="btn block ghost" data-action="admin-food-load" data-min="2000">Finn oppføringer over 2000 kcal</button>`
+      : a === 'loading' ? '<p class="muted">Leter…</p>'
+      : !a.rows.length ? `<p class="small">Ingen oppføringer over ${fmt(a.min, 0)} kcal. Alt ser riktig ut.</p>`
+      : `<div class="af-list">${a.rows.map((r) => { const k = `${r.userId}|${r.id}`; return `<div class="af-row">
+          <div class="af-t"><b>${esc(r.name)}</b><small>${esc(r.user)} (@${esc(r.username)}) · ${esc(r.date)} · ${fmt(r.grams, 0)} g</small></div>
+          <span class="af-k">${fmt(r.kcal, 0)}<small>kcal</small></span>
+          <div class="af-acts"><input type="number" inputmode="numeric" min="1" max="5000" placeholder="Riktig kcal" data-af-kcal="${esc(k)}" aria-label="Riktig energi i kcal">
+            <button class="btn small ghost" data-action="admin-food" data-v="kcal" data-id="${esc(k)}">Rett</button>
+            <button class="btn small danger" data-action="admin-food" data-v="delete" data-id="${esc(k)}">Slett</button></div></div>`; }).join('')}</div>`;
+    return `<section class="card" style="margin-top:24px"><h3>Matoppføringer som ser feil ut</h3>
+      <p class="muted small">Enkeltoppføringer med svært høy energi, ofte fra matbilder før rettingen i v174. Slett, eller skriv riktig kcal så justeres vekten. Brukeren får rettingen ved neste synk.</p>
+      ${body}${a && a.rows ? `<button class="back small" style="margin-top:8px" data-action="admin-food-load" data-min="1500">Vis også over 1500 kcal</button>` : ''}</section>`;
+  }
 
   function weekStartOf(key) {
     const d = new Date(key + 'T12:00:00');
@@ -12192,6 +12212,34 @@
       return;
     } else if (action === 'pro-manage') {
       Billing.manage();
+      return;
+    } else if (action === 'admin-food-load') {
+      adminFood = 'loading'; render();
+      try { adminFood = await api('GET', '/api/admin/food-check?min=' + (Number(btn.dataset.min) || 2000)); } catch (err) { adminFood = null; toast(err.message, true); }
+      render();
+      return;
+    } else if (action === 'admin-food') {
+      const [uid, eid] = String(id).split('|');
+      const row = adminFood && adminFood.rows ? adminFood.rows.find((r) => r.userId === uid && r.id === eid) : null;
+      if (!row) return;
+      let body;
+      if (btn.dataset.v === 'kcal') {
+        const inp = document.querySelector(`[data-af-kcal="${CSS.escape(id)}"]`);
+        const k = Number(inp && inp.value);
+        if (!(k > 0 && k <= 5000)) { toast('Skriv riktig energi i kcal (1–5000)', true); return; }
+        if (!confirm(`Sette «${row.name}» hos ${row.user} (${row.date}) til ${k} kcal i stedet for ${row.kcal}?`)) return;
+        body = { userId: uid, id: eid, action: 'kcal', kcal: k };
+      } else {
+        if (!confirm(`Slette «${row.name}» (${row.kcal} kcal) hos ${row.user}, ${row.date}? Kan ikke angres.`)) return;
+        body = { userId: uid, id: eid, action: 'delete' };
+      }
+      try {
+        await api('POST', '/api/admin/food-check', body);
+        toast(body.action === 'delete' ? 'Oppføringen er slettet' : 'Energien er rettet');
+        adminFood = await api('GET', '/api/admin/food-check?min=' + (adminFood.min || 2000));
+        if (uid === me.id) await pullData();
+      } catch (err) { toast(err.message, true); }
+      render();
       return;
     } else if (action === 'admin-hide') {
       adminReset = null;

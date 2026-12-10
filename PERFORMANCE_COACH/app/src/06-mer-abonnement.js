@@ -430,6 +430,7 @@
         <p class="muted small">Trykk på en bruker for å gi Utøver, Toppidrettsutøver eller Trener, endre rolle, gjøre til moderator eller nullstille passord.</p>
         <div class="field" style="margin-top:8px"><input type="search" id="admin-q" placeholder="Søk etter navn eller brukernavn" value="${esc(adminQuery)}" autocomplete="off"></div>
         <div class="list" id="admin-list">${rows}</div>
+        ${adminFoodHtml()}
         <section class="card" style="margin-top:24px"><h3>Nullstill appen</h3>
           <p class="muted small">Sletter alle brukere og alle data unntatt din konto og moderatorene i serveroppsettet. De som er slettet får beskjed om å lage ny bruker når de prøver å logge inn. Kan ikke angres.</p>
           <form data-form="admin-purge" novalidate>
@@ -459,6 +460,24 @@
         </section>`;
     },
   };
+
+  // Moderator: matoppføringer med svært høy energi (typisk feil fra bildeanalysen før v174). Slett eller sett riktig kcal.
+  // Rettingen lagres på serveren og gjelder også om telefonen sender en eldre kopi.
+  function adminFoodHtml() {
+    const a = adminFood;
+    const body = a == null ? `<button class="btn block ghost" data-action="admin-food-load" data-min="2000">Finn oppføringer over 2000 kcal</button>`
+      : a === 'loading' ? '<p class="muted">Leter…</p>'
+      : !a.rows.length ? `<p class="small">Ingen oppføringer over ${fmt(a.min, 0)} kcal. Alt ser riktig ut.</p>`
+      : `<div class="af-list">${a.rows.map((r) => { const k = `${r.userId}|${r.id}`; return `<div class="af-row">
+          <div class="af-t"><b>${esc(r.name)}</b><small>${esc(r.user)} (@${esc(r.username)}) · ${esc(r.date)} · ${fmt(r.grams, 0)} g</small></div>
+          <span class="af-k">${fmt(r.kcal, 0)}<small>kcal</small></span>
+          <div class="af-acts"><input type="number" inputmode="numeric" min="1" max="5000" placeholder="Riktig kcal" data-af-kcal="${esc(k)}" aria-label="Riktig energi i kcal">
+            <button class="btn small ghost" data-action="admin-food" data-v="kcal" data-id="${esc(k)}">Rett</button>
+            <button class="btn small danger" data-action="admin-food" data-v="delete" data-id="${esc(k)}">Slett</button></div></div>`; }).join('')}</div>`;
+    return `<section class="card" style="margin-top:24px"><h3>Matoppføringer som ser feil ut</h3>
+      <p class="muted small">Enkeltoppføringer med svært høy energi, ofte fra matbilder før rettingen i v174. Slett, eller skriv riktig kcal så justeres vekten. Brukeren får rettingen ved neste synk.</p>
+      ${body}${a && a.rows ? `<button class="back small" style="margin-top:8px" data-action="admin-food-load" data-min="1500">Vis også over 1500 kcal</button>` : ''}</section>`;
+  }
 
   function weekStartOf(key) {
     const d = new Date(key + 'T12:00:00');

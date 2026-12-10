@@ -4335,3 +4335,12 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 /* v174: bilde av hele retten */
 .rp-dish .rp-tile { width: 100%; }
 .rp-or { margin: 14px 2px 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+/* v175: moderator, feilaktige matoppføringer */
+.af-list { display: grid; gap: 10px; }
+.af-row { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.af-row:first-child { border-top: 0; }
+.af-t { display: grid; min-width: 0; } .af-t b { font-size: 15px; } .af-t small { color: var(--muted); font-size: 12px; }
+.af-k { font-weight: 800; font-size: 18px; color: var(--red); text-align: right; } .af-k small { display: block; font-size: 10px; font-weight: 600; color: var(--muted); }
+.af-acts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
+.af-acts input { min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 15px; }

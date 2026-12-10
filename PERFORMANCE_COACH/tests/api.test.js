@@ -178,6 +178,31 @@ async function run() {
     assert.equal(migrated.db.users.find((u) => u.username === 'tante').role, 'utover');
     assert.ok(!migrated.db.links.some((l) => l.id === 'gammel'));
 
+    // Moderator: feilaktige matoppføringer (f.eks. 7000 kcal fra et matbilde) kan slettes eller rettes,
+    // og rettingen holder selv om telefonen senere sender en eldre kopi.
+    const kariTok = (await call('POST', '/api/login', { username: 'kari', password: 'lang-nok-passord' })).data.token;
+    assert.ok(kariTok, 'kari logger inn');
+    const d0 = new Date().toISOString().slice(0, 10);
+    const foodState = (foods) => ({ version: 1, athlete: { name: 'Kari' }, sessions: [], checkins: [], foods });
+    const bad = { id: 'f-bad', date: d0, meal: 'middag', name: 'Kylling og ris', grams: 5000, n: { kcal: 140, prot: 10 } };
+    const big = { id: 'f-big', date: d0, meal: 'lunsj', name: 'Pasta', grams: 2000, n: { kcal: 150 } };
+    const ok = { id: 'f-ok', date: d0, meal: 'frokost', name: 'Havregryn', grams: 60, n: { kcal: 370 } };
+    await call('PUT', '/api/data', foodState([bad, big, ok]), kariTok);
+    assert.equal((await call('GET', '/api/admin/food-check', null, kariTok)).status, 403, 'bare moderator');
+    let fc = await call('GET', '/api/admin/food-check?min=2000', null, adminToken);
+    assert.deepEqual(fc.data.rows.map((x) => [x.id, x.kcal]), [['f-bad', 7000], ['f-big', 3000]]);
+    const kariId = fc.data.rows[0].userId;
+    assert.equal((await call('POST', '/api/admin/food-check', { userId: kariId, id: 'f-bad', action: 'delete' }, adminToken)).status, 200);
+    assert.equal((await call('POST', '/api/admin/food-check', { userId: kariId, id: 'f-big', action: 'kcal', kcal: 750 }, adminToken)).status, 200);
+    let st = (await call('GET', '/api/data', null, kariTok)).data.state;
+    assert.deepEqual(st.foods.map((x) => x.id), ['f-big', 'f-ok']);
+    assert.equal(st.foods[0].grams, 500, '750 kcal / 150 per 100 g');
+    // Telefonen sender den gamle kopien: rettingen gjelder fortsatt
+    await call('PUT', '/api/data', foodState([bad, big, ok]), kariTok);
+    st = (await call('GET', '/api/data', null, kariTok)).data.state;
+    assert.deepEqual(st.foods.map((x) => [x.id, x.grams]), [['f-big', 500], ['f-ok', 60]]);
+    assert.equal((await call('GET', '/api/admin/food-check?min=2000', null, adminToken)).data.rows.length, 0);
+
     console.log('ok - API-flyt: registrering, innlogging, synk, invitasjon, godkjenning, tilgang, utlogging');
     console.log('ok - statisk filserving og persistens');
   } finally {

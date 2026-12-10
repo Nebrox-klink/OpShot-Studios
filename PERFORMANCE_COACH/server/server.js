@@ -65,7 +65,7 @@ function gzipped(full, buf) {
 // ---------- Lagring ----------
 
 function emptyDb() {
-  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {}, connections: [], messages: [], chatRead: {}, purged: [], coachSet: {}, assessments: {}, social: {}, follows: [], kudos: {}, activity: {}, parents: [] };
+  return { users: [], sessions: [], invites: [], links: [], data: {}, plans: {}, notifications: [], templates: {}, connections: [], messages: [], chatRead: {}, purged: [], coachSet: {}, assessments: {}, social: {}, follows: [], kudos: {}, activity: {}, parents: [], foodFixes: {} };
 }
 
 function loadDb(file) {
@@ -670,6 +670,17 @@ function createServer(options = {}) {
       }
     });
   }
+  const entryKcal = (e) => (e && e.n && Number(e.n.kcal) > 0 ? Number(e.n.kcal) * (Number(e.grams) || 0) / 100 : 0);
+  // Moderatorens rettinger av feilaktige matoppføringer: slettet eller ny energi (vekten skaleres).
+  function applyFoodFixes(userId, st) {
+    const fx = db.foodFixes && db.foodFixes[userId];
+    if (!fx || !st || !Array.isArray(st.foods)) return;
+    if (fx.del.length) st.foods = st.foods.filter((e) => !fx.del.includes(e.id));
+    for (const e of st.foods) {
+      const k = fx.kcal[e.id];
+      if (k && e.n && e.n.kcal > 0) { e.grams = Math.round(k / e.n.kcal * 1000) / 10; e.fixed = true; }
+    }
+  }
   const aiRun = async (fn) => { try { return await fn(); } catch (e) { if (e instanceof AiError) throw new HttpError(e.status, e.message); throw e; } };
   const publicBase = (req) => {
     const fixed = String(options.publicUrl || process.env.PC_PUBLIC_URL || '').replace(/\/$/, '');
@@ -715,6 +726,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
     db.notifications = db.notifications.filter((x) => x.userId !== u.id);
     connect.forget(db, u.id);
     delete db.data[u.id];
+    if (db.foodFixes) delete db.foodFixes[u.id];
     delete db.plans[u.id];
     delete db.templates[u.id];
     delete db.coachSet[u.id];
@@ -1006,6 +1018,43 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       return send(res, 200, popCache.pop);
     }
 
+    // Matoppføringer som ser feil ut (svært høy energi i én oppføring), på tvers av brukere.
+    if (m === 'GET' && p === '/api/admin/food-check') {
+      const u = requireUser(req);
+      if (!isAdmin(u)) throw new HttpError(403, 'Bare moderator');
+      const min = Math.max(500, Math.min(20000, Number(url.searchParams.get('min')) || 2000));
+      const rows = [];
+      for (const x of db.users) {
+        for (const e of ((db.data[x.id] || {}).foods || [])) {
+          const kcal = entryKcal(e);
+          if (kcal >= min) rows.push({ userId: x.id, user: x.name, username: x.username, id: e.id, date: e.date, meal: e.meal, name: String(e.name || ''), grams: e.grams, kcal: Math.round(kcal), source: e.source || '' });
+        }
+      }
+      rows.sort((a, b) => b.kcal - a.kcal);
+      return send(res, 200, { min, rows: rows.slice(0, 200) });
+    }
+    if (m === 'POST' && p === '/api/admin/food-check') {
+      const u = requireUser(req);
+      if (!isAdmin(u)) throw new HttpError(403, 'Bare moderator');
+      const b = await readBody(req);
+      const st = db.data[b.userId];
+      const e = st && (st.foods || []).find((x) => x.id === b.id);
+      if (!e) throw new HttpError(404, 'Fant ikke oppføringen');
+      const fx = db.foodFixes[b.userId] || (db.foodFixes[b.userId] = { del: [], kcal: {} });
+      if (b.action === 'delete') { if (!fx.del.includes(e.id)) fx.del.push(e.id); delete fx.kcal[e.id]; }
+      else if (b.action === 'kcal') {
+        const k = Number(b.kcal);
+        if (!(k > 0 && k <= 5000)) throw new HttpError(400, 'Skriv kcal mellom 1 og 5000');
+        if (!(e.n && e.n.kcal > 0)) throw new HttpError(400, 'Oppføringen mangler energiverdi');
+        fx.kcal[e.id] = Math.round(k);
+      } else throw new HttpError(400, 'Ukjent handling');
+      applyFoodFixes(b.userId, st);
+      // Nyere tidsstempel, så telefonen henter den rettede versjonen ved neste synk.
+      st._updatedAt = Date.now();
+      save();
+      return send(res, 200, { ok: true });
+    }
+
     if (m === 'GET' && p === '/api/admin/users') {
       const u = requireUser(req);
       if (!isAdmin(u)) throw new HttpError(403, 'Bare moderator');
@@ -1099,6 +1148,8 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       if (!b || b.version !== 1 || !Array.isArray(b.sessions) || !Array.isArray(b.checkins)) {
         throw new HttpError(400, 'Ugyldig datastruktur');
       }
+      // Rettinger fra moderator gjelder også når telefonen sender en eldre kopi.
+      applyFoodFixes(u.id, b);
       const updatedAt = Date.now();
       // Aktivitet til coachene: hva er nytt siden forrige synk?
       if (followersOf(u.id).length) ACT.record(db, u.id, ACT.diff(db.data[u.id], b), updatedAt);
