@@ -4035,3 +4035,12 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .kart-next li { display: flex; flex-direction: column; gap: 2px; padding-left: 10px; border-left: 2px solid var(--accent); }
 .kart-next li b { font-size: 14px; }
 .kart-next li span { font-size: 13px; color: var(--muted); line-height: 1.4; }
+/* Nervesystemet (CNS) */
+.cns-meter { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.cns-meter .sp-lbar i { width: 22px; height: 24px; }
+.cns-meter.l1 .sp-lbar i.on, .cns-meter.l2 .sp-lbar i.on { background: var(--green); }
+.cns-meter.l3 .sp-lbar i.on { background: var(--yellow, #e8b931); }
+.cns-meter.l4 .sp-lbar i.on { background: var(--accent); }
+.cns-meter.l5 .sp-lbar i.on { background: var(--red, #e5484d); }
+.cns-signs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.cns-card .adv-stats { grid-template-columns: 1fr 1fr; }

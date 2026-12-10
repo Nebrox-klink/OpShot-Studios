@@ -105,6 +105,12 @@
       const x = (LOW_TIPS[kind] || LOW_TIPS.mosjon)[lv === 0 || S.traffic === 'rød' ? 0 : 1];
       return { t: x[0], p: x[1] };
     }
+    // Nervesystemet trenger hvile selv om dagsformen er god.
+    const cns = isPaid() ? PC.cnsLoad(state, today()) : null;
+    if (cns && cns.status === 'hoy') {
+      const td = cns.tips.find((x) => x.key === 'today');
+      return { t: 'Skån nervesystemet i dag', p: td ? td.tip : 'Mange tunge økter tett på hverandre. Velg en rolig økt eller teknikk, og spar de tunge løftene og sprintene til du er uthvilt.' };
+    }
     const hi = {
       prestasjon: 'Bra dag for kvalitet og fart. Gå for det i hovedøkta.',
       styrke: 'Gå for de tunge løftene i dag, med god teknikk på de tyngste settene.',

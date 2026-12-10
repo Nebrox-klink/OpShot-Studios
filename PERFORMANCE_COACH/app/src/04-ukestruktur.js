@@ -148,6 +148,7 @@
         <button type="button" class="back small" data-open-sheet="ws-setup">${esc(tr(state.normalWeek ? 'Endre normal uke' : 'Lag normal uke'))} ›</button>
         ${r.src.kind === 'egen' || r.src.kind === 'mal' ? `<button type="button" class="back small" data-action="ws-reset">${esc(tr('Tilbake til normal uke'))}</button>` : ''}</div>
       <p class="tiny muted ws-note">${esc(tr('Søvnbehov for din alder'))}: ${esc(tr(r.need.src))}. ${esc(tr('Ukestrukturen er et forslag. Du bestemmer selv.'))}</p>
+      ${cnsCardHtml()}
       ${adviceCardHtml()}`;
   }
 

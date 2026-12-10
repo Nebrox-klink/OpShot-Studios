@@ -94,6 +94,7 @@
     dot: '<circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/>',
     jump: '<path d="M12 15V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4 20h16"/><path d="M8.5 17.5h7" opacity=".5"/>',
     lungs: '<path d="M12 4v7.5M12 11.5c-1.2 0-2-.8-2.6-1.8M12 11.5c1.2 0 2-.8 2.6-1.8"/><path d="M8.6 7.2C6.3 8 4.5 11.5 4.5 15.6c0 2.3 1 3.4 2.6 3.4 2.2 0 3-1.6 3-4.5V9.3"/><path d="M15.4 7.2c2.3.8 4.1 4.3 4.1 8.4 0 2.3-1 3.4-2.6 3.4-2.2 0-3-1.6-3-4.5V9.3"/>',
+    nerve: '<path d="M12 4.5c-1.4-1.3-4-1.2-5 .6-1.6.1-2.7 1.6-2.3 3.2-1.3.9-1.4 2.9-.2 3.9-.6 1.6.4 3.3 2 3.4.6 1.4 2.3 2 3.6 1.3.7.5 1.3.6 1.9.4V4.5z"/><path d="M12 4.5c1.4-1.3 4-1.2 5 .6 1.6.1 2.7 1.6 2.3 3.2 1.3.9 1.4 2.9.2 3.9.6 1.6-.4 3.3-2 3.4-.6 1.4-2.3 2-3.6 1.3-.7.5-1.3.6-1.9.4"/><path d="M12 17.3V20.5M12 20.5l-2.2 1M12 20.5l2.2 1"/><path d="M8 9.2l1.8 1.3M16 9.2l-1.8 1.3M8.6 13.4h1.9M15.4 13.4h-1.9"/>',
     video: '<rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3z"/>',
     spark: '<path d="M12 3.5c.6 4.4 2.1 5.9 6.5 6.5-4.4.6-5.9 2.1-6.5 6.5-.6-4.4-2.1-5.9-6.5-6.5 4.4-.6 5.9-2.1 6.5-6.5z" fill="currentColor" stroke="none"/><path d="M18.5 15.5c.2 1.6.8 2.2 2.4 2.4-1.6.2-2.2.8-2.4 2.4-.2-1.6-.8-2.2-2.4-2.4 1.6-.2 2.2-.8 2.4-2.4z" fill="currentColor" stroke="none"/>',
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/>',
@@ -159,7 +160,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '160'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '161'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1597,6 +1598,12 @@
       const kind = goal === 'helse' || goal === 'vektned' ? 'mosjon' : sportOf().kind;
       const x = (LOW_TIPS[kind] || LOW_TIPS.mosjon)[lv === 0 || S.traffic === 'rød' ? 0 : 1];
       return { t: x[0], p: x[1] };
+    }
+    // Nervesystemet trenger hvile selv om dagsformen er god.
+    const cns = isPaid() ? PC.cnsLoad(state, today()) : null;
+    if (cns && cns.status === 'hoy') {
+      const td = cns.tips.find((x) => x.key === 'today');
+      return { t: 'Skån nervesystemet i dag', p: td ? td.tip : 'Mange tunge økter tett på hverandre. Velg en rolig økt eller teknikk, og spar de tunge løftene og sprintene til du er uthvilt.' };
     }
     const hi = {
       prestasjon: 'Bra dag for kvalitet og fart. Gå for det i hovedøkta.',
@@ -3522,6 +3529,26 @@
       ${pop ? `<p class="pat-pop"><span aria-hidden="true">${glyph('users')}</span>${esc(tr(pop))}</p>` : ''}</section>`;
   }
 
+  // Nervesystemet (CNS): tunge løft, sprint, hopp, harde intervaller og kamp. Fem streker som fylles, ingen tall å tolke.
+  const CNS_LV = ['Lav', 'Lav', 'Middels', 'Høy', 'Svært høy'];
+  function cnsCardHtml() {
+    if (isFollower()) return '';
+    if (!isPaid()) return '';
+    const c = PC.cnsLoad(state, today());
+    if (!c) return '';
+    const since = c.sinceHard == null ? tr('Ingen siste 14 dager') : c.sinceHard === 0 ? tr('I dag') : c.sinceHard === 1 ? tr('I går') : `${c.sinceHard} ${tr('dager siden')}`;
+    const tips = c.tips.slice(0, 4).map((x) => `<li class="pat-row${c.status === 'hoy' ? ' warn' : ''}"><span class="pat-ic" aria-hidden="true">${glyph(c.status === 'hoy' ? 'alert' : 'bulb')}</span>
+      <span class="pat-tx"><b>${esc(tr(x.text))}</b><small>${esc(tr(x.tip))}</small></span></li>`).join('');
+    return `<section class="card cns-card s-${c.status}"><div class="pat-head"><span class="pat-logo" aria-hidden="true">${glyph('nerve')}</span><div><h3>${esc(tr('Nervesystemet (CNS)'))}</h3>
+      <p class="tiny muted">${esc(tr('Tunge løft, sprint, hopp, harde intervaller og kamp belaster nervesystemet. Det trenger rundt 48 timer før neste like tunge økt.'))}</p></div></div>
+      <div class="cns-meter l${c.level}" role="img" aria-label="${esc(tr('CNS-belastning'))}: ${esc(tr(CNS_LV[c.level - 1]))}, ${c.level} ${esc(tr('av'))} 5">
+        <span class="sp-lbar" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= c.level ? 'on' : ''}"></i>`).join('')}</span>
+        <span class="sp-ltx"><b>${esc(tr('CNS-belastning'))}</b><small>${esc(tr(CNS_LV[c.level - 1]))}</small></span></div>
+      <div class="adv-stats"><div class="adv-stat${c.hard7 > c.maxHard ? ' warn' : ''}"><b>${c.hard7} / ${c.maxHard}</b><span>${esc(tr('tunge økter, 7 dager'))}</span></div>
+        <div class="adv-stat"><b>${esc(since)}</b><span>${esc(tr('siste tunge økt'))}</span></div></div>
+      ${c.signs.length ? `<div class="cns-signs">${c.signs.map((x) => `<span class="pill">${esc(tr(x))}</span>`).join('')}</div>` : ''}
+      ${tips ? `<ul class="pat-list">${tips}</ul>` : `<p class="small muted">${esc(tr('Nervesystemet ser ut til å henge med. Fortsett med høyst tre tunge økter i uka og 48 timer imellom.'))}</p>`}</section>`;
+  }
   // Ukestruktur: hva de siste fire ukene viser, og en foreslått uke som kan legges rett inn i planen.
   const ADV_LBL = { hard: 'Hard', moderat: 'Moderat', lett: 'Rolig', hvile: 'Hvile' };
   const ADV_DAYS = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
@@ -4090,6 +4117,7 @@
         <button type="button" class="back small" data-open-sheet="ws-setup">${esc(tr(state.normalWeek ? 'Endre normal uke' : 'Lag normal uke'))} ›</button>
         ${r.src.kind === 'egen' || r.src.kind === 'mal' ? `<button type="button" class="back small" data-action="ws-reset">${esc(tr('Tilbake til normal uke'))}</button>` : ''}</div>
       <p class="tiny muted ws-note">${esc(tr('Søvnbehov for din alder'))}: ${esc(tr(r.need.src))}. ${esc(tr('Ukestrukturen er et forslag. Du bestemmer selv.'))}</p>
+      ${cnsCardHtml()}
       ${adviceCardHtml()}`;
   }
 

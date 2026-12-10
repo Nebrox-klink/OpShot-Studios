@@ -700,6 +700,72 @@
     Push: 'Benkpress, skulderpress, dips, triceps', Pull: 'Roing, pull-ups, nedtrekk, biceps', Bein: 'Knebøy, rumensk markløft, utfall, tåhev',
   };
   const mondayOf = (d) => addDays(d, -((new Date(d + 'T12:00:00').getDay() + 6) % 7));
+  // Belastning på nervesystemet (CNS). Tunge løft, sprint, hopp, harde intervaller og kamp krever mer av nervesystemet
+  // enn musklene alene, og trenger rundt 48 timer før neste like tunge økt. Nivå per økt: 0 lite, 1 lett, 2 middels, 3 tung.
+  const CNS_WORDS = /sprint|hopp|plyo|spenst|maks|1rm|tung|eksplosiv|kast|test|konkurranse|kamp|løp på tid/i;
+  function cnsLevel(s) {
+    const r = num(Number(s.rpe)) || 0; const t = s.type || s.sessionType || '';
+    const word = CNS_WORDS.test(`${s.title || ''} ${s.note || ''}`);
+    if (t === 'restitusjon') return 0;
+    let lv;
+    if (t === 'kraft') lv = r >= 6 ? 3 : 2;
+    else if (t === 'styrke') lv = r >= 8 ? 3 : r >= 6 ? 2 : 1;
+    else if (t === 'kamp') lv = r >= 7 ? 3 : 2;
+    else if (t === 'sparring') lv = r >= 8 ? 3 : r >= 6 ? 2 : 1;
+    else if (t === 'kondisjon') lv = r >= 8 || num(s.sprints) > 0 ? 3 : r >= 6 ? 2 : 0;
+    else if (t === 'teknikk') lv = r >= 8 ? 2 : 1;
+    else lv = r >= 8 ? 3 : r >= 6 ? 2 : 1;
+    if (word && r >= 7) lv = 3;
+    return lv;
+  }
+  function cnsLoad(p, today) {
+    p = p || {};
+    const t = today || dayKey(new Date());
+    const ss = (p.sessions || []).filter((s) => s && s.date && s.date >= addDays(t, -13) && s.date <= t && Number(s.minutes) > 0);
+    if (ss.length < 2) return null;
+    const lv = ss.map((s) => ({ date: s.date, lv: cnsLevel(s), type: s.type }));
+    const hard = lv.filter((x) => x.lv === 3);
+    const hard7 = hard.filter((x) => x.date >= addDays(t, -6)).length;
+    // Tunge økter med under 48 timer imellom (samme dag eller dagen etter), siste 14 dager.
+    const hd = [...new Set(hard.map((x) => x.date))].sort();
+    let close = 0;
+    for (let i = 1; i < hd.length; i++) if (daysBetween(hd[i - 1], hd[i]) <= 1) close++;
+    const byDay = {};
+    for (const x of lv) if (x.lv >= 2) (byDay[x.date] = byDay[x.date] || []).push(x);
+    const sameDay = Object.values(byDay).filter((a) => a.length >= 2 && a.some((x) => x.lv === 3)).length;
+    const lastHard = hd.length ? hd[hd.length - 1] : null;
+    const sinceHard = lastHard ? daysBetween(lastHard, t) : null;
+    // Tegn på at nervesystemet ikke har hentet seg inn.
+    const ck = (p.checkins || []).filter((c) => c.date >= addDays(t, -13) && c.date <= t).sort((a, b) => a.date.localeCompare(b.date));
+    const avgOf = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+    const series = (k) => ck.map((c) => num(c[k])).filter((v) => v != null && v > 0);
+    const trend = (k) => { const v = series(k); if (v.length < 5) return null; const last = avgOf(v.slice(-3)); const base = avgOf(v.slice(0, -3)); return base ? (last - base) / base : null; };
+    const hrvT = trend('hrv'), rhrT = trend('restingHr');
+    const sg = signals(p, t);
+    const sig = [];
+    if (hrvT != null && hrvT <= -0.1) sig.push(['hrv', 'HRV lavere enn vanlig']);
+    if (rhrT != null && rhrT >= 0.06) sig.push(['rhr', 'Hvilepulsen høyere enn vanlig']);
+    if (sg.flags.lowFeel) sig.push(['feel', 'Øktene har kjentes tunge']);
+    if (sg.flags.lowSleep) sig.push(['sleep', 'Lite søvn']);
+    if (sg.flags.stressed) sig.push(['stress', 'Mye stress']);
+    if (sg.flags.lowMood) sig.push(['mood', 'Lite overskudd og humør']);
+    if (sg.flags.sick) sig.push(['sick', 'Syk']);
+    const maxHard = sig.length >= 2 || sg.flags.sick ? 2 : 3;
+    const pts = hard7 * 0.9 + close * 0.8 + sameDay * 0.5 + Math.min(3, sig.length) * 0.8;
+    const n = pts <= 1.2 ? 1 : pts <= 2.6 ? 2 : pts <= 4 ? 3 : pts <= 5.5 ? 4 : 5;
+    const status = n <= 2 ? 'ok' : n === 3 ? 'folg' : 'hoy';
+    const tips = [];
+    if (sg.flags.sick) tips.push({ key: 'sick', text: 'Syk: ingen tunge økter.', tip: 'Vent til du har vært feberfri et døgn. Rolig gange holder.' });
+    if (sig.length && sinceHard != null && sinceHard <= 1 && !sg.flags.sick)
+      tips.push({ key: 'today', text: 'I dag: rolig økt eller hvile.', tip: `Neste tunge økt tidligst ${addDays(lastHard, 2) <= t ? 'i morgen' : 'om to dager'}. Rolig kondisjon, mobilitet eller teknikk holder nervesystemet i gang uten å tappe det.` });
+    if (hard7 > maxHard) tips.push({ key: 'many', text: `${hard7} CNS-tunge økter de siste 7 dagene.`, tip: `Hold det til ${maxHard} i uka: gjør én av dem om til rolig kondisjon eller teknikk, og legg de tunge der du er mest uthvilt.` });
+    if (close >= 1) tips.push({ key: 'close', text: `${close === 1 ? 'To tunge økter' : `${close + 1} tunge økter`} med under 48 timer imellom.`, tip: 'La det gå minst 48 timer mellom de tyngste øktene: tunge løft, sprint, hopp, harde intervaller og kamp.' });
+    if (sameDay >= 1) tips.push({ key: 'same', text: 'Tunge løft og harde intervaller samme dag.', tip: 'Ta de tunge løftene og det eksplosive først, eller skill øktene med minst 6 timer.' });
+    if (sig.length && hard7 >= 2 && !sg.flags.sick) tips.push({ key: 'signs', text: 'Tegn på at nervesystemet henger etter.', tip: 'Behold intensiteten, men kutt volumet: 30–50 % færre tunge sett, stopp 2–3 repetisjoner før det stopper, og korte drag med full pause.' });
+    if (status !== 'ok' && hard.some((x) => x.type === 'kraft' || x.type === 'kondisjon')) tips.push({ key: 'quality', text: 'Sprint og hopp: kvalitet foran mengde.', tip: 'Full pause mellom dragene (rundt 1 minutt per 10 sekunder innsats), og stopp når farten eller høyden faller.' });
+    if (status === 'hoy') tips.push({ key: 'sleep', text: 'Søvn henter inn nervesystemet best.', tip: '8–9 timer etter tunge dager, og karbohydrat og protein innen en time etter økta.' });
+    return { level: n, status, hard7, maxHard, close, sameDay, lastHard, sinceHard, signs: sig.map((x) => x[1]), tips };
+  }
   function trainingAdvice(p, today) {
     p = p || {};
     // Tar både hele tilstanden (med athlete) og et ferdig sammenslått utøverobjekt.
@@ -3974,7 +4040,7 @@
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
     MARKERS, assessAthlete,
-    CYCLE_PHASES, CYCLE_GUIDE, CYCLE_SYMPTOMS, MENO_STAGES, MENO_GUIDE, MENO_SYMPTOMS, MENO_SYMPTOM_TIPS, menoTips, menoSummary, cycleInfo, cycleDays, PROFILE, profileQuestions, eliteOpen, ownNum, profileQuestion, profileNumIndex, profileDetails, profileSummary, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
+    CYCLE_PHASES, CYCLE_GUIDE, CYCLE_SYMPTOMS, MENO_STAGES, MENO_GUIDE, MENO_SYMPTOMS, MENO_SYMPTOM_TIPS, menoTips, menoSummary, cycleInfo, cycleDays, PROFILE, profileQuestions, eliteOpen, cnsLoad, cnsLevel, ownNum, profileQuestion, profileNumIndex, profileDetails, profileSummary, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
     NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, processingInsight, ACTIVITY, energyNeeds, weekEnergy, baseFitness, intakeReminder, lowEnergySigns, ingredientGrams, dishNutrition,
     HR_ZONES, maxHrOf, hrZone, parseHrMeasurement, hexToBytes, hrSummary, hrDownsample,
     AMOUNT_UNITS, unitKey, unitsFor, unitGrams, parseAmount, gramsAs, amountText, qtyText,

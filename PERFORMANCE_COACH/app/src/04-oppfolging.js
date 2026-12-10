@@ -617,6 +617,26 @@
       ${pop ? `<p class="pat-pop"><span aria-hidden="true">${glyph('users')}</span>${esc(tr(pop))}</p>` : ''}</section>`;
   }
 
+  // Nervesystemet (CNS): tunge løft, sprint, hopp, harde intervaller og kamp. Fem streker som fylles, ingen tall å tolke.
+  const CNS_LV = ['Lav', 'Lav', 'Middels', 'Høy', 'Svært høy'];
+  function cnsCardHtml() {
+    if (isFollower()) return '';
+    if (!isPaid()) return '';
+    const c = PC.cnsLoad(state, today());
+    if (!c) return '';
+    const since = c.sinceHard == null ? tr('Ingen siste 14 dager') : c.sinceHard === 0 ? tr('I dag') : c.sinceHard === 1 ? tr('I går') : `${c.sinceHard} ${tr('dager siden')}`;
+    const tips = c.tips.slice(0, 4).map((x) => `<li class="pat-row${c.status === 'hoy' ? ' warn' : ''}"><span class="pat-ic" aria-hidden="true">${glyph(c.status === 'hoy' ? 'alert' : 'bulb')}</span>
+      <span class="pat-tx"><b>${esc(tr(x.text))}</b><small>${esc(tr(x.tip))}</small></span></li>`).join('');
+    return `<section class="card cns-card s-${c.status}"><div class="pat-head"><span class="pat-logo" aria-hidden="true">${glyph('nerve')}</span><div><h3>${esc(tr('Nervesystemet (CNS)'))}</h3>
+      <p class="tiny muted">${esc(tr('Tunge løft, sprint, hopp, harde intervaller og kamp belaster nervesystemet. Det trenger rundt 48 timer før neste like tunge økt.'))}</p></div></div>
+      <div class="cns-meter l${c.level}" role="img" aria-label="${esc(tr('CNS-belastning'))}: ${esc(tr(CNS_LV[c.level - 1]))}, ${c.level} ${esc(tr('av'))} 5">
+        <span class="sp-lbar" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= c.level ? 'on' : ''}"></i>`).join('')}</span>
+        <span class="sp-ltx"><b>${esc(tr('CNS-belastning'))}</b><small>${esc(tr(CNS_LV[c.level - 1]))}</small></span></div>
+      <div class="adv-stats"><div class="adv-stat${c.hard7 > c.maxHard ? ' warn' : ''}"><b>${c.hard7} / ${c.maxHard}</b><span>${esc(tr('tunge økter, 7 dager'))}</span></div>
+        <div class="adv-stat"><b>${esc(since)}</b><span>${esc(tr('siste tunge økt'))}</span></div></div>
+      ${c.signs.length ? `<div class="cns-signs">${c.signs.map((x) => `<span class="pill">${esc(tr(x))}</span>`).join('')}</div>` : ''}
+      ${tips ? `<ul class="pat-list">${tips}</ul>` : `<p class="small muted">${esc(tr('Nervesystemet ser ut til å henge med. Fortsett med høyst tre tunge økter i uka og 48 timer imellom.'))}</p>`}</section>`;
+  }
   // Ukestruktur: hva de siste fire ukene viser, og en foreslått uke som kan legges rett inn i planen.
   const ADV_LBL = { hard: 'Hard', moderat: 'Moderat', lett: 'Rolig', hvile: 'Hvile' };
   const ADV_DAYS = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];

@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v161 CNS-belastning: nivå per økt (tunge løft, sprint, hopp, harde intervaller, kamp), 48-timersregel, samme-dag-sjekk, tegn fra HRV, hvilepuls, søvn og dagsform. Kort i Ukestruktur med 5-barsmåler og konkrete justeringstips, varsel på Hjem ved høy belastning. Oversatt.
 - v160 Feed: belastning vises som fem streker som fylles opp (grønn, gul, oransje, rød) med «Belastning» og nivå ved siden av, i stedet for tall og utregning.
 - v159 Topp grunnform deles i nedre sjikt (6–7 tegn) og øvre sjikt (8–9 tegn, bekreftet av loggen), med konkret fokus for hvert tegn som mangler. Tall skrevet med «Annet, skriv selv» (f.eks. 200 knebøy) teller nå som tall. Feeden forklarer belastning: nivå (lett/middels/hard/svært hard økt) og utregning (min × RPE). Dagsform på Hjem: «Klar for HARD trening» og forklaring om at skalaen er anbefalt innsats og belastning på trening.
 - v158 Oversettelser: 1000+ tekster som manglet på engelsk, spansk, serbokroatisk og tysk er lagt inn (Plan, Logg, Oppfølging, Mer, abonnement, coach, tester, faser, forebygging m.m.). Oversetteren blander ikke lenger språk når et kort mønster («Velg {}», «{} av {}») treffer en lang norsk setning. Forebyggingsrådene i ukeplanen og «Mangler mest» for topp grunnform oversettes del for del.
