@@ -317,7 +317,7 @@
       render(); return;
     }
     if (action === 'ws-phase') {
-      sub = 'plan'; render();
+      if (tab === 'plan') tab = 'innsjekk'; sub = 'plan'; render();
       setTimeout(() => { const el = $('#phase-sec'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
       return;
     }
@@ -382,7 +382,7 @@
       state.normalWeek = { days: wsSetupDays(s), trainTime: s.trainTime, setup: wsClone(s), at: Date.now() };
       WS.setup = null; touch(); closeSheet();
       if (WS.first) { WS.first = false; toast(tr('Uka er klar. Logg treningen i fire uker, så blir forslaget mest presist.')); if (!profileDone()) Kart.open(); else render(); return; }
-      if (tab !== 'innsjekk' || sub !== 'ukestruktur') { tab = 'innsjekk'; sub = 'ukestruktur'; }
+      if ((tab !== 'innsjekk' && tab !== 'plan') || sub !== 'ukestruktur') { tab = 'innsjekk'; sub = 'ukestruktur'; }
       render(); window.scrollTo(0, 0);
       toast(tr('Uka er klar. Logg treningen i fire uker, så blir forslaget mest presist.'));
       return;

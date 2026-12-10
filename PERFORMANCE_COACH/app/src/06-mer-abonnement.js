@@ -61,7 +61,7 @@
   }
 
   function subHead(title) {
-    const back = tab === 'mer' ? 'Mer' : 'Oppfølging';
+    const back = tab === 'mer' ? 'Mer' : tab === 'plan' ? 'Plan' : 'Oppfølging';
     return `<div class="screen-head"><button class="back" data-sub="">‹ ${esc(back)}</button></div><h1 style="margin:0 0 14px">${esc(title)}</h1>`;
   }
 

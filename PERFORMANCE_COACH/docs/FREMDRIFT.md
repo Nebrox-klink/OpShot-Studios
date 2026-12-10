@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v172 Plan: kort «Ukestruktur» i ukevisningen med belastningsstripe for uka, kort forklaring og det viktigste funnet. Åpner Ukestruktur i samme uke inne i Plan, med «‹ Plan» tilbake. Lenker videre (kalender, fase) går til Oppfølging.
 - v171 Mat i etterkant: energikortet på Hjem har Skann, Søk mat og Dagbok også for tidligere dager, og maten lagres på den valgte dagen (arket viser «· i går»). Dagboken har datovelger for dager lenger tilbake. Knappene bærer datoen, så Hjem legger aldri mat på en gammel dag ved et uhell.
 - v170 Plan: Fullført / Ikke fullført ved avkryssing (ikke fullført lukker punktet, telles ikke som gjort, vises ikke i feeden, coach varsles «fullførte ikke»), og kort som fyller inn tid og intensitet på avkryssede økter de siste 60 dagene, én etter én.
 - v169 Belastning i feeden: nye grenser (120/250/450/800) og nivået kan ikke gå over intensiteten (8/10 gir høyst 4 streker, bare 9–10/10 kan gi 5). Nivå 2 heter Moderat.

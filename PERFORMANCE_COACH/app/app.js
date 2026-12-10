@@ -172,7 +172,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '171'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '172'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -885,6 +885,7 @@
         <div><b>${st.minutes}</b><span>min trening</span></div>
         <div><b>${fmt(st.load, 0)}</b><span>planlagt belastning</span></div>
       </div><div class="pbar"><i style="width:${Math.round((st.done / st.total) * 100)}%"></i></div>` : ''}
+      ${!follower && !dayMode ? planWsHtml(from) : ''}
       ${body}
       ${Plan.canWrite && ready && st.total && !follower ? `<p class="muted small pdrag-hint">${glyph('move', 'inl')} ${esc(tr('Hold på et punkt og dra det til en annen dag.'))}</p>` : ''}
       ${Plan.canWrite && Plan.loadedKey === Plan.key() && !Plan.error ? `<details class="ptools"${planToolsOpen ? ' open' : ''}><summary><span>${glyph('repeat', 'inl')} Maler og kopiering</span><span class="chev" aria-hidden="true">›</span></summary><div class="list">
@@ -899,6 +900,27 @@
       </div></details>` : ''}
       ${follower && !Plan.canWrite ? '<p class="muted small" style="margin-top:14px">Du kan se planen. Bare utøveren og coacher kan endre den.</p>' : ''}
 `;
+  }
+
+  // Inngang til Ukestruktur fra ukeplanen: samme uke sett som hele hverdagen, ikke bare øktene.
+  // Kortet sier hva funksjonen er, viser belastningen dag for dag og det viktigste den ser.
+  function planWsHtml(from) {
+    let r;
+    try { r = wsCompute(from); } catch (e) { return ''; }
+    const L = ['M', 'T', 'O', 'T', 'F', 'L', 'S'];
+    const bars = r.days.map((d, i) => `<span class="pws-d${d.date === today() ? ' now' : ''}"><i class="l-${d.load}" style="--i:${i}"></i><small>${L[i]}</small></span>`).join('');
+    const rest = r.days.filter((d) => d.load === 'hvile').length;
+    const warn = (r.tips || []).find((x) => x.warn);
+    const facts = state.normalWeek
+      ? `${r.hard} ${esc(tr(r.hard === 1 ? 'hard dag' : 'harde dager'))} · ${rest} ${esc(tr(rest === 1 ? 'hviledag' : 'hviledager'))} · ${esc(tr('søvn'))} ${fmt(r.avgSleep, 1)} ${esc(tr('t'))}`
+      : esc(tr('Start med din normale uke. Tar ett minutt.'));
+    return `<button type="button" class="card tap pws" data-action="plan-ws" data-id="${from}">
+      <span class="pws-top"><span class="pws-ic" aria-hidden="true">${glyph('week')}</span>
+        <span class="pws-t"><b>${esc(tr('Ukestruktur'))}</b><small>${esc(tr('Planen sett som hele hverdagen: søvn, skole eller jobb og trening. Viser om harde økter og hvile ligger riktig.'))}</small></span>
+        <span class="chev" aria-hidden="true">›</span></span>
+      <span class="pws-row"><span class="pws-bars" aria-hidden="true">${bars}</span>
+        <span class="pws-f"><b>${facts}</b>${warn ? `<em>${glyph('alert', 'inl')} ${esc(tr(warn.text))}</em>` : `<small>${esc(tr('Trykk for å se dagene og flytte ting rundt'))}</small>`}</span></span>
+    </button>`;
   }
 
   // Dagvisning: én dag med alt, oppsummering og bla til forrige/neste dag.
@@ -4352,7 +4374,7 @@
       render(); return;
     }
     if (action === 'ws-phase') {
-      sub = 'plan'; render();
+      if (tab === 'plan') tab = 'innsjekk'; sub = 'plan'; render();
       setTimeout(() => { const el = $('#phase-sec'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
       return;
     }
@@ -4417,7 +4439,7 @@
       state.normalWeek = { days: wsSetupDays(s), trainTime: s.trainTime, setup: wsClone(s), at: Date.now() };
       WS.setup = null; touch(); closeSheet();
       if (WS.first) { WS.first = false; toast(tr('Uka er klar. Logg treningen i fire uker, så blir forslaget mest presist.')); if (!profileDone()) Kart.open(); else render(); return; }
-      if (tab !== 'innsjekk' || sub !== 'ukestruktur') { tab = 'innsjekk'; sub = 'ukestruktur'; }
+      if ((tab !== 'innsjekk' && tab !== 'plan') || sub !== 'ukestruktur') { tab = 'innsjekk'; sub = 'ukestruktur'; }
       render(); window.scrollTo(0, 0);
       toast(tr('Uka er klar. Logg treningen i fire uker, så blir forslaget mest presist.'));
       return;
@@ -5007,7 +5029,7 @@
   }
 
   function subHead(title) {
-    const back = tab === 'mer' ? 'Mer' : 'Oppfølging';
+    const back = tab === 'mer' ? 'Mer' : tab === 'plan' ? 'Plan' : 'Oppfølging';
     return `<div class="screen-head"><button class="back" data-sub="">‹ ${esc(back)}</button></div><h1 style="margin:0 0 14px">${esc(title)}</h1>`;
   }
 
@@ -7277,7 +7299,7 @@
     },
   };
 
-  const VIEWS = { start: () => viewCoachStart(), hjem: viewHjem, plan: viewPlan, innsjekk: viewInnsjekk, okter: viewOkter, mer: viewMer };
+  const VIEWS = { start: () => viewCoachStart(), hjem: viewHjem, plan: () => (sub === 'ukestruktur' && !isFollower() ? viewUkestruktur() : viewPlan()), innsjekk: viewInnsjekk, okter: viewOkter, mer: viewMer };
 
   // ---------- Opptak av økt med live puls (Bluetooth) ----------
   // Leser standard pulsmåling (Heart Rate Service 0x180D) fra pulsbelte eller klokke som sender puls.
@@ -11248,6 +11270,8 @@
     if (subBtn && subBtn.closest('#app')) {
       e.preventDefault();
       sub = subBtn.dataset.sub || null;
+      // Fra Ukestruktur åpnet i Plan: andre undersider hører hjemme under Oppfølging.
+      if (tab === 'plan' && sub && sub !== 'ukestruktur') tab = isFollower() ? 'hjem' : 'innsjekk';
       if (sub === 'folgere') loadLinks().then(render);
       if (sub === 'admin') { adminReset = null; loadAdminUsers().then(render); }
       if (sub === 'foreldre') loadParents().then(render);
@@ -11758,6 +11782,7 @@
       toast(`${tr('Mål')}: ${tr(g.t).replace('\u00ad', '')}`);
       return;
     }
+    if (action === 'plan-ws') { WS.week = id || null; sub = 'ukestruktur'; render(); window.scrollTo(0, 0); return; }
     if (action === 'en-day') { enDay = id === today() ? null : id; render(); return; }
     if (action === 'en-step') { enStep(Number(id)); return; }
     if (action === 'fd-show') { localStorage.setItem('pc.fdShow', id); render(); return; }

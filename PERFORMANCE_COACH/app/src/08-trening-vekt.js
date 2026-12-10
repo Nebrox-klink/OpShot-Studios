@@ -759,5 +759,5 @@
     },
   };
 
-  const VIEWS = { start: () => viewCoachStart(), hjem: viewHjem, plan: viewPlan, innsjekk: viewInnsjekk, okter: viewOkter, mer: viewMer };
+  const VIEWS = { start: () => viewCoachStart(), hjem: viewHjem, plan: () => (sub === 'ukestruktur' && !isFollower() ? viewUkestruktur() : viewPlan()), innsjekk: viewInnsjekk, okter: viewOkter, mer: viewMer };
 

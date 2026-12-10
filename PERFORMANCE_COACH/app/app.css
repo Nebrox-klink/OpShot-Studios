@@ -4297,3 +4297,25 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .daypick { position: relative; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .daypick .glyph { width: 15px; height: 15px; color: var(--accent); margin: 0; }
 .daypick input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+
+/* v172: Ukestruktur fra Plan */
+.pws { display: block; width: 100%; text-align: left; margin: 0 0 14px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+.pws-top { display: flex; align-items: flex-start; gap: 12px; }
+.pws-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.pws .pws-ic .glyph { width: 22px; height: 22px; margin: 0; }
+.pws-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pws-t b { font-size: 16px; }
+.pws-t small { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.pws .chev { color: var(--muted); font-size: 22px; line-height: 1; align-self: center; }
+.pws-row { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pws-bars { flex: none; display: flex; align-items: flex-end; gap: 5px; height: 46px; }
+.pws-d { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; width: 11px; }
+.pws-d i { width: 8px; border-radius: 99px; height: 16%; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.pws-d i.l-lett { height: 42%; background: #10b981; } .pws-d i.l-moderat { height: 66%; background: #f59e0b; } .pws-d i.l-hard { height: 100%; background: var(--accent); }
+.pws-d small { font-size: 10px; font-weight: 600; color: var(--muted); line-height: 1; }
+.pws-d.now small { color: var(--accent); }
+.pws-f { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pws-f b { font-size: 13px; font-weight: 600; }
+.pws-f small { font-size: 12px; color: var(--muted); }
+.pws-f em { font-style: normal; font-size: 12px; color: var(--orange, #f59e0b); }
+.pws-f em .glyph { width: 13px; height: 13px; margin: 0 2px 0 0; vertical-align: -2px; }

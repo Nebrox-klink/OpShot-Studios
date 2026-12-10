@@ -4778,5 +4778,10 @@ window.PC_I18N_DATA = {
     ["Åpne igjen","Reopen","Reabrir","Ponovno otvori","Wieder öffnen"],
     ["Legg til mat i etterkant for {}","Add food afterwards for {}","Añadir comida después para {}","Dodaj hranu naknadno za {}","Essen nachträglich eintragen für {}"],
     ["Velg dag","Choose day","Elegir día","Odaberi dan","Tag wählen"],
+    ["Planen sett som hele hverdagen: søvn, skole eller jobb og trening. Viser om harde økter og hvile ligger riktig.","Your plan seen as your whole everyday life: sleep, school or work and training. Shows whether hard sessions and rest are in the right place.","Tu plan vista como todo tu día a día: sueño, estudios o trabajo y entrenamiento. Muestra si las sesiones duras y el descanso están bien colocados.","Plan viđen kao cijela svakodnevica: san, škola ili posao i trening. Pokazuje jesu li teški treninzi i odmor na pravom mjestu.","Dein Plan als ganzer Alltag: Schlaf, Schule oder Arbeit und Training. Zeigt, ob harte Einheiten und Erholung richtig liegen."],
+    ["hard dag","hard day","día duro","težak dan","harter Tag"],
+    ["søvn","sleep","sueño","san","Schlaf"],
+    ["Start med din normale uke. Tar ett minutt.","Start with your normal week. Takes one minute.","Empieza con tu semana normal. Lleva un minuto.","Počni sa svojim uobičajenim tjednom. Traje jednu minutu.","Starte mit deiner normalen Woche. Dauert eine Minute."],
+    ["Trykk for å se dagene og flytte ting rundt","Tap to see the days and move things around","Toca para ver los días y mover cosas","Dodirni da vidiš dane i premjestiš stvari","Tippe, um die Tage zu sehen und Dinge zu verschieben"],
   ]
 };

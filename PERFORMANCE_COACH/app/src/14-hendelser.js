@@ -117,6 +117,8 @@
     if (subBtn && subBtn.closest('#app')) {
       e.preventDefault();
       sub = subBtn.dataset.sub || null;
+      // Fra Ukestruktur åpnet i Plan: andre undersider hører hjemme under Oppfølging.
+      if (tab === 'plan' && sub && sub !== 'ukestruktur') tab = isFollower() ? 'hjem' : 'innsjekk';
       if (sub === 'folgere') loadLinks().then(render);
       if (sub === 'admin') { adminReset = null; loadAdminUsers().then(render); }
       if (sub === 'foreldre') loadParents().then(render);
@@ -627,6 +629,7 @@
       toast(`${tr('Mål')}: ${tr(g.t).replace('\u00ad', '')}`);
       return;
     }
+    if (action === 'plan-ws') { WS.week = id || null; sub = 'ukestruktur'; render(); window.scrollTo(0, 0); return; }
     if (action === 'en-day') { enDay = id === today() ? null : id; render(); return; }
     if (action === 'en-step') { enStep(Number(id)); return; }
     if (action === 'fd-show') { localStorage.setItem('pc.fdShow', id); render(); return; }

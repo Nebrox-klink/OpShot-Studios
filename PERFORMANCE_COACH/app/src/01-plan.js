@@ -375,6 +375,7 @@
         <div><b>${st.minutes}</b><span>min trening</span></div>
         <div><b>${fmt(st.load, 0)}</b><span>planlagt belastning</span></div>
       </div><div class="pbar"><i style="width:${Math.round((st.done / st.total) * 100)}%"></i></div>` : ''}
+      ${!follower && !dayMode ? planWsHtml(from) : ''}
       ${body}
       ${Plan.canWrite && ready && st.total && !follower ? `<p class="muted small pdrag-hint">${glyph('move', 'inl')} ${esc(tr('Hold på et punkt og dra det til en annen dag.'))}</p>` : ''}
       ${Plan.canWrite && Plan.loadedKey === Plan.key() && !Plan.error ? `<details class="ptools"${planToolsOpen ? ' open' : ''}><summary><span>${glyph('repeat', 'inl')} Maler og kopiering</span><span class="chev" aria-hidden="true">›</span></summary><div class="list">
@@ -389,6 +390,27 @@
       </div></details>` : ''}
       ${follower && !Plan.canWrite ? '<p class="muted small" style="margin-top:14px">Du kan se planen. Bare utøveren og coacher kan endre den.</p>' : ''}
 `;
+  }
+
+  // Inngang til Ukestruktur fra ukeplanen: samme uke sett som hele hverdagen, ikke bare øktene.
+  // Kortet sier hva funksjonen er, viser belastningen dag for dag og det viktigste den ser.
+  function planWsHtml(from) {
+    let r;
+    try { r = wsCompute(from); } catch (e) { return ''; }
+    const L = ['M', 'T', 'O', 'T', 'F', 'L', 'S'];
+    const bars = r.days.map((d, i) => `<span class="pws-d${d.date === today() ? ' now' : ''}"><i class="l-${d.load}" style="--i:${i}"></i><small>${L[i]}</small></span>`).join('');
+    const rest = r.days.filter((d) => d.load === 'hvile').length;
+    const warn = (r.tips || []).find((x) => x.warn);
+    const facts = state.normalWeek
+      ? `${r.hard} ${esc(tr(r.hard === 1 ? 'hard dag' : 'harde dager'))} · ${rest} ${esc(tr(rest === 1 ? 'hviledag' : 'hviledager'))} · ${esc(tr('søvn'))} ${fmt(r.avgSleep, 1)} ${esc(tr('t'))}`
+      : esc(tr('Start med din normale uke. Tar ett minutt.'));
+    return `<button type="button" class="card tap pws" data-action="plan-ws" data-id="${from}">
+      <span class="pws-top"><span class="pws-ic" aria-hidden="true">${glyph('week')}</span>
+        <span class="pws-t"><b>${esc(tr('Ukestruktur'))}</b><small>${esc(tr('Planen sett som hele hverdagen: søvn, skole eller jobb og trening. Viser om harde økter og hvile ligger riktig.'))}</small></span>
+        <span class="chev" aria-hidden="true">›</span></span>
+      <span class="pws-row"><span class="pws-bars" aria-hidden="true">${bars}</span>
+        <span class="pws-f"><b>${facts}</b>${warn ? `<em>${glyph('alert', 'inl')} ${esc(tr(warn.text))}</em>` : `<small>${esc(tr('Trykk for å se dagene og flytte ting rundt'))}</small>`}</span></span>
+    </button>`;
   }
 
   // Dagvisning: én dag med alt, oppsummering og bla til forrige/neste dag.
