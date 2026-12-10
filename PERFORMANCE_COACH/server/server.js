@@ -839,10 +839,13 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const b = await readBody(req);
       if (typeof b.image !== 'string' || !b.image.startsWith('data:image/')) throw new HttpError(400, 'Mangler bilde');
       aiQuota(u, 'photo');
-      const mode = b.mode === 'plate' || b.mode === 'list' ? b.mode : null;
+      const mode = ['plate', 'list', 'dish'].includes(b.mode) ? b.mode : null;
       const r = await aiRun(() => ai.photo({ image: b.image, mode, lang: String(b.lang || 'no') }));
-      const lines = r.items.length ? await food.recipeItems(r.items) : [];
-      if (r.kind === 'plate') checkPhotoKcal(lines, r.items);
+      // Ferdig mat (tallerken eller hel rett) har anslåtte gram. Viser bildet mat selv om brukeren valgte
+      // ingrediensliste, behandles det som mat, og klienten får vite det (kind).
+      const estimated = r.kind === 'plate';
+      const lines = r.items.length ? await food.recipeItems(r.items, { estimated }) : [];
+      if (estimated) checkPhotoKcal(lines, r.items);
       const kcal = lines.reduce((a, l) => a + (l.item && l.item.n ? (l.item.n.kcal || 0) * (l.grams || 0) / 100 : 0), 0);
       return send(res, 200, { kind: r.kind, title: r.title, servings: r.servings, lines, kcal: Math.round(kcal), aiKcal: r.totalKcal, margin: r.margin });
     }

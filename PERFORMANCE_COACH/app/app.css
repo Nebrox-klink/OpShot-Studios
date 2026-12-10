@@ -4331,3 +4331,7 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
   .fh-caps.named { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .fh-caps.named .fh-cap { height: 172px; }
 }
+
+/* v174: bilde av hele retten */
+.rp-dish .rp-tile { width: 100%; }
+.rp-or { margin: 14px 2px 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }

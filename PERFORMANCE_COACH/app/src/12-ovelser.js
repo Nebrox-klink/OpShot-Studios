@@ -743,7 +743,7 @@
           <button class="btn ghost scanbtn" data-action="food-scan" aria-label="Skann strekkode">${SCAN_ICON}</button></div>
         ${aiButton('food')}<div id="ai-food">${aiResultHtml('food')}</div>
         <div class="rp-entry"><button type="button" class="rp-tile main" data-action="food-photo">${glyph('camera')}<span><b>${esc(tr('Ta bilde av maten'))}</b><small>${esc(tr('AI anslår ingredienser og vekt'))}</small></span></button>
-          <button type="button" class="rp-tile" data-action="rec-new">${glyph('paste')}<span><b>${esc(tr('Fra ingrediensliste'))}</b><small>${esc(tr('Bilde, skjermbilde eller tekst'))}</small></span></button></div>
+          <button type="button" class="rp-tile" data-action="rec-new">${glyph('paste')}<span><b>${esc(tr('Ny rett'))}</b><small>${esc(tr('Hel rett i bilde, eller fra ingrediensliste'))}</small></span></button></div>
         <div id="food-results">${foodResultsHtml()}</div>
         <p class="muted small" style="margin-top:14px">Kilder: Matvaretabellen (Mattilsynet, CC BY 4.0), Livsmedelsdatabasen (Livsmedelsverket, CC BY 4.0), USDA FoodData Central (offentlig eiendom) og Open Food Facts (ODbL).</p>`;
     } else if (kind === 'recipe') {

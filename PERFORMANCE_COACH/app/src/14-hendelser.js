@@ -524,7 +524,7 @@
     if (action === 'rec-new') { Recipe.start(); openSheet('recipe'); return; }
     if (action === 'food-photo') { if (id) Food.meal = id; Recipe.start(null, 'plate'); openSheet('recipe'); return; }
     if (action === 'rec-parse') { Recipe.parse(); return; }
-    if (action === 'rec-back') { Recipe.lines = null; Recipe.shot = null; if (Recipe.mode === 'plate') Recipe.text = ''; paintRecipe(); return; }
+    if (action === 'rec-back') { Recipe.lines = null; Recipe.shot = null; Recipe.est = null; Recipe.wasFood = false; if (Recipe.mode === 'plate') Recipe.text = ''; paintRecipe(); return; }
     if (action === 'rec-log') {
       const dish = Recipe.build(tr('Måltid'));
       if (!dish) return;

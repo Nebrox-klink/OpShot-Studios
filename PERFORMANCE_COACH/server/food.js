@@ -547,12 +547,16 @@ function createFood(options = {}) {
 
   // Ingredienser fra AI-bildeanalyse: [{ name, amount, grams, sure }]. Mengden som står (list)
   // brukes når den kan tolkes, ellers AI-ens anslag i gram.
-  async function recipeItems(items) {
+  // estimated: mengdene er anslått fra et bilde av ferdig mat. Da gjelder AI-ens gram, ikke ord som «1 pose»,
+  // som ellers blir tolket som en hel pakke (en pose ris ga flere tusen kcal).
+  async function recipeItems(items, opts = {}) {
     const parsed = (items || []).map((x) => {
-      const l = R.parseLine(`${x.amount || ''} ${x.name}`.trim()) || { raw: x.name, qty: null, unit: null, name: x.name, grams: null };
+      const useG = opts.estimated && x.grams > 0;
+      const l = (useG ? null : R.parseLine(`${x.amount || ''} ${x.name}`.trim())) || { raw: x.name, qty: null, unit: null, name: x.name, grams: null };
       l.name = x.name;
-      l.raw = `${x.amount ? x.amount + ' ' : ''}${x.name}`;
-      if (!l.grams && !(l.qty && l.unit) && x.grams > 0) { l.grams = x.grams; l.guess = true; }
+      l.raw = useG ? x.name : `${x.amount ? x.amount + ' ' : ''}${x.name}`;
+      if (useG) { l.grams = x.grams; l.guess = true; }
+      else if (!l.grams && !(l.qty && l.unit) && x.grams > 0) { l.grams = x.grams; l.guess = true; }
       if (x.sure === false) l.unsure = true;
       return l;
     });

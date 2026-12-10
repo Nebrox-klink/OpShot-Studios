@@ -4794,5 +4794,17 @@ window.PC_I18N_DATA = {
     ["økt i uka","session this week","sesión esta semana","trening ovaj tjedan","Einheit diese Woche"],
     ["økter i uka","sessions this week","sesiones esta semana","treninga ovaj tjedan","Einheiten diese Woche"],
     ["Søvn, skole, trening","Sleep, school, training","Sueño, estudios, entreno","San, škola, trening","Schlaf, Schule, Training"],
+    ["Ser på hele retten og anslår mengdene…","Looking at the whole dish and estimating amounts…","Mirando el plato entero y estimando cantidades…","Gledam cijelo jelo i procjenjujem količine…","Sehe mir das ganze Gericht an und schätze die Mengen…"],
+    ["Bildet viste ferdig mat, ikke en ingrediensliste. Mengdene er anslått fra bildet.","The photo showed cooked food, not an ingredient list. Amounts are estimated from the photo.","La foto mostraba comida preparada, no una lista de ingredientes. Las cantidades se estiman a partir de la foto.","Slika je pokazala gotovu hranu, ne popis sastojaka. Količine su procijenjene sa slike.","Das Foto zeigte fertiges Essen, keine Zutatenliste. Die Mengen sind aus dem Foto geschätzt."],
+    ["Bilde av hele retten","Photo of the whole dish","Foto del plato entero","Slika cijelog jela","Foto vom ganzen Gericht"],
+    ["Gryte, langpanne, form eller pizza. AI anslår alt og hvor mange porsjoner det blir.","Pot, tray, dish or pizza. AI estimates everything and how many servings it makes.","Olla, bandeja, fuente o pizza. La IA estima todo y cuántas raciones salen.","Lonac, pleh, posuda ili pizza. AI procjenjuje sve i koliko porcija ima.","Topf, Blech, Form oder Pizza. Die KI schätzt alles und wie viele Portionen es ergibt."],
+    ["Eller fra en ingrediensliste","Or from an ingredient list","O desde una lista de ingredientes","Ili s popisa sastojaka","Oder aus einer Zutatenliste"],
+    ["Ta bilde av listen","Photo of the list","Foto de la lista","Slikaj popis","Liste fotografieren"],
+    ["Oppskrift eller pakke","Recipe or package","Receta o envase","Recept ili pakiranje","Rezept oder Packung"],
+    ["Av oppskriften","Of the recipe","De la receta","Recepta","Vom Rezept"],
+    ["Bilde av listen: kun for skrevne ingredienslister. AI leser bare det som står, med mengde. Har du bilde av ferdig mat, bruk Bilde av hele retten.","Photo of the list: only for written ingredient lists. AI reads only what is written, with amounts. For a photo of cooked food, use Photo of the whole dish.","Foto de la lista: solo para listas de ingredientes escritas. La IA lee solo lo que pone, con cantidades. Para una foto de comida preparada, usa Foto del plato entero.","Slika popisa: samo za pisane popise sastojaka. AI čita samo ono što piše, s količinama. Za sliku gotove hrane koristi Slika cijelog jela.","Foto der Liste: nur für geschriebene Zutatenlisten. Die KI liest nur, was dasteht, mit Mengen. Für ein Foto von fertigem Essen nimm Foto vom ganzen Gericht."],
+    ["kcal hele retten","kcal whole dish","kcal plato entero","kcal cijelo jelo","kcal ganzes Gericht"],
+    ["Hel rett i bilde, eller fra ingrediensliste","Whole dish from a photo, or from an ingredient list","Plato entero en foto, o desde lista de ingredientes","Cijelo jelo sa slike ili s popisa sastojaka","Ganzes Gericht per Foto oder aus Zutatenliste"],
+    ["Bilde av hele retten eller ingrediensliste","Photo of the whole dish or ingredient list","Foto del plato entero o lista de ingredientes","Slika cijelog jela ili popis sastojaka","Foto vom ganzen Gericht oder Zutatenliste"],
   ]
 };

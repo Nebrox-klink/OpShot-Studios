@@ -147,6 +147,18 @@ async function run() {
     assert.equal(ph2.status, 200);
     assert.equal(ph2.data.aiKcal, 180); assert.equal(ph2.data.margin, 60);
     assert.equal(ph2.data.lines[0].unsure, true); assert.equal(ph2.data.lines[0].aiKcal100, 900);
+    // Ferdig mat: AI-ens gram vinner over pakningsord. «1 pose ris» ga før en hel pose (flere tusen kcal).
+    reply = { kind: 'plate', title: 'Kylling og ris', servings: 1, totalKcal: 640, margin: 80, items: [{ name: 'ris kokt', amount: '1 pose', grams: 250, sure: true, kcal: 325, kcal100: 130 }, { name: 'kyllingfilet stekt', amount: '1 pakke', grams: 160, sure: true, kcal: 260, kcal100: 160 }] };
+    const ph3 = await call('POST', '/api/ai/food-photo', { image: img, mode: 'list' }, admin.token);
+    assert.equal(ph3.data.kind, 'plate', 'bilde av mat i ingrediensliste behandles som mat');
+    assert.deepEqual(ph3.data.lines.map((l) => l.grams), [250, 160]);
+    assert.ok(ph3.data.kcal < 1200, 'kylling og ris blir ikke tusenvis av kcal: ' + ph3.data.kcal);
+    assert.match(JSON.stringify(sent[sent.length - 1].messages[0].content), /ingrediensliste/);
+    // Hel rett: egen modus med porsjoner
+    reply = { kind: 'plate', title: 'Lasagne', servings: 6, totalKcal: 3600, margin: 300, items: [{ name: 'lasagne', amount: '', grams: 2400, sure: false, kcal: 3600, kcal100: 150 }] };
+    const ph4 = await call('POST', '/api/ai/food-photo', { image: img, mode: 'dish' }, admin.token);
+    assert.equal(ph4.data.servings, 6); assert.equal(ph4.data.lines[0].grams, 2400);
+    assert.match(JSON.stringify(sent[sent.length - 1].messages[0].content), /hel rett/);
     const content = sent[sent.length - 1].messages[0].content;
     assert.equal(content[0].type, 'image'); assert.equal(content[0].source.media_type, 'image/jpeg');
     assert.equal((await call('POST', '/api/ai/food-photo', { image: 'data:text/html;base64,AAAA' }, admin.token)).status, 400);

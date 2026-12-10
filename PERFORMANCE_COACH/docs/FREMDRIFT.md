@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v174 Matbilde: AI-ens gram gjelder for ferdig mat (ikke «1 pose»/«1 pakke», som ga flere tusen kcal for kylling og ris). Bilde av mat i ingrediensliste-flyten behandles som mat og brukeren får beskjed. Ny modus «Bilde av hele retten» (gryte, langpanne, pizza) med anslag og porsjoner. Ingredienslisten er merket «kun for skrevne ingredienslister».
 - v173 Oppfølging: kapslene har fulle navn (Din coach, Mål og skader, Tester og fremgang, Ukestruktur) på opptil to linjer, og undertekster som sier hva man gjør der (Koble til coach, Hva vil du nå?, Ta første test, Søvn, skole, trening). Under 360 px står kapslene 2 × 2.
 - v172 Plan: kort «Ukestruktur» i ukevisningen med belastningsstripe for uka, kort forklaring og det viktigste funnet. Åpner Ukestruktur i samme uke inne i Plan, med «‹ Plan» tilbake. Lenker videre (kalender, fase) går til Oppfølging.
 - v171 Mat i etterkant: energikortet på Hjem har Skann, Søk mat og Dagbok også for tidligere dager, og maten lagres på den valgte dagen (arket viser «· i går»). Dagboken har datovelger for dager lenger tilbake. Knappene bærer datoen, så Hjem legger aldri mat på en gammel dag ved et uhell.

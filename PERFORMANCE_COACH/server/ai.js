@@ -79,7 +79,8 @@ const PHOTO_SYSTEM = `Du ser på et bilde fra en treningsapp sin matlogg. Bildet
 - list: kcal, kcal100, totalKcal og margin settes til 0.
 - name: et kort, vanlig navn på ingrediensen på språket brukeren ber om, slik man søker etter den i en matvaretabell («kyllingfilet stekt», «ris kokt», «aromasopp», «tomat hakket hermetisk»). Ikke merkenavn, ikke adjektiver som ikke påvirker næringen.
 - sure: false når du er usikker på hva det er eller mengden.
-- title: navnet på retten hvis det står, eller et kort beskrivende navn. servings: antall porsjoner hvis det står (list), ellers 1.
+- title: navnet på retten hvis det står, eller et kort beskrivende navn. servings: antall porsjoner hvis det står (list), antall porsjoner en hel rett rekker (hel rett), ellers 1.
+- grams er alltid vekten av den tilberedte maten slik den ligger i bildet (plate). Skriv aldri pakningsstørrelser som «1 pose» eller «1 pakke» i amount for plate; la amount være tom eller en synlig mengde som «2 skiver».
 - Er det ikke mat eller en ingrediensliste i bildet, sett kind til none og items tom.`;
 
 const PHOTO_SCHEMA = {
@@ -183,7 +184,9 @@ function createAi(options = {}) {
     if (!m) throw new AiError(400, 'Ugyldig bilde');
     if (m[2].length > 3.5 * 1024 * 1024) throw new AiError(413, 'Bildet er for stort');
     const language = LANGS[lang] || LANGS.no;
-    const hint = mode === 'plate' ? 'Brukeren tok bilde av maten de skal spise.' : mode === 'list' ? 'Brukeren tok bilde av en ingrediensliste.' : '';
+    const hint = mode === 'plate' ? 'Brukeren tok bilde av maten de skal spise (én porsjon).'
+      : mode === 'dish' ? 'Brukeren tok bilde av en hel rett som skal deles i flere porsjoner (gryte, langpanne, form, pizza, wok). Bruk kind plate og anslå ingrediensene for HELE retten slik plate beskriver. servings er antall vanlige porsjoner retten rekker.'
+      : mode === 'list' ? 'Brukeren valgte ingrediensliste. Viser bildet ferdig mat og ikke en liste, bruk kind plate og anslå mengdene fra bildet.' : '';
     const out = await call(PHOTO_SYSTEM, null, [
       { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } },
       { type: 'text', text: `Språk for navnene: ${language}. ${hint}` },

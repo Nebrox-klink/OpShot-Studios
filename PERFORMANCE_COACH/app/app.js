@@ -172,7 +172,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '173'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '174'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -5793,7 +5793,7 @@
   const Recipe = {
     editId: null, name: '', text: '', servings: 4, lines: null, busy: false, ocr: '', searchRow: null, searchResults: null, timer: null, seq: 0, mode: 'list', shot: null,
     start(dish, mode) {
-      Object.assign(Recipe, { est: null, editId: null, name: '', text: '', servings: mode === 'plate' ? 1 : 4, lines: null, busy: false, ocr: '', searchRow: null, searchResults: null, mode: mode === 'plate' ? 'plate' : 'list', shot: null });
+      Object.assign(Recipe, { wasFood: false, est: null, editId: null, name: '', text: '', servings: mode === 'plate' ? 1 : 4, lines: null, busy: false, ocr: '', searchRow: null, searchResults: null, mode: mode === 'plate' ? 'plate' : 'list', shot: null });
       if (dish) {
         Recipe.editId = dish.id;
         Recipe.name = dish.name;
@@ -5815,18 +5815,21 @@
         await Recipe.ocrImage(file);
         return;
       }
-      Recipe.ocr = mode === 'plate' ? 'Ser på maten og anslår mengdene…' : 'Leser ingredienslisten…';
+      Recipe.ocr = mode === 'plate' ? 'Ser på maten og anslår mengdene…' : mode === 'dish' ? 'Ser på hele retten og anslår mengdene…' : 'Leser ingredienslisten…';
       Recipe.busy = true;
       paintRecipe();
       try {
         const image = await imgToData(file, 1400, 1500000);
         Recipe.shot = await imgToData(file, 360, 60000);
         const r = await api('POST', '/api/ai/food-photo', { image, mode, lang: LANG });
-        if (r.kind === 'none' || !(r.lines || []).length) throw new Error(mode === 'plate' ? 'Fant ingen mat i bildet. Prøv et bilde rett ovenfra med god belysning.' : 'Fant ingen ingredienser i bildet. Prøv et skarpere bilde.');
+        if (r.kind === 'none' || !(r.lines || []).length) throw new Error(mode === 'list' ? 'Fant ingen ingredienser i bildet. Prøv et skarpere bilde.' : 'Fant ingen mat i bildet. Prøv et bilde rett ovenfra med god belysning.');
         Recipe.setLines(r.lines);
-        Recipe.est = mode === 'plate' && r.margin != null ? { ai: r.aiKcal, margin: r.margin } : null;
+        // Ferdig mat (kind plate) har anslått vekt. Valgte brukeren ingrediensliste men tok bilde av maten, sier vi det.
+        Recipe.est = r.kind === 'plate' && r.margin != null ? { ai: r.aiKcal, margin: r.margin, whole: Recipe.mode !== 'plate' } : null;
+        Recipe.wasFood = mode === 'list' && r.kind === 'plate';
+        if (Recipe.wasFood) toast(tr('Bildet viste ferdig mat, ikke en ingrediensliste. Mengdene er anslått fra bildet.'));
         if (!Recipe.name && r.title) Recipe.name = r.title;
-        if (r.servings && Recipe.mode !== 'plate') Recipe.servings = r.servings;
+        if (Recipe.mode !== 'plate') Recipe.servings = r.servings || 1;
         Recipe.text = Recipe.lines.map((l) => l.raw || l.name).join('\n');
       } catch (e) {
         toast(e.status === 0 ? 'Ingen nettforbindelse. Bildeanalysen krever nett.' : (e && e.message) || 'Klarte ikke å lese bildet', true);
@@ -6047,7 +6050,7 @@
         ${moreRows(dishes.map((x) => `<button type="button" class="fd-item" data-open-sheet="dish" data-id="${esc(x.id)}">
           <span><b>${esc(x.name)}</b><small>${x.servings} porsjon${x.servings > 1 ? 'er' : ''} · ${(x.ingredients || []).length} ingredienser</small></span>
           <em>${fmt((x.n.kcal || 0) * x.totalG / 100 / (x.servings || 1), 0)}</em></button>`), '')}
-        <button type="button" class="fd-new" data-action="rec-new"><span class="fd-add" aria-hidden="true">+</span><span><b>Ny rett</b><small>Fra ingrediensliste eller bilde</small></span></button>
+        <button type="button" class="fd-new" data-action="rec-new"><span class="fd-add" aria-hidden="true">+</span><span><b>Ny rett</b><small>Bilde av hele retten eller ingrediensliste</small></span></button>
       </section>
       <p class="muted small fd-src">Næringsinnhold fra Matvaretabellen (Mattilsynet), Livsmedelsverket, USDA FoodData Central, norske dagligvarer via Kassalapp og Open Food Facts. Merkevarer i Open Food Facts legges inn av frivillige og kan mangle vitaminer og mineraler.</p>`;
   }
@@ -6310,7 +6313,7 @@
     const e = Recipe.est; const db = Math.round(T.n && T.totalG ? (T.n.kcal || 0) * T.totalG / 100 : 0);
     const gap = e.ai ? Math.abs(db - e.ai) : 0;
     const ok = e.margin <= 100 && gap <= 100;
-    return `<div class="rp-est${ok ? ' ok' : ''}"><span class="rp-est-v"><b>${db}</b><small>kcal</small></span>
+    return `<div class="rp-est${ok ? ' ok' : ''}"><span class="rp-est-v"><b>${db}</b><small>${esc(tr(e.whole ? 'kcal hele retten' : 'kcal'))}</small></span>
       <span class="rp-est-t"><b>${esc(ok ? `${tr('Sikkert anslag')} · ±${Math.max(25, e.margin)} kcal` : `${tr('Usikkert anslag')} · ±${e.margin} kcal`)}</b>
       <small>${esc(ok ? tr('Innenfor ±100 kcal. Juster gjerne mengdene hvis du vet dem.') : tr('Sjekk ingrediensene som er merket Usikker. Med riktig mengde på dem kommer du innenfor ±100 kcal.'))}</small></span></div>`;
   }
@@ -6401,10 +6404,12 @@
     }
     if (!Recipe.lines) {
       return `${nameField}${busy}
-        <div class="rp-tiles">${pick('list', true, 'camera', 'Ta bilde', 'Av oppskrift eller pakke')}${pick('list', false, 'image', 'Skjermbilde', 'Fra bildene dine')}
+        ${ai ? `<div class="rp-dish">${pick('dish', true, 'plate', 'Bilde av hele retten', 'Gryte, langpanne, form eller pizza. AI anslår alt og hvor mange porsjoner det blir.')}</div>
+        <p class="rp-or">${esc(tr('Eller fra en ingrediensliste'))}</p>` : ''}
+        <div class="rp-tiles">${pick('list', !ai, 'camera', 'Ta bilde av listen', 'Oppskrift eller pakke')}${pick('list', false, 'image', 'Skjermbilde', 'Av oppskriften')}
           ${navigator.clipboard && navigator.clipboard.readText ? `<button type="button" class="rp-tile" data-action="rec-paste">${glyph('paste')}<span><b>${esc(tr('Lim inn'))}</b><small>${esc(tr('Kopiert tekst'))}</small></span></button>` : ''}</div>
         <div class="field" style="margin-top:12px"><span>${esc(tr('Eller skriv ingrediensene, én per linje'))}</span><textarea id="rec-text" rows="6" placeholder="600 g kyllingfilet&#10;2 dl yoghurt naturell&#10;3 fedd hvitløk&#10;1 boks hakkede tomater">${esc(Recipe.text)}</textarea></div>
-        <p class="muted small" style="margin:0 0 12px">${esc(tr(ai ? 'Fra bilde leser AI bare ingrediensene som står i listen, med mengde.' : 'Tekst fra bilder leses på telefonen, og bildet sendes ikke noe sted.'))}</p>
+        <p class="muted small" style="margin:0 0 12px">${esc(tr(ai ? 'Bilde av listen: kun for skrevne ingredienslister. AI leser bare det som står, med mengde. Har du bilde av ferdig mat, bruk Bilde av hele retten.' : 'Tekst fra bilder leses på telefonen, og bildet sendes ikke noe sted.'))}</p>
         <button type="button" class="btn block" data-action="rec-parse" ${Recipe.busy ? 'disabled' : ''}>${esc(tr(Recipe.busy ? 'Finner ingrediensene…' : 'Finn ingrediensene'))}</button>`;
     }
     const T = Recipe.totals();
@@ -6416,7 +6421,7 @@
     return `${Recipe.shot ? `<img class="rp-shot" src="${esc(Recipe.shot)}" alt="">` : ''}${nameField}
       ${plate ? '' : `<div class="field"><span>Antall porsjoner</span><input type="number" inputmode="numeric" min="1" max="50" id="rec-serv" value="${esc(Recipe.servings)}"></div>`}
       <section class="card" id="rec-sum" style="padding:12px">${recipeSummaryHtml()}</section>
-      ${plate && Recipe.est ? `<div id="rec-est">${estHtml(T)}</div>` : ''}
+      ${Recipe.est ? `<div id="rec-est">${estHtml(T)}</div>` : ''}
       <h4 class="sec">${esc(tr('Ingredienser'))} <span class="muted small">${live.length}</span></h4>
       ${guide}
       <div class="rec-list">${Recipe.lines.map(recipeRowHtml).join('')}</div>
@@ -6426,7 +6431,7 @@
          <button type="button" class="btn block ghost" style="margin-top:10px" data-action="rec-save-log">${esc(tr('Lagre som rett og logg'))}</button>`
       : `<button type="button" class="btn block" style="margin-top:14px" data-action="rec-save">${Recipe.editId ? 'Lagre endringene' : 'Lagre retten'}</button>
          <button type="button" class="btn block ghost" style="margin-top:10px" data-action="rec-save-log">Lagre og logg én porsjon</button>`}
-      <button type="button" class="btn block ghost" style="margin-top:10px" data-action="rec-back">${esc(tr(plate ? 'Ta nytt bilde' : 'Endre teksten'))}</button>`;
+      <button type="button" class="btn block ghost" style="margin-top:10px" data-action="rec-back">${esc(tr(plate || Recipe.est ? 'Ta nytt bilde' : 'Endre teksten'))}</button>`;
   }
 
   function paintRecipe() {
@@ -10443,7 +10448,7 @@
           <button class="btn ghost scanbtn" data-action="food-scan" aria-label="Skann strekkode">${SCAN_ICON}</button></div>
         ${aiButton('food')}<div id="ai-food">${aiResultHtml('food')}</div>
         <div class="rp-entry"><button type="button" class="rp-tile main" data-action="food-photo">${glyph('camera')}<span><b>${esc(tr('Ta bilde av maten'))}</b><small>${esc(tr('AI anslår ingredienser og vekt'))}</small></span></button>
-          <button type="button" class="rp-tile" data-action="rec-new">${glyph('paste')}<span><b>${esc(tr('Fra ingrediensliste'))}</b><small>${esc(tr('Bilde, skjermbilde eller tekst'))}</small></span></button></div>
+          <button type="button" class="rp-tile" data-action="rec-new">${glyph('paste')}<span><b>${esc(tr('Ny rett'))}</b><small>${esc(tr('Hel rett i bilde, eller fra ingrediensliste'))}</small></span></button></div>
         <div id="food-results">${foodResultsHtml()}</div>
         <p class="muted small" style="margin-top:14px">Kilder: Matvaretabellen (Mattilsynet, CC BY 4.0), Livsmedelsdatabasen (Livsmedelsverket, CC BY 4.0), USDA FoodData Central (offentlig eiendom) og Open Food Facts (ODbL).</p>`;
     } else if (kind === 'recipe') {
@@ -11677,7 +11682,7 @@
     if (action === 'rec-new') { Recipe.start(); openSheet('recipe'); return; }
     if (action === 'food-photo') { if (id) Food.meal = id; Recipe.start(null, 'plate'); openSheet('recipe'); return; }
     if (action === 'rec-parse') { Recipe.parse(); return; }
-    if (action === 'rec-back') { Recipe.lines = null; Recipe.shot = null; if (Recipe.mode === 'plate') Recipe.text = ''; paintRecipe(); return; }
+    if (action === 'rec-back') { Recipe.lines = null; Recipe.shot = null; Recipe.est = null; Recipe.wasFood = false; if (Recipe.mode === 'plate') Recipe.text = ''; paintRecipe(); return; }
     if (action === 'rec-log') {
       const dish = Recipe.build(tr('Måltid'));
       if (!dish) return;
