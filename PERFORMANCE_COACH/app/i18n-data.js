@@ -4747,5 +4747,16 @@ window.PC_I18N_DATA = {
     ["Utøverne dine får Utøver inkludert.","Your athletes get Athlete included.","Tus atletas tienen Atleta incluido.","Tvoji sportaši dobijaju Sportaš uključeno.","Deine Athleten bekommen Athlet inklusive."],
     ["Passord: minst 8 tegn. Dataene synkes trygt mellom enhetene dine.","Password: at least 8 characters. Your data syncs securely between your devices.","Contraseña: mínimo 8 caracteres. Tus datos se sincronizan de forma segura entre tus dispositivos.","Lozinka: najmanje 8 znakova. Podaci se sigurno sinhronizuju između tvojih uređaja.","Passwort: mindestens 8 Zeichen. Deine Daten werden sicher zwischen deinen Geräten synchronisiert."],
     ["8 t 10 min","8 h 10 min","8 h 10 min","8 h 10 min","8 Std. 10 Min."],
+    ["Hvordan har du det egentlig?","How are you really doing?","¿Cómo estás de verdad?","Kako si zapravo?","Wie geht es dir wirklich?"],
+    ["Noen raske trykk om søvn, energi, kropp og mat. Du får en profil med råd som passer deg.","A few quick taps about sleep, energy, body and food. You get a profile with advice that fits you.","Unos toques rápidos sobre sueño, energía, cuerpo y comida. Obtienes un perfil con consejos a tu medida.","Nekoliko brzih dodira o snu, energiji, tijelu i hrani. Dobiješ profil sa savjetima koji ti odgovaraju.","Ein paar schnelle Antippen zu Schlaf, Energie, Körper und Essen. Du bekommst ein Profil mit Tipps, die zu dir passen."],
+    ["Lag profilen min","Create my profile","Crear mi perfil","Napravi moj profil","Mein Profil erstellen"],
+    ["Hode","Mind","Mente","Glava","Kopf"],
+    ["Form","Fitness","Forma","Forma","Form"],
+    ["Hormon","Hormones","Hormonas","Hormoni","Hormone"],
+    ["Dagsformen din venter","Your daily form is waiting","Tu forma del día te espera","Tvoja dnevna forma čeka","Deine Tagesform wartet"],
+    ["Innsjekken din er gjort. Se hva den betyr for treningen i dag.","Your check-in is done. See what it means for today's training.","Tu registro está hecho. Mira qué significa para el entreno de hoy.","Prijava je gotova. Pogledaj šta znači za današnji trening.","Dein Check-in ist erledigt. Sieh, was er für das heutige Training bedeutet."],
+    ["Sjekk inn hver morgen og få svar på om du bør trene hardt eller rolig.","Check in each morning and find out whether to train hard or easy.","Regístrate cada mañana y descubre si entrenar fuerte o suave.","Prijavi se svako jutro i saznaj da li da treniraš jako ili lagano.","Check jeden Morgen ein und erfahre, ob du hart oder locker trainieren solltest."],
+    ["Dagsform og trafikklys hver morgen","Daily form and traffic light every morning","Forma del día y semáforo cada mañana","Dnevna forma i semafor svako jutro","Tagesform und Ampel jeden Morgen"],
+    ["AI-coach som kjenner treningen din","AI coach that knows your training","Entrenador IA que conoce tu entreno","AI trener koji poznaje tvoj trening","KI-Coach, der dein Training kennt"],
   ]
 };

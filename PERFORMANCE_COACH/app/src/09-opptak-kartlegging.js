@@ -990,9 +990,15 @@
   function profileCardHtml() {
     if (isFollower()) return '';
     if (!profileDone()) {
-      return `<section class="card kart-cta"><h3>Bli kjent med deg</h3>
-        <p class="muted small">Korte deler om hode og hverdag, kropp, grunnform, mat og mage, hormoner, søvn, energi og hva planen bør ta hensyn til. Rundt fire minutter.</p>
-        <button class="btn block" data-action="kart-start">Start kartleggingen</button></section>`;
+      // Inngangen til kartleggingen: kort, visuell og lett å si ja til.
+      const areas = [['sovn', 'Søvn'], ['energi', 'Energi'], ['hode', 'Hode'], ['kropp', 'Kropp'], ['form', 'Form'], ['mage', 'Mat'], ['hormon', 'Hormon']];
+      return `<section class="card kh">
+        <span class="kh-glow" aria-hidden="true"></span>
+        <span class="kh-eye">${glyph('clock')}${esc(tr('Under ett minutt'))}</span>
+        <h3>${esc(tr('Hvordan har du det egentlig?'))}</h3>
+        <p>${esc(tr('Noen raske trykk om søvn, energi, kropp og mat. Du får en profil med råd som passer deg.'))}</p>
+        <div class="kh-orbs" aria-hidden="true">${areas.map(([k, l], i) => `<span style="--i:${i}"><i>${glyph(DOM_GLYPH[k])}</i><small>${esc(tr(l))}</small></span>`).join('')}</div>
+        <button class="kh-go" data-action="kart-start">${esc(tr('Lag profilen min'))}${glyph('right', 'kh-arrow')}</button></section>`;
     }
     const sum = profileSum();
     return `<button class="card tap kart-mini" data-sub="kartlegging"><span style="flex:1;min-width:0"><b>Kartlegging</b>

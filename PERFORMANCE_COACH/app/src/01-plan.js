@@ -963,19 +963,30 @@
 
   function freeBanner() {
     if (isPaid() || isFollower()) return '';
-    return `<button type="button" class="card tap upgrade-card" data-go="mer" data-sub="pro">
-      <span class="uc-glow" aria-hidden="true"></span>
-      <span class="uc-eyebrow"><i></i>Du bruker Gratis</span>
-      <span class="uc-title">Se hva treningen gjør med deg</span>
-      <span class="uc-sub">Du logger alt gratis. Med Utøver får du dagsform, trender, progresjon og AI-coach.</span>
-      <span class="uc-foot">${priceTag('pro')}<span class="uc-cta">Se Utøver</span></span>
+    // Smakebit på Utøver: viser dagsformen som venter, låst, og hva du får.
+    const R = 34; const C = 2 * Math.PI * R;
+    const c = state.checkins.find((x) => x.date === today());
+    return `<button type="button" class="card tap pt" data-go="mer" data-sub="pro">
+      <span class="pt-glow" aria-hidden="true"></span>
+      <span class="pt-top"><span class="pt-badge">${glyph('star')}${esc(tr('Utøver'))}</span><span class="pt-free">${esc(tr('Du bruker Gratis'))}</span></span>
+      <span class="pt-hero">
+        <span class="pt-ring" aria-hidden="true"><svg viewBox="0 0 84 84">
+          <defs><linearGradient id="ptg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb37a"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs>
+          <circle cx="42" cy="42" r="${R}" class="pt-track"/>
+          <circle cx="42" cy="42" r="${R}" class="pt-arc" stroke-dasharray="${C.toFixed(1)}" style="--c:${C.toFixed(1)};--to:${(C * 0.26).toFixed(1)}" transform="rotate(-90 42 42)"/>
+        </svg><b>74</b>${glyph('lock', 'pt-lock')}</span>
+        <span class="pt-copy"><b>${esc(tr('Dagsformen din venter'))}</b><span>${esc(tr(c ? 'Innsjekken din er gjort. Se hva den betyr for treningen i dag.' : 'Sjekk inn hver morgen og få svar på om du bør trene hardt eller rolig.'))}</span></span>
+      </span>
+      <span class="pt-list">
+        ${[['heart', 'Dagsform og trafikklys hver morgen'], ['trend', 'Trender, belastning og progresjon'], ['spark', 'AI-coach som kjenner treningen din']].map(([g, t], i) => `<span style="--i:${i}">${glyph(g)}${esc(tr(t))}</span>`).join('')}
+      </span>
+      <span class="pt-foot">${priceTag('pro')}<span class="pt-cta">${esc(tr('Se Utøver'))}${glyph('right')}</span></span>
     </button>`;
   }
 
   // Hjem i Gratis: dagens innsjekk, plan og økter, uten score og trender.
   function viewHjemFree() {
     const t = today();
-    const c = state.checkins.find((x) => x.date === t);
     const todays = state.sessions.filter((x) => x.date === t);
     const S = PC.computeState(state, t);
     const anim = homeAnim();
@@ -985,16 +996,9 @@
           <h1>Hei, ${esc(state.athlete.name || (me && me.name) || 'der')}</h1></div>
         ${Notif.bell()}
       </div>
-      ${freeBanner()}
       ${parentHomeHtml()}
       ${profileDone() ? profileFocusHtml() : profileCardHtml()}
-      <button type="button" class="formhero t-ukjent locked${anim}" data-go="mer" data-sub="pro">
-        <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div class="fh-top"><span class="fh-chip"><i></i>Utøver</span><span class="fh-src">${c ? 'Innsjekk gjort i dag' : 'Ikke sjekket inn i dag'}</span></div>
-        <div class="fh-tip"><b>Tren som planlagt</b><span>Dagens råd tilpasset formen og målet ditt.</span></div>
-        ${formScale({ total: 68, short: 74, long: 58 })}
-        <div class="fh-sum">Formscore, trafikklys og råd med Utøver ›</div>
-      </button>
+      ${freeBanner()}
       ${topicTiles(S, false)}
       ${energyCardHtml()}
       ${todayPlanHtml()}

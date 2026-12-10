@@ -166,7 +166,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '165'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '166'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1464,19 +1464,30 @@
 
   function freeBanner() {
     if (isPaid() || isFollower()) return '';
-    return `<button type="button" class="card tap upgrade-card" data-go="mer" data-sub="pro">
-      <span class="uc-glow" aria-hidden="true"></span>
-      <span class="uc-eyebrow"><i></i>Du bruker Gratis</span>
-      <span class="uc-title">Se hva treningen gjør med deg</span>
-      <span class="uc-sub">Du logger alt gratis. Med Utøver får du dagsform, trender, progresjon og AI-coach.</span>
-      <span class="uc-foot">${priceTag('pro')}<span class="uc-cta">Se Utøver</span></span>
+    // Smakebit på Utøver: viser dagsformen som venter, låst, og hva du får.
+    const R = 34; const C = 2 * Math.PI * R;
+    const c = state.checkins.find((x) => x.date === today());
+    return `<button type="button" class="card tap pt" data-go="mer" data-sub="pro">
+      <span class="pt-glow" aria-hidden="true"></span>
+      <span class="pt-top"><span class="pt-badge">${glyph('star')}${esc(tr('Utøver'))}</span><span class="pt-free">${esc(tr('Du bruker Gratis'))}</span></span>
+      <span class="pt-hero">
+        <span class="pt-ring" aria-hidden="true"><svg viewBox="0 0 84 84">
+          <defs><linearGradient id="ptg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb37a"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs>
+          <circle cx="42" cy="42" r="${R}" class="pt-track"/>
+          <circle cx="42" cy="42" r="${R}" class="pt-arc" stroke-dasharray="${C.toFixed(1)}" style="--c:${C.toFixed(1)};--to:${(C * 0.26).toFixed(1)}" transform="rotate(-90 42 42)"/>
+        </svg><b>74</b>${glyph('lock', 'pt-lock')}</span>
+        <span class="pt-copy"><b>${esc(tr('Dagsformen din venter'))}</b><span>${esc(tr(c ? 'Innsjekken din er gjort. Se hva den betyr for treningen i dag.' : 'Sjekk inn hver morgen og få svar på om du bør trene hardt eller rolig.'))}</span></span>
+      </span>
+      <span class="pt-list">
+        ${[['heart', 'Dagsform og trafikklys hver morgen'], ['trend', 'Trender, belastning og progresjon'], ['spark', 'AI-coach som kjenner treningen din']].map(([g, t], i) => `<span style="--i:${i}">${glyph(g)}${esc(tr(t))}</span>`).join('')}
+      </span>
+      <span class="pt-foot">${priceTag('pro')}<span class="pt-cta">${esc(tr('Se Utøver'))}${glyph('right')}</span></span>
     </button>`;
   }
 
   // Hjem i Gratis: dagens innsjekk, plan og økter, uten score og trender.
   function viewHjemFree() {
     const t = today();
-    const c = state.checkins.find((x) => x.date === t);
     const todays = state.sessions.filter((x) => x.date === t);
     const S = PC.computeState(state, t);
     const anim = homeAnim();
@@ -1486,16 +1497,9 @@
           <h1>Hei, ${esc(state.athlete.name || (me && me.name) || 'der')}</h1></div>
         ${Notif.bell()}
       </div>
-      ${freeBanner()}
       ${parentHomeHtml()}
       ${profileDone() ? profileFocusHtml() : profileCardHtml()}
-      <button type="button" class="formhero t-ukjent locked${anim}" data-go="mer" data-sub="pro">
-        <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div class="fh-top"><span class="fh-chip"><i></i>Utøver</span><span class="fh-src">${c ? 'Innsjekk gjort i dag' : 'Ikke sjekket inn i dag'}</span></div>
-        <div class="fh-tip"><b>Tren som planlagt</b><span>Dagens råd tilpasset formen og målet ditt.</span></div>
-        ${formScale({ total: 68, short: 74, long: 58 })}
-        <div class="fh-sum">Formscore, trafikklys og råd med Utøver ›</div>
-      </button>
+      ${freeBanner()}
       ${topicTiles(S, false)}
       ${energyCardHtml()}
       ${todayPlanHtml()}
@@ -8212,9 +8216,15 @@
   function profileCardHtml() {
     if (isFollower()) return '';
     if (!profileDone()) {
-      return `<section class="card kart-cta"><h3>Bli kjent med deg</h3>
-        <p class="muted small">Korte deler om hode og hverdag, kropp, grunnform, mat og mage, hormoner, søvn, energi og hva planen bør ta hensyn til. Rundt fire minutter.</p>
-        <button class="btn block" data-action="kart-start">Start kartleggingen</button></section>`;
+      // Inngangen til kartleggingen: kort, visuell og lett å si ja til.
+      const areas = [['sovn', 'Søvn'], ['energi', 'Energi'], ['hode', 'Hode'], ['kropp', 'Kropp'], ['form', 'Form'], ['mage', 'Mat'], ['hormon', 'Hormon']];
+      return `<section class="card kh">
+        <span class="kh-glow" aria-hidden="true"></span>
+        <span class="kh-eye">${glyph('clock')}${esc(tr('Under ett minutt'))}</span>
+        <h3>${esc(tr('Hvordan har du det egentlig?'))}</h3>
+        <p>${esc(tr('Noen raske trykk om søvn, energi, kropp og mat. Du får en profil med råd som passer deg.'))}</p>
+        <div class="kh-orbs" aria-hidden="true">${areas.map(([k, l], i) => `<span style="--i:${i}"><i>${glyph(DOM_GLYPH[k])}</i><small>${esc(tr(l))}</small></span>`).join('')}</div>
+        <button class="kh-go" data-action="kart-start">${esc(tr('Lag profilen min'))}${glyph('right', 'kh-arrow')}</button></section>`;
     }
     const sum = profileSum();
     return `<button class="card tap kart-mini" data-sub="kartlegging"><span style="flex:1;min-width:0"><b>Kartlegging</b>

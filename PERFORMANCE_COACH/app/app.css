@@ -4203,3 +4203,50 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .a2-foot { margin: 16px 4px 0; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.5; }
 @media (min-height: 860px) { .a2-hero { margin-top: 30px; } }
 @media (prefers-reduced-motion: reduce) { .a2-glow i, .a2-pulse, .a2-chips span { animation: none; } .a2-arc { animation: none; stroke-dashoffset: var(--to); } .a2-pulse { stroke-dashoffset: 0; } }
+
+/* v166: Hjem i Gratis. Kartleggingskort og smakebit på Utøver. */
+.card.kh { position: relative; overflow: hidden; padding: 20px 18px 18px; display: flex; flex-direction: column; gap: 0; }
+.kh > * { position: relative; }
+.kh-glow { position: absolute !important; width: 240px; height: 240px; right: -90px; top: -110px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%); pointer-events: none; }
+.kh-eye { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); padding: 5px 10px 5px 8px; border-radius: 999px; }
+.kh-eye svg { width: 14px; height: 14px; }
+.kh h3 { font-family: var(--round); font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; margin: 12px 0 6px; }
+.kh p { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--muted); }
+.kh-orbs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 18px 0 18px; }
+.kh-orbs span { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; animation: khIn .5s calc(var(--i) * 60ms + .1s) both cubic-bezier(.2,.9,.2,1); }
+.kh-orbs i { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); animation: khBob 3.2s calc(var(--i) * -.45s) ease-in-out infinite; }
+.kh-orbs i svg { width: 19px; height: 19px; }
+.kh-orbs small { font-size: 10.5px; font-weight: 600; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card.kh .kh-go { width: 100%; text-align: center; min-height: 52px; border: 0; border-radius: 16px; color: #fff; font-family: inherit; font-size: 16.5px; font-weight: 700; background: linear-gradient(135deg, #ff9a52, var(--accent)); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 35%, transparent); display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.kh-go .glyph.kh-arrow { margin: 0; width: 18px; height: 18px; transition: transform .2s; }
+.kh-go:hover .kh-arrow { transform: translateX(3px); }
+.kh-go:active { transform: scale(.98); }
+@keyframes khIn { from { opacity: 0; transform: translateY(8px) scale(.9); } }
+@keyframes khBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+.card.tap.pt { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 18px; text-align: left; }
+.pt > span { position: relative; }
+.pt-glow { position: absolute !important; inset: -40% -30% auto auto; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, #ffb37a 30%, transparent), transparent 70%); pointer-events: none; }
+.pt-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pt-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #ff9a52, var(--accent)); padding: 5px 11px 5px 9px; border-radius: 999px; }
+.pt .pt-badge .glyph { margin: 0; width: 13px; height: 13px; }
+.pt-free { font-size: 12px; font-weight: 600; color: var(--muted); }
+.pt-hero { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+.pt-ring { position: relative; flex: none; width: 84px; height: 84px; display: grid; place-items: center; }
+.pt-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pt-track { fill: none; stroke: color-mix(in srgb, var(--ink) 9%, transparent); stroke-width: 8; }
+.pt-arc { fill: none; stroke: url(#ptg); stroke-width: 8; stroke-linecap: round; stroke-dashoffset: var(--c); animation: a2Arc 1.4s .2s cubic-bezier(.2,.9,.2,1) forwards; }
+.pt-ring b { font-family: var(--round); font-size: 26px; font-weight: 800; filter: blur(5px); opacity: .7; }
+.pt-ring .pt-lock { position: absolute; inset: 0; margin: auto; width: 22px; height: 22px; color: var(--ink); }
+.pt-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pt-copy b { font-family: var(--round); font-size: 19px; font-weight: 800; line-height: 1.2; letter-spacing: -0.015em; }
+.pt-copy span { font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.pt-list { display: flex; flex-direction: column; gap: 9px; margin-top: 16px; }
+.pt-list span { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; animation: khIn .45s calc(var(--i) * 80ms + .25s) both; }
+.pt .pt-list .glyph { margin: 0; flex: none; width: 28px; height: 28px; padding: 6px; border-radius: 9px; color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, transparent); }
+.pt-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.pt-foot .price-tag { align-items: flex-start; }
+.pt-foot .price-tag .amt { font-size: 22px; }
+.pt-cta { display: inline-flex; align-items: center; gap: 6px; color: #fff; font-size: 15px; font-weight: 700; background: linear-gradient(135deg, #ff9a52, var(--accent)); padding: 11px 16px 11px 18px; border-radius: 999px; box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 32%, transparent); }
+.pt .pt-cta .glyph { margin: 0; width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) { .kh-orbs span, .kh-orbs i, .pt-list span { animation: none; } .pt-arc { animation: none; stroke-dashoffset: var(--to); } }
