@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v157 Grunnform: skiller topp fra veldig god. Fem ekstra spørsmål (økter og timer i uka, år med jevn trening, konkurransenivå, restitusjon) vises bare for dem som svarer best; topp krever 6 av 9 tegn inkl. logg. Ukeplanen gir flere økter, maks/eksplosiv styrke og egne råd for topp; coach og Kartlegging viser nivå og hva som mangler.
 - v156 Foreldre: egen foreldrekode (Mer → Foreldre) som barnet godkjenner. Forelderen ser dagsform, treningsbelastning, aktivitet siste 7 dager, anbefalt restitusjon (søvn mot alder, harde økter, rask økning) og kostholdsråd ved for lite eller for mye. Under 40 % av planlagt mat etter kl. 15: påminnelse til barnet og beskjed til foreldrene, og forelderen kan sende påminnelse selv (maks hver 2. time). Ingen vekt, notater, syklus, chat eller enkeltmåltider. Egen kobling, gir ikke coachtilgang.
 - v155 Kartlegging: ny del «Hva bør planen ta hensyn til?» med områder å styrke, utholdenhet og tidligere skader. Ukeplanen legger inn 10 min forebygging på øktene (skader først, to økter per område), 3D-balansen og coachens Kropp-fane tar med områdene, coach og AI ser dem. Popup for de som allerede har svart.
 - v154 Coach: ny fane Kropp i utøverprofilen med 3D-figuren, prosent for hvor godt treningen dekker idretten og målet, områder som bør få mer fokus (med begrunnelse, tips, Sett som fokus og Send forslag), ubalanse (forside/bakside lår, press/trekk) og godt dekkede områder. Serveren regner ut uten private notater. Utøverens egen 3D-figur bruker samme idrettskrav.

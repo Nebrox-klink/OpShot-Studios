@@ -706,7 +706,7 @@
     if (p.athlete) {
       const lw = (p.checkins || []).filter((c) => Number(c.bodyMassKg) > 0).sort((a, b) => b.date.localeCompare(a.date))[0];
       p = Object.assign({}, p.athlete, { weightKg: lw ? Number(lw.bodyMassKg) : p.athlete.weightKg, sessions: p.sessions, checkins: p.checkins,
-        profileAnswers: p.profile && p.profile.answers, reviews: p.reviews, foods: p.foods, injuries: p.injuries });
+        profileAnswers: p.profile && p.profile.answers, profileRaw: p.profile && p.profile.raw, reviews: p.reviews, foods: p.foods, injuries: p.injuries });
     }
     const t = today || dayKey(new Date());
     const ss = (p.sessions || []).filter((s) => s && s.date >= addDays(t, -27) && s.date <= t);
@@ -2056,7 +2056,8 @@
     const pref = { morgen: 7 * 60, ettermiddag: 16 * 60 + 30, kveld: 19 * 60 }[opts.trainTime] || 17 * 60;
     const sessions = st ? st.sessions || [] : p.sessions || [];
     const answers = st ? st.profile && st.profile.answers : p.profileAnswers;
-    const fit = baseFitness({ profileAnswers: answers, sessions }, addDays(mon, -1));
+    const fit = baseFitness({ profileAnswers: answers, profileRaw: st ? st.profile && st.profile.raw : p.profileRaw, sessions }, addDays(mon, -1));
+    const fitHi = fit.level === 'god' || fit.level === 'topp';
     const goal = goalOf(a);
     // Hvor mye loggen kan brukes: uker med minst én økt av de fire siste før denne uka.
     let weeksLogged = 0;
@@ -2121,9 +2122,10 @@
     if (adv) { N = adv.week.filter((x) => x.kind === 'trening').length; H = adv.week.filter((x) => x.intensity === 'hard').length; }
     else {
       N = Number(a.weekSessions) > 0 ? Number(a.weekSessions) : goal === 'helse' ? 3 : 4;
-      if (fit.level === 'lav') N = Math.min(N, 3); else if (fit.level === 'god' && !(Number(a.weekSessions) > 0)) N++;
+      if (fit.level === 'lav') N = Math.min(N, 3); else if (fitHi && !(Number(a.weekSessions) > 0)) N += fit.level === 'topp' ? 2 : 1;
       N = Math.max(2, Math.min(6, Math.round(N)));
-      H = fit.level === 'lav' ? 1 : N >= 5 ? 3 : 2;
+      // Topp: rundt 80 % rolig og 20 % hardt, men med flere økter blir det også flere harde.
+      H = fit.level === 'lav' ? 1 : fit.level === 'topp' && N >= 6 ? 3 : N >= 5 ? 3 : 2;
     }
     // Fasen: valgt av utøveren, ellers utledet fra kalenderen (A-konkurranse innen 14 dager er nedtrapping,
     // en kamp eller konkurranse innen 21 dager er konkurranseperiode).
@@ -2204,6 +2206,7 @@
       if (goal === 'prestasjon' && ai % 2 && ss) return Object.assign({}, isHard ? ss.hard : ss.lett);
       if (goal === 'prestasjon' && ai % 2) return isHard ? { title: `${sportName}: hard økt`, minutes: 75, rpe: 8, sessionType: 'sparring', details: 'Kamp, sparring eller spillform i høyt tempo.' }
         : { title: `${sportName}: teknikk`, minutes: 60, rpe: 5, sessionType: 'teknikk', details: 'Teknikk og taktikk i rolig tempo.' };
+      if (isHard && fit.level === 'topp') return { title: 'Maks- og eksplosiv styrke', minutes: 70, rpe: 8, sessionType: 'styrke', details: 'Tunge løft på 85–95 % med 1–5 repetisjoner og full pause, så hopp eller kast. Kvalitet foran mengde.' };
       if (isHard) return { title: 'Styrke', minutes: fit.level === 'lav' ? 45 : 60, rpe: fit.level === 'lav' ? 7 : 8, sessionType: 'styrke', details: 'Hele kroppen: knebøy, press, roing og markløft. 2–4 sett.' };
       return ai % 2 ? { title: 'Rolig tur eller jogg', minutes: 40, rpe: 3, sessionType: 'kondisjon', details: 'Så rolig at du kan snakke hele veien.' }
         : { title: 'Lett styrke og bevegelighet', minutes: 40, rpe: 5, sessionType: 'styrke', details: 'Lette sett, mage, rygg og tøying.' };
@@ -2326,8 +2329,10 @@
       if (days.some((d) => d.phase === 'taper')) tips.unshift({ key: 'taper', text: `Nedtrapping mot ${nx.title || EV_KINDS[nx.kind].label}.`, tip: 'Mindre mengde, samme fart. Da er du uthvilt og skarp når det gjelder.' });
     }
     if (deload) tips.unshift({ key: 'deload', text: 'Avlastningsuke: belastningen har økt tre uker på rad.', tip: 'Omtrent en tredjedel mindre mengde denne uka, så kroppen tar igjen treningen.' });
+    if (fit.level === 'topp') tips.push({ key: 'base', text: 'Topp grunnform. Nå er det små marginer som avgjør.', tip: 'Hold de rolige øktene rolige (rundt 80 % av tiden), full kvalitet på de harde, 8–10 timer søvn og karbohydrat rundt øktene. Avlastningsuke hver 3.–4. uke.' });
+    else if (fit.level === 'god' && fit.top && fit.top.hits.length >= 3) tips.push({ key: 'base', text: 'Veldig god grunnform, nær toppnivå.', tip: `For å nå toppnivå: øk mengden gradvis, høyst 10 % i uka, og legg inn mer spesifikk kvalitet. Mangler mest: ${fit.top.missing.slice(0, 2).join(' og ').toLowerCase()}.` });
     if (fit.level === 'lav' && !adv) tips.push({ key: 'base', text: 'Grunnformen din tilsier en rolig start.', tip: 'Én hard økt i uka de første ukene, så bygger du opp.' });
-    return { monday: mon, days, need, avgSleep, sessions: placed, hard: hard.size, goal, fitness: fit.level, weeksLogged, source: adv ? 'logg' : 'profil', tips, focus, prehab, phase, phaseAuto, deload };
+    return { monday: mon, days, need, avgSleep, sessions: placed, hard: hard.size, goal, fitness: fit.level, fitnessTop: fit.top || null, weeksLogged, source: adv ? 'logg' : 'profil', tips, focus, prehab, phase, phaseAuto, deload };
   }
 
   // ---------- Helhetlig vurdering ----------
@@ -2529,6 +2534,7 @@
 
   function baseFitness(p, ref) {
     const a = p.profileAnswers || {};
+    const raw = p.profileRaw || {};
     const vals = ['form.jogg', 'form.trapp', 'form.jevnt', 'form.bein'].map((k) => (a[k] == null ? null : Number(a[k]))).filter((v) => v === 0 || v === 1 || v === 2);
     const ss = (p.sessions || []).filter((s) => s && s.date && Number(s.minutes) > 0);
     const old = ss.some((s) => s.date < addDays(ref, -55));
@@ -2541,7 +2547,29 @@
     else if (active >= 3) score = score == null ? 1 : Math.min(score, 1.2);
     else if (old && score == null) score = 1.6;
     if (score == null) return { level: null, score: null, activeWeeks: active };
-    return { level: score <= 0.6 ? 'god' : score <= 1.3 ? 'middels' : 'lav', score: Math.round(score * 100) / 100, activeWeeks: active, answered: vals.length };
+    // Topp eller veldig god: marginale forskjeller, så det kreves flere tydelige tegn, ikke bare beste svar.
+    // Tegn: lang rolig utholdenhet, mange knebøy, trent alle de siste 12 ukene, mange økter og timer i uka,
+    // mange år med jevn trening, konkurrerer nasjonalt eller høyere, rask restitusjon, og en logg med mye trening.
+    const n = (k) => (raw[k] != null && Number.isFinite(Number(raw[k])) ? Number(raw[k]) : null);
+    const heavy = {};
+    for (const s of ss) if (s.date >= addDays(ref, -55) && s.date <= ref) { const k = mondayOf(s.date); heavy[k] = (heavy[k] || 0) + Number(s.minutes); }
+    const heavyWeeks = Object.keys(weeks).filter((k) => weeks[k] >= 5 && heavy[k] >= 480).length;
+    const signs = [
+      ['jogg', n('form.jogg') != null && n('form.jogg') >= 60, 'Jogger rolig i en time eller mer'],
+      ['bein', n('form.bein') != null && n('form.bein') >= 50, '50 knebøy eller flere'],
+      ['jevnt', n('form.jevnt') != null && n('form.jevnt') >= 12, 'Trent jevnt alle de siste 12 ukene'],
+      ['okter', a['form.okter'] === 0, '8 økter eller flere i uka'],
+      ['timer', a['form.timer'] === 0, '12 timer eller mer i uka'],
+      ['aar', a['form.aar'] === 0, '5 år eller mer med jevn trening'],
+      ['niva', a['form.niva'] === 0, 'Konkurrerer nasjonalt eller internasjonalt'],
+      ['klar', a['form.klar'] === 0, 'Klar for en ny hard økt neste dag'],
+      ['logg', heavyWeeks >= 6, 'Loggen viser 5 økter og 8 timer eller mer i de fleste ukene'],
+    ];
+    const hit = signs.filter((x) => x[1]);
+    let level = score <= 0.6 ? 'god' : score <= 1.3 ? 'middels' : 'lav';
+    if (level === 'god' && score <= 0.25 && hit.length >= 6) level = 'topp';
+    return { level, score: Math.round(score * 100) / 100, activeWeeks: active, answered: vals.length,
+      top: { hits: hit.map((x) => x[2]), missing: signs.filter((x) => !x[1]).map((x) => x[2]), need: 6, heavyWeeks } };
   }
 
   function energyNeeds(p, today) {
@@ -2617,7 +2645,7 @@
     // Mål om vekt: lite overskudd for muskelvekst, lite og gradvis underskudd for kroppssammensetning eller vektklasse
     // (aldri for unge i vekst eller ved tegn på for lite energi).
     // Muskelvekst: lite overskudd. Utrente bygger raskere og tåler litt mer, godt trente legger lettere på seg fett (Iraki mfl. 2019).
-    if (goal === 'styrke' && !(p.targetWeightKg && w > Number(p.targetWeightKg))) kcal = Math.round(kcal * (form.level === 'god' ? 1.06 : 1.1) / 50) * 50;
+    if (goal === 'styrke' && !(p.targetWeightKg && w > Number(p.targetWeightKg))) kcal = Math.round(kcal * (form.level === 'god' || form.level === 'topp' ? 1.06 : 1.1) / 50) * 50;
     const lowEA = lowEnergySigns(p.profileAnswers);
     if (lowEA) notes.push('Svarene i kartleggingen kan tyde på at kroppen får for lite energi. Målet viser derfor ikke underskudd. Spis nok, særlig på treningsdager, og snakk gjerne med lege eller ernæringsfysiolog.');
     // Signalene som styrer målet er fra uka før (låst gjennom uka). Rådene under bruker dagens signaler.
@@ -2634,7 +2662,7 @@
         cutOk = true;
         // Vektnedgang: størrelsen på underskuddet følger grunnformen. Mål ca. 0,5–1 % av kroppsvekten per uke (Helms mfl. 2014, ISSN 2017).
         const buildFirst = goal === 'vektned' && form.level === 'lav';
-        let f = goal === 'vektklasse' ? 0.88 : buildFirst ? 1 : form.level === 'god' ? 0.85 : 0.9;
+        let f = goal === 'vektklasse' ? 0.88 : buildFirst ? 1 : form.level === 'god' || form.level === 'topp' ? 0.85 : 0.9;
         if (strained && f < 0.95) { f = 0.95; notes.push('Svarene dine tyder på at kroppen er sliten nå (søvn, øktfølelse eller sykdom). Underskuddet er derfor gjort mindre til du er i form igjen.'); }
         // Nok energi igjen etter treningen: minst 30 kcal per kg fettfri masse (Loucks 2011), ellers minst 1,3 × hvilestoffskiftet.
         const floor = ffm ? 30 * ffm + trainDay : bmr * 1.3;
@@ -3416,6 +3444,15 @@
           num: { min: 0, max: 12, step: 1, def: 6, unit: 'uker', cut: [9, 4], high: true } },
         { id: 'bein', q: 'Hvor mange knebøy uten vekt klarer du på rad, med rolig tempo og god teknikk? Prøv gjerne nå.', opts: ['30 eller flere', '15–29', 'Under 15'],
           num: { min: 0, max: 200, step: 1, def: 15, unit: 'stk', cut: [30, 15], high: true } },
+        // Skiller topp fra veldig god. Vises bare når svarene over er på høyeste nivå, og teller ikke i fargen på området.
+        { id: 'okter', elite: true, q: 'Hvor mange treningsøkter har du i en vanlig uke, alt medregnet?', opts: ['8 eller flere', '5–7', '4 eller færre'],
+          num: { min: 0, max: 21, step: 1, def: 6, unit: 'økter', cut: [8, 5], high: true } },
+        { id: 'timer', elite: true, q: 'Hvor mange timer trener du i en vanlig uke?', opts: ['12 timer eller mer', '7–11 timer', 'Under 7 timer'],
+          num: { min: 0, max: 40, step: 1, def: 8, unit: 'timer', cut: [12, 7], high: true } },
+        { id: 'aar', elite: true, q: 'Hvor mange år har du trent strukturert og jevnt, uten lange pauser?', opts: ['5 år eller mer', '2–4 år', 'Under 2 år'],
+          num: { min: 0, max: 40, step: 1, def: 3, unit: 'år', cut: [5, 2], high: true } },
+        { id: 'niva', elite: true, q: 'Hvilket nivå konkurrerer du på nå?', opts: ['Nasjonalt eller internasjonalt', 'Regionalt', 'Klubb eller lokalt', 'Konkurrerer ikke'] },
+        { id: 'klar', elite: true, q: 'Hvor fort er du klar for en ny hard økt etter en hard økt?', opts: ['Neste dag', 'Etter to dager', 'Etter tre dager eller mer'] },
       ],
       tips: {
         ok: 'Du har en god grunnform. Da tåler kroppen både hard trening og et lite kaloriunderskudd hvis målet er å gå ned.',
@@ -3489,8 +3526,13 @@
     ['hode.snakke', 2, 'Har ingen å snakke med når noe er vanskelig'],
     ['energi.formen', 2, 'Formen er mye dårligere selv om treningen er som før'],
   ];
-  function profileQuestions(domain, sex) {
-    return domain.qs.filter((q) => !q.who || q.who === sex);
+  // Toppspørsmålene vises bare for den som svarer best på minst to av de vanlige formspørsmålene og ikke dårligst på noen.
+  function eliteOpen(answers) {
+    const v = ['form.jogg', 'form.trapp', 'form.jevnt', 'form.bein'].map((k) => (answers || {})[k]).filter((x) => x != null);
+    return v.filter((x) => x === 0).length >= 2 && !v.includes(2);
+  }
+  function profileQuestions(domain, sex, answers) {
+    return domain.qs.filter((q) => (!q.who || q.who === sex) && (!q.elite || (answers !== undefined && eliteOpen(answers))));
   }
   // Tallsvar (num) gjøres om til samme skala som valgene: 0 = best, 2 = verst.
   // high: jo mer, jo bedre (v >= cut[0] gir 0, v >= cut[1] gir 1). Ellers: v <= cut[0] gir 0, v <= cut[1] gir 1.
@@ -3506,7 +3548,7 @@
     const sex = (opts && opts.sex) || null;
     const out = [];
     for (const dom of PROFILE) {
-      for (const q of profileQuestions(dom, sex)) {
+      for (const q of profileQuestions(dom, sex, a)) {
         const k = dom.id + '.' + q.id;
         let text = null; let mine = false;
         if (typeof o[k] === 'string' && o[k].trim()) { text = o[k].trim().slice(0, 300); mine = true; }
@@ -3894,7 +3936,7 @@
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
     MARKERS, assessAthlete,
-    CYCLE_PHASES, CYCLE_GUIDE, CYCLE_SYMPTOMS, MENO_STAGES, MENO_GUIDE, MENO_SYMPTOMS, MENO_SYMPTOM_TIPS, menoTips, menoSummary, cycleInfo, cycleDays, PROFILE, profileQuestions, profileNumIndex, profileDetails, profileSummary, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
+    CYCLE_PHASES, CYCLE_GUIDE, CYCLE_SYMPTOMS, MENO_STAGES, MENO_GUIDE, MENO_SYMPTOMS, MENO_SYMPTOM_TIPS, menoTips, menoSummary, cycleInfo, cycleDays, PROFILE, profileQuestions, eliteOpen, profileNumIndex, profileDetails, profileSummary, appWorkout, METRICS, defaultMetrics, pickMetrics, connectMetrics, connectWorkouts,
     NUTRIENTS, MEALS, mealFor, foodAmount, foodTotals, foodTargets, foodInsights, processingInsight, ACTIVITY, energyNeeds, weekEnergy, baseFitness, intakeReminder, lowEnergySigns, ingredientGrams, dishNutrition,
     HR_ZONES, maxHrOf, hrZone, parseHrMeasurement, hexToBytes, hrSummary, hrDownsample,
     AMOUNT_UNITS, unitKey, unitsFor, unitGrams, parseAmount, gramsAs, amountText, qtyText,

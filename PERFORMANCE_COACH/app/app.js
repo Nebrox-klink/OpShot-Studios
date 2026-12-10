@@ -159,7 +159,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '156'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '157'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -5604,7 +5604,7 @@
     },
     needInput() {
       const mon = weekStartOf(today());
-      return { weightKg: latestWeight(), weighIns: state.weighIns, weekSessions: state.sessions.filter((x) => x.date >= mon), sessions: state.sessions, checkins: state.checkins, profileAnswers: state.profile && state.profile.answers, reviews: state.reviews, foods: state.foods, injuries: state.injuries };
+      return { weightKg: latestWeight(), weighIns: state.weighIns, weekSessions: state.sessions.filter((x) => x.date >= mon), sessions: state.sessions, checkins: state.checkins, profileAnswers: state.profile && state.profile.answers, profileRaw: state.profile && state.profile.raw, reviews: state.reviews, foods: state.foods, injuries: state.injuries };
     },
     goal() {
       const g = foodGoalNow();
@@ -7808,7 +7808,8 @@
       } else {
         ctl = `<div class="kart-opts">${q.opts.map((o, v) => `<button type="button" data-kart="ans" data-k="${k}" data-v="${v}" aria-pressed="${!ownOn && this.ans[k] === v}">${esc(o)}</button>`).join('')}</div>`;
       }
-      return `<fieldset class="kart-q${this.done(k) ? ' done' : ''}" data-q="${k}"><legend>${esc(q.q)}</legend>${ctl}
+      const first = q.elite && d.qs.find((x) => x.elite) === q;
+      return `${first ? `<p class="kart-elite small"><b>${esc(tr('Du har en sterk grunnform.'))}</b> ${esc(tr('Noen spørsmål til skiller topp fra veldig god. Forskjellen er liten, men avgjør hvor mye og hvor hardt planen legger opp til.'))}</p>` : ''}<fieldset class="kart-q${q.elite ? ' elite' : ''}${this.done(k) ? ' done' : ''}" data-q="${k}"><legend>${esc(q.q)}</legend>${ctl}
         <div class="kart-ownrow"><button type="button" class="linkbtn" data-kart="own" data-k="${k}" aria-expanded="${ownOn}">${ownOn ? 'Velg fra forslagene' : 'Annet, skriv selv'}</button></div>
         ${ownOn ? `<input type="text" class="kart-own-in" data-kart-own="${k}" maxlength="300" placeholder="Skriv svaret ditt" value="${esc(this.own[k] || '')}">` : ''}</fieldset>`;
     },
@@ -7816,7 +7817,7 @@
       const f = $(`#kart-root [data-q="${k}"]`); if (f) f.classList.toggle('done', this.done(k));
       const d = PC.PROFILE[this.step - 1];
       const c = $('#kart-root .kart-count');
-      if (d && c) { const qs = PC.profileQuestions(d, this.sex); c.textContent = `${qs.filter((q) => this.done(d.id + '.' + q.id)).length} av ${qs.length} besvart`; }
+      if (d && c) { const qs = PC.profileQuestions(d, this.sex, this.ans); c.textContent = `${qs.filter((q) => this.done(d.id + '.' + q.id)).length} av ${qs.length} besvart`; }
     },
     // Etter et svar: rull rolig ned til neste spørsmål som mangler svar.
     nextQ(k) {
@@ -7857,7 +7858,7 @@
         r.addEventListener('change', (e) => { if (e.target.name === 'kart-share') this.share = e.target.checked; });
         r.addEventListener('input', (e) => {
           const t = e.target;
-          if (t.dataset.kartIn && t.value !== '') this.setNum(t.dataset.kartIn, t.value.replace(',', '.'), true);
+          if (t.dataset.kartIn && t.value !== '') { const e0 = PC.eliteOpen(this.ans); this.setNum(t.dataset.kartIn, t.value.replace(',', '.'), true); this.eliteCheck(e0); }
           if (t.dataset.kartOwn) { const k = t.dataset.kartOwn; this.own[k] = t.value; this.mark(k); }
           if (t.hasAttribute('data-kart-fnote')) { this.focus.note = t.value; t.closest('.kart-q').classList.toggle('done', !!t.value.trim()); }
         });
@@ -7886,7 +7887,7 @@
         body = this.focusHtml();
       } else if (i <= PC.PROFILE.length) {
         const d = PC.PROFILE[i - 1];
-        const qs = PC.profileQuestions(d, this.sex);
+        const qs = PC.profileQuestions(d, this.sex, this.ans);
         body = `<div class="kart-body">
           <p class="kart-area">${this.only ? '<span class="pill pro">Ny del</span>' : `<span>Del ${i} av ${PC.PROFILE.length + 1}</span>`} · <span>${esc(d.area)}</span></p>
           <h2>${esc(d.label)}</h2>
@@ -7917,7 +7918,19 @@
         </div>`;
       if (!keepScroll) { const sc = box.querySelector('.kart-scroll'); if (sc) sc.scrollTop = 0; }
     },
+    // Toppspørsmålene i Grunnform kommer fram når svarene er på høyeste nivå. Tegn delen på nytt når det endrer seg.
+    eliteCheck(before) {
+      if (PC.eliteOpen(this.ans) === before) return;
+      const d = PC.PROFILE[this.step - 1];
+      if (d && d.id === 'form') { this.paint(true); if (PC.eliteOpen(this.ans)) setTimeout(() => { const f = $('#kart-root .kart-q.elite'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 200); }
+    },
     act(a, b) {
+      const e0 = PC.eliteOpen(this.ans);
+      const r = this.act0(a, b);
+      if (a === 'ans' || a === 'num') this.eliteCheck(e0);
+      return r;
+    },
+    act0(a, b) {
       if (a === 'ans') {
         const k = b.dataset.k; const v = Number(b.dataset.v);
         if (this.ownOpen[k]) { delete this.ownOpen[k]; delete this.own[k]; }
@@ -7992,6 +8005,18 @@
     },
   };
 
+  // Grunnformnivå: topp, veldig god, god, lav. Mellom topp og veldig god vises hva som mangler.
+  const FIT_TXT = { topp: ['Topp grunnform', 'ok'], god: ['Veldig god grunnform', 'ok'], middels: ['God grunnform, på vei', 'gul'], lav: ['Mye å gå på', 'gul'] };
+  function fitLevelHtml(fit) {
+    if (!fit || !fit.level) return '';
+    const t = FIT_TXT[fit.level];
+    const top = fit.top;
+    return `<div class="kart-fit"><span class="pill lv-${t[1]}">${esc(tr(t[0]))}</span>
+      ${fit.level === 'topp' ? `<p class="small muted">${esc(tr('Planen legger opp til flere økter og mer kvalitet, med ekstra vekt på restitusjon.'))}</p>` : ''}
+      ${fit.level === 'god' && top ? `<p class="small muted">${esc(tr('Topp krever minst'))} ${top.need} ${esc(tr('av'))} ${top.hits.length + top.missing.length} ${esc(tr('tegn. Du har'))} ${top.hits.length}.</p>
+        ${top.missing.length ? `<p class="small kart-det"><span class="muted">${esc(tr('Mangler for topp'))}:</span> ${top.missing.slice(0, 4).map((x) => esc(tr(x))).join(', ')}</p>` : ''}` : ''}</div>`;
+  }
+
   // Fokusområdene fra kartleggingen, gruppert. Tom streng når ingenting er valgt.
   function focusListHtml(focus) {
     const L = PC.focusList(focus); const note = PC.profileFocus(focus).note;
@@ -8033,6 +8058,7 @@
       <p class="muted small" style="margin-top:0">Svart ${esc(shortDate(state.profile.at, { day: 'numeric', month: 'long', year: 'numeric' }))}. Fargen viser hvor du står nå, og rådet sier hva du kan gjøre.</p>
       ${sum.domains.map((d) => `<section class="card kart-dom lv-${d.level || 'na'}"><div class="row"><h3 style="margin:0">${esc(d.label)}</h3>${levelPill(d.level)}</div>
         <p class="small" style="margin:8px 0 0">${esc(d.tip || 'Ikke svart ennå.')}</p>
+        ${d.id === 'form' ? fitLevelHtml(PC.baseFitness({ profileAnswers: state.profile.answers, profileRaw: state.profile.raw, sessions: state.sessions }, today())) : ''}
         ${PC.profileDetails(state.profile.answers, state.profile.raw, state.profile.own, { sex: state.athlete.sex }).filter((x) => x.domain === d.id && x.own).map((x) => `<p class="small kart-det"><span class="muted">${esc(x.q)}</span> «${esc(x.a)}»</p>`).join('')}</section>`).join('')}
       <section class="card kart-dom kart-fokus"><div class="row"><h3 style="margin:0">${esc(tr('Planlegging'))}</h3><button type="button" class="linkbtn" data-action="kart-fokus">${esc(tr('Endre'))}</button></div>
         ${focusListHtml(state.profile.focus) || `<p class="small" style="margin:8px 0 0">${esc(tr('Ingen områder valgt. Velg hva du vil styrke og hvilke skader du har hatt, så legger ukeplanen inn forebygging.'))}</p>`}</section>
@@ -8051,6 +8077,7 @@
       ${p.domains.map((d) => `<div class="kart-crow"><div class="row"><b class="small">${esc(d.label)}</b>${levelPill(d.level)}</div>
         ${d.level && d.level !== 'ok' ? `<p class="small muted" style="margin:4px 0 0">${esc(d.coach)}</p>` : ''}
         ${(p.details || []).filter((x) => x.domain === d.id && (x.own || /\d/.test(x.a))).map((x) => `<p class="small kart-det"><span class="muted">${esc(x.q)}</span> ${x.own ? '«' + esc(x.a) + '»' : esc(x.a)}</p>`).join('')}</div>`).join('')}
+      ${p.fitness && p.fitness.level ? `<div class="kart-crow"><b class="small">${esc(tr('Grunnform'))}</b>${fitLevelHtml(p.fitness)}</div>` : ''}
       ${p.focus ? `<div class="kart-crow"><b class="small">${esc(tr('Bør tas med i planleggingen'))}</b>${focusListHtml(p.focus)}</div>` : ''}
       ${p.attention ? `<button class="btn block ghost" ${ref('profile', 'Kartlegging')} style="margin-top:10px">Snakk om kartleggingen</button>` : ''}</section>`;
   }

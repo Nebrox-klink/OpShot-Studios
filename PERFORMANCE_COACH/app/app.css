@@ -4011,3 +4011,8 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .par-recv .row + .par-tip { margin-top: 12px; }
 .par-fh { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
 .par-food .btn { margin-top: 14px; }
+/* Grunnform: topp eller veldig god */
+.kart-elite { margin: 6px 2px 0; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 12%, transparent); line-height: 1.45; }
+.kart-q.elite { border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.kart-fit { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.kart-fit p { margin: 0; }
