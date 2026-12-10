@@ -516,7 +516,8 @@
     if (action === 'export') { exportJson(); return; }
     if (action === 'log-mode') { logMode = id === 'mat' ? 'mat' : 'okt'; render(); window.scrollTo(0, 0); return; }
     if (action === 'adv-plan') { advToPlan(); return; }
-    if (action === 'food-open') { tab = 'okter'; logMode = 'mat'; Food.date = today(); render(); window.scrollTo(0, 0); return; }
+    if (btn.dataset.date && /^food-(add|scan|photo|open)$/.test(action)) Food.date = btn.dataset.date > today() ? today() : btn.dataset.date;
+    if (action === 'food-open') { tab = 'okter'; logMode = 'mat'; Food.date = btn.dataset.date ? Food.date : today(); render(); window.scrollTo(0, 0); return; }
     if (action === 'food-add') { Food.meal = id || PC.mealFor(); openSheet('food-search'); return; }
     if (action === 'rec-new') { Recipe.start(); openSheet('recipe'); return; }
     if (action === 'food-photo') { if (id) Food.meal = id; Recipe.start(null, 'plate'); openSheet('recipe'); return; }

@@ -738,7 +738,7 @@
     } else if (kind === 'food-search') {
       Food.results = null;
       Food.query = '';
-      title = isPaid() ? `Legg til i ${(PC.MEALS[Food.meal] || 'dagboken').toLowerCase()}` : 'Sjekk matvare';
+      title = isPaid() ? `Legg til i ${(PC.MEALS[Food.meal] || 'dagboken').toLowerCase()}${Food.date && Food.date < today() ? ` · ${foodDayName(Food.date)}` : ''}` : 'Sjekk matvare';
       body = `<div class="food-search"><input type="search" id="food-q" placeholder="Søk på matvare eller merke" autocomplete="off" enterkeyhint="search" aria-label="Søk etter mat">
           <button class="btn ghost scanbtn" data-action="food-scan" aria-label="Skann strekkode">${SCAN_ICON}</button></div>
         ${aiButton('food')}<div id="ai-food">${aiResultHtml('food')}</div>

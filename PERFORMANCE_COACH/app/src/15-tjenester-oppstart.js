@@ -380,6 +380,7 @@
   });
 
   document.addEventListener('change', (e) => {
+    if (e.target.name === 'food-date' && e.target.value) { const v = e.target.value; Food.date = v > today() ? today() : v; render(); return; }
     if (e.target.id === 'ex3d-speed' && View3D.v) { View3D.v.speed = Number(e.target.value) || 1; return; }
     if (e.target.dataset && e.target.dataset.cal) {
       const [y, mo] = Cal.m.split('-');

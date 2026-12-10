@@ -4776,5 +4776,7 @@ window.PC_I18N_DATA = {
     ["Fyll inn","Fill in","Completar","Unesi","Ausfüllen"],
     ["{} igjen","{} left","Quedan {}","Još {}","Noch {}"],
     ["Åpne igjen","Reopen","Reabrir","Ponovno otvori","Wieder öffnen"],
+    ["Legg til mat i etterkant for {}","Add food afterwards for {}","Añadir comida después para {}","Dodaj hranu naknadno za {}","Essen nachträglich eintragen für {}"],
+    ["Velg dag","Choose day","Elegir día","Odaberi dan","Tag wählen"],
   ]
 };

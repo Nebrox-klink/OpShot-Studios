@@ -393,11 +393,15 @@
       <button type="button" data-action="log-mode" data-id="mat" aria-pressed="${logMode === 'mat'}">Mat</button></div>`;
   }
 
+  function foodDayName(d) {
+    return d === today() ? tr('i dag') : d === PC.addDays(today(), -1) ? tr('i går')
+      : new Date(d + 'T12:00').toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+
   function viewMat() {
     const d = Food.date || today();
     const entries = Food.entries(d);
-    const label = d === today() ? 'I dag' : d === PC.addDays(today(), -1) ? 'I går'
-      : new Date(d + 'T12:00').toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' });
+    const label = foodDayName(d);
     const show = fdShow();
     const meals = Object.entries(PC.MEALS).map(([k, name]) => {
       const list = entries.filter((x) => x.meal === k);
@@ -416,7 +420,8 @@
     return `<div class="screen-head"><h1>Logg</h1></div>
       ${logSeg()}
       <div class="daynav"><button class="iconbtn" data-action="food-day" data-id="-1" aria-label="Forrige dag">‹</button>
-        <b>${esc(label.charAt(0).toUpperCase() + label.slice(1))}</b>
+        <label class="daypick"><b>${esc(label.charAt(0).toUpperCase() + label.slice(1))}</b>${glyph('calendar', 'inl')}
+          <input type="date" name="food-date" value="${d}" max="${today()}" aria-label="${esc(tr('Velg dag'))}"></label>
         <button class="iconbtn" data-action="food-day" data-id="1" aria-label="Neste dag" ${d >= today() ? 'disabled' : ''}>›</button></div>
       <section class="card fd-sum">${foodSummaryHtml(d)}</section>
       <div class="fd-search"><button type="button" class="fd-q" data-action="food-add">${glyph('search')}<span>Søk etter mat</span></button>

@@ -231,7 +231,7 @@
       <span class="hh-ic hh-quill"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="q-line" d="M6 40c4-3 6 2 10-1s5-4 8-1 5 1 8-1"/>
         <g class="q-pen"><path class="q-f" d="M40 4c-9 2-17 9-21 19l-3 9 9-4c9-5 15-13 15-24z"/><path class="q-s" d="M38 7 17 31"/><path class="q-v" d="M33 10l-4 1M30 15l-5 1M26 20l-5 1"/></g></svg></span>
       <span class="fh-foot"><b>${esc(tr('Endre'))}</b><small>${esc(tr('Økt og mat'))}</small></span></button>`;
-    const scanCap = `<button type="button" class="fh-cap hh-cap c-scan" data-action="food-scan"><span class="fh-chip">${esc(tr('Mat'))}</span>
+    const scanCap = `<button type="button" class="fh-cap hh-cap c-scan" data-action="food-scan" data-date="${today()}"><span class="fh-chip">${esc(tr('Mat'))}</span>
       <span class="hh-ic hh-scan"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s-fr" d="M7 16v-5a4 4 0 0 1 4-4h5M32 7h5a4 4 0 0 1 4 4v5M41 32v5a4 4 0 0 1-4 4h-5M16 41h-5a4 4 0 0 1-4-4v-5"/>
         <path class="s-bc" d="M15 15v18M19 15v18M22.5 15v18M27 15v18M30 15v18M33.5 15v18"/><path class="s-las" d="M10 24h28"/></svg></span>
       <span class="fh-foot"><b>${esc(tr('Skann'))}</b><small>${esc(tr('Strekkode'))}</small></span></button>`;

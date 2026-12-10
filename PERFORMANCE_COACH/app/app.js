@@ -172,7 +172,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '170'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '171'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1344,10 +1344,12 @@
   function energyCardHtml(noScan) {
     Plan.ensure();
     const W = energyWeek();
-    const quick = `<div class="en-quick${noScan ? ' two' : ''}">
-        ${noScan ? '' : `<button type="button" class="en-qb" data-action="food-scan">${SCAN_ICON}<span>Skann</span></button>`}
-        <button type="button" class="en-qb" data-action="food-add">${glyph('search')}<span>Søk mat</span></button>
-        <button type="button" class="en-qb" data-action="food-open">${glyph('food')}<span>Dagbok</span></button></div>`;
+    // Knappene bærer datoen: på en tidligere dag havner maten på den dagen, ikke i dag.
+    const quickFor = (d, scan) => `<div class="en-quick${scan ? '' : ' two'}">
+        ${scan ? `<button type="button" class="en-qb" data-action="food-scan" data-date="${d}">${SCAN_ICON}<span>Skann</span></button>` : ''}
+        <button type="button" class="en-qb" data-action="food-add" data-date="${d}">${glyph('search')}<span>Søk mat</span></button>
+        <button type="button" class="en-qb" data-action="food-open" data-date="${d}">${glyph('food')}<span>Dagbok</span></button></div>`;
+    const quick = quickFor(today(), !noScan);
     if (!W) {
       return `<section class="card energy-card">${quick}
         <button type="button" class="en-empty" data-open-sheet="onboard-profile">
@@ -1400,7 +1402,8 @@
         : `<div class="en-kcal"><span class="big">${fmt(eaten.kcal, 0)}</span><span class="muted"> av ${fmt(D.kcal, 0)} kcal${isToday ? '' : ' spist'}</span></div>
         <div class="mbar-track lg"><i style="width:${pct}%;background:var(--accent)"></i></div>
         <div class="mbars">${macroBar('Protein', eaten.prot, D.prot, 'var(--blue)')}${macroBar('Karbo', eaten.carb, D.carb, 'var(--green)')}${macroBar('Fett', eaten.fat, D.fat, 'var(--yellow, #ffcc00)')}</div>`}
-        ${isToday ? quick : `<button type="button" class="back small en-back" data-action="en-day" data-id="${t0}">Tilbake til i dag</button>`}
+        ${isToday ? quick : future ? `<button type="button" class="back small en-back" data-action="en-day" data-id="${t0}">Tilbake til i dag</button>`
+          : `<p class="en-past">${esc(tr('Legg til mat i etterkant for {}').replace('{}', title.replace(/^Energi /, '')))}</p>${quickFor(t, true)}<button type="button" class="back small en-back" data-action="en-day" data-id="${t0}">Tilbake til i dag</button>`}
         ${tip ? `<div class="en-tip t-${tip.tone}">${glyph(tipIc)}<p>${esc(tip.text)}</p></div>` : ''}
         <div class="en-week" role="group" aria-label="Energibehov denne uken, velg dag">${bars}</div>
         ${legend}
@@ -1784,7 +1787,7 @@
       <span class="hh-ic hh-quill"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="q-line" d="M6 40c4-3 6 2 10-1s5-4 8-1 5 1 8-1"/>
         <g class="q-pen"><path class="q-f" d="M40 4c-9 2-17 9-21 19l-3 9 9-4c9-5 15-13 15-24z"/><path class="q-s" d="M38 7 17 31"/><path class="q-v" d="M33 10l-4 1M30 15l-5 1M26 20l-5 1"/></g></svg></span>
       <span class="fh-foot"><b>${esc(tr('Endre'))}</b><small>${esc(tr('Økt og mat'))}</small></span></button>`;
-    const scanCap = `<button type="button" class="fh-cap hh-cap c-scan" data-action="food-scan"><span class="fh-chip">${esc(tr('Mat'))}</span>
+    const scanCap = `<button type="button" class="fh-cap hh-cap c-scan" data-action="food-scan" data-date="${today()}"><span class="fh-chip">${esc(tr('Mat'))}</span>
       <span class="hh-ic hh-scan"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s-fr" d="M7 16v-5a4 4 0 0 1 4-4h5M32 7h5a4 4 0 0 1 4 4v5M41 32v5a4 4 0 0 1-4 4h-5M16 41h-5a4 4 0 0 1-4-4v-5"/>
         <path class="s-bc" d="M15 15v18M19 15v18M22.5 15v18M27 15v18M30 15v18M33.5 15v18"/><path class="s-las" d="M10 24h28"/></svg></span>
       <span class="fh-foot"><b>${esc(tr('Skann'))}</b><small>${esc(tr('Strekkode'))}</small></span></button>`;
@@ -5981,11 +5984,15 @@
       <button type="button" data-action="log-mode" data-id="mat" aria-pressed="${logMode === 'mat'}">Mat</button></div>`;
   }
 
+  function foodDayName(d) {
+    return d === today() ? tr('i dag') : d === PC.addDays(today(), -1) ? tr('i går')
+      : new Date(d + 'T12:00').toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+
   function viewMat() {
     const d = Food.date || today();
     const entries = Food.entries(d);
-    const label = d === today() ? 'I dag' : d === PC.addDays(today(), -1) ? 'I går'
-      : new Date(d + 'T12:00').toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' });
+    const label = foodDayName(d);
     const show = fdShow();
     const meals = Object.entries(PC.MEALS).map(([k, name]) => {
       const list = entries.filter((x) => x.meal === k);
@@ -6004,7 +6011,8 @@
     return `<div class="screen-head"><h1>Logg</h1></div>
       ${logSeg()}
       <div class="daynav"><button class="iconbtn" data-action="food-day" data-id="-1" aria-label="Forrige dag">‹</button>
-        <b>${esc(label.charAt(0).toUpperCase() + label.slice(1))}</b>
+        <label class="daypick"><b>${esc(label.charAt(0).toUpperCase() + label.slice(1))}</b>${glyph('calendar', 'inl')}
+          <input type="date" name="food-date" value="${d}" max="${today()}" aria-label="${esc(tr('Velg dag'))}"></label>
         <button class="iconbtn" data-action="food-day" data-id="1" aria-label="Neste dag" ${d >= today() ? 'disabled' : ''}>›</button></div>
       <section class="card fd-sum">${foodSummaryHtml(d)}</section>
       <div class="fd-search"><button type="button" class="fd-q" data-action="food-add">${glyph('search')}<span>Søk etter mat</span></button>
@@ -10408,7 +10416,7 @@
     } else if (kind === 'food-search') {
       Food.results = null;
       Food.query = '';
-      title = isPaid() ? `Legg til i ${(PC.MEALS[Food.meal] || 'dagboken').toLowerCase()}` : 'Sjekk matvare';
+      title = isPaid() ? `Legg til i ${(PC.MEALS[Food.meal] || 'dagboken').toLowerCase()}${Food.date && Food.date < today() ? ` · ${foodDayName(Food.date)}` : ''}` : 'Sjekk matvare';
       body = `<div class="food-search"><input type="search" id="food-q" placeholder="Søk på matvare eller merke" autocomplete="off" enterkeyhint="search" aria-label="Søk etter mat">
           <button class="btn ghost scanbtn" data-action="food-scan" aria-label="Skann strekkode">${SCAN_ICON}</button></div>
         ${aiButton('food')}<div id="ai-food">${aiResultHtml('food')}</div>
@@ -11639,7 +11647,8 @@
     if (action === 'export') { exportJson(); return; }
     if (action === 'log-mode') { logMode = id === 'mat' ? 'mat' : 'okt'; render(); window.scrollTo(0, 0); return; }
     if (action === 'adv-plan') { advToPlan(); return; }
-    if (action === 'food-open') { tab = 'okter'; logMode = 'mat'; Food.date = today(); render(); window.scrollTo(0, 0); return; }
+    if (btn.dataset.date && /^food-(add|scan|photo|open)$/.test(action)) Food.date = btn.dataset.date > today() ? today() : btn.dataset.date;
+    if (action === 'food-open') { tab = 'okter'; logMode = 'mat'; Food.date = btn.dataset.date ? Food.date : today(); render(); window.scrollTo(0, 0); return; }
     if (action === 'food-add') { Food.meal = id || PC.mealFor(); openSheet('food-search'); return; }
     if (action === 'rec-new') { Recipe.start(); openSheet('recipe'); return; }
     if (action === 'food-photo') { if (id) Food.meal = id; Recipe.start(null, 'plate'); openSheet('recipe'); return; }
@@ -12561,6 +12570,7 @@
   });
 
   document.addEventListener('change', (e) => {
+    if (e.target.name === 'food-date' && e.target.value) { const v = e.target.value; Food.date = v > today() ? today() : v; render(); return; }
     if (e.target.id === 'ex3d-speed' && View3D.v) { View3D.v.speed = Number(e.target.value) || 1; return; }
     if (e.target.dataset && e.target.dataset.cal) {
       const [y, mo] = Cal.m.split('-');

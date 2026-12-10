@@ -834,10 +834,12 @@
   function energyCardHtml(noScan) {
     Plan.ensure();
     const W = energyWeek();
-    const quick = `<div class="en-quick${noScan ? ' two' : ''}">
-        ${noScan ? '' : `<button type="button" class="en-qb" data-action="food-scan">${SCAN_ICON}<span>Skann</span></button>`}
-        <button type="button" class="en-qb" data-action="food-add">${glyph('search')}<span>Søk mat</span></button>
-        <button type="button" class="en-qb" data-action="food-open">${glyph('food')}<span>Dagbok</span></button></div>`;
+    // Knappene bærer datoen: på en tidligere dag havner maten på den dagen, ikke i dag.
+    const quickFor = (d, scan) => `<div class="en-quick${scan ? '' : ' two'}">
+        ${scan ? `<button type="button" class="en-qb" data-action="food-scan" data-date="${d}">${SCAN_ICON}<span>Skann</span></button>` : ''}
+        <button type="button" class="en-qb" data-action="food-add" data-date="${d}">${glyph('search')}<span>Søk mat</span></button>
+        <button type="button" class="en-qb" data-action="food-open" data-date="${d}">${glyph('food')}<span>Dagbok</span></button></div>`;
+    const quick = quickFor(today(), !noScan);
     if (!W) {
       return `<section class="card energy-card">${quick}
         <button type="button" class="en-empty" data-open-sheet="onboard-profile">
@@ -890,7 +892,8 @@
         : `<div class="en-kcal"><span class="big">${fmt(eaten.kcal, 0)}</span><span class="muted"> av ${fmt(D.kcal, 0)} kcal${isToday ? '' : ' spist'}</span></div>
         <div class="mbar-track lg"><i style="width:${pct}%;background:var(--accent)"></i></div>
         <div class="mbars">${macroBar('Protein', eaten.prot, D.prot, 'var(--blue)')}${macroBar('Karbo', eaten.carb, D.carb, 'var(--green)')}${macroBar('Fett', eaten.fat, D.fat, 'var(--yellow, #ffcc00)')}</div>`}
-        ${isToday ? quick : `<button type="button" class="back small en-back" data-action="en-day" data-id="${t0}">Tilbake til i dag</button>`}
+        ${isToday ? quick : future ? `<button type="button" class="back small en-back" data-action="en-day" data-id="${t0}">Tilbake til i dag</button>`
+          : `<p class="en-past">${esc(tr('Legg til mat i etterkant for {}').replace('{}', title.replace(/^Energi /, '')))}</p>${quickFor(t, true)}<button type="button" class="back small en-back" data-action="en-day" data-id="${t0}">Tilbake til i dag</button>`}
         ${tip ? `<div class="en-tip t-${tip.tone}">${glyph(tipIc)}<p>${esc(tip.text)}</p></div>` : ''}
         <div class="en-week" role="group" aria-label="Energibehov denne uken, velg dag">${bars}</div>
         ${legend}
