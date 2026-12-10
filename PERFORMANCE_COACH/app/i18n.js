@@ -30,6 +30,7 @@
   var LETTER = /[A-Za-zÀ-ÿĀ-žА-я]/;
 
   function norm(s) { return s.replace(/\s+/g, ' ').trim(); }
+  function words(s) { var n = 0; var w = s.split(/\s+/); for (var i = 0; i < w.length; i++) if (LETTER.test(w[i])) n++; return n; }
   function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
   function build() {
@@ -77,8 +78,14 @@
       for (var i = 0; i < list.length; i++) {
         var m = list[i].re.exec(s);
         if (!m) continue;
-        var vals = [];
-        for (var j = 1; j < m.length; j++) vals.push(wrap(m[j], depth + 1));
+        var vals = []; var mixed = false;
+        for (var j = 1; j < m.length; j++) {
+          var v = wrap(m[j], depth + 1);
+          // Et kort mønster («Velg {}», «{} av {}») skal ikke gi halvt oversatt tekst rundt en lang norsk setning.
+          if (v === m[j] && list[i].weight < 12 && words(m[j]) >= 4) { mixed = true; break; }
+          vals.push(v);
+        }
+        if (mixed) continue;
         return fill(list[i].tr, vals);
       }
     }
@@ -102,6 +109,7 @@
   function t(s) {
     if (!exact || s == null) return s;
     s = String(s);
+    if (s.length > 3000) return s; // data, ikke skjermtekst
     if (cache.has(s)) return cache.get(s);
     var out = wrap(s, 0);
     if (cache.size > 5000) cache.clear();
