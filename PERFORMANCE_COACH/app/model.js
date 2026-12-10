@@ -2266,7 +2266,8 @@
         x.prehab = fs.map((f) => ({ k: f.k, kind: f.kind, name: f.name, tip: f.tip }));
         // Rådene sier ofte «2 ganger i uka». Det står allerede i planen, så det tas bort her.
         const short = (t) => t.replace(/,? ?(\d(–\d)? ganger|et par ganger) i uka/g, '').replace(/ ?\d+ minutter etter økta\./, '').replace(/ ?2 korte økter i uka holder\./, '').replace(/\.?$/, '.');
-        x.details = `${x.details ? x.details + ' ' : ''}Forebygging etterpå, 10 min. ${fs.map((f) => `${f.name}: ${short(f.tip)}`).join(' ')}`;
+        // Delene skilles med « · », så hver del kan oversettes for seg.
+        x.details = [x.details, 'Forebygging etterpå, 10 min.', ...fs.map((f) => `${f.name}: ${short(f.tip)}`)].filter(Boolean).join(' · ');
       }
       for (const f of kf) prehab.push({ k: f.k, kind: f.kind, name: f.name, tip: f.tip, n: [...used.values()].filter((fs) => fs.includes(f)).length });
     }
