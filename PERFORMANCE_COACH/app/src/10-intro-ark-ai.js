@@ -123,7 +123,7 @@
       if (me) localStorage.setItem(this.key() + '.v3', '1');
       if (me && me.introPending) {
         localStorage.setItem(this.key(), '1');
-        me.introPending = false; localStorage.setItem(ME_KEY, JSON.stringify(me));
+        me.introPending = false; saveMe();
         api('POST', '/api/me/intro').catch(() => {});
       }
       if (!quiet) render();

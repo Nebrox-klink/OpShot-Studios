@@ -606,7 +606,7 @@
       try {
         const r = await api('GET', '/api/me');
         me = r.user;
-        localStorage.setItem(ME_KEY, JSON.stringify(me));
+        saveMe();
         await pullData();
         await loadLinks();
         if (isFollower()) await loadFollowed();

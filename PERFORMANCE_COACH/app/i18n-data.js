@@ -4758,5 +4758,7 @@ window.PC_I18N_DATA = {
     ["Sjekk inn hver morgen og få svar på om du bør trene hardt eller rolig.","Check in each morning and find out whether to train hard or easy.","Regístrate cada mañana y descubre si entrenar fuerte o suave.","Prijavi se svako jutro i saznaj da li da treniraš jako ili lagano.","Check jeden Morgen ein und erfahre, ob du hart oder locker trainieren solltest."],
     ["Dagsform og trafikklys hver morgen","Daily form and traffic light every morning","Forma del día y semáforo cada mañana","Dnevna forma i semafor svako jutro","Tagesform und Ampel jeden Morgen"],
     ["AI-coach som kjenner treningen din","AI coach that knows your training","Entrenador IA que conoce tu entreno","AI trener koji poznaje tvoj trening","KI-Coach, der dein Training kennt"],
+    ["Hold meg innlogget","Keep me signed in","Mantener la sesión iniciada","Ostavi me prijavljenog","Angemeldet bleiben"],
+    ["Husk meg","Remember me","Recordarme","Zapamti me","Benutzernamen merken"],
   ]
 };

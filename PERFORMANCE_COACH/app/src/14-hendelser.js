@@ -1038,6 +1038,6 @@
   async function refreshMe() {
     const r = await api('GET', '/api/me');
     me = r.user;
-    localStorage.setItem(ME_KEY, JSON.stringify(me));
+    saveMe();
   }
 

@@ -6,6 +6,8 @@
   const OLD_KEY = 'performance-coach.v1';
   const TOKEN_KEY = 'pc.token';
   const ME_KEY = 'pc.me';
+  const KEEP_KEY = 'pc.keepPref';      // valget «Hold meg innlogget»
+  const REMEMBER_KEY = 'pc.rememberUser'; // brukernavnet ved «Husk meg»
   const OWNER_KEY = 'pc.owner';
   const DEMO_KEY = 'pc.demo';
   const HEALTH_KEY = 'pc.health';
@@ -142,8 +144,12 @@
   }
 
   let state = readLocal();
-  let token = localStorage.getItem(TOKEN_KEY);
-  let me = JSON.parse(localStorage.getItem(ME_KEY) || 'null');
+  // Innloggingen ligger i localStorage når brukeren vil holdes innlogget,
+  // ellers i sessionStorage: den varer bare så lenge appen eller fanen er åpen.
+  const authStore = () => (localStorage.getItem(TOKEN_KEY) ? localStorage : sessionStorage);
+  const saveMe = () => { if (me) authStore().setItem(ME_KEY, JSON.stringify(me)); };
+  let token = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
+  let me = JSON.parse(authStore().getItem(ME_KEY) || 'null');
   let online = true;
   let syncText = token ? 'Synker…' : 'Lokal modus';
   let tab = 'hjem';
@@ -165,7 +171,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '166'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '167'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -363,20 +369,20 @@
     Social.reset();
     token = null;
     me = null;
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(ME_KEY);
+    for (const s of [localStorage, sessionStorage]) { s.removeItem(TOKEN_KEY); s.removeItem(ME_KEY); }
   }
 
   // ---------- Innlogging ----------
 
-  async function afterAuth(data) {
+  async function afterAuth(data, keep) {
     Plan.reset();
     Templates.list = null;
     const prevOwner = localStorage.getItem(OWNER_KEY);
     token = data.token;
     me = data.user;
-    localStorage.setItem(TOKEN_KEY, token);
-    localStorage.setItem(ME_KEY, JSON.stringify(me));
+    for (const s of [localStorage, sessionStorage]) { s.removeItem(TOKEN_KEY); s.removeItem(ME_KEY); }
+    (keep === false ? sessionStorage : localStorage).setItem(TOKEN_KEY, token);
+    saveMe();
     localStorage.removeItem(DEMO_KEY);
     if (prevOwner && prevOwner !== me.id) {
       state = emptyState();
@@ -477,7 +483,7 @@
           <button type="button" data-auth-mode="register" aria-pressed="${isReg}">${esc(tr('Ny konto'))}</button><i></i>
         </div>
         <form data-form="auth" novalidate>
-          ${F('user', `<input type="text" name="username" autocomplete="username" autocapitalize="none" required placeholder=" " aria-label="${esc(tr('Brukernavn'))}"><span>${esc(tr('Brukernavn'))}</span>`)}
+          ${F('user', `<input type="text" name="username" autocomplete="username" autocapitalize="none" required placeholder=" " value="${esc(localStorage.getItem(REMEMBER_KEY) || '')}" aria-label="${esc(tr('Brukernavn'))}"><span>${esc(tr('Brukernavn'))}</span>`)}
           ${isReg ? F('users', `<input type="text" name="name" autocomplete="name" required maxlength="40" placeholder=" " aria-label="${esc(tr('Navn'))}"><span>${esc(tr('Navn'))}</span>`) : ''}
           ${F('lock', `<input type="password" name="password" autocomplete="${isReg ? 'new-password' : 'current-password'}" required minlength="8" placeholder=" " aria-label="${esc(tr('Passord'))}"><span>${esc(tr('Passord'))}</span>
             <button type="button" class="af-eye" data-pw-toggle aria-label="${esc(tr('Vis passord'))}" aria-pressed="false">${glyph('eye')}</button>`)}
@@ -488,6 +494,9 @@
             <p class="a2-note">${esc({ utover: tr('Du logger trening og helse, og velger selv hvem som får se.'), coach: `${tr('Personlig oppfølging av utøvere med Trener')} (${CFG.plans.coaching.price}). ${tr('Utøverne dine får Utøver inkludert.')}` }[authRole])}</p>
             <label class="a2-consent"><input type="checkbox" name="consent" value="1"><span class="a2-box">${glyph('ok')}</span>
               <span>${esc(tr('Jeg er minst 13 år. Er jeg under 18, vet en foresatt om kontoen. Jeg godtar'))} <a href="personvern.html" target="_blank" rel="noopener">${esc(tr('personvern og vilkår'))}</a>.</span></label>` : ''}
+          <div class="a2-opts">
+            ${[['keep', 'Hold meg innlogget', localStorage.getItem(KEEP_KEY) === '1'], ['remember', 'Husk meg', localStorage.getItem(KEEP_KEY) === null || !!localStorage.getItem(REMEMBER_KEY)]].map(([n, l, on]) => `<label class="a2-consent a2-opt"><input type="checkbox" name="${n}" value="1"${on ? ' checked' : ''}><span class="a2-box">${glyph('ok')}</span><span>${esc(tr(l))}</span></label>`).join('')}
+          </div>
           <p class="err-text" id="auth-err" role="alert"></p>
           <button class="btn block a2-go" type="submit">${esc(tr(isReg ? 'Lag konto' : 'Logg inn'))}${glyph('right', 'a2-arrow')}</button>
         </form>

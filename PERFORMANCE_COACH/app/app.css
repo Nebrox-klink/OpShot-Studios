@@ -4195,7 +4195,7 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .a2-consent a, .a2-foot a { color: var(--accent); }
 .auth2 .err-text:empty { display: none; }
 .a2-go { position: relative; min-height: 54px; border-radius: 16px; font-size: 17px; font-weight: 700; background: linear-gradient(135deg, #ff9a52, var(--accent)); box-shadow: 0 10px 26px color-mix(in srgb, var(--accent) 40%, transparent); display: flex; align-items: center; justify-content: center; gap: 8px; }
-.a2-go .a2-arrow { width: 18px; height: 18px; transition: transform .2s; }
+.a2-go .glyph.a2-arrow { margin: 0; width: 18px; height: 18px; transition: transform .2s; }
 .a2-go:hover .a2-arrow { transform: translateX(3px); }
 .a2-or { display: flex; align-items: center; gap: 12px; margin: 14px 0 10px; color: var(--muted); font-size: 13px; }
 .a2-or::before, .a2-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
@@ -4250,3 +4250,7 @@ body.pdragging .pday, body.pdragging .dcell { transition: background .15s, box-s
 .pt-cta { display: inline-flex; align-items: center; gap: 6px; color: #fff; font-size: 15px; font-weight: 700; background: linear-gradient(135deg, #ff9a52, var(--accent)); padding: 11px 16px 11px 18px; border-radius: 999px; box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 32%, transparent); }
 .pt .pt-cta .glyph { margin: 0; width: 16px; height: 16px; }
 @media (prefers-reduced-motion: reduce) { .kh-orbs span, .kh-orbs i, .pt-list span { animation: none; } .pt-arc { animation: none; stroke-dashoffset: var(--to); } }
+
+/* v167: Hold meg innlogget og Husk meg */
+.a2-opts { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 4px 2px 14px; }
+.a2-consent.a2-opt { align-items: center; margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; }

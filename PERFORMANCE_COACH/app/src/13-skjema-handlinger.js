@@ -400,7 +400,7 @@
       if (newPassword.length < 8) return ['Nytt passord må ha minst 8 tegn', true];
       const r = await api('POST', '/api/password', { oldPassword, newPassword });
       me = r.user;
-      localStorage.setItem(ME_KEY, JSON.stringify(me));
+      saveMe();
       return ['Passordet er byttet'];
     },
     async 'admin-purge'(fd) {
@@ -428,6 +428,9 @@
     async auth(fd) {
       const username = String(fd.get('username') || '').trim().toLowerCase();
       const password = String(fd.get('password') || '');
+      const keep = !!fd.get('keep');
+      localStorage.setItem(KEEP_KEY, keep ? '1' : '0');
+      if (fd.get('remember') && username) localStorage.setItem(REMEMBER_KEY, username); else localStorage.removeItem(REMEMBER_KEY);
       if (authMode === 'register') {
         const name = String(fd.get('name') || '').trim();
         if (!name) return ['Skriv navnet ditt', true];
@@ -435,10 +438,10 @@
         if (signupRequired && !signupCode) return ['Skriv inn registreringskoden', true];
         if (!fd.get('consent')) return ['Du må bekrefte alder og vilkår', true];
         const data = await api('POST', '/api/register', { username, password, name, role: authRole, signupCode, consent: true });
-        await afterAuth(data);
+        await afterAuth(data, keep);
       } else {
         const data = await api('POST', '/api/login', { username, password });
-        await afterAuth(data);
+        await afterAuth(data, keep);
       }
       return ['Velkommen'];
     },

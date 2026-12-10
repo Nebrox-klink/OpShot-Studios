@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v167 Innlogging: «Hold meg innlogget» (ellers varer innloggingen bare mens appen er åpen, sessionStorage) og «Husk meg» (brukernavnet fylles inn). Fikset skjev tekst i Logg inn-knappen.
 - v166 Hjem i Gratis: nytt kartleggingskort (under ett minutt, ikoner per område) først, og én smakebit på Utøver (låst dagsform-ring, tre fordeler, pris) i stedet for prisbanner og uskarpt formkort.
 - v165 Ny innloggingsskjerm: animert dagsform-ring, flytende feltetiketter, vis passord, rollekort, segmentert Logg inn / Ny konto. Lys og mørk modus.
 - v164 Start som drar folk inn: ny «Om deg»-flyt første gang (ett spørsmål per skjerm, store kort med egne symboler, glidebrytere, energibehovet vokser fram øverst og telles opp til slutt). Rask kartlegging med symbol per område, en linje om hvorfor vi spør, glidebryter med vennlig dom (Sterkt / Godt utgangspunkt / Mye å hente), og en profilring med det som er låst opp til slutt. Kortere og mer fengende intro (7 skjermer, «Kom i gang»). Nye symboler: female, male.
