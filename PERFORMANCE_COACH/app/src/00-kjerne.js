@@ -145,6 +145,8 @@
   }
 
   let state = readLocal();
+  // Gamle egne retter der «1 porsjon» var hele retten rettes én gang (det gamle tas vare på i portionFix).
+  function fixPortions() { try { if (PC.migratePortions(state)) { state._updatedAt = Date.now(); state._pending = true; saveLocal(); return true; } } catch (e) { /* aldri stopp oppstarten */ } return false; }
   // Innloggingen ligger i localStorage når brukeren vil holdes innlogget,
   // ellers i sessionStorage: den varer bare så lenge appen eller fanen er åpen.
   const authStore = () => (localStorage.getItem(TOKEN_KEY) ? localStorage : sessionStorage);
@@ -173,7 +175,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '178'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '179'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -352,6 +354,7 @@
         state = normalize(remote);
         state._pending = false;
         saveLocal();
+        if (fixPortions()) { await pushData(); return; }
       } else if (state._pending || (!remote && hasData(state))) {
         await pushData();
         return;

@@ -3217,6 +3217,195 @@
     return !P.length;
   }
 
+  // ---------- Normal porsjon ----------
+  // «1 porsjon» er alltid én vanlig servering av matvaren: et stykke kake, en tallerken middag, et glass melk,
+  // en normal mengde av en ingrediens. Aldri hele pakken, hele oppskriften eller hele langpanna.
+  // Mål som betyr helheten («hele pakken», «hel pizza», «hele retten») brukes aldri som standard.
+  // Navn gjøres om til « ord ord » med mellomrom rundt, så ordgrenser virker også for æ, ø og å
+  // (\b i JavaScript regner ikke dem som bokstaver). wb() gjør \b og ^ i mønstrene om til mellomrom.
+  const npName = (s) => ' ' + String(s || '').toLowerCase().replace(/[^0-9a-zæøåäöüéèêëàáâíîïóôúûñçšžčć%]+/g, ' ').trim() + ' ';
+  const wb = (re) => new RegExp(re.source.replace(/\^/g, ' ').replace(/\\b(?=[(a-zæøå])/g, ' ').replace(/\\b/g, '(?= )'));
+  const WHOLE_RE = wb(/^(hel|hele|whole|full)\b/);
+  const isWhole = (name) => WHOLE_RE.test(npName(name));
+  // Kokt eller tørr: navnet avgjør, ellers energitettheten (kokt ris ~130 kcal, tørr ~350 kcal per 100 g).
+  const COOKED_RE = wb(/\b(kokt|kokte|cooked|boiled|ferdig|hermetisk|hermetiske|canned)\b/), DRY_RE = wb(/\b(rå|ukokt|tørr|tørre|tørket|dry|uncooked|raw)\b/);
+  const isDry = (nm, kcal) => (COOKED_RE.test(nm) ? false : DRY_RE.test(nm) ? true : kcal > 250);
+  // [mønster, gram, enhet] eller [mønster, (navn, kcal) => gram, enhet]. Mest spesifikke først.
+  const NP_RULES = [
+    // Drikke (ml ≈ g)
+    [/\b(øl|pils|beer|lager|cider)\b/, 330, 'glass'],
+    [/\b(vin|wine|prosecco|champagne)\b/, 150, 'glass'],
+    [/espresso/, 30, 'kopp'],
+    [/kaffe|coffee|latte|cappuccino|\bte\b|\btea\b|kakao.*drikk|varm sjokolade/, 200, 'kopp'],
+    [/melk|milk|kefir|biola|juice|saft|nektar|smoothie|brus|cola|\bsoda\b|lemonade|iste|sportsdrikk|energidrikk|proteinshake|milkshake|\bshake\b|drikk|drink|\bvann\b|water/, 200, 'glass'],
+    // Grøt og frokost
+    [/grøt|porridge|risgrøt|havregrøt/, 300],
+    [/müsli|musli|granola/, 50],
+    [/cornflakes|frokostblanding|cereal|puffet|cheerios|havrefras/, 30],
+    [/havregryn|havre|oats|lettkokte/, 40],
+    // Bakst og søtt
+    [/brownie/, 100, 'stk'],
+    [/muffin|cupcake/, 80, 'stk'],
+    [/kanelbolle|kanelsnurr|skolebolle|\bbolle|croissant|wienerbrød|\bbun\b|donut|smultring/, 70, 'stk'],
+    [/vaffel|waffle/, 60, 'stk'],
+    [/pannekake|pancake|lapper|sveler/, 70, 'stk'],
+    [/kjeks|cookie|småkake|biscuit|cracker/, 25, 'stk'],
+    [/kake|bløtkake|ostekake|kladdkake|\bpai\b|terte|\bcake\b|cheesecake|\bpie\b|tart\b|strudel/, 100, 'stykke'],
+    [/iskrem|\bis\b|ice cream|gelato|sorbet/, 100],
+    [/sjokolade|chocolate|smågodt|godteri|candy|lakris|seigmenn|drops|karamell/, 30],
+    [/chips|potetgull|nachos|popcorn|cheez|snacks/, 40],
+    [/proteinbar|müslibar|energibar|\bbar\b/, 50, 'stk'],
+    [/proteinpulver|\bwhey\b|protein powder|kaseinpulver/, 30],
+    // Brød
+    [/knekkebrød|crispbread|riskaker|rice cake/, 13, 'skive'],
+    [/rundstykke|baguett|ciabatta|bagel|\bpita|tortilla|\bwrap|lompe|polarbrød|hamburgerbrød|pølsebrød/, 60, 'stk'],
+    [/brød|loff|kneipp|bread|toast|rugbrød/, 35, 'skive'],
+    // Egg
+    [/eggerøre|omelett|scrambled|egg og bacon/, 130],
+    [/^egg\b|\begg\b|\beggs?\b|hønseegg/, 60, 'stk'],
+    // Middager og retter
+    [/pizza/, 250],
+    [/suppe|soup|buljong/, 300],
+    [/hamburger|burger/, 220, 'stk'],
+    [/pølse|wiener|grillpølse|sausage|hot ?dog|frankfurter/, 80, 'stk'],
+    [/lasagne|gryte|stew|curry|\bwok|taco|middag|risotto|paella|chili|biryani|tikka|grateng|casserole|enchilada|burrito|sushi|\bpoke|\bbowl|kebab|pytt i panne|fårikål|lapskaus|kjøttkaker i saus|spagetti bolognese|carbonara|pad thai|stekt ris|fried rice/, 350],
+    // Stivelse: kokt og tørr vekt er ulikt
+    [/pommes frites|\bfries\b|potetbåter/, 150],
+    [/potetmos|mashed/, 150],
+    [/potet|potato|søtpotet/, 150],
+    [/\bris\b|\brice\b|basmati|jasmin|fullkornsris|naturris/, (nm, k) => (isDry(nm, k) ? 60 : 150)],
+    [/pasta|spagett|spaghetti|makaroni|nudler|noodles|penne|fusilli|tagliatelle|lasagneplater|tortellini|ravioli|gnocchi/, (nm, k) => (isDry(nm, k) ? 75 : 180)],
+    [/couscous|bulgur|quinoa|perlebygg|matkorn/, (nm, k) => (isDry(nm, k) ? 60 : 150)],
+    [/linser|lentil|kikert|chickpea|bønner|beans|erter tørr/, (nm, k) => (isDry(nm, k) ? 50 : 120)],
+    // Meieri og pålegg
+    [/yoghurt|yogurt|skyr|kesam|cottage|kvarg|quark|\bypsi/, 150],
+    [/rømme|crème fraîche|creme fraiche|kremfløte|matfløte|fløte|\bcream\b|sour cream/, 30],
+    [/smør|margarin|butter|bremykt|soft flora/, 10],
+    [/olje|\boil\b/, 10],
+    [/majones|aioli|remulade|dressing|pesto|tzatziki|guacamole|hummus|dipp/, 25],
+    [/ketchup|sennep|mustard|soyasaus|soy sauce|sriracha|tabasco|eddik|vinegar/, 15],
+    [/saus|sauce|gravy|bearnaise|hollandaise/, 60],
+    [/syltetøy|jam\b|marmelade|honning|honey|sirup|syrup|nugatti|nutella|peanøttsmør|peanut butter|sjokoladepålegg|kaviar/, 15],
+    [/sukker|sugar|søtstoff/, 10],
+    [/\bmel\b|hvetemel|flour|sammalt|grovmel|maismel|potetmel|maisenna/, 30],
+    [/salt\b|pepper|krydder|spice|kanel|karri|paprikapulver|oregano|basilikum|timian/, 2],
+    [/nøtt|nøtter|mandel|mandler|cashew|peanøtt|pistasj|valnøtt|hasselnøtt|\bnuts?\b|almond|frø|seeds|solsikke|gresskarkjerne|chia|linfrø|sesam/, 30],
+    [/mozzarella|burrata|halloumi/, 60],
+    [/feta|parmesan|revet ost|ost, revet/, 30],
+    [/\bost\b|^ost|hvitost|gulost|norvegia|jarlsberg|brunost|geitost|prim|cheddar|gouda|brie|camembert|cheese|smøreost/, 20, 'skive'],
+    [/bacon/, 30],
+    [/skinke|salami|servelat|pålegg|kalkunpålegg|leverpostei|postei|spekeskinke|rull|kjøttpålegg|makrell i tomat|sardiner/, 20, 'skive'],
+    // Kjøtt, fisk og vegetarprotein
+    [/kylling|chicken|kalkun|turkey|biff|steak|entrecote|indrefilet|ytrefilet|svin|pork|\blam\b|lamb|storfe|beef|kjøttdeig|karbonade|mince|kjøttboller|kjøttkaker|laks|salmon|torsk|\bcod\b|\bsei\b|ørret|trout|makrell|tunfisk|tuna|reker|shrimp|scampi|fisk|fish|filet|kotelett|ribbe|hjort|elg|rein|vilt|tofu|tempeh|quorn|vegetarburger|kjøtt/, 150],
+    // Frukt, bær og grønnsaker
+    [/bær|berries|jordbær|blåbær|bringebær|druer|grapes|kirsebær|tyttebær|tranebær/, 100],
+    [/eple|apple|pære|pear|appelsin|orange|banan|banana|kiwi|fersken|nektarin|plomme|mango|ananas|melon|klementin|mandarin|grapefrukt|frukt|fruit|avokado|avocado/, 130, 'stk'],
+    [/tørket frukt|rosin|raisin|dadler|dates|svisker|aprikos tørket/, 30],
+    [/salat|lettuce|spinat|ruccola|isberg/, 50],
+    [/grønnsak|vegetables|brokkoli|blomkål|gulrot|carrot|paprika|tomat|agurk|løk|onion|mais|\berter\b|sopp|squash|zucchini|aubergine|kål|asparges|bønnespirer|rødbete|selleri|purre/, 100],
+  ].map((r) => [wb(r[0]), r[1], r[2]]);
+
+  // Én normal porsjon: { g, k, q, label, src }. k og q er målet som vises («1 stk», «1 skive», «3 stykke (1/8)»).
+  // src: 'egen' (brukerens), 'mat' (matvarens eget porsjonsmål), 'type' (matvaretypen) eller 'energi' (anslag fra kcal).
+  function normalPortion(food) {
+    const f = food || {};
+    const P = (f.portions || []).filter((p) => p && p.g > 0);
+    const nm = npName(f.name);
+    const kcal = Number(f.n && f.n.kcal) || 0;
+    if (Number(f.myPortion) > 0) return { g: Number(f.myPortion), k: 'porsjon', q: 1, src: 'egen' };
+    // Egne retter: porsjonen er totalvekten delt på antall porsjoner (dishItem gir den som første mål).
+    if (f.source === 'dish' && P[0] && !isWhole(P[0].name)) return { g: P[0].g, k: portionKey(P[0].name), q: 1, src: 'mat' };
+    let rule = null;
+    for (const r of NP_RULES) if (r[0].test(nm)) { rule = r; break; }
+    let g = rule ? (typeof rule[1] === 'function' ? rule[1](nm, kcal) : rule[1]) : null;
+    const unit = rule ? rule[2] : null;
+    // Pizza: halv pizza når den finnes, tre stykker av åtte, eller en tredjedel til halvparten av en hel pizza.
+    if (rule && /pizza/.test(nm) && P.length) {
+      const half = P.find((p) => /halv/.test(String(p.name).toLowerCase()));
+      if (half) return { g: half.g, k: portionKey(half.name), q: 1, src: 'mat' };
+      const sl = P.find((p) => /stykke|slice|bit/.test(String(p.name).toLowerCase()) && !isWhole(p.name));
+      if (sl) { const q = sl.g <= 60 ? 4 : sl.g <= 130 ? 3 : 1; return { g: Math.round(sl.g * q), k: portionKey(sl.name), q, src: 'mat' }; }
+      const whole = P.find((p) => isWhole(p.name));
+      if (whole) return { g: Math.round(whole.g / (whole.g <= 600 ? 2 : 3)), k: 'porsjon', q: 1, src: 'mat' };
+    }
+    const own = P.filter((p) => !isWhole(p.name));
+    // Matvarens eget mål for enheten typen bruker (egg: «stk», brød: «skive»).
+    if (unit) {
+      const hit = own.find((p) => { const k = portionKey(p.name); return k === unit || String(p.name).toLowerCase().startsWith(unit); });
+      if (hit && (!g || (hit.g >= g * 0.3 && hit.g <= g * 3))) return { g: hit.g, k: portionKey(hit.name), q: 1, src: 'mat' };
+    }
+    // Produsentens porsjon (Open Food Facts, USDA) eller anslagets første mål, når det er rimelig.
+    const serving = own.find((p) => /^(porsjon|serving|medium porsjon|1 porsjon)/.test(String(p.name).toLowerCase()))
+      || (f.source === 'est' ? own.find((p) => !/^(liten|stor)/.test(String(p.name).toLowerCase())) : null);
+    if (serving && (!g || (serving.g >= g * 0.3 && serving.g <= g * 3)) && serving.g <= 1000) return { g: serving.g, k: portionKey(serving.name), q: 1, src: 'mat' };
+    // Enkeltpakninger (sjokoladeplate, yoghurtbeger, brusboks) er én porsjon når pakken er nær en normal porsjon.
+    const g0 = g || (kcal >= 600 ? 15 : kcal >= 450 ? 30 : kcal >= 300 ? 50 : kcal >= 150 ? 100 : 150);
+    const pack = P.find((p) => isWhole(p.name) && !/pizza|retten|kake/.test(String(p.name).toLowerCase()));
+    if (pack && pack.g <= g0 * 2 && pack.g >= g0 * 0.5) return { g: pack.g, k: portionKey(pack.name), q: 1, src: 'mat' };
+    if (g) return { g, k: 'porsjon', q: 1, src: 'type' };
+    // Ukjent type: anslag fra energitettheten. Retter og anslag uten mål: en tallerken.
+    if (f.source === 'dish' || f.source === 'est') return { g: 350, k: 'porsjon', q: 1, src: 'energi' };
+    g = kcal >= 600 ? 15 : kcal >= 450 ? 30 : kcal >= 300 ? 50 : kcal >= 150 ? 100 : 150;
+    return { g, k: 'porsjon', q: 1, src: 'energi' };
+  }
+
+  // Hvor mange vanlige porsjoner en rett eller oppskrift rekker. Brukes når antallet mangler eller er
+  // urimelig (én porsjon på 1200 g brownies). Gir null når det som er oppgitt er rimelig.
+  function suggestServings(dish) {
+    const d = dish || {};
+    const total = Number(d.totalG) || 0;
+    const serv = Math.max(1, Math.round(Number(d.servings) || 1));
+    if (!(total > 0)) return null;
+    const np = normalPortion({ name: d.name, n: d.n, source: 'oppskrift' });
+    const per = total / serv;
+    const kcalPer = (Number(d.n && d.n.kcal) || 0) * per / 100;
+    // Rimelig: inntil tre normale porsjoner, eller under 1000 kcal per porsjon.
+    if (per <= np.g * 3 || kcalPer < 1000) return null;
+    return Math.max(2, Math.min(50, Math.round(total / np.g)));
+  }
+
+  // Retter gamle data der «1 porsjon» var hele retten: egne retter med urimelig store porsjoner får et
+  // normalt antall porsjoner, og føringer som var «N porsjoner» av en slik rett får samme antall nye porsjoner.
+  // Det gamle tas vare på i portionFix, så ingenting går tapt. Andre føringer røres ikke (de kan være riktige).
+  function migratePortions(st) {
+    if (!st || !Array.isArray(st.dishes)) return 0;
+    let n = 0;
+    const at = Date.now();
+    for (const d of st.dishes) {
+      if (!d || d.portionFix) continue;
+      const sv = suggestServings(d);
+      if (!sv) continue;
+      const oldServ = Math.max(1, Math.round(Number(d.servings) || 1));
+      const oldG = Number(d.totalG) / oldServ, newG = Number(d.totalG) / sv;
+      d.portionFix = { servings: oldServ, at };
+      d.servings = sv;
+      n++;
+      const ref = 'dish:' + d.id;
+      const pName = `porsjon (1/${sv})`;
+      const newPortions = [{ name: pName, g: Math.round(newG) }, { name: 'hele retten', g: Number(d.totalG) }];
+      for (const e of st.foods || []) {
+        if (!e || e.ref !== ref || e.portionFix) continue;
+        const q = Number(e.grams) / oldG;
+        const byAmt = e.amt && /^porsjon/.test(String(e.amt.k || '')) && Number(e.amt.q) > 0;
+        const byName = /^porsjon/.test(String(e.portion || ''));
+        // Bare føringer som tydelig var hele porsjoner av den gamle størrelsen (½, 1, 1½, 2 …).
+        if (!(byAmt || byName) || Math.abs(q * 2 - Math.round(q * 2)) > 0.04 || q <= 0) continue;
+        const qq = Math.round(q * 2) / 2;
+        e.portionFix = { grams: e.grams, portion: e.portion || null, amt: e.amt || null, at };
+        e.grams = Math.round(qq * newG * 10) / 10;
+        e.portion = pName;
+        e.amt = { k: portionKey(pName), q: qq };
+        e.portions = newPortions;
+      }
+      for (const r of st.foodRecent || []) {
+        if (!r || r.id !== ref) continue;
+        r.portions = newPortions;
+        if (Number(r.lastGrams) >= oldG * 0.98) { r.lastGrams = Math.round(newG * 10) / 10; r.lastAmt = { k: portionKey(pName), q: 1 }; }
+      }
+    }
+    return n;
+  }
+
   // Mål som passer for matvaren: [{ k, one, many, g, guess }]. Gram står alltid først.
   function unitsFor(food) {
     const P = ((food && food.portions) || []).filter((p) => p && p.g > 0);
@@ -3228,7 +3417,13 @@
       const U = AMOUNT_UNITS[k];
       out.push({ k, one: one || (U ? U.one : k), many: many || (U ? U.many : k), g: Math.round(g * 10) / 10, guess: !!guess });
     };
-    // Tellbare mål fra matvaren først (fedd, stk, skive …), så skjeer og desiliter.
+    // «porsjon» er alltid én normal porsjon av akkurat denne matvaren, ikke en fast mengde.
+    const np = normalPortion(food);
+    const counts = P.map((p) => portionKey(p.name)).filter((k) => AMOUNT_UNITS[k] && !AMOUNT_UNITS[k].ml && k !== 'porsjon');
+    // Små mengder (smør, olje, saus) måles bedre i ss/ts, og tellbare matvarer (egg, brød) i stk og skiver.
+    // Ellers står «porsjon» rett etter gram.
+    if (np.k === 'porsjon' && (np.src === 'egen' || (np.g >= 25 && !counts.length))) add('porsjon', np.g, np.src === 'type' || np.src === 'energi');
+    // Tellbare mål fra matvaren (fedd, stk, skive …), så skjeer og desiliter.
     for (const p of P) {
       const k = portionKey(p.name);
       if (AMOUNT_UNITS[k] && AMOUNT_UNITS[k].ml && k !== 'glass' && k !== 'kopp') continue;
@@ -3256,6 +3451,7 @@
     if (!U) return null;
     if (U.g) return { g: U.g, guess: false };
     if (U.ml) { const d = densityOf(food); return { g: U.ml * d.gml, guess: d.guess }; }
+    if (k === 'porsjon') return { g: normalPortion(food).g, guess: true };
     return { g: U.def, guess: true };
   }
 
@@ -3335,7 +3531,8 @@
   function gramsAs(grams, food) {
     grams = Number(grams);
     if (!(grams > 0)) return null;
-    const units = unitsFor(food).filter((u) => u.k !== 'g');
+    // «porsjon» er et valg i mengdefeltet, ikke et visningsmål (2 ss olje, ikke 2 porsjoner).
+    const units = unitsFor(food).filter((u) => u.k !== 'g' && u.k !== 'porsjon');
     const fit = (u) => {
       const q = grams / u.g;
       if (q < 0.25 || q > 20) return null;
@@ -4098,7 +4295,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, athleteType, TESTS, TEST_CATS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, sleepNeed, holistic, energyGap, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, bodyDemands, bodyBalance, BODY_TIP, BODY_NAME, SPORT_DEMANDS, FOCUS_WEAK, FOCUS_END, FOCUS_END_NAME, FOCUS_INJ, FOCUS_KIND, profileFocus, focusList, parentGuide,  sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, normalPortion, suggestServings, migratePortions, sleepNeed, holistic, energyGap, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, bodyDemands, bodyBalance, BODY_TIP, BODY_NAME, SPORT_DEMANDS, FOCUS_WEAK, FOCUS_END, FOCUS_END_NAME, FOCUS_INJ, FOCUS_KIND, profileFocus, focusList, parentGuide,  sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,

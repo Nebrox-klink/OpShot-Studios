@@ -4853,5 +4853,14 @@ window.PC_I18N_DATA = {
     ["Legg til en økt til","Add another session","Añadir otra sesión","Dodaj još jedan trening","Weitere Einheit hinzufügen"],
     ["Legg til økt","Add session","Añadir sesión","Dodaj trening","Einheit hinzufügen"],
     ["Lagre i normal uke (alle uker)","Save to normal week (every week)","Guardar en la semana normal (todas las semanas)","Sačuvaj u normalnu sedmicu (sve sedmice)","In normaler Woche speichern (jede Woche)"],
+    ["Din porsjon","Your portion","Tu porción","Tvoja porcija","Deine Portion"],
+    ["Bruk normal porsjon igjen","Use normal portion again","Volver a la porción normal","Ponovo koristi normalnu porciju","Wieder normale Portion verwenden"],
+    ["Normal porsjon","Normal portion","Porción normal","Normalna porcija","Normale Portion"],
+    ["Lagre mengden som min porsjon","Save amount as my portion","Guardar cantidad como mi porción","Sačuvaj količinu kao moju porciju","Menge als meine Portion speichern"],
+    ["Én porsjon blir","One portion is","Una porción es","Jedna porcija je","Eine Portion ist"],
+    ["En vanlig porsjon er rundt","A normal portion is about","Una porción normal es de unos","Normalna porcija je oko","Eine normale Portion ist etwa"],
+    ["så retten rekker omtrent","so the dish makes about","así que el plato da para unas","pa jelo daje oko","also reicht das Gericht für etwa"],
+    ["Bruker normal porsjon igjen","Using normal portion again","Usando la porción normal de nuevo","Ponovo se koristi normalna porcija","Wieder normale Portion"],
+    ["Skriv inn mengden først","Enter the amount first","Introduce primero la cantidad","Prvo unesi količinu","Gib zuerst die Menge ein"],
   ]
 };

@@ -4375,3 +4375,11 @@ button.ws-load:active { transform: scale(.95); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ws-int.on.l-moderat { color: #fbbf24; } :root:not([data-theme="light"]) .ws-int.on.l-lett { color: #34d399; } }
 .ws-add-s { margin-top: 4px; }
 .ws-more { color: var(--accent); }
+
+/* Porsjoner: varsel når én porsjon er hele retten, og brukerens egen porsjon */
+.rp-serv { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.rp-serv span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 14px; line-height: 1.35; }
+.rp-serv small { color: var(--muted); font-size: 13px; }
+.rp-serv .btn { flex: none; white-space: nowrap; }
+.amt-mine { margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
+.amt-mine .linkbtn { font-size: 13px; padding: 2px 0 2px 2px; }

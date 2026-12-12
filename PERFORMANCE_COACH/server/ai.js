@@ -79,7 +79,7 @@ const PHOTO_SYSTEM = `Du ser på et bilde fra en treningsapp sin matlogg. Bildet
 - list: kcal, kcal100, totalKcal og margin settes til 0.
 - name: et kort, vanlig navn på ingrediensen på språket brukeren ber om, slik man søker etter den i en matvaretabell («kyllingfilet stekt», «ris kokt», «aromasopp», «tomat hakket hermetisk»). Ikke merkenavn, ikke adjektiver som ikke påvirker næringen.
 - sure: false når du er usikker på hva det er eller mengden.
-- title: navnet på retten hvis det står, eller et kort beskrivende navn. servings: antall porsjoner hvis det står (list), antall porsjoner en hel rett rekker (hel rett), ellers 1.
+- title: navnet på retten hvis det står, eller et kort beskrivende navn. servings: antall porsjoner hvis det står (list), ellers antall VANLIGE porsjoner en hel rett rekker (hel rett). En vanlig porsjon er en realistisk servering: middag 300-400 g, kakestykke eller brownie 80-100 g, pizza en halv. En hel langpanne, kake, form, gryte eller pizza er aldri 1 porsjon (en langpanne brownies er rundt 12). Bare én tallerken mat er 1.
 - grams er alltid vekten av den tilberedte maten slik den ligger i bildet (plate). Skriv aldri pakningsstørrelser som «1 pose» eller «1 pakke» i amount for plate; la amount være tom eller en synlig mengde som «2 skiver».
 - Er det ikke mat eller en ingrediensliste i bildet, sett kind til none og items tom.`;
 

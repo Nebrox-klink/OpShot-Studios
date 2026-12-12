@@ -755,8 +755,9 @@
       title = d.name;
       body = dishSheet(d);
     } else if (kind === 'food-amount') {
-      const item = Food.pick;
+      const item = Food.withMine(Food.pick);
       if (!item) return;
+      Food.pick = item;
       Food.previewItem = item;
       title = item.name;
       body = foodAmountSheet(item, Food.meal || PC.mealFor());

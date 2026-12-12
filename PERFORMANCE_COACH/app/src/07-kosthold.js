@@ -145,6 +145,8 @@
       const r = await api('GET', '/api/food/barcode/' + encodeURIComponent(code));
       return r.item;
     },
+    // Brukerens egen standardporsjon for en matvare («min porsjon»), lagret per matvare.
+    withMine(item) { const g = item && state.myPortions && state.myPortions[item.id]; return g > 0 ? Object.assign({}, item, { myPortion: g }) : item; },
     amtItem() { const x = Food.previewItem; return x && x.ref && !x.portions ? Food.itemFor(x) : x; },
     // Matvaren bak en loggført linje, med mål (fedd, dl …): fra linjen selv eller fra «nylig brukt».
     itemFor(x) {
@@ -216,7 +218,7 @@
         Recipe.wasFood = mode === 'list' && r.kind === 'plate';
         if (Recipe.wasFood) toast(tr('Bildet viste ferdig mat, ikke en ingrediensliste. Mengdene er anslått fra bildet.'));
         if (!Recipe.name && r.title) Recipe.name = r.title;
-        if (Recipe.mode !== 'plate') Recipe.servings = r.servings || 1;
+        if (Recipe.mode !== 'plate') { Recipe.servings = r.servings || 1; Recipe.fixServings(!r.servings); }
         Recipe.text = Recipe.lines.map((l) => l.raw || l.name).join('\n');
       } catch (e) {
         toast(e.status === 0 ? 'Ingen nettforbindelse. Bildeanalysen krever nett.' : (e && e.message) || 'Klarte ikke å lese bildet', true);
@@ -234,6 +236,7 @@
         Recipe.setLines(r.lines);
         if (!Recipe.name && r.title) Recipe.name = r.title;
         if (r.servings) Recipe.servings = r.servings;
+        Recipe.fixServings(!r.servings);
         if (!Recipe.lines.length) toast('Fant ingen ingredienser i teksten. Én ingrediens per linje, gjerne med mengde.', true);
       } catch (e) {
         toast(e.status === 0 ? 'Ingen nettforbindelse. Å finne ingrediensene krever nett.' : e.message, true);
@@ -257,6 +260,16 @@
       paintRecipe();
     },
     used() { return (Recipe.lines || []).filter((l) => !l.off && l.item && l.grams > 0); },
+    // Antall porsjoner: står det ikke, regnes det ut fra totalvekten og en normal porsjon av retten.
+    // Står det et urimelig tall (én porsjon på 1200 g brownies), foreslås et normalt antall.
+    fixServings(missing) {
+      const T = Recipe.totals();
+      if (!T.count) return;
+      const d = { name: Recipe.name, totalG: T.totalG, n: T.n, servings: Recipe.servings };
+      if (missing) { Recipe.servings = Math.max(1, Math.min(50, Math.round(T.totalG / PC.normalPortion({ name: Recipe.name, n: T.n, source: 'oppskrift' }).g))); return; }
+      const sv = PC.suggestServings(d);
+      if (sv) Recipe.servings = sv;
+    },
     totals() { return PC.dishNutrition(Recipe.used()); },
     async search(q) {
       const my = ++Recipe.seq;
@@ -456,8 +469,8 @@
   // Retter (estimater og egne retter) vises per porsjon, matvarer og ingredienser per 100 g.
   function servingOf(x) {
     if (!x || (x.source !== 'est' && x.source !== 'dish')) return null;
-    const p = (x.portions || []).find((y) => y.g > 0);
-    if (!p) return null;
+    const np = PC.normalPortion(x);
+    const p = { name: np.q > 1 ? `${np.q} ${np.k}` : np.k, g: np.g };
     const name = tr(p.name);
     return { name, short: name.replace(/\s*\(.*\)\s*/g, '').trim() || 'porsjon', g: p.g, kcal: ((x.n && x.n.kcal) || 0) * p.g / 100 };
   }
@@ -660,12 +673,20 @@
   }
 
   function foodAmountSheet(item, meal, grams) {
-    const portions = (item.portions || []).filter((p) => p.g > 0);
-    const g = grams || item.lastGrams || (portions[0] && portions[0].g) || 100;
+    // Standard er én normal porsjon av matvaren (aldri hele pakken). Sist brukte mengde vinner, med mindre den
+    // var «hele pakken» eller «hele retten» og langt over en vanlig porsjon (gammel feil).
+    const np = PC.normalPortion(item);
+    const whole = (item.portions || []).find((p) => p.g > 0 && Math.abs(p.g - (item.lastGrams || 0)) < 0.6 && /^(hel|hele)\b/i.test(String(p.name)));
+    const last = item.lastGrams && !(whole && item.lastGrams > np.g * 2.5) ? item.lastGrams : null;
+    const g = grams || last || np.g;
+    const npU = PC.unitsFor(item).find((u) => u.k === np.k);
+    const startAmt = grams ? null : last ? item.lastAmt : npU ? { k: np.k, q: Math.round(np.g / npU.g * 2) / 2 || 1 } : null;
     const paid = true;
     return `<form data-form="food-add" novalidate>
       <p class="muted small" style="margin-top:-6px">${esc(item.brand ? item.brand + ' · ' : '')}${esc(SOURCE_TEXT[item.source] || '')} · ${kcalText(item)}</p>
-      ${amountFieldHtml(item, g, grams ? null : item.lastAmt || (!item.lastGrams && portions[0] ? { k: PC.unitsFor(item).find((u) => u.g === portions[0].g && u.k !== 'g')?.k, q: 1 } : null))}
+      ${amountFieldHtml(item, g, startAmt)}
+      <p class="amt-mine">${item.myPortion ? `${esc(tr('Din porsjon'))}: ${fmt(item.myPortion, 0)} g · <button type="button" class="linkbtn" data-action="food-myportion" data-id="reset">${esc(tr('Bruk normal porsjon igjen'))}</button>`
+        : `${esc(tr('Normal porsjon'))}: ${fmt(np.g, 0)} g · <button type="button" class="linkbtn" data-action="food-myportion">${esc(tr('Lagre mengden som min porsjon'))}</button>`}</p>
       ${item.source === 'est' ? '<p class="muted small food-est">Dette er et anslag for en vanlig variant av retten. Størrelse, saus og oppskrift varierer, så de faktiske tallene kan avvike en del.</p>' : ''}
       <div id="food-prev">${foodPreviewHtml(item, g)}</div>
       ${servingOf(item) ? '<p class="muted small" style="margin:0 2px 8px">Energi i vurderingen gjelder mengden du velger. Øvrige tall i vurderingen er per 100 g.</p>' : ''}
@@ -690,8 +711,13 @@
     const pg = T.totalG / serv;
     const kcal = (T.n.kcal || 0) * T.totalG / 100;
     if (!T.count) return '<p class="muted small" style="margin:0">Velg matvare og mengde for ingrediensene, så regnes retten ut.</p>';
+    const sv = Recipe.mode === 'plate' ? null : PC.suggestServings({ name: Recipe.name, totalG: T.totalG, n: T.n, servings: serv });
+    const np = sv ? PC.normalPortion({ name: Recipe.name, n: T.n, source: 'oppskrift' }) : null;
+    const warn = sv ? `<div class="rp-serv"><span><b>${esc(`${tr('Én porsjon blir')} ${fmt(pg, 0)} g ${tr('og')} ${fmt(kcal / serv, 0)} kcal.`)}</b>
+        <small>${esc(`${tr('En vanlig porsjon er rundt')} ${fmt(np.g, 0)} g, ${tr('så retten rekker omtrent')} ${sv} ${tr('porsjoner')}.`)}</small></span>
+        <button type="button" class="btn small" data-action="rec-serv-fix" data-id="${sv}">${esc(`${tr('Bruk')} ${sv}`)}</button></div>` : '';
     return `<p class="small" style="margin:0 0 8px"><b>${fmt(T.totalG, 0)} g</b> totalt · ${fmt(kcal, 0)} kcal ${Recipe.mode === 'plate' ? 'i alt' : 'for hele retten'} · ${fmt(T.n.kcal, 0)} kcal per 100 g</p>
-      <p class="muted small" style="margin:0 0 6px">Per porsjon (${fmt(pg, 0)} g):</p>${foodPreviewHtml({ n: T.n }, pg)}`;
+      ${warn}<p class="muted small" style="margin:0 0 6px">Per porsjon (${fmt(pg, 0)} g):</p>${foodPreviewHtml({ n: T.n }, pg)}`;
   }
 
   // Én ingrediens: matvaren som er funnet, hva som stod, mengde, og knapper for å bytte eller fjerne.

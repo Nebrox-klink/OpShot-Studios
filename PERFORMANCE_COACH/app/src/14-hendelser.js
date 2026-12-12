@@ -524,6 +524,24 @@
     if (action === 'rec-new') { Recipe.start(); openSheet('recipe'); return; }
     if (action === 'food-photo') { if (id) Food.meal = id; Recipe.start(null, 'plate'); openSheet('recipe'); return; }
     if (action === 'rec-parse') { Recipe.parse(); return; }
+    if (action === 'rec-serv-fix') { Recipe.servings = Number(id) || Recipe.servings; const f = $('#rec-serv'); if (f) f.value = Recipe.servings; paintRecipe(); return; }
+    if (action === 'food-myportion') {
+      const it = Food.pick;
+      if (!it) return;
+      state.myPortions = Object.assign({}, state.myPortions || {});
+      if (id === 'reset') { delete state.myPortions[it.id]; toast(tr('Bruker normal porsjon igjen')); }
+      else {
+        const g = Number(($('#food-grams') || {}).value);
+        if (!(g > 0 && g <= 3000)) { toast(tr('Skriv inn mengden først'), true); return; }
+        state.myPortions[it.id] = Math.round(g * 10) / 10;
+        toast(`${tr('Din porsjon')}: ${fmt(g, 0)} g`);
+      }
+      touch();
+      const base = Object.assign({}, it); delete base.myPortion;
+      Food.pick = base;
+      openSheet('food-amount');
+      return;
+    }
     if (action === 'rec-back') { Recipe.lines = null; Recipe.shot = null; Recipe.est = null; Recipe.wasFood = false; if (Recipe.mode === 'plate') Recipe.text = ''; paintRecipe(); return; }
     if (action === 'rec-log') {
       const dish = Recipe.build(tr('Måltid'));

@@ -596,6 +596,7 @@
   // ---------- Oppstart ----------
 
   async function boot() {
+    fixPortions();
     Rec.restore();
     render();
     paintRec();

@@ -487,4 +487,66 @@ test('ukestruktur: egne økter, flere om dagen, med egen hardhet', () => {
   assert.equal(r.days.filter((d) => d.items.length).length, 2);
 });
 
+test('porsjoner: én porsjon er en normal servering, ikke hele retten eller pakken', () => {
+  const nb = { kcal: 464, protein: 6, carbs: 55, fat: 24 }; // brownies per 100 g: 1200 g = 5568 kcal
+  const brownies = { id: 'b1', name: 'Brownies (whole pan)', servings: 1, totalG: 1200, n: nb };
+  // 1–2: 1200 g / 5568 kcal blir ikke én porsjon, en vanlig porsjon er 80–100 g
+  const sv = PC.suggestServings(brownies);
+  assert.equal(sv, 12);
+  const np = PC.normalPortion({ name: 'Brownies', n: nb, source: 'oppskrift' });
+  assert.ok(np.g >= 70 && np.g <= 110, np.g);
+  // 8: kcal per porsjon = total / porsjoner
+  assert.equal(Math.round(1200 / sv * nb.kcal / 100), 464);
+  assert.equal(PC.suggestServings({ name: 'Kylling og ris', servings: 1, totalG: 600, n: { kcal: 150 } }), null, 'én tallerken er én porsjon');
+  // 3: en pakke er ikke én porsjon
+  const deig = { id: 'k', name: 'Kjøttdeig 14 %', n: { kcal: 200 }, portions: [{ name: 'hele pakken', g: 400 }] };
+  assert.equal(PC.normalPortion(deig).g, 150);
+  assert.deepEqual(PC.unitsFor(deig).map((u) => u.k).slice(0, 2), ['g', 'porsjon']);
+  // 4: ingredienser får realistiske standardporsjoner
+  const g = (name, kcal) => PC.normalPortion({ name, n: { kcal } }).g;
+  assert.equal(g('Kyllingfilet, rå', 110), 150);
+  assert.equal(g('Havregryn', 370), 40);
+  assert.equal(g('Melk lett', 40), 200);
+  assert.equal(g('Smør', 740), 10);
+  assert.equal(g('Peanøtter', 600), 30);
+  assert.equal(PC.normalPortion({ name: 'Egg', n: { kcal: 140 }, portions: [{ name: 'stk', g: 56 }] }).k, 'stk');
+  // 9: tørr og kokt vekt
+  assert.equal(g('Ris, kokt', 130), 150);
+  assert.equal(g('Ris, rå', 350), 60);
+  assert.equal(g('Pasta, kokt', 150), 180);
+  assert.equal(g('Pasta, tørr', 360), 75);
+  // 5: egen porsjon og manuelle mengder virker fortsatt
+  assert.equal(PC.normalPortion(Object.assign({}, deig, { myPortion: 220 })).g, 220);
+  assert.equal(PC.parseAmount('250 g', deig).grams, 250);
+  assert.equal(PC.parseAmount('1 porsjon', { name: 'Havregryn', n: { kcal: 370 } }).grams, 40);
+  // 6–7: 0,5 porsjon gir halv energi, gram styrer kcal og makro
+  const e = (grams) => PC.foodAmount({ grams, n: nb });
+  assert.equal(Math.round(e(50).kcal * 2), Math.round(e(100).kcal));
+  assert.equal(Math.round(e(150).fat), 36);
+});
+
+test('porsjoner: gamle retter rettes trygt, historikken tas vare på', () => {
+  const nb = { kcal: 464, protein: 6, carbs: 55, fat: 24 };
+  const st = {
+    dishes: [{ id: 'b1', name: 'Brownies (whole pan)', servings: 1, totalG: 1200, n: nb },
+      { id: 'm', name: 'Middag', servings: 1, totalG: 500, n: { kcal: 140 } }],
+    foods: [
+      { id: 'f1', ref: 'dish:b1', grams: 600, portion: 'porsjon', amt: { k: 'porsjon', q: 0.5 }, n: nb },
+      { id: 'f2', ref: 'dish:b1', grams: 87, amt: { k: 'g', q: 87 }, n: nb },
+    ],
+    foodRecent: [{ id: 'dish:b1', lastGrams: 1200, portions: [{ name: 'porsjon', g: 1200 }] }],
+  };
+  assert.equal(PC.migratePortions(st), 1);
+  assert.equal(st.dishes[0].servings, 12);
+  assert.deepEqual(st.dishes[0].portionFix.servings, 1);
+  assert.equal(st.dishes[1].servings, 1, 'vanlig middag røres ikke');
+  // 10: føringen «½ porsjon» blir ½ normal porsjon, og det gamle ligger i portionFix
+  assert.equal(st.foods[0].grams, 50);
+  assert.equal(st.foods[0].portionFix.grams, 600);
+  assert.equal(st.foods[0].amt.q, 0.5);
+  assert.equal(st.foods[1].grams, 87, 'føringer i gram røres ikke');
+  assert.equal(st.foodRecent[0].lastGrams, 100);
+  assert.equal(PC.migratePortions(st), 0, 'kjøres bare én gang');
+});
+
 console.log(`\n${passed} tester bestått`);
