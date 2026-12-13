@@ -4383,3 +4383,10 @@ button.ws-load:active { transform: scale(.95); }
 .rp-serv .btn { flex: none; white-space: nowrap; }
 .amt-mine { margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
 .amt-mine .linkbtn { font-size: 13px; padding: 2px 0 2px 2px; }
+
+/* Legg uka inn i planen: erstatt, legg sammen eller bare tomme dager */
+.ws-popt { grid-template-columns: 1fr 22px; }
+.ws-popt span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ws-popt b { font-size: 15px; }
+.ws-popt em { font-style: normal; font-size: 12.5px; font-weight: 600; color: var(--accent); }
+.ws-popt:disabled { opacity: .45; cursor: default; }

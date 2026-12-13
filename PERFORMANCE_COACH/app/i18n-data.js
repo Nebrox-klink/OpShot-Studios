@@ -4862,5 +4862,18 @@ window.PC_I18N_DATA = {
     ["så retten rekker omtrent","so the dish makes about","así que el plato da para unas","pa jelo daje oko","also reicht das Gericht für etwa"],
     ["Bruker normal porsjon igjen","Using normal portion again","Usando la porción normal de nuevo","Ponovo se koristi normalna porcija","Wieder normale Portion"],
     ["Skriv inn mengden først","Enter the amount first","Introduce primero la cantidad","Prvo unesi količinu","Gib zuerst die Menge ein"],
+    ["Ingen økter å legge inn fra i dag og ut uka","No sessions to add from today to the end of the week","No hay sesiones que añadir desde hoy hasta el final de la semana","Nema treninga za dodati od danas do kraja sedmice","Keine Einheiten von heute bis Wochenende einzutragen"],
+    ["Fikk ikke hentet planen","Could not load the plan","No se pudo cargar el plan","Nije moguće učitati plan","Plan konnte nicht geladen werden"],
+    ["fjerner","removes","quita","uklanja","entfernt"],
+    ["legger inn","adds","añade","dodaje","trägt ein"],
+    ["Planen har allerede","The plan already has","El plan ya tiene","Plan već ima","Der Plan hat bereits"],
+    ["på","on","en","na","an"],
+    ["denne uka. Hva vil du gjøre?","this week. What do you want to do?","esta semana. ¿Qué quieres hacer?","ove sedmice. Šta želiš uraditi?","diese Woche. Was möchtest du tun?"],
+    ["Erstatt planen","Replace the plan","Reemplazar el plan","Zamijeni plan","Plan ersetzen"],
+    ["Øktene som ligger der nå, fjernes. Avkryssede økter og andre punkter blir stående.","The sessions there now are removed. Completed sessions and other items stay.","Se quitan las sesiones que hay ahora. Las sesiones hechas y otros puntos se quedan.","Treninzi koji su sada tu se uklanjaju. Završeni treninzi i ostale stavke ostaju.","Die jetzigen Einheiten werden entfernt. Abgehakte Einheiten und andere Punkte bleiben."],
+    ["Legg sammen","Combine","Combinar","Spoji","Zusammenführen"],
+    ["Begge blir liggende. Like økter samme dag legges ikke inn to ganger.","Both stay. Identical sessions on the same day are not added twice.","Se quedan ambos. Las sesiones iguales el mismo día no se añaden dos veces.","Oboje ostaje. Isti treninzi istog dana se ne dodaju dvaput.","Beides bleibt. Gleiche Einheiten am selben Tag werden nicht doppelt eingetragen."],
+    ["Bare dager uten plan","Only days without a plan","Solo días sin plan","Samo dani bez plana","Nur Tage ohne Plan"],
+    ["Legger bare inn økter på dager som ikke har noen økt fra før.","Only adds sessions on days that have no session yet.","Solo añade sesiones en días que aún no tienen ninguna.","Dodaje treninge samo na dane koji još nemaju trening.","Trägt nur an Tagen ohne bisherige Einheit ein."],
   ]
 };

@@ -283,6 +283,63 @@
       <div class="pq">${[['uke', 'Bare denne uka'], ['normal', 'Alle uker']].map(([v, l]) => `<button type="button" class="pk-c${WS.scope === v ? ' on' : ''}" data-action="ws-scope" data-id="${v}"><span>${esc(tr(l))}</span></button>`).join('')}</div>`;
   }
 
+  // ---------- Ark: legg uka inn i planen ----------
+  // Planen for en uke, uansett hvilken uke Plan-siden viser.
+  async function wsPlanWeek(mon) {
+    const to = PC.addDays(mon, 6);
+    if (Plan.local()) return (state.plan || []).filter((x) => x.date >= mon && x.date <= to);
+    const r = await api('GET', `/api/plan?from=${mon}&to=${to}`);
+    return r.items || [];
+  }
+  // Hva hvert valg gjør: erstatt (fjern øktene som ligger der), legg sammen (alt nytt, uten like dubletter)
+  // eller bare dager uten økter.
+  function wsPlanSplit(mode) {
+    const P = WS.plan;
+    const same = new Set(P.ex.map((x) => `${x.date}|${x.title}`));
+    const busy = new Set(P.ex.map((x) => x.date));
+    if (mode === 'erstatt') return { add: P.items, del: P.ex };
+    if (mode === 'tomme') return { add: P.items.filter((x) => !busy.has(x.date)), del: [] };
+    return { add: P.items.filter((x) => !same.has(`${x.date}|${x.title}`)), del: [] };
+  }
+  function wsPlanBody() {
+    const P = WS.plan;
+    const n = (k, one, many) => `${k} ${tr(k === 1 ? one : many)}`;
+    const days = new Set(P.ex.map((x) => x.date)).size;
+    const opt = (mode, l, sub) => {
+      const s = wsPlanSplit(mode);
+      const what = [s.del.length ? `${tr('fjerner')} ${n(s.del.length, 'økt', 'økter')}` : '', `${tr('legger inn')} ${n(s.add.length, 'økt', 'økter')}`].filter(Boolean).join(', ');
+      return `<button type="button" class="ws-lopt ws-popt" data-action="ws-plan-go" data-id="${mode}" ${s.add.length || s.del.length ? '' : 'disabled'}>
+        <span><b>${esc(tr(l))}</b><small>${esc(tr(sub))}</small><em>${esc(what.charAt(0).toUpperCase() + what.slice(1))}</em></span><i class="ws-lchk" aria-hidden="true">›</i></button>`;
+    };
+    return `<p class="muted small" style="margin-top:0">${esc(`${tr('Planen har allerede')} ${n(P.ex.length, 'økt', 'økter')} ${tr('på')} ${n(days, 'dag', 'dager')} ${tr('denne uka. Hva vil du gjøre?')}`)}</p>
+      <div class="ws-lopts">
+        ${opt('erstatt', 'Erstatt planen', 'Øktene som ligger der nå, fjernes. Avkryssede økter og andre punkter blir stående.')}
+        ${opt('sammen', 'Legg sammen', 'Begge blir liggende. Like økter samme dag legges ikke inn to ganger.')}
+        ${opt('tomme', 'Bare dager uten plan', 'Legger bare inn økter på dager som ikke har noen økt fra før.')}
+      </div>`;
+  }
+  async function wsPlanGo(mode) {
+    const P = WS.plan;
+    if (!P) return;
+    const s = wsPlanSplit(mode);
+    if (!s.add.length && !s.del.length) { toast(tr('Øktene ligger allerede i planen')); return; }
+    try {
+      let gone = 0;
+      for (const x of s.del) {
+        if (Plan.local()) state.plan = (state.plan || []).filter((y) => y.id !== x.id);
+        else await api('DELETE', `/api/plan/${x.id}`);
+        gone++;
+      }
+      if (gone && Plan.local()) touch();
+      if (s.add.length) await Plan.add(s.add);
+      WS.plan = null;
+      Plan.week = P.mon; Plan.loadedKey = null;
+      const msg = `${s.add.length} ${tr(s.add.length === 1 ? 'økt lagt inn i planen' : 'økter lagt inn i planen')}`;
+      toast(gone ? `${msg}, ${gone} ${tr('fjernet')}` : msg);
+      tab = 'plan'; sub = null; render(); window.scrollTo(0, 0);
+    } catch (e) { Plan.loadedKey = null; toast(e.message || tr('Fikk ikke lagt inn øktene'), true); }
+  }
+
   // ---------- Ark: maler ----------
   function wsSaveBody() {
     const ideas = ['Skoleuke', 'Jobbuke', 'Ferieuke', 'Eksamensuke', 'Reiseuke', 'Konkurranseuke'];
@@ -336,6 +393,7 @@
       WS.loadDay = i;
       return [`${tr(WS_DAYN[i])} ${shortDate(PC.addDays(wsMonday(), i), { day: 'numeric', month: 'short' })}`, `<div id="ws-sheet">${wsLoadBody()}</div>`];
     }
+    if (kind === 'ws-plan') return [tr('Legg øktene inn i planen'), `<div id="ws-sheet">${wsPlanBody()}</div>`];
     if (kind === 'ws-save') return [tr('Lagre som mal'), `<div id="ws-sheet">${wsSaveBody()}</div>`];
     if (kind === 'ws-apply') { WS.tplPick = null; return [tr('Bruk på flere uker'), `<div id="ws-sheet">${wsApplyBody()}</div>`]; }
     return null;
@@ -405,23 +463,24 @@
     if (action === 'ws-plan') {
       const r = wsCompute(mon);
       const t = today();
-      const have = new Set((state.plan || []).concat(Plan.items || []).map((x) => `${x.date}|${x.title}`));
       const items = [];
       r.days.forEach((d) => {
         for (const x of d.items) {
-          if ((x.fixed && !x.own) || d.date < t || have.has(`${d.date}|${tr(x.title)}`)) continue;
+          if ((x.fixed && !x.own) || d.date < t) continue;
           items.push({ date: d.date, kind: 'trening', time: x.from, title: tr(x.title), details: tr(x.details || ''), minutes: x.minutes || null, rpe: x.rpe || null, sessionType: x.sessionType || null });
         }
       });
-      if (!items.length) { toast(tr('Øktene ligger allerede i planen')); return; }
-      try {
-        await Plan.add(items);
-        Plan.week = mon; Plan.loadedKey = null;
-        toast(`${items.length} ${tr(items.length === 1 ? 'økt lagt inn i planen' : 'økter lagt inn i planen')}`);
-        tab = 'plan'; sub = null; render(); window.scrollTo(0, 0);
-      } catch (e) { toast(e.message || tr('Fikk ikke lagt inn øktene'), true); }
+      if (!items.length) { toast(tr('Ingen økter å legge inn fra i dag og ut uka')); return; }
+      // Det som alt ligger i planen den uka (bare treningsøkter fra i dag, ikke avkryssede).
+      let have;
+      try { have = await wsPlanWeek(mon); } catch (e) { toast(e.message || tr('Fikk ikke hentet planen'), true); return; }
+      const ex = have.filter((x) => x.kind === 'trening' && x.date >= t && !x.done);
+      WS.plan = { mon, items, ex };
+      if (!ex.length) { await wsPlanGo('sammen'); return; }
+      openSheet('ws-plan');
       return;
     }
+    if (action === 'ws-plan-go') { closeSheet(); await wsPlanGo(id); return; }
     // Dagsarket
     const e = WS.edit;
     if (e && action === 'ws-add') {
