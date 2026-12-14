@@ -116,29 +116,46 @@ function createAi(options = {}) {
   let client = options.client || null;
   if (!client && env.ANTHROPIC_API_KEY) client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 75 * 1000, maxRetries: 1 });
 
-  async function call(system, cacheable, user, schema, maxTokens, effort = 'low') {
+  // Ett kall til Claude. opts.timeout: lengre tidsgrense for bilder. Feil som går over av seg selv
+  // (overbelastet, tidsavbrudd, 5xx) prøves én gang til. Avviser API-et reserve-modellen (fallbacks), prøves
+  // kallet på nytt uten den. Feilmeldingen til brukeren har med feilkoden, så den kan spores i loggen.
+  async function call(system, cacheable, user, schema, maxTokens, effort = 'low', opts = {}) {
     if (!client) throw new AiError(503, 'AI-coachen er ikke satt opp på serveren ennå.');
     const sys = [{ type: 'text', text: system }];
     if (cacheable) sys.push({ type: 'text', text: cacheable, cache_control: { type: 'ephemeral' } });
+    const body = {
+      model,
+      max_tokens: maxTokens,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      output_config: { effort, format: { type: 'json_schema', schema } },
+      system: sys,
+      messages: [{ role: 'user', content: user }],
+    };
+    const reqOpts = opts.timeout ? { timeout: opts.timeout, maxRetries: 0 } : undefined;
     let res;
-    try {
-      res = await client.beta.messages.create({
-        model,
-        max_tokens: maxTokens,
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-        output_config: { effort, format: { type: 'json_schema', schema } },
-        system: sys,
-        messages: [{ role: 'user', content: user }],
-      });
-    } catch (e) {
-      if (e instanceof Anthropic.RateLimitError) throw new AiError(503, 'AI-coachen er opptatt akkurat nå. Prøv igjen om litt.');
-      if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
-        console.warn('Claude: nøkkelen ble avvist', e.status);
-        throw new AiError(503, 'AI-coachen er ikke satt opp riktig på serveren.');
+    for (let attempt = 0; ; attempt++) {
+      try {
+        res = await client.beta.messages.create(body, reqOpts);
+        break;
+      } catch (e) {
+        const st = e && e.status;
+        console.warn('Claude:', st || (e && e.name), e && e.message);
+        if (e instanceof Anthropic.RateLimitError) throw new AiError(503, 'AI-coachen er opptatt akkurat nå. Prøv igjen om litt.');
+        if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
+          throw new AiError(503, 'AI-coachen er ikke satt opp riktig på serveren.');
+        }
+        if (!(e instanceof Anthropic.APIError)) throw e;
+        if (st === 400 && body.fallbacks && /fallback/i.test(String(e.message)) && attempt === 0) {
+          delete body.fallbacks; body.betas = []; continue;
+        }
+        const timeout = e instanceof Anthropic.APIConnectionTimeoutError;
+        const passing = timeout || e instanceof Anthropic.APIConnectionError || !st || st >= 500;
+        if (passing && attempt === 0) { if (timeout && body.output_config.effort === 'high') body.output_config.effort = 'medium'; continue; }
+        if (timeout) throw new AiError(504, 'AI-en brukte for lang tid. Prøv igjen.');
+        if (passing) throw new AiError(503, `AI-tjenesten er overbelastet akkurat nå. Prøv igjen om litt (feil ${st || 'nett'}).`);
+        throw new AiError(502, `AI-coachen svarer ikke akkurat nå (feil ${st}). Prøv igjen senere.`);
       }
-      if (e instanceof Anthropic.APIError) { console.warn('Claude:', e.status, e.message); throw new AiError(502, 'AI-coachen svarer ikke akkurat nå. Prøv igjen senere.'); }
-      throw e;
     }
     if (res.stop_reason === 'refusal') throw new AiError(422, 'AI-coachen kan ikke svare på dette.');
     if (res.stop_reason === 'max_tokens') throw new AiError(502, 'Svaret ble for langt. Prøv et kortere spørsmål.');
@@ -190,7 +207,7 @@ function createAi(options = {}) {
     const out = await call(PHOTO_SYSTEM, null, [
       { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } },
       { type: 'text', text: `Språk for navnene: ${language}. ${hint}` },
-    ], PHOTO_SCHEMA, 12000, 'high');
+    ], PHOTO_SCHEMA, 8000, 'medium', { timeout: 100 * 1000 });
     const kind = ['plate', 'list', 'none'].includes(out.kind) ? out.kind : 'none';
     const items = (Array.isArray(out.items) ? out.items : []).filter((x) => x && str(x.name, 60)).slice(0, 40).map((x) => ({
       name: str(x.name, 60), amount: str(x.amount, 30), grams: Math.max(0, Math.min(5000, Math.round(Number(x.grams) || 0))), sure: x.sure !== false,

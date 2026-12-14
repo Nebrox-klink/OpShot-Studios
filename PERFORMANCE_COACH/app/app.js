@@ -176,7 +176,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '180'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '181'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -281,7 +281,7 @@
     let res;
     // Uten tidsgrense kan et kall henge for alltid på dårlig nett (og knapper står i «laster» for evig).
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-    const timer = ctl && setTimeout(() => ctl.abort(), path.startsWith('/api/ai/') ? 90e3 : 30e3);
+    const timer = ctl && setTimeout(() => ctl.abort(), path === '/api/ai/food-photo' ? 210e3 : path.startsWith('/api/ai/') ? 90e3 : 30e3);
     try {
       res = await fetch((CFG.apiBase || '') + path, {
         method,

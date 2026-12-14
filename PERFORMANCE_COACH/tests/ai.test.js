@@ -126,6 +126,19 @@ async function run() {
     // Avslag og feil fra Claude gir en forståelig melding
     const refusing = createAi({ client: { beta: { messages: { create: async () => ({ stop_reason: 'refusal', content: [] }) } } }, env: {} });
     await assert.rejects(refusing.insight({}), /kan ikke svare/);
+    // Overbelastet første gang: prøves én gang til. Avvist reserve-modell: prøves uten. Ellers feilkoden i meldingen.
+    const Anthropic = require('@anthropic-ai/sdk');
+    const ok = { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ overall: 'ok', markers: [] }) }] };
+    let n = 0;
+    const flaky = createAi({ client: { beta: { messages: { create: async () => { if (n++ === 0) throw new Anthropic.InternalServerError(529, { type: 'overloaded_error' }, 'Overloaded', new Headers()); return ok; } } } }, env: {} });
+    assert.equal((await flaky.insight({})).overall, 'ok');
+    assert.equal(n, 2);
+    const bodies = [];
+    const nofb = createAi({ client: { beta: { messages: { create: async (b) => { bodies.push(JSON.parse(JSON.stringify(b))); if (b.fallbacks) throw new Anthropic.BadRequestError(400, { type: 'error', error: { type: 'invalid_request_error', message: 'fallbacks: not supported' } }, undefined, new Headers()); return ok; } } } }, env: {} });
+    assert.equal((await nofb.insight({})).overall, 'ok');
+    assert.equal(bodies.length, 2); assert.equal(bodies[1].fallbacks, undefined);
+    const bad = createAi({ client: { beta: { messages: { create: async () => { throw new Anthropic.BadRequestError(400, {}, 'image too large', new Headers()); } } } }, env: {} });
+    await assert.rejects(bad.insight({}), /feil 400/);
     const off = createServer({ dataFile: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pc-ai2-')), 'db.json'), signupCode: '', admins: 'admin', ai: createAi({ env: {} }) });
     await new Promise((res) => off.listen(0, '127.0.0.1', res));
     const ob = `http://127.0.0.1:${off.address().port}`;
