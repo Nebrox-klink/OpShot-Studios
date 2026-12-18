@@ -342,6 +342,15 @@
         if (!x) return;
         closeSheet();
         Rec.begin(x);
+      } else if (action === 'plan-quick') {
+        // S2: planlagt økt registreres som planlagt, med tid og innsats fra planen. Se G3 i docs/DESIGN.md.
+        const x = Plan.find(id);
+        if (!x || x.done) return;
+        const s = { id: uid(), date: x.date, type: x.sessionType || 'styrke', minutes: x.minutes || PC.estimateMinutes(x.exercises) || 60, rpe: x.rpe, note: '' };
+        if (x.title) s.title = String(x.title).slice(0, 80);
+        logSession(s, x.id);
+        x.done = true; x.sessionId = s.id;
+        toast(tr('Logget som planlagt'));
       } else if (action === 'plan-log') {
         const x = Plan.find(id);
         if (!x) return;

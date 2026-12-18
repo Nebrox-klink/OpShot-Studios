@@ -4903,5 +4903,12 @@ window.PC_I18N_DATA = {
     ["Mange tunge økter tett på hverandre","Many hard sessions close together","Muchas sesiones duras seguidas","Mnogo teških treninga zaredom","Viele harte Einheiten dicht hintereinander"],
     ["Ingen varsler i dag.","No alerts today.","Sin avisos hoy.","Danas nema upozorenja.","Heute keine Hinweise."],
     ["økt.","session suits you.",".","trening.","Einheit."],
+    ["Logget som planlagt","Logged as planned","Registrado según lo previsto","Upisano kako je planirano","Wie geplant eingetragen"],
+    ["Gjennomført som planlagt","Done as planned","Hecho según lo previsto","Odrađeno kako je planirano","Wie geplant erledigt"],
+    ["Logg økta","Log the session","Registrar la sesión","Upiši trening","Einheit eintragen"],
+    ["Logget","Logged","Registrado","Upisano","Eingetragen"],
+    ["Planlagt i dag","Planned today","Previsto hoy","Planirano danas","Heute geplant"],
+    ["Trykk når økta er gjort","Tap when the session is done","Toca cuando termines la sesión","Dodirni kad je trening gotov","Tippen, wenn die Einheit erledigt ist"],
+    ["Alt planlagt er logget","Everything planned is logged","Todo lo previsto está registrado","Sve planirano je upisano","Alles Geplante ist eingetragen"],
   ]
 };

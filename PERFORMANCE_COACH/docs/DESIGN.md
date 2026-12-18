@@ -6,7 +6,7 @@ Styrende dokument for hvordan appen skal fungere for brukeren. Bygger på metode
 Prinsippet: koden viser hva appen gjør i dag. Dette dokumentet sier hva brukeren skal få til, og hvordan appen
 skal støtte det. Ingen av dem godtas ukritisk som fasit for den andre.
 
-Status: **utkast 1, 18. des. 2026.** S1 levert i v182. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
+Status: **utkast 1, 18. des. 2026.** S1 levert i v182 og godkjent. S2 levert i v183. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
 (fanene Hjem, Plan, Logg, Oppfølging og Mer). Ingenting her er godtatt før brukeren har sagt ja.
 
 ---
@@ -168,7 +168,7 @@ studier bygges videre på, ikke tegnes om.
 Hver studie gir: et kjørbart eksemplar i appen bak et flagg eller på en egen gren, testet med minst tre ekte
 scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). Simulert oppførsel merkes tydelig.
 
-### 7.1 S1 Dagen i dag: levert i v182, venter på godkjenning
+### 7.1 S1 Dagen i dag: levert i v182, godkjent
 
 - **Modell:** `PC.dayDecision(S, planlagt, ekstra)` gir ett svar: `hvil`, `lettere`, `tilpass`, `plan`, `fri`, `tren`
   eller `innsjekk`. Svaret har anbefalt intensitet (lett til maks), et tak og begrunnelser.
@@ -192,6 +192,19 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
   - Coachens utøverliste bruker fortsatt bare trafikklyset (S6).
   - Rå tall i rådene (ACWR) hører til G4.
 
+### 7.2 S2 Logg fra plan: levert i v183, venter på godkjenning
+
+- **Logg (Økt):** kortet «Planlagt i dag» ligger øverst og viser dagens treningspunkter som ikke er gjort.
+  - Har punktet tid og RPE: «Gjennomført som planlagt» lagrer økta med planens tid, RPE og tittel,
+    krysser av planpunktet og knytter økta til det. «Juster» åpner steg 2 med planens verdier.
+  - Mangler RPE: «Logg økta» åpner steg 2, så utøveren velger hvor hard den var. Appen gjetter ikke intensitet.
+  - Logget økt blir stående i kortet som «Logget · 50 min · RPE 7» med «Endre» (åpner øktarket, der den kan slettes).
+- **Vises ikke:** for coach, når planen ikke er lastet, når Plan står på en annen uke, eller når ingenting er planlagt.
+- **Testet i nettleseren:** to planlagte økter og et notat. Notatet vises ikke. Etter ett trykk står økta i loggen
+  (`Styrke underkropp, styrke, 50 min, RPE 7`, med `planId`) og planpunktet er `done`.
+  Sparring uten RPE går til steg 2 med «Fra planen: Sparring».
+- **Ikke med i S2:** gårsdagens planlagte økter vises ikke i kortet; de logges fortsatt fra Plan.
+
 ## 8. Sannferdig visning
 
 Appen skal skille mellom:
@@ -211,7 +224,7 @@ Funn i dag (demodata, Hjem):
 |---|---|---|---|---|---|---|
 | **G1** (lukket i v182) | Ingen samlet dagsbeslutning. Dagsform, dagens råd, langsiktig råd og plan regnes hver for seg og kan motsi hverandre | Én funksjon gir dagens svar (følg, lettere, hvil) med én begrunnelse, og tar hensyn til plan, skade, sykdom, dagsform og belastning. Alle kort leser det samme svaret | R1, R5 | `model.js` (`readiness`, `recommendations`, `trainingAdvice`), 02 | – | Modelltest: aktiv skade + god dagsform gir aldri «HARD»; ingen plan gir aldri «som planlagt». Hjem viser ett svar |
 | **G2** | Plan og ukestruktur er to modeller av uka | Ukestrukturen viser planen når den finnes, normal uke ellers, og sier tydelig hvilket den viser. «Denne uka» på Oppfølging bruker samme kilde | R4 | `model.js` `weekStructure`, 01, 04 | – | Samme uke gir samme økter i Plan, Ukestruktur og Oppfølging (test) |
-| **G3** | Logg starter tomt selv når økta er planlagt | Logg foreslår dagens planlagte økt(er) først; ett trykk bekrefter, med tid og intensitet fra planen | R2 | 04 `viewOkter`, 01 | G2 | Planlagt økt registreres med to trykk; planpunktet krysses av |
+| **G3** (lukket i v183) | Logg starter tomt selv når økta er planlagt | Logg foreslår dagens planlagte økt(er) først; ett trykk bekrefter, med tid og intensitet fra planen | R2 | 04 `viewOkter`, 01 | G2 | Planlagt økt registreres med to trykk; planpunktet krysses av |
 | **G4** | Råtall uten mening for vanlige brukere (RPE, belastning) | Ord først, tall bak et trykk; belastning sett mot brukerens eget normalnivå | R1, R4 | 01, 02, 04 | Ordlisten | Ingen rå RPE eller belastningstall på hovedflater |
 | **G5** | Hjem har 21 seksjoner og flere veier til det samme | Hjem svarer på «hva nå». Det andre flyttes til Oppfølging eller bak et trykk | R1 | 02 | G1 | Hjem er under tre skjermhøyder på iPhone med full data |
 | **G6** | Rolle- og abonnementsnavn blandes (Coach/Trener) | Ett navn per rolle, ett per plan | R6 | 06, server `tierOf` | Beslutning | Ordlisten er fulgt i all brukertekst (sjekkes med grep) |

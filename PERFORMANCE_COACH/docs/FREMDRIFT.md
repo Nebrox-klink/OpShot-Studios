@@ -2,6 +2,7 @@
 
 Les dette først i en ny økt. Nyeste øverst.
 
+- v183 S2 Logg fra plan (G3): kortet «Planlagt i dag» øverst i Logg. «Gjennomført som planlagt» lagrer økta med planens tid og RPE og krysser av planpunktet; «Juster» eller «Logg økta» (uten RPE i planen) åpner steg 2. Loggede økter står med «Endre».
 ## Leveranser
 - v182 S1 Dagen i dag (G1): PC.dayDecision gir ett svar for dagen (hvil, lettere, tilpass, plan, fri, tren, innsjekk) ut fra syk, smerte, aktiv skade, dagsform, belastning, nervesystem og dagens plan. Dagsformkortet og Dagens råd leser samme svar; «Anbefalt i dag: Moderat» når noe holder intensiteten nede. Modelltest med 13 tilfeller.
 - Design: docs/DESIGN.md (utkast 1) anvender designmetodikken på appen: brukerreiser R1–R6, foreslått fanearkitektur, ordliste, produktgap G1–G7 og studierekkefølge S1–S7. Ingen kodeendring.

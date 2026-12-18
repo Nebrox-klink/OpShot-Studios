@@ -4390,3 +4390,22 @@ button.ws-load:active { transform: scale(.95); }
 .ws-popt b { font-size: 15px; }
 .ws-popt em { font-style: normal; font-size: 12.5px; font-weight: 600; color: var(--accent); }
 .ws-popt:disabled { opacity: .45; cursor: default; }
+
+/* S2 Logg fra plan: dagens planlagte økter øverst i Logg. */
+.pl-card { padding: 12px 14px; margin: 0 0 14px; border-color: rgba(47,179,68,.4); }
+.pl-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.pl-h b { font-size: 15px; }
+.pl-h small { color: var(--muted); font-size: 12px; }
+.pl-row { display: block; width: 100%; padding: 10px 0; border-top: 1px solid var(--line); }
+.pl-h + .pl-row { border-top: 0; }
+button.pl-row { appearance: none; background: none; border-left: 0; border-right: 0; border-bottom: 0; color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; }
+.pl-top { display: flex; align-items: center; gap: 10px; }
+.pl-ic { width: 34px; height: 34px; flex: none; border-radius: 11px; display: grid; place-items: center; background: rgba(47,179,68,.14); color: #2fb344; }
+.pl-ic svg { width: 19px; height: 19px; }
+.pl-tx { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.pl-tx b, .pl-tx small { text-transform: none; letter-spacing: normal; }
+.pl-tx b { color: var(--ink); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-tx small { color: var(--muted); font-size: 12.5px; }
+.pl-btns { display: flex; gap: 8px; margin-top: 10px; }
+.pl-btns .btn:first-child { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.pl-done .pl-ic { background: var(--surface-2); color: var(--muted); }

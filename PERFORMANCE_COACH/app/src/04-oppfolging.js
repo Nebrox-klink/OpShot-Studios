@@ -736,6 +736,30 @@
         <button class="btn small" data-action="health-use" data-id="${esc(w.healthId)}">Legg til</button></div>`).join('')}</div>`;
   }
 
+  // S2 Logg fra plan: dagens planlagte økter øverst i Logg. Ett trykk registrerer økta som planlagt
+  // og krysser av planpunktet; «Juster» åpner skjemaet med planens verdier. Se G3 i docs/DESIGN.md.
+  function planLogHtml() {
+    if (isFollower()) return '';
+    const items = planTodayOrNull();
+    if (!items) return '';
+    const d = today();
+    const sess = state.sessions.filter((x) => x.date === d && x.planId);
+    const used = new Set(sess.map((x) => x.planId));
+    const todo = items.filter((x) => x.kind === 'trening' && !x.done && !used.has(x.id));
+    const logged = sess.filter((x) => items.some((p) => p.id === x.planId && p.kind === 'trening'));
+    if (!todo.length && !logged.length) return '';
+    const head = (x) => `<span class="pl-ic" aria-hidden="true">${glyph(TYPE_GLYPH[x.sessionType || x.type] || 'calendar')}</span>`;
+    const rows = todo.map((x) => `<div class="pl-row">
+        <div class="pl-top">${head(x)}<span class="pl-tx"><b>${esc(x.title || tr('Økt'))}</b><small>${esc(planMeta(x) || tr('Ikke gjennomført ennå'))}</small></span></div>
+        <div class="pl-btns">${x.rpe != null
+          ? `<button type="button" class="btn small" data-action="plan-quick" data-id="${esc(x.id)}">${glyph('ok', 'inl')}${esc(tr('Gjennomført som planlagt'))}</button>
+             <button type="button" class="btn small ghost" data-action="plan-log" data-id="${esc(x.id)}">${esc(tr('Juster'))}</button>`
+          : `<button type="button" class="btn small" data-action="plan-log" data-id="${esc(x.id)}">${esc(tr('Logg økta'))}</button>`}</div></div>`)
+      .concat(logged.map((s) => `<button type="button" class="pl-row pl-done" data-open-sheet="sess-edit" data-id="${esc(s.id)}">
+        <span class="pl-top">${head(s)}<span class="pl-tx"><b>${esc(s.title || tr(SESSION_TYPES[s.type] || s.type || 'Økt'))}</b><small>${esc(tr('Logget'))} · ${s.minutes} min · RPE ${s.rpe}</small></span><span class="te-tag">${esc(tr('Endre'))}</span></span></button>`));
+    return `<section class="card pl-card"><div class="pl-h"><b>${esc(tr('Planlagt i dag'))}</b><small>${esc(tr(todo.length ? 'Trykk når økta er gjort' : 'Alt planlagt er logget'))}</small></div>${rows.join('')}</section>`;
+  }
+
   function viewOkter() {
     if (logMode === 'mat') return viewMat();
     const s = sportOf();
@@ -746,6 +770,7 @@
     const fromHealth = sessDraft.healthId ? `<p class="hk-note">${HEART}${esc(sessDraft.label || 'Økt')} fra ${esc(/^(strava|whoop):/.test(sessDraft.healthId) ? sessDraft.source : Health.name())}. Velg hvor hard den føltes.</p>` : '';
     return `<div class="screen-head"><h1>Logg</h1></div>
       ${sessDraft.healthId || sessDraft.planId ? '' : logSeg()}
+      ${sessDraft.healthId || sessDraft.planId ? '' : planLogHtml()}
       ${sessDraft.healthId || sessDraft.planId ? '' : workoutsCard()}
       ${sd ? Drafts.bar('session', sd) : ''}
       ${fromHealth}${fromPlan}
