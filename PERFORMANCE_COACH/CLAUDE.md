@@ -24,6 +24,7 @@ Treningsapp (PWA + Capacitor) med Node-server. Svar brukeren på norsk.
 
 ## Ny økt
 Les `docs/FREMDRIFT.md` (siste leveranser, hva som gjenstår) og `docs/BESLUTNINGER.md` (hvorfor ting er som de er).
+`docs/DESIGN.md` er design- og UX-standarden: brukerreiser, ordliste, produktgap-register (G1–G7) og rekkefølgen på studiene. Følg ordlisten i ny brukertekst.
 
 ## Slik leveres en endring
 Bruk ferdigheten `lever` (`.claude/skills/lever`). Agentene `oversetter` og `skjermsjekk` (`.claude/agents`) tar rutinejobbene.

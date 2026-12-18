@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- Design: docs/DESIGN.md (utkast 1) anvender designmetodikken på appen: brukerreiser R1–R6, foreslått fanearkitektur, ordliste, produktgap G1–G7 og studierekkefølge S1–S7. Ingen kodeendring.
 - v181 Matbilde: tidsgrense 100 s per forsøk (210 s i appen), innsats medium, ett nytt forsøk ved overbelastning/tidsavbrudd/5xx, nytt forsøk uten reserve-modell hvis API-et avviser den. Feilmeldingen viser feilkoden, og serveren logger status og melding fra Claude.
 - v180 Ukestruktur → «Legg øktene inn i planen»: har uka økter fra før, velger man Erstatt planen, Legg sammen eller Bare dager uten plan (med antall som fjernes og legges inn). Leser planen for riktig uke fra serveren. Avkryssede økter og notater røres ikke.
 - v179 Porsjoner: «1 porsjon» er én normal servering per matvaretype (rå/kokt vekt skilles), aldri hele pakken eller retten. Oppskrifter og matbilder får realistisk antall porsjoner, med varsel og «Bruk N» når én porsjon blir urimelig stor. Egen standardporsjon per matvare. Gamle egne retter rettes én gang (gammel verdi i portionFix), føringer i gram røres ikke.

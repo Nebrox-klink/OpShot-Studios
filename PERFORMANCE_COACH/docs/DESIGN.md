@@ -1,0 +1,228 @@
+# Tenata: design- og UX-standard
+
+Styrende dokument for hvordan appen skal fungere for brukeren. Bygger på metoden
+«Application Design and UI/UX Development Methodology» (desember 2026), anvendt på Tenata.
+
+Prinsippet: koden viser hva appen gjør i dag. Dette dokumentet sier hva brukeren skal få til, og hvordan appen
+skal støtte det. Ingen av dem godtas ukritisk som fasit for den andre.
+
+Status: **utkast 1, 18. des. 2026.** Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
+(fanene Hjem, Plan, Logg, Oppfølging og Mer). Ingenting her er godtatt før brukeren har sagt ja.
+
+---
+
+## 1. Hvem og hva
+
+| Bruker | Hva de prøver å få til |
+|---|---|
+| Utøver (mosjonist til toppidrett, også unge) | Trene riktig mengde, bli bedre, unngå skader, spise nok til treningen |
+| Trener/coach | Se hvordan utøverne har det, justere planen, gripe inn tidlig |
+| Forelder | Se at barnet har det bra og ikke trener eller spiser feil, uten å overvåke alt |
+
+Et godt utfall for utøveren er å vite **hva jeg skal gjøre i dag og hvorfor**, få gjort det, registrere det på
+under ett minutt, og se over tid at det virker.
+
+## 2. Brukerreiser (aktiviteter, ikke skjermer)
+
+Arbeidet deles i fem slag, som metoden krever:
+
+| Slag | Utøveren gjør | Hvor ofte |
+|---|---|---|
+| Daglig bruk | Sjekker dagen, trener, registrerer økt og mat, svarer på hvordan dagen var | Hver dag |
+| Oppsett | Profil, normal uke, mål, skader, klokker, abonnement | Sjelden |
+| Inngrep | Endrer planen ved sykdom, skade, reise, konkurranse eller dårlig dagsform | Noen ganger i måneden |
+| Vurdering | Ser om uka og formen går riktig vei | Ukentlig |
+| Fordypning | Graver i tester, mønstre, næringsstoffer, 3D-anatomi | Når de lurer på noe |
+
+**R1. Morgen: hva gjør jeg i dag?**
+Våkner, svarer kort på søvn og form, og får ett tydelig svar: gjennomfør planen, gjør den lettere, eller hvil,
+med én setning om hvorfor. Trenger: dagens plan, dagsform, aktive skader og belastningen siste uke.
+Bestemmer: følge, justere eller hoppe over.
+
+**R2. Etter økta: registrer den.**
+Én handling fra hvor som helst. Den planlagte økta er forhåndsutfylt, så brukeren bare bekrefter tid og hvor
+hardt det var. Trenger: hva som var planlagt. Bestemmer: hvor tung økta faktisk var.
+
+**R3. Måltid: registrer mat.**
+Bilde, strekkode, søk eller nylig brukt. Starter på én normal porsjon, kan justeres. Trenger: hva som mangler i
+dag sett mot treningen.
+
+**R4. Søndag: legg neste uke.**
+Ser normal uke og kalender (konkurranser, reiser), legger uka inn i planen, og får beskjed om hardt og lett ligger
+riktig.
+
+**R5. Noe skjer: skade, sykdom eller reise.**
+Registrerer det én gang. Planen, dagens råd og treningsforslagene tar hensyn til det med en gang.
+
+**R6. Trener følger opp.**
+Ser hvem som trenger oppmerksomhet nå, åpner én utøver, justerer, sender melding.
+
+## 3. Mønstre fra modne apper
+
+Basert på generell kunnskap om etablerte treningsapper (TrainingPeaks, Strava, Garmin Connect, WHOOP, Oura,
+MyFitnessPal, Apple Fitness). Dette er ikke en ny gjennomgang av dem. Vi lærer av samspillsmønstrene, ikke av
+utseendet.
+
+| Mønster | Eksempel | Vurdering for Tenata |
+|---|---|---|
+| Ett dagssvar øverst (beredskap + anbefaling) | WHOOP, Oura | **Ta i bruk.** Hjem har dagsform, men svaret er spredt over mange kort |
+| Kalender som sannhet for plan mot gjennomført | TrainingPeaks | **Ta i bruk.** Plan og gjennomføring bør vises på samme økt |
+| Registrering fra planlagt økt med ett trykk | TrainingPeaks, Garmin | **Tilpass.** Logg starter i dag med et tomt skjema |
+| Måltidsliste med nylig brukt og strekkode | MyFitnessPal | **Har.** Behold |
+| Én FAB for å legge til | mange | **Har.** «Logg» i midten. Andre veier til det samme bør bort |
+| Feed og sosialt på forsiden | Strava | **Avvis på Hjem.** Hører hjemme under Oppfølging |
+
+## 4. Samspillsarkitektur
+
+### 4.1 Slik er det i dag (v181)
+
+```
+Hjem ........ dagsform, mål, melding, logg, mat, søk mat, dagbok, søvn, puls, kosthold, koble til,
+              helhetsvurdering, i dag, dagens råd, langsiktig råd, belastning, dagsform over tid, siste økter
+              (21 seksjoner, rundt 9 000 px høy på iPhone)
+Plan ........ uke/dag, ukestruktur, dager, maler og kopiering
+Logg (+) .... Økt | Mat
+Oppfølging .. innsjekk, coach, mål og skader, tester, ukestruktur, denne uka, dagens svar, vekt, venner,
+              mønstre, kartlegging
+Mer ......... profil, innstillinger, abonnement, venner, foreldre, konto, moderator, klokker, om appen
+```
+
+### 4.2 Slik bør det være (forslag)
+
+| Fane | Spørsmål den svarer på | Øverst | Bak et trykk |
+|---|---|---|---|
+| **I dag** (Hjem) | Hva gjør jeg nå? | Dagssvaret (R1), dagens økter, hva som mangler av mat | Helhetsvurdering, belastning over tid, langsiktige råd |
+| **Plan** | Hva skal skje? | Uka med plan og gjennomføring på samme rad | Ukestruktur, maler, kalender |
+| **Logg** (+) | Hva skjedde? | Den planlagte økta forhåndsutfylt, ellers tomt skjema; mat | Runder og puls, detaljer |
+| **Oppfølging** | Går det riktig vei? | Innsjekk-rekke, mål, tester, coach | Mønstre, anatomi, venner, kartlegging |
+| **Mer** | Oppsett | Profil, abonnement, tilkoblinger | Konto, moderator |
+
+Regler:
+- **Forelderen viser betydningen, barnet viser innholdet.** Et kort på Hjem sier status og hvorfor. Tallene ligger
+  ett trykk inn.
+- **Én vei inn per aktivitet,** og den ligger der aktiviteten hører hjemme. Snarveier er greit, men bare der de
+  sparer et trykk i en daglig reise.
+- **Kontekst bevares.** Tilbake fra en detalj lander på samme sted, med samme uke, dag og filter.
+- **Fullstendig er ikke det samme som samtidig.** Alt skal kunne nås. Ikke alt skal vises på én gang.
+
+## 5. Brukerens hensikt foran implementasjonen
+
+Hver kontroll prøves mot tre spørsmål:
+1. Betyr den noe for brukeren?
+2. Skal brukeren møte den i denne aktiviteten?
+3. Gjør koden faktisk det brukeren tror?
+
+Funn i dag:
+- **RPE vises rått** («RPE 6», «RPE 8») i plan og lister. Fagfolk forstår det, en 14-åring gjør ikke det. Vis
+  «hard», «moderat» eller «rolig», og ha tallet bak et trykk.
+- **Belastningstall vises rått** («2 820 planlagt belastning», «2 375»). Tallet er RPE × minutter og sier lite
+  alene. Vis det mot brukerens normale nivå: «litt over vanlig».
+- **«Ukestruktur» og «Plan» er to modeller av samme uke** som ikke speiler hverandre. Ukestrukturen viser økter
+  som ikke ligger i planen, og Oppfølging sier «Ingen økter planlagt ennå». Dette er et produktgap (G2), ikke et
+  ordvalg.
+
+## 6. Ordliste (styrende)
+
+Ett begrep per ting. Nye ord krever en bevisst endring her.
+
+| Begrep | Betyr | Brukes ikke om |
+|---|---|---|
+| **Økt** | Én treningsøkt, planlagt eller gjennomført | Dagen som helhet |
+| **Plan** | Det som er satt opp for bestemte datoer | Normaluka |
+| **Normal uke** | Brukerens vanlige uke (søvn, skole/jobb, faste økter), gjentas hver uke | En bestemt uke |
+| **Ukestruktur** | Visningen av en bestemt uke bygd fra normal uke + plan + kalender | Egen datamodell |
+| **Mal** | Lagret uke eller økt som kan brukes igjen | Normal uke |
+| **Logg** (verb) | Registrere noe som har skjedd | Å planlegge |
+| **Innsjekk** | Det korte daglige svaret om søvn, form og kropp | Kartleggingen |
+| **Dagsform** | Tallet 0–100 regnet ut fra innsjekk og belastning | Innsjekken selv |
+| **Kartlegging** | Den lengre profilen («Hvordan har du det egentlig?») | Daglig innsjekk |
+| **Belastning** | Hvor tungt det har vært, regnet fra tid og innsats | Intensitet i én økt |
+| **Intensitet** | Hvor hard én økt er: rolig, moderat, hard, maks | Belastning over tid |
+| **Porsjon** | Én normal servering av matvaren (se v179) | Hele pakken eller retten |
+| **Coach** | Personen som følger en utøver | Abonnementet |
+
+Avvik å rydde i:
+- **«Coach» og «Trener»** brukes om hverandre. I Mer står «Visning: Utøver/Coach» ved siden av abonnementet
+  «Trener», og merket «Trener» står ved navnet til en bruker som i visningen er utøver.
+  **Beslutning trengs:** én rolle, ett navn.
+- **«Dagens svar»** (Oppfølging) og **«Innsjekk»** er samme ting med to navn.
+- **«Dagbok»** (knapp på Hjem) og **«Logg» → Mat** fører til det samme.
+- **«Melding / Coach»**-flisen på Hjem viser «Coach, koble til» for en bruker uten coach. Den er et oppsettsvalg,
+  ikke en melding.
+
+## 7. Avgrensede samspillsstudier
+
+Appen deles i aktiviteter. Hver studie følger metodens sju steg og må godtas før neste starter. Godtatte
+studier bygges videre på, ikke tegnes om.
+
+| # | Studie | Reiser | Hvorfor i denne rekkefølgen |
+|---|---|---|---|
+| S1 | **Dagen i dag**: dagssvar, dagens økter, hva som mangler | R1 | Størst sprik i dag (G1), og alle bruker den daglig |
+| S2 | **Logg fra plan**: ett trykk fra planlagt økt til registrert | R2 | Bygger på S1; fjerner tomt skjema |
+| S3 | **Én uke, én sannhet**: plan, ukestruktur og normal uke | R4 | Løser G2; trengs før S5 |
+| S4 | **Mat i dag** | R3 | Porsjonslogikken (v179) og matbilde (v181) er nylig rettet; trenger helheten |
+| S5 | **Noe skjer**: skade, sykdom, reise | R5 | Krever S1 og S3 |
+| S6 | **Coach følger opp** | R6 | Egen bruker; tar ordlisten (Coach/Trener) først |
+| S7 | **Forelder** | – | Venter på sak #37 |
+
+Hver studie gir: et kjørbart eksemplar i appen bak et flagg eller på en egen gren, testet med minst tre ekte
+scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). Simulert oppførsel merkes tydelig.
+
+## 8. Sannferdig visning
+
+Appen skal skille mellom:
+- **Planlagt og gjennomført.** En plan er ikke en økt.
+- **Målt og anslått.** Matbilde, porsjoner og kalorier er anslag og skal se ut som anslag.
+- **Mangler data og dårlig resultat.** «For lite data» er riktig i dag. Behold det.
+- **Bedt om og ferdig.** AI-kall viser fremdrift og en ærlig feil med kode (v181).
+
+Funn i dag (demodata, Hjem):
+- Dagsform sier **«Veldig god, tren som planlagt»** og **«Klar for HARD trening»**, mens «I dag» sier
+  **«Ingenting planlagt i dag»** og «Langsiktig råd» sier **«Du har en aktiv skade. Tilpass øktene.»** Tre kort
+  gir tre ulike svar på samme spørsmål. Se G1.
+
+## 9. Produktgap-register
+
+| ID | Gap | Riktig oppførsel | Reiser | Eier i koden | Avhenger av | Lukket når |
+|---|---|---|---|---|---|---|
+| **G1** | Ingen samlet dagsbeslutning. Dagsform, dagens råd, langsiktig råd og plan regnes hver for seg og kan motsi hverandre | Én funksjon gir dagens svar (følg, lettere, hvil) med én begrunnelse, og tar hensyn til plan, skade, sykdom, dagsform og belastning. Alle kort leser det samme svaret | R1, R5 | `model.js` (`readiness`, `recommendations`, `trainingAdvice`), 02 | – | Modelltest: aktiv skade + god dagsform gir aldri «HARD»; ingen plan gir aldri «som planlagt». Hjem viser ett svar |
+| **G2** | Plan og ukestruktur er to modeller av uka | Ukestrukturen viser planen når den finnes, normal uke ellers, og sier tydelig hvilket den viser. «Denne uka» på Oppfølging bruker samme kilde | R4 | `model.js` `weekStructure`, 01, 04 | – | Samme uke gir samme økter i Plan, Ukestruktur og Oppfølging (test) |
+| **G3** | Logg starter tomt selv når økta er planlagt | Logg foreslår dagens planlagte økt(er) først; ett trykk bekrefter, med tid og intensitet fra planen | R2 | 04 `viewOkter`, 01 | G2 | Planlagt økt registreres med to trykk; planpunktet krysses av |
+| **G4** | Råtall uten mening for vanlige brukere (RPE, belastning) | Ord først, tall bak et trykk; belastning sett mot brukerens eget normalnivå | R1, R4 | 01, 02, 04 | Ordlisten | Ingen rå RPE eller belastningstall på hovedflater |
+| **G5** | Hjem har 21 seksjoner og flere veier til det samme | Hjem svarer på «hva nå». Det andre flyttes til Oppfølging eller bak et trykk | R1 | 02 | G1 | Hjem er under tre skjermhøyder på iPhone med full data |
+| **G6** | Rolle- og abonnementsnavn blandes (Coach/Trener) | Ett navn per rolle, ett per plan | R6 | 06, server `tierOf` | Beslutning | Ordlisten er fulgt i all brukertekst (sjekkes med grep) |
+| **G7** | Matbilde kunne feile uten forklaring | Fremdrift, ærlig feil med kode, nytt forsøk | R3 | `server/ai.js` | – | **Delvis lukket i v181.** Lukkes når et ekte bilde er bekreftet å virke i produksjon |
+
+## 10. Visuell disiplin
+
+Dagens designsystem beholdes: mørkt grunntema, oransje aksent, egne SVG-symboler og ingen emojier.
+
+Rydding:
+- færre kort i kort (Hjem og Oppfølging har kort inni kort)
+- ingen gjentatte overskrifter
+- «Foreslå økt» står åtte ganger på Plan, én gang per dag; den bør stå én gang
+- statusfarger bare der de betyr noe
+
+Sjekkes alltid i iPhone-størrelse og på 320 px, i lys og mørk modus, med tom konto og med full konto.
+
+## 11. Kvalifisering
+
+Hver studie godkjennes når:
+- reisen kan fullføres med de tre scenarioene
+- tilbake-knapp og fanebytte bevarer uke, dag og valg
+- ordlisten er fulgt
+- manglende, ugyldige og utdaterte data vises ærlig
+- feil kan rettes opp av brukeren
+- tidligere godtatt oppførsel er uendret (npm test 20/20 og modelltester)
+
+Et eksemplar som består nettlesertester, beviser ikke at produktet gjør det riktige. Modellen bak skal ha egne tester.
+
+## 12. Samlede styrende dokumenter
+
+Når studiene er godtatt, oppdateres dette dokumentet til gjeldende standard:
+- arkitektur
+- ordliste
+- gap-register med lukkede saker
+- kvalifiseringskrav
+
+Deretter leser noen dokumentet med friske øyne før det tas i bruk som fasit.
