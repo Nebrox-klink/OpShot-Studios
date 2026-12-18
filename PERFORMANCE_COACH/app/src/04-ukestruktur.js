@@ -753,7 +753,7 @@
   function evSheet(kind, extra) {
     if (kind === 'ev-new') {
       const ex = extra && extra.id ? (state.events || []).find((x) => x.id === extra.id) : null;
-      WS.ev = ex ? Object.assign({ multi: !!(ex.end && ex.end > ex.date) }, wsClone(ex)) : { kind: 'kamp', title: '', date: (extra && extra.date) || PC.addDays(today(), 14), time: '', prio: 'B', multi: false, end: '' };
+      WS.ev = ex ? Object.assign({ multi: !!(ex.end && ex.end > ex.date) }, wsClone(ex)) : { kind: (extra && extra.kind) || 'kamp', title: '', date: (extra && extra.date) || PC.addDays(today(), 14), time: '', prio: 'B', multi: false, end: '' };
       return [tr(ex ? 'Endre' : 'Legg til i kalenderen'), `<div id="ws-sheet">${evBody()}</div>`];
     }
     if (kind === 'ev-day') return [shortDate(extra, { weekday: 'long', day: 'numeric', month: 'long' }), `<div id="ws-sheet">${evDayBody(extra)}</div>`];

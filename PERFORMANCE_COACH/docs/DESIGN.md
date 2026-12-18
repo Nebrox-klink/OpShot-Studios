@@ -6,7 +6,7 @@ Styrende dokument for hvordan appen skal fungere for brukeren. Bygger på metode
 Prinsippet: koden viser hva appen gjør i dag. Dette dokumentet sier hva brukeren skal få til, og hvordan appen
 skal støtte det. Ingen av dem godtas ukritisk som fasit for den andre.
 
-Status: **utkast 1, 18. des. 2026.** S1 (v182), S2 (v183) og S3 (v184) er godkjent. S4 levert i v185. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
+Status: **utkast 1, 18. des. 2026.** S1–S4 (v182–v185) er godkjent. S5 levert i v186. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
 (fanene Hjem, Plan, Logg, Oppfølging og Mer). Ingenting her er godtatt før brukeren har sagt ja.
 
 ---
@@ -224,7 +224,7 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
   Modelltest for regelen.
 - **Ikke med i S3:** coachens visning av utøverens uke bruker fortsatt bare Plan (S6).
 
-### 7.4 S4 Mat i dag: levert i v185, venter på godkjenning
+### 7.4 S4 Mat i dag: levert i v185, godkjent
 
 - **Funn før S4:** dagsmålet regnet bare med planlagte økter når Plan-fanen sto på denne uka, og når én økt var
   logget i dag, ble resten av dagens plan ignorert. Mat sa ikke når man burde spise rundt økta, og det man pleier
@@ -243,6 +243,29 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
   - Én økt logget og én planlagt: «Treningsdag: 2 økter», rundt økta for den planlagte.
   - Modelltest for tidene.
 - **Ikke med i S4:** matbildet (G7) venter fortsatt på bekreftelse i produksjon.
+
+### 7.5 S5 Noe skjer: levert i v186, venter på godkjenning
+
+- **Funn før S5:** skade lå under Mål og skader og påvirket bare dagens råd. «Syk» fantes bare som merke i
+  ukevurderingen, ikke som noe man registrerer når det skjer. Reise påvirket bare appens ukeforslag. Ingen av dem
+  endret planen.
+- **Inngang:** «Noe skjer?» på Hjem rett under dagssvaret. Arket har tre valg: skade eller vondt (skadearket),
+  syk (forkjølet over halsen, eller feber og syk i kroppen) og reise (kalenderarket med reise valgt).
+- **Sykdom:** `state.illness = { from, kind, until }`, registrert én gang. `PC.illnessOn` gjelder til «Frisk igjen»,
+  høyst 14 dager. Feber gir hvil (sone 0), forkjølelse maks rolig. Dagens svar (S1) leser det uten innsjekk.
+- **Planen:** `PC.planConflicts` finner planlagte økter som ikke passer, i dag og en uke frem:
+  - syk: i dag og to dager til; feber gir RPE 1 og 20 min, forkjølelse RPE 3 og høyst 30 min
+  - aktiv skade: harde økter (RPE 7+) blir moderate (RPE 5)
+  - reise: harde økter på reisedager blir RPE 4 og høyst 45 min
+  Hjem viser dem med «RPE 8 → 1 · 50 → 20 min». «Juster øktene» legger forslaget inn med ett trykk og skriver
+  «Justert: …» i kommentaren. Coachens økter endres ikke; brukeren får beskjed om å si fra.
+- **Testet i nettleseren:**
+  - Ny bruker: «Noe skjer?» vises; arket åpnes med tre valg.
+  - Feber med hard økt i dag: dagssvaret går til hvil, to økter foreslås og justeres, «Frisk igjen» gir god dag tilbake.
+  - Aktiv skade: to harde økter (i dag og neste tirsdag) blir RPE 5, rolig jogg står.
+  - Modelltest for sykdom, skade og reise.
+- **Ikke med i S5:** ukestrukturen i planmodus viser ikke konfliktene; justeringen gjøres fra Hjem. Feilen der
+  bare første økt ble justert (cachen ble tømt mellom lagringene) er rettet før levering.
 
 ## 8. Sannferdig visning
 

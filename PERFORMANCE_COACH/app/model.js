@@ -494,7 +494,7 @@
     const inj = (S.activeInjuries || []).map((i) => i.area).filter(Boolean);
     const reasons = [];
     let cap = 4, key = null;
-    if (flags.sick) { cap = 1; key = 'hvil'; reasons.push({ k: 'syk', text: 'Du har krysset av for syk' }); }
+    if (flags.sick) { cap = flags.sickBody ? 0 : 1; key = 'hvil'; reasons.push({ k: 'syk', text: flags.ill ? 'Du er registrert som syk' : 'Du har krysset av for syk' }); }
     if (pain >= 7 || S.traffic === 'rød') { cap = 0; key = 'hvil'; reasons.push(pain >= 7 ? { k: 'smerte', text: `Mye vondt i dag (${pain}/10)`, t: 'Mye vondt i dag', v: `${pain}/10` } : { k: 'form', text: 'Kroppen trenger hvile i dag' }); }
     if (inj.length) { cap = Math.min(cap, 2); reasons.push({ k: 'skade', text: `Aktiv skade: ${inj.slice(0, 2).join(', ')}`, t: 'Aktiv skade', v: inj.slice(0, 2).join(', ') }); }
     if (pain >= 4 && pain < 7) { cap = Math.min(cap, 2); reasons.push({ k: 'smerte', text: `Noe vondt i dag (${pain}/10)`, t: 'Noe vondt i dag', v: `${pain}/10` }); }
@@ -521,6 +521,45 @@
   // Øktfølelse (1–5) og RPE, innsjekk (søvn, stress, humør, ømhet; 5 = best), ukeoppfølging (vurderinger og hurtigvalg),
   // kosthold (logget energi), skader og kartlegging. Brukes av form, råd, ernæring og kroppsfiguren.
   const NEG_TAGS = ['lite-sovn', 'sliten', 'vondt', 'syk', 'stress', 'lite-tid'];
+  // Sykdom registrert én gang (S5, R5): gjelder fra startdato til «Frisk igjen», høyst 14 dager.
+  // kind 'hals' = forkjølet, bare over halsen (rolig aktivitet går an); 'kropp' = feber eller syk i kroppen (hvile).
+  function illnessOn(p, date) {
+    const x = p && p.illness;
+    if (!x || !/^\d{4}-\d{2}-\d{2}$/.test(String(x.from)) || x.from > date) return null;
+    if (x.until && x.until < date) return null;
+    if (daysBetween(x.from, date) > 14) return null;
+    return { from: x.from, kind: x.kind === 'kropp' ? 'kropp' : 'hals' };
+  }
+  // Planlagte økter som ikke passer med det som har skjedd (S5): syk, aktiv skade eller reise.
+  // Gir hver økt et forslag (rpe og minutter) som klienten kan legge inn med ett trykk. Bare økter som ikke er gjort,
+  // fra i dag og en uke frem. Sykdom regnes for i dag og to dager til; skade for hele uka; reise for reisedagene.
+  function planConflicts(items, p, today, opts) {
+    opts = opts || {};
+    const t = today, end = addDays(t, 7);
+    const ill = illnessOn(p, t);
+    const inj = (p && p.injuries || []).filter((i) => i.status !== 'gjenopptatt').map((i) => i.area).filter(Boolean);
+    const trips = (opts.events || (p && p.events) || []).filter((e) => e && e.kind === 'reise' && /^\d{4}-\d{2}-\d{2}$/.test(e.date));
+    const onTrip = (d) => trips.find((e) => e.date <= d && (e.end && e.end >= e.date ? e.end : e.date) >= d);
+    const out = [];
+    for (const x of items || []) {
+      if (!x || x.kind !== 'trening' || x.done || !x.date || x.date < t || x.date > end) continue;
+      const rpe = num(x.rpe), min = num(x.minutes);
+      let f = null;
+      if (ill && x.date <= addDays(t, 2)) {
+        f = ill.kind === 'kropp' ? { why: 'syk', text: 'Syk: hvil, eller en rolig gåtur', rpe: 1, minutes: 20 }
+          : { why: 'syk', text: 'Forkjølet: bare rolig aktivitet', rpe: 3, minutes: Math.min(min || 30, 30) };
+      } else if (inj.length && (rpe == null || rpe >= 7)) {
+        f = { why: 'skade', text: `Aktiv skade: ${inj.slice(0, 2).join(', ')}. Moderat, og tren rundt det som er vondt`, t: 'Aktiv skade', v: inj.slice(0, 2).join(', '), rpe: 5, minutes: min };
+      } else if (onTrip(x.date) && (rpe == null || rpe >= 7)) {
+        f = { why: 'reise', text: 'Reisedag: kortere og roligere', rpe: 4, minutes: Math.min(min || 45, 45) };
+      }
+      if (!f) continue;
+      // Allerede like lett eller lettere: ingenting å endre.
+      if (rpe != null && rpe <= f.rpe && (f.minutes == null || (min != null && min <= f.minutes))) continue;
+      out.push(Object.assign({ id: x.id, date: x.date, title: x.title || 'Økt', fromRpe: rpe, fromMinutes: min }, f));
+    }
+    return out.sort((a, b) => a.date.localeCompare(b.date));
+  }
   function signals(p, today) {
     p = p || {};
     const t = today || dayKey(new Date());
@@ -547,6 +586,7 @@
     const fd = Object.keys(byDay).filter((d) => d !== t);
     const intake = fd.length ? Math.round(avg(fd.map((d) => byDay[d]))) : null;
     const injuries = (p.injuries || []).filter((i) => i.status !== 'gjenopptatt');
+    const ill = illnessOn(p, t);
     const sleep = col('sleepHours'), sleepQ = col('sleepQuality'), stress = col('stress'), mood = col('mood'), sore = col('soreness');
     const flags = {
       lowSleep: (sleep != null && sleep < 7) || (sleepQ != null && sleepQ <= 2.5) || tags.includes('lite-sovn'),
@@ -554,7 +594,8 @@
       lowMood: (mood != null && mood <= 2.5),
       lowFeel: (feels.length >= 2 && feel <= 2.5) || (last != null && num(last.feel) <= 2 && daysBetween(last.date, t) <= 2),
       tired: tags.includes('sliten') || (sore != null && sore <= 2.2) || hard7 >= 3,
-      sick: tags.includes('syk'),
+      sick: tags.includes('syk') || !!ill,
+      ill: !!ill, sickBody: !!(ill && ill.kind === 'kropp'),
       pain: tags.includes('vondt') || injuries.length > 0,
       motivated: tags.includes('motivasjon') || tags.includes('disiplin') || (rv && num((rv.ratings || {}).motivasjon) >= 8),
     };
@@ -4379,7 +4420,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, athleteType, TESTS, TEST_CATS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, dayDecision, rpeZone, fuelAround, normalPortion, suggestServings, migratePortions, sleepNeed, holistic, energyGap, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, bodyDemands, bodyBalance, BODY_TIP, BODY_NAME, SPORT_DEMANDS, FOCUS_WEAK, FOCUS_END, FOCUS_END_NAME, FOCUS_INJ, FOCUS_KIND, profileFocus, focusList, parentGuide,  sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, dayDecision, rpeZone, fuelAround, illnessOn, planConflicts, normalPortion, suggestServings, migratePortions, sleepNeed, holistic, energyGap, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, bodyDemands, bodyBalance, BODY_TIP, BODY_NAME, SPORT_DEMANDS, FOCUS_WEAK, FOCUS_END, FOCUS_END_NAME, FOCUS_INJ, FOCUS_KIND, profileFocus, focusList, parentGuide,  sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,

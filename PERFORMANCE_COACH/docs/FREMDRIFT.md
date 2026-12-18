@@ -2,6 +2,7 @@
 
 Les dette først i en ny økt. Nyeste øverst.
 
+- v186 S5 Noe skjer: «Noe skjer?» på Hjem (skade, syk, reise). Sykdom registreres én gang (state.illness, PC.illnessOn) og styrer dagens svar uten innsjekk. PC.planConflicts foreslår lettere planlagte økter ved sykdom, aktiv skade og reise; «Juster øktene» legger forslaget inn med ett trykk.
 - v185 S4 Mat i dag: dagsmålet bruker felles ukeplan og teller loggede pluss gjenstående planlagte økter. «Rundt økta» (PC.fuelAround) gir tid for måltid før og etter neste økt. «Nylig brukt» øverst i Mat. «Dagbok» heter «Mat».
 - v184 S3 Én uke, én sannhet (G2): har uka treningsøkter i planen, viser ukestrukturen planen (mode plan) i stedet for egne forslag. Felles kilde WeekPlans.get(mandag) for Ukestruktur, Oppfølging «Denne uka» og dagens råd, uavhengig av uka Plan-fanen står på.
 - v183 S2 Logg fra plan (G3): kortet «Planlagt i dag» øverst i Logg. «Gjennomført som planlagt» lagrer økta med planens tid og RPE og krysser av planpunktet; «Juster» eller «Logg økta» (uten RPE i planen) åpner steg 2. Loggede økter står med «Endre».

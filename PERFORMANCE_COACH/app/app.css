@@ -4429,3 +4429,22 @@ button.pl-row { appearance: none; background: none; border-left: 0; border-right
 .fd-rc b { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fd-rc small { color: var(--muted); font-size: 11.5px; }
 .fd-rc:active { transform: scale(.97); }
+
+/* S5 Noe skjer: skade, sykdom eller reise. */
+.ns-entry { appearance: none; width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 14px; margin: 0 0 14px; border-radius: 16px; border: 1px dashed var(--line); background: transparent; color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; }
+.ns-entry b, .ns-opt b, .ns-row b, .ns-ill b { display: block; font-size: 14.5px; }
+.ns-entry small, .ns-opt small, .ns-row small, .ns-ill small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.ns-entry > span:nth-child(2), .ns-opt > span:last-child, .ns-row > span:last-child, .ns-ill > span:nth-child(2) { flex: 1; min-width: 0; }
+.ns-ic { width: 34px; height: 34px; flex: none; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--yellow, #ffcc00) 18%, transparent); color: var(--yellow, #ffcc00); }
+.ns-ic svg { width: 18px; height: 18px; }
+.ns-card { padding: 12px 14px; margin: 0 0 14px; border-color: color-mix(in srgb, var(--yellow, #ffcc00) 45%, transparent); }
+.ns-ill { display: flex; align-items: center; gap: 12px; }
+.ns-ill + .ns-plan { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ns-h { margin-bottom: 4px; } .ns-h b { font-size: 15px; }
+.ns-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.ns-plan .btn { margin-top: 8px; }
+.ns-opts { display: grid; gap: 8px; }
+.ns-grp { display: grid; gap: 8px; margin-top: 4px; }
+.ns-grp .lg-lbl { margin: 4px 2px 0; }
+.ns-opt { appearance: none; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; }
+.ns-opt:active { transform: scale(.98); }

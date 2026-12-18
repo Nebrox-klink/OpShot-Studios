@@ -637,4 +637,47 @@ test('mat rundt dagens økt: tider før og etter (S4)', () => {
   assert.equal(PC.fuelAround(null, 12 * 60), null);
 });
 
+test('noe skjer: sykdom én gang, og planen får forslag (S5)', () => {
+  const t = '2026-12-18';
+  const st = PC.makeDemo(t);
+  st.injuries = [];
+  // Ingen sykdom: ikke syk
+  assert.equal(PC.illnessOn(st, t), null);
+  // Registrert i går, uten frisk-dato: gjelder i dag, uten innsjekk
+  st.illness = { from: '2026-12-17', kind: 'kropp' };
+  assert.equal(PC.illnessOn(st, t).kind, 'kropp');
+  let S = PC.computeState(st, t);
+  assert.ok(S.signals.flags.sick);
+  let D = PC.dayDecision(S, []);
+  assert.equal(D.key, 'hvil'); assert.equal(D.zone, 0);
+  // Forkjølet over halsen: maks rolig
+  st.illness = { from: '2026-12-17', kind: 'hals' };
+  D = PC.dayDecision(PC.computeState(st, t), []);
+  assert.ok(D.zone <= 1);
+  // Frisk igjen: ikke syk lenger; eldre enn 14 dager: utløpt
+  assert.equal(PC.illnessOn({ illness: { from: '2026-12-10', until: '2026-12-16' } }, t), null);
+  assert.equal(PC.illnessOn({ illness: { from: '2026-11-20' } }, t), null);
+  const plan = [
+    { id: 'a', date: t, kind: 'trening', title: 'Intervaller', rpe: 8, minutes: 50 },
+    { id: 'b', date: '2026-12-19', kind: 'trening', title: 'Rolig jogg', rpe: 3, minutes: 30 },
+    { id: 'c', date: '2026-12-22', kind: 'trening', title: 'Styrke', rpe: 8, minutes: 60 },
+    { id: 'd', date: '2026-12-23', kind: 'trening', title: 'Sparring', rpe: 7, minutes: 75 },
+    { id: 'e', date: t, kind: 'trening', title: 'Gjort', rpe: 8, done: true },
+    { id: 'f', date: '2026-12-30', kind: 'trening', title: 'Langt frem', rpe: 9 }];
+  // Syk i kroppen: dagens harde økt blir hvile; rolig jogg i morgen blir også kortet ned; senere dager påvirkes ikke
+  st.illness = { from: t, kind: 'kropp' };
+  let c = PC.planConflicts(plan, st, t);
+  assert.deepEqual(c.map((x) => [x.id, x.why, x.rpe]), [['a', 'syk', 1], ['b', 'syk', 1]]);
+  // Aktiv skade: harde økter hele uka blir moderate, rolige står
+  st.illness = null; st.injuries = [{ id: 'i', area: 'Kne', status: 'aktiv' }];
+  c = PC.planConflicts(plan, st, t);
+  assert.deepEqual(c.map((x) => [x.id, x.why, x.rpe]), [['a', 'skade', 5], ['c', 'skade', 5], ['d', 'skade', 5]]);
+  // Reise: bare reisedagene
+  st.injuries = [];
+  c = PC.planConflicts(plan, st, t, { events: [{ kind: 'reise', date: '2026-12-22', end: '2026-12-22' }] });
+  assert.deepEqual(c.map((x) => [x.id, x.why]), [['c', 'reise']]);
+  // Ingenting skjedd: ingen forslag
+  assert.equal(PC.planConflicts(plan, st, t, { events: [] }).length, 0);
+});
+
 console.log(`\n${passed} tester bestått`);

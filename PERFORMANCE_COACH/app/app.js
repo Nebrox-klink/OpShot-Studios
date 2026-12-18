@@ -176,7 +176,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '185'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '186'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1720,6 +1720,83 @@
     return PC.dayDecision(S, planTodayOrNull(), { cnsHigh: !!(cns && cns.status === 'hoy'), cns });
   }
   const ZONE_WORD = ['lett', 'rolig', 'moderat', 'hard', 'maks'];
+
+  // ---------- S5 Noe skjer: skade, sykdom eller reise (R5) ----------
+  // Registreres én gang. Dagens svar (S1) leser det med en gang, og planlagte økter som ikke passer får et forslag
+  // som legges inn med ett trykk. Se docs/DESIGN.md 7.5.
+  function nsConflicts() {
+    if (isFollower()) return [];
+    const t = today();
+    const mon = weekStartOf(t);
+    const a = WeekPlans.get(mon), b = WeekPlans.get(PC.addDays(mon, 7));
+    const items = (a || []).concat(b || []);
+    return PC.planConflicts(items, state, t, { events: state.events || [] });
+  }
+  const NS_WHY = { syk: 'temp', skade: 'pain', reise: 'car' };
+  const nsText = (x) => x.v ? `${tr(x.t)}: ${x.v}` : tr(x.text.split('. ')[0]);
+  function noeSkjerHtml() {
+    if (isFollower()) return '';
+    const t = today();
+    const ill = PC.illnessOn(state, t);
+    const c = nsConflicts();
+    const day = (d) => d === t ? tr('i dag') : d === PC.addDays(t, 1) ? tr('i morgen') : new Date(d + 'T12:00:00').toLocaleDateString(LOC, { weekday: 'long' });
+    const illRow = ill ? `<div class="ns-ill"><span class="ns-ic" aria-hidden="true">${glyph('temp')}</span><span><b>${esc(tr(ill.kind === 'kropp' ? 'Syk' : 'Forkjølet'))}</b>
+      <small>${esc(tr('Registrert'))} ${esc(day(ill.from))}. ${esc(tr(ill.kind === 'kropp' ? 'Hvil til du har vært feberfri et døgn.' : 'Bare rolig aktivitet til du er frisk.'))}</small></span>
+      <button type="button" class="pill" data-action="ns-well">${esc(tr('Frisk igjen'))}</button></div>` : '';
+    const rows = c.slice(0, 4).map((x) => `<div class="ns-row"><span class="ns-ic" aria-hidden="true">${glyph(NS_WHY[x.why] || 'alert')}</span>
+      <span><b>${esc(x.title)} · ${esc(day(x.date))}</b><small>${esc(nsText(x))}${x.fromRpe != null ? ` · RPE ${x.fromRpe} → ${x.rpe}` : ''}${x.minutes && x.fromMinutes && x.minutes < x.fromMinutes ? ` · ${x.fromMinutes} → ${x.minutes} min` : ''}</small></span></div>`).join('');
+    const plan = c.length ? `<div class="ns-plan"><div class="ns-h"><b>${c.length} ${esc(tr(c.length === 1 ? 'planlagt økt passer ikke nå' : 'planlagte økter passer ikke nå'))}</b></div>${rows}
+      ${c.length > 4 ? `<p class="tiny muted">+${c.length - 4} ${esc(tr('til'))}</p>` : ''}
+      <button type="button" class="btn block" data-action="ns-fix">${esc(tr(c.length === 1 ? 'Juster økta' : 'Juster øktene'))}</button></div>` : '';
+    if (ill || c.length) return `<section class="card ns-card">${illRow}${plan}</section>`;
+    return `<button type="button" class="ns-entry" data-open-sheet="ns-menu"><span class="ns-ic" aria-hidden="true">${glyph('alert')}</span>
+      <span><b>${esc(tr('Noe skjer?'))}</b><small>${esc(tr('Skade, syk eller reise. Planen og rådene tilpasses.'))}</small></span><span class="chev" aria-hidden="true">›</span></button>`;
+  }
+  function nsSheet(kind) {
+    if (kind !== 'ns-menu') return null;
+    const opt = (action, id, ic, t, s) => `<button type="button" class="ns-opt" data-action="${action}"${id ? ` data-id="${id}"` : ''}><span class="ns-ic" aria-hidden="true">${glyph(ic)}</span><span><b>${esc(tr(t))}</b><small>${esc(tr(s))}</small></span></button>`;
+    return [tr('Noe skjer?'), `<div class="ns-opts">
+      ${opt('ns-injury', '', 'pain', 'Skade eller vondt', 'Vis hvor på kroppen. Harde økter blir moderate til det er bedre.')}
+      <div class="ns-grp"><div class="lg-lbl">${esc(tr('Syk'))}</div>
+      ${opt('ns-sick', 'hals', 'temp', 'Forkjølet, bare over halsen', 'Tett nese eller sår hals uten feber. Rolig aktivitet går an.')}
+      ${opt('ns-sick', 'kropp', 'temp', 'Feber eller syk i kroppen', 'Hvile. Ingen trening før du har vært feberfri et døgn.')}</div>
+      ${opt('ns-trip', '', 'car', 'Reise', 'Legg reisen i kalenderen. Harde økter på reisedager blir kortere og roligere.')}
+      <p class="tiny muted">${esc(tr('Du registrerer det én gang. Dagens råd og planen tar hensyn til det med en gang.'))}</p></div>`];
+  }
+  async function nsAct(action, id) {
+    const t = today();
+    const home = () => { tab = 'hjem'; sub = null; render(); const c = document.querySelector('.ns-card'); if (c) c.scrollIntoView({ block: 'center' }); };
+    if (action === 'ns-injury') { closeSheet(); openSheet('injury'); afterSubmit = home; return; }
+    if (action === 'ns-trip') { closeSheet(); openSheet('ev-new', { date: t, kind: 'reise' }); return; }
+    if (action === 'ns-sick') {
+      state.illness = { from: t, kind: id === 'kropp' ? 'kropp' : 'hals' };
+      touch(); closeSheet(); toast(tr('Registrert. Dagens råd er oppdatert.')); home(); return;
+    }
+    if (action === 'ns-well') {
+      const x = state.illness;
+      state.illness = x && x.from < t ? Object.assign({}, x, { until: PC.addDays(t, -1) }) : null;
+      touch(); toast(tr('Fint at du er frisk. Start rolig de første dagene.')); render(); return;
+    }
+    if (action === 'ns-fix') {
+      const c = nsConflicts();
+      let n = 0, coach = 0;
+      // Hent alle punktene først: hver lagring tømmer ukecachen som Plan.find søker i.
+      const found = new Map(c.map((x) => [x.id, Plan.find(x.id)]));
+      for (const x of c) {
+        const p = found.get(x.id);
+        if (!p) continue;
+        if (!(Plan.local() || Plan.mine(p))) { coach++; continue; }
+        const patch = { rpe: x.rpe };
+        if (x.minutes) patch.minutes = x.minutes;
+        const note = `${tr('Justert')}: ${nsText(x)}`;
+        patch.athleteNote = p.athleteNote && !p.athleteNote.includes(note) ? `${p.athleteNote} · ${note}` : note;
+        try { await Plan.update(x.id, patch); n++; } catch (e) { toast(e.message || tr('Noe gikk galt'), true); return; }
+      }
+      Plan.loadedKey = null;
+      toast(coach ? `${n} ${tr('justert')}. ${coach} ${tr('er fra coachen og ble ikke endret. Si fra til coachen.')}` : `${n} ${tr(n === 1 ? 'økt justert' : 'økter justert')}`);
+      render();
+    }
+  }
   // Begrunnelse på brukerens språk: fast tekst oversettes, verdien (smerte, skadeområde) settes inn etterpå.
   const reasonText = (x) => (x.t ? (x.k === 'skade' ? `${tr(x.t)}: ${x.v}` : `${tr(x.t)} (${x.v})`) : tr(x.text));
   function formTip(S, D) {
@@ -2182,6 +2259,7 @@
       ${coachSetCardHtml(true)}
       ${parentHomeHtml()}
       ${homeHero(S, anim)}
+      ${noeSkjerHtml()}
       ${profileFocusHtml()}
       ${energyCardHtml(true)}
       ${topicTiles(S, true)}
@@ -4908,7 +4986,7 @@
   function evSheet(kind, extra) {
     if (kind === 'ev-new') {
       const ex = extra && extra.id ? (state.events || []).find((x) => x.id === extra.id) : null;
-      WS.ev = ex ? Object.assign({ multi: !!(ex.end && ex.end > ex.date) }, wsClone(ex)) : { kind: 'kamp', title: '', date: (extra && extra.date) || PC.addDays(today(), 14), time: '', prio: 'B', multi: false, end: '' };
+      WS.ev = ex ? Object.assign({ multi: !!(ex.end && ex.end > ex.date) }, wsClone(ex)) : { kind: (extra && extra.kind) || 'kamp', title: '', date: (extra && extra.date) || PC.addDays(today(), 14), time: '', prio: 'B', multi: false, end: '' };
       return [tr(ex ? 'Endre' : 'Legg til i kalenderen'), `<div id="ws-sheet">${evBody()}</div>`];
     }
     if (kind === 'ev-day') return [shortDate(extra, { weekday: 'long', day: 'numeric', month: 'long' }), `<div id="ws-sheet">${evDayBody(extra)}</div>`];
@@ -10905,6 +10983,7 @@
       body = cycleDayHtml(extra);
     }
     if (String(kind).startsWith('ws-') || String(kind).startsWith('ev-')) { const w = wsSheet(kind, extra); if (w) [title, body] = w; }
+    if (String(kind).startsWith('ns-')) { const w = nsSheet(kind, extra); if (w) [title, body] = w; }
     root.innerHTML = `<div class="sheet-backdrop" data-close-backdrop>
       <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
         <div class="grab"></div>
@@ -11896,6 +11975,7 @@
     const action = btn.dataset.action;
     const id = btn.dataset.id;
     if (action && (action.startsWith('ws-') || action.startsWith('ev-'))) { wsAct(action, id, btn); return; }
+    if (action && action.startsWith('ns-')) { await nsAct(action, id); return; }
     if (action === 'chat-open') { closeSheet(); Chat.open(id); return; }
     if (action === 'pro-pick') { proPick = id; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
     if (action === 'intro-open') { Intro.open(); return; }
