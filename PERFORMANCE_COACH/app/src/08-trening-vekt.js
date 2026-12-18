@@ -567,7 +567,7 @@
       <div class="vp-tabs" role="tablist">${VP_TABS.map(([k, l]) => `<button type="button" role="tab" data-action="vp-tab" data-id="${k}" aria-selected="${VP.tab === k}">${esc(tr(l))}</button>`).join('')}</div>
       <div class="vp-panel" role="tabpanel">${body}</div>
       <button type="button" class="btn block" data-action="vp-apply">${esc(tr(coach ? 'Lagre mål og dato' : 'Bruk planen'))}</button>
-      ${coach ? `<p class="muted small" style="margin:6px 0 0">${esc(tr('Coachen setter dagsmålet ditt. Planen lagrer målvekt og dato, og coachen ser den.'))}</p>` : ''}`;
+      ${coach ? `<p class="muted small" style="margin:6px 0 0">${esc(tr('Treneren setter dagsmålet ditt. Planen lagrer målvekt og dato, og treneren ser den.'))}</p>` : ''}`;
   }
   function vpCardHtml(wp) {
     const on = wp && wp.date >= today();

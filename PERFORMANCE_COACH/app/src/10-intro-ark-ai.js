@@ -1,6 +1,6 @@
   // ---------- Introduksjon ----------
   // Vises første gang en ny konto logger inn: noen korte skjermer om hvordan appen virker.
-  // Kan åpnes igjen fra Mer → Se introduksjonen. Utøvere og coacher får hver sin versjon.
+  // Kan åpnes igjen fra Mer → Se introduksjonen. Utøvere og trenere får hver sin versjon.
   const INTRO_ICON = {
     hei: '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>',
     logg: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
@@ -26,8 +26,8 @@
       const pro = unlocked() ? '' : ' <span class="pill pro">Utøver</span>';
       if (isFollower()) {
         return [
-          { ic: 'hei', t: 'Velkommen, coach', p: 'Tenata gjør det enkelt å følge utøverne dine 1:1: se hvordan de har det, lag planer og skriv sammen. Her er det viktigste på ett minutt.' },
-          { ic: 'kode', t: 'Legg til en utøver', p: 'Utøveren lager en kode under Oppfølging → Coach og tilgang. Du skriver inn koden, og utøveren godkjenner deg. Ingen ser noe uten at utøveren sier ja.' },
+          { ic: 'hei', t: 'Velkommen, trener', p: 'Tenata gjør det enkelt å følge utøverne dine 1:1: se hvordan de har det, lag planer og skriv sammen. Her er det viktigste på ett minutt.' },
+          { ic: 'kode', t: 'Legg til en utøver', p: 'Utøveren lager en kode under Oppfølging → Trener og tilgang. Du skriver inn koden, og utøveren godkjenner deg. Ingen ser noe uten at utøveren sier ja.' },
           { ic: 'lys', t: 'Hvem trenger deg i dag?', p: 'Oversikten sorterer utøverne for deg. Rødt: trenger hvile. Gult: følg med. Grønt: klar for trening. Du ser også hvem som ikke har sjekket inn.' },
           { ic: 'profil', t: 'Utøverprofilen', p: 'Trykk på en utøver for å se dagsformen forklart i klartekst, dagens innsjekk, de siste 14 dagene, skader og mål.' },
           { ic: 'folg', t: 'Chat og tilbakemelding', p: 'Trykk Svar eller Kommenter ved en innsjekk, økt eller skade, så havner det rett i chatten. Med ett trykk kan du minne om innsjekken.' },
@@ -294,15 +294,15 @@
       })();
       return this.loadingThreads;
     },
-    // Kortet øverst på Oppfølging (utøver): samtalen med coachen, eller hvordan man får en.
+    // Kortet øverst på Oppfølging (utøver): samtalen med treneren, eller hvordan man får en.
     cardHtml() {
       if (this.threads == null) { this.loadThreads().then(() => { if (tab === 'innsjekk' && !sub) render(); }); return ''; }
       const list = this.threads.filter((t) => t.role === 'coach');
       if (!list.length) {
         return `<button class="card tap coach-cta" data-sub="folgere"><span class="avatar ghost">＋</span>
-          <span style="flex:1;min-width:0"><b>Har du en coach?</b><span class="muted small">Del en kode, så kan dere chatte og følge opp her.</span></span><span class="chev">›</span></button>`;
+          <span style="flex:1;min-width:0"><b>Har du en trener?</b><span class="muted small">Del en kode, så kan dere chatte og følge opp her.</span></span><span class="chev">›</span></button>`;
       }
-      return list.map((t) => this.rowHtml(t, 'Coach')).join('');
+      return list.map((t) => this.rowHtml(t, 'Trener')).join('');
     },
     // På Hjem: bare når det finnes uleste meldinger.
     homeHtml() {
@@ -565,12 +565,12 @@
       <section class="card" style="padding:14px"><h3 style="margin:0 0 10px">Rolle</h3>
         <div class="seg" role="group" aria-label="Rolle" style="margin:0">
           <button type="button" data-action="admin-role" data-id="${esc(u.id)}" data-role="utover" aria-pressed="${u.role !== 'coach'}">Utøver</button>
-          <button type="button" data-action="admin-role" data-id="${esc(u.id)}" data-role="coach" aria-pressed="${u.role === 'coach'}">Coach</button></div>
+          <button type="button" data-action="admin-role" data-id="${esc(u.id)}" data-role="coach" aria-pressed="${u.role === 'coach'}">Trener</button></div>
         <div class="setting" style="cursor:default;padding:12px 0 0"><span>Moderator<br><span class="muted small">Alle funksjoner, kan gi tilgang til andre</span></span>
           ${u.fixedModerator ? '<span class="pill">Fast</span>' : self ? '<span class="pill">Deg</span>'
             : `<button type="button" class="btn small ${u.moderator ? 'danger' : 'ghost'}" data-action="admin-mod" data-id="${esc(u.id)}" data-on="${u.moderator ? '0' : '1'}">${u.moderator ? 'Fjern' : 'Gjør til moderator'}</button>`}</div></section>
       ${plan('pro', 'Utøver', 'Dagsform, trender, progresjon og AI-vurdering.')}
-      ${plan('topp', 'Toppidrettsutøver', 'Alt i Utøver, pluss videohopp, 3D-anatomi, mønstre og full AI-coach.')}
+      ${plan('topp', 'Toppidrettsutøver', 'Alt i Utøver, pluss videohopp, 3D-anatomi, mønstre og full AI-trener.')}
       ${plan('coaching', 'Trener', 'Alt, og personlig oppfølging av utøvere. Utøverne treneren følger får Utøver inkludert.')}
       ${self ? '' : `<button type="button" class="btn block ghost" data-action="admin-reset" data-id="${esc(u.id)}" data-name="${esc(u.name)}">Nullstill passord</button>`}`;
   }
@@ -724,7 +724,7 @@
   }
   function cycleNow() { return cycleOn() && !menoOn() ? PC.cycleInfo(state.periods, today(), { cycleLen: state.athlete.cycleLen, periodLen: state.athlete.periodLen }) : null; }
 
-  // ---------- AI-coach (Claude på serveren) ----------
+  // ---------- AI-trener (Claude på serveren) ----------
   // Nivå fra serveren: 'full' (Toppidrettsutøver, Trener og utøvere med coach), 'tracking' (Utøver: bare vurdering), 'none' (Gratis).
   // Vurderingen regnes alltid ut lokalt (PC.assessAthlete). AI-rådene hentes på toppen, høyst hver 6. time automatisk.
   const AI_INS_KEY = 'pc.ai.ins';
@@ -763,7 +763,7 @@
       q = String(q || '').trim();
       if (this.level() !== 'full') { toast(this.level() === 'tracking' ? 'AI-søk er med i Toppidrettsutøver. Utøver har AI-vurdering av kosthold og restitusjon.' : 'AI-søk er med i Toppidrettsutøver', true); return; }
       if (q.length < 2) { toast('Skriv hva du leter etter først', true); return; }
-      if (!this.ready()) { toast('AI-coachen er ikke satt opp ennå', true); return; }
+      if (!this.ready()) { toast('AI-treneren er ikke satt opp ennå', true); return; }
       if (scope !== 'food') await Ex.load().catch(() => {});
       if (this.ask[scope] && this.ask[scope].loading) return;
       const gen = this.gen;
@@ -790,13 +790,13 @@
         <p>${esc(m.tip)}</p>${ai && ai.markers[m.k] && m.status !== 'unknown' ? `<p class="ai-tip"><span class="ai-mark">${glyph('spark')}</span> ${esc(ai.markers[m.k])}</p>` : ''}</details>`).join('');
     let foot = '';
     if (lvl === 'none') foot = `<button class="ai-lock" data-go="mer" data-sub="pro"><span class="ai-mark">${glyph('spark')}</span> ${esc(tr('Personlige AI-råd er med i Utøver og Toppidrettsutøver'))}</button>`;
-    else if (!AI.ready()) foot = `<p class="muted small">${esc(tr('AI-coachen er ikke satt opp på serveren ennå. Rådene over er appens egne.'))}</p>`;
+    else if (!AI.ready()) foot = `<p class="muted small">${esc(tr('AI-treneren er ikke satt opp på serveren ennå. Rådene over er appens egne.'))}</p>`;
     else {
-      const status = AI.loading ? tr('AI-coachen ser på tallene…') : AI.err ? AI.err : ai ? `${tr('AI-råd oppdatert')} ${new Date(c.at).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}` : tr('Personlige råd fra AI-coachen');
+      const status = AI.loading ? tr('AI-treneren ser på tallene…') : AI.err ? AI.err : ai ? `${tr('AI-råd oppdatert')} ${new Date(c.at).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}` : tr('Personlige råd fra AI-treneren');
       foot = `<div class="as-foot"><span class="muted small">${esc(status)}</span>
         <button class="back small" data-action="ai-refresh" ${AI.loading ? 'disabled' : ''}>${ai ? esc(tr('Oppdater')) : glyph('spark', 'inl') + ' ' + esc(tr('Få AI-råd'))}</button></div>`;
     }
-    const askBox = lvl === 'full' && AI.ready() ? `<div class="ai-ask"><input type="search" id="ai-q-all" placeholder="${esc(tr('Spør AI-coachen om trening, mat eller restitusjon'))}" enterkeyhint="send" maxlength="300" value="${esc((AI.ask.all && AI.ask.all.q) || '')}">
+    const askBox = lvl === 'full' && AI.ready() ? `<div class="ai-ask"><input type="search" id="ai-q-all" placeholder="${esc(tr('Spør AI-treneren om trening, mat eller restitusjon'))}" enterkeyhint="send" maxlength="300" value="${esc((AI.ask.all && AI.ask.all.q) || '')}">
         <button class="btn small" data-action="ai-ask" data-scope="all" aria-label="${esc(tr('Spør'))}">${glyph('spark')}</button></div><div id="ai-all">${aiResultHtml('all')}</div>` : '';
     return `<section class="card assess" id="assess">
       <div class="as-head"><h3>${esc(tr('Helhetsvurdering'))}</h3><span class="muted small">${esc(tr('siste 7 dager'))}</span></div>
@@ -815,7 +815,7 @@
   function aiResultHtml(scope) {
     const st = AI.ask[scope];
     if (!st) return '';
-    if (st.loading) return `<p class="muted small ai-wait"><span class="ai-mark">${glyph('spark')}</span> ${esc(tr('AI-coachen tenker…'))}</p>`;
+    if (st.loading) return `<p class="muted small ai-wait"><span class="ai-mark">${glyph('spark')}</span> ${esc(tr('AI-treneren tenker…'))}</p>`;
     if (st.err) return `<p class="small danger-t">${esc(st.err)}</p>`;
     const r = st.res || {};
     const L = Ex.lib();

@@ -1,7 +1,7 @@
 'use strict';
 /*
  * Tenata – server.
- * Eneste eksterne avhengighet er Anthropic sitt SDK (AI-coachen, server/ai.js). Lagrer i en JSON-fil (server/data/db.json).
+ * Eneste eksterne avhengighet er Anthropic sitt SDK (AI-treneren, server/ai.js). Lagrer i en JSON-fil (server/data/db.json).
  * Serverer også mobilappen fra ../app.
  *
  * Start:  node server/server.js            (PORT=8080 som standard)
@@ -14,7 +14,7 @@ const crypto = require('node:crypto');
 const PC = require('../app/model.js');
 let popCache = null;
 const CT = require('./coachtools.js');
-let EXLIB = null; // Øvelsesbanken (muskelgrupper per bevegelsesmønster), lastes første gang coachen åpner Kropp.
+let EXLIB = null; // Øvelsesbanken (muskelgrupper per bevegelsesmønster), lastes første gang treneren åpner Kropp.
 function exLib() { if (!EXLIB) { try { EXLIB = require('../app/exercises.js'); } catch (e) { EXLIB = false; } } return EXLIB || null; }
 const SO = require('./social.js');
 const ACT = require('./activity.js');
@@ -31,10 +31,10 @@ const LOGIN_MAX_TRIES = 10;
 const MAX_BODY = 4 * 1024 * 1024;
 const FOOD_WINDOW_MS = 60 * 1000;
 const FOOD_MAX_PER_MIN = 90;
-// Roller: utøver og coach. Admin (PC_ADMINS) er moderator: kan alt en utøver og en coach kan, med Coaching inkludert.
+// Roller: utøver og coach. Admin (PC_ADMINS) er moderator: kan alt en utøver og en trener kan, med Coaching inkludert.
 // Abonnement: Gratis (all logging lagres, ingen analyse), Utøver/pro 20,99 (score, trender, progresjon),
 // Toppidrettsutøver/topp 23,99 (avansert analyse), Trener/coaching 37,99 (personlig oppfølging av ubegrenset antall utøvere).
-// Utøvere som følges av en coach med Coaching får Pro inkludert.
+// Utøvere som følges av en trener med Coaching får Pro inkludert.
 const DAY_MS = 24 * 3600 * 1000;
 // Opprinnelser som mobilappen (Capacitor) bruker. Kan utvides med PC_CORS_ORIGINS.
 const DEFAULT_CORS = ['capacitor://localhost', 'https://localhost', 'http://localhost'];
@@ -79,7 +79,7 @@ function loadDb(file) {
   // En ødelagt fil skal stoppe serveren, ikke bli overskrevet med en tom database.
   try {
     const db = Object.assign(emptyDb(), JSON.parse(raw));
-    // Før Coaching-abonnementet het det «Coach Pro» og lå i proUntil på coach-kontoer.
+    // Før Coaching-abonnementet het det «Trener Pro» og lå i proUntil på trenerkontoer.
     const family = new Set();
     for (const u of db.users) {
       if (u.role === 'coach' && u.proUntil && !u.coachingUntil) { u.coachingUntil = u.proUntil; u.proUntil = 0; }
@@ -198,7 +198,7 @@ function summaryOf(db, athleteId) {
   try {
     S = PC.computeState(state, today);
   } catch (e) {
-    // Ødelagte data hos én utøver skal ikke stoppe coachens oversikt.
+    // Ødelagte data hos én utøver skal ikke stoppe trenerens oversikt.
     console.error(`summaryOf ${athleteId}:`, e.message);
     return { name: athlete.name, empty: true, error: true };
   }
@@ -225,7 +225,7 @@ function summaryOf(db, athleteId) {
       .slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8)
       .map((s) => ({ date: s.date, type: s.type, minutes: s.minutes, rpe: s.rpe, hrAvg: s.hr && numOrNull(s.hr.avg) })),
     recs: S.recs,
-    // Til utøverprofilen hos coachen: hele siste innsjekk (med notatet til trener), 14 dager med
+    // Til utøverprofilen hos treneren: hele siste innsjekk (med notatet til trener), 14 dager med
     // dagsform og belastning, og siste ukeoppfølging. Private notater på økter deles ikke.
     checkin: lastCheckin ? {
       date: lastCheckin.date,
@@ -243,7 +243,7 @@ function summaryOf(db, athleteId) {
     cycle: sharedCycleOf(state, today),
     empty: false,
   };
-  // Til coachens verktøy: snitt fra innsjekkene, kosthold mot målet, justeringene coachen har satt,
+  // Til trenerens verktøy: snitt fra innsjekkene, kosthold mot målet, justeringene treneren har satt,
   // vurderinger, hva som venter, og forslag til hva som bør justeres.
   const settings = (db.coachSet && db.coachSet[athleteId]) || {};
   const assessments = ((db.assessments && db.assessments[athleteId]) || []).slice().sort((a, b) => b.at - a.at);
@@ -255,10 +255,40 @@ function summaryOf(db, athleteId) {
   const nextFrom = PC.addDays(CT.weekStart(today), 7);
   out.nextWeekPlanned = (db.plans[athleteId] || []).filter((x) => x.date >= nextFrom && x.date <= PC.addDays(nextFrom, 6)).length;
   out.insights = CT.insightsOf(out);
+  // S6 (R6): hvem trenger treneren nå. Samme regler som utøverens eget svar på Hjem (dayDecision),
+  // pluss sykdom og planlagte økter som ikke passer (planConflicts).
+  const plans = db.plans[athleteId] || [];
+  const dec = PC.dayDecision(S, plans.filter((x) => x.date === today));
+  const ill = PC.illnessOn(state, today);
+  out.decision = { key: dec.key, zone: dec.zone, zoneName: dec.zoneName, reasons: dec.reasons.slice(0, 3) };
+  out.illness = ill;
+  out.conflicts = PC.planConflicts(plans, state, today, { events: state.events }).slice(0, 8)
+    .map((c) => Object.assign(c, { by: (plans.find((x) => x.id === c.id) || {}).createdBy || null }));
+  out.attention = attentionOf(out, dec, ill, today);
   return out;
 }
 
-// Kropp for coachen: hvilke muskelgrupper som er trent siste 4 uker (samme utregning som utøverens 3D-figur),
+// Nivå 0: hvil i dag (syk med feber, mye vondt, rødt). 1: følg med (forkjølet, økter som bør justeres,
+// planlagt hardere enn dagsformen, aktiv skade, gult). 2: har ikke sjekket inn i dag. 3: alt ser bra ut.
+// items er korte grunner med fast tekst (t) og verdi (v), så klienten kan oversette.
+function attentionOf(out, dec, ill, today) {
+  const items = [];
+  let level = 3;
+  const add = (lv, x) => { level = Math.min(level, lv); items.push(x); };
+  if (ill) add(ill.kind === 'kropp' ? 0 : 1, { k: 'syk', t: ill.kind === 'kropp' ? 'Syk' : 'Forkjølet' });
+  if (dec.key === 'hvil' && !ill) {
+    const r = dec.reasons.find((x) => x.k !== 'syk') || {};
+    add(0, r.t ? { k: r.k, t: r.t, v: r.v } : { k: r.k || 'form', t: r.text || 'Kroppen trenger hvile i dag' });
+  }
+  if (out.conflicts.length) add(1, { k: 'plan', t: 'Økter bør justeres', v: String(out.conflicts.length) });
+  if (dec.key === 'lettere') add(1, { k: 'plan', t: 'Planen er hardere enn dagsformen' });
+  if (dec.injuries.length && !items.some((x) => x.k === 'skade')) add(1, { k: 'skade', t: 'Aktiv skade', v: dec.injuries.slice(0, 2).join(', ') });
+  if (out.traffic === 'gul' && level > 1) add(1, { k: 'form', t: 'Dagsformen er under det vanlige' });
+  if (out.lastCheckin !== today && level > 2) add(2, { k: 'innsjekk', t: 'Ikke sjekket inn i dag' });
+  return { level, items: items.slice(0, 3) };
+}
+
+// Kropp for treneren: hvilke muskelgrupper som er trent siste 4 uker (samme utregning som utøverens 3D-figur),
 // og hva som henger etter mot det idretten og målet krever. Private notater på økter brukes ikke.
 const INJ_RX = [[/skulder/i, 'skuldre'], [/nakke/i, 'nakke'], [/bryst|ribb/i, 'bryst'], [/arm|albue/i, 'armer'], [/hånd/i, 'underarmer'], [/mage|lyske|hofteledd/i, 'core'],
   [/korsrygg/i, 'korsrygg'], [/rygg/i, 'rygg'], [/hofte|sete/i, 'sete'], [/baksiden av låret|hamstring/i, 'baklar'], [/lår|kne/i, 'lar'], [/legg|akilles|ankel|fot/i, 'legger']];
@@ -334,7 +364,7 @@ function parentViewOf(db, childId) {
   };
 }
 
-// Kartleggingen fra første innlogging, vurdert per område. Coachen ser vurderingen og enkeltsvarene som bør tas opp.
+// Kartleggingen fra første innlogging, vurdert per område. Treneren ser vurderingen og enkeltsvarene som bør tas opp.
 function profileOf(state) {
   const p = state.profile;
   if (!p || !p.answers || typeof p.answers !== 'object') return null;
@@ -484,7 +514,7 @@ function planExercises(list) {
   }).filter((e) => e.sec || e.ex || e.name);
 }
 
-// Felt alle med skrivetilgang kan endre (utøveren krysser av og kommenterer også coachens punkter).
+// Felt alle med skrivetilgang kan endre (utøveren krysser av og kommenterer også trenerens punkter).
 function planProgress(b, item) {
   if ('done' in b) {
     item.done = b.done === true;
@@ -547,7 +577,7 @@ function createServer(options = {}) {
   const canFollow = (u) => u.role === 'coach' || isAdmin(u);
   const canBeFollowed = (u) => u.role === 'utover' || isAdmin(u);
   const limitOf = (u) => (canFollow(u) && hasCoaching(u) ? Infinity : 0);
-  // Coachen med Coaching som gir en utøver Pro inkludert (første som finnes).
+  // Treneren med Coaching som gir en utøver Pro inkludert (første som finnes).
   const sponsorOf = (u) => {
     for (const l of db.links) {
       if (l.athleteId !== u.id || l.status !== 'approved') continue;
@@ -562,7 +592,7 @@ function createServer(options = {}) {
   const PLAN_NAME = { pro: 'Utøver', topp: 'Toppidrettsutøver', coaching: 'Trener' };
   const tierOf = (u) => (hasCoaching(u) ? 'coaching' : hasTopp(u) ? 'topp' : (u.proUntil || 0) > Date.now() || sponsorOf(u) ? 'pro' : 'free');
   const isPro = (u) => tierOf(u) !== 'free';
-  // AI-coach: 'full' (Trener, Toppidrettsutøver, utøvere som følges av en coach med Trener, og moderatorer): søk, spørsmål og helhetsvurdering.
+  // AI-trener: 'full' (Trener, Toppidrettsutøver, utøvere som følges av en trener med Trener, og moderatorer): søk, spørsmål og helhetsvurdering.
   // 'tracking' (Utøver): bare helhetsvurderingen av restitusjon, kosthold og aktivitet. 'none' (Gratis).
   const aiLevel = (u) => (isAdmin(u) || hasCoaching(u) || hasTopp(u) || sponsorOf(u) ? 'full' : isPro(u) ? 'tracking' : 'none');
   const publicUser = (u) => ({
@@ -605,7 +635,7 @@ function createServer(options = {}) {
     const drop = new Set(mine.slice(0, Math.max(0, mine.length - 100)).map((x) => x.id));
     db.notifications = db.notifications.filter((x) => !drop.has(x.id) && x.createdAt > cutoff);
   }
-  // Coacher med tilgang til utøveren akkurat nå (godkjent og innenfor grensen).
+  // Trenere med tilgang til utøveren akkurat nå (godkjent og innenfor grensen).
   const followersOf = (athleteId) => db.links
     .filter((l) => l.athleteId === athleteId && l.status === 'approved')
     .map((l) => db.users.find((x) => x.id === l.followerId))
@@ -615,7 +645,7 @@ function createServer(options = {}) {
   // Koblingene en følger/coach har, eldste først. Bare de innenfor grensen gir tilgang.
   const linksOf = (u) => db.links.filter((l) => l.followerId === u.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const withinLimit = (u, link) => linksOf(u).findIndex((l) => l.id === link.id) < limitOf(u);
-  // Chat er åpen når coachen har Coaching og utøveren er innenfor grensen. Utøveren kan alltid svare.
+  // Chat er åpen når treneren har Coaching og utøveren er innenfor grensen. Utøveren kan alltid svare.
   const chatOpen = (u, link) => {
     const coach = db.users.find((x) => x.id === link.followerId);
     return !!coach && withinLimit(coach, link);
@@ -636,7 +666,7 @@ function createServer(options = {}) {
 
   // Koble til Whoop og Strava. Nøklene (client id/secret) settes som miljøvariabler.
   const connect = options.connect || createConnect({ fetch: options.connectFetch, env: options.env, onChange: () => save() });
-  // AI-coach (Claude). ANTHROPIC_API_KEY som miljøvariabel. Grense per bruker og døgn, så kostnaden holdes nede.
+  // AI-trener (Claude). ANTHROPIC_API_KEY som miljøvariabel. Grense per bruker og døgn, så kostnaden holdes nede.
   const ai = options.ai || createAi({ client: options.aiClient, env: options.env });
   const aiUse = new Map();
   const AI_LIMITS = { insight: 12, ask: 60, photo: 40 };
@@ -647,7 +677,7 @@ function createServer(options = {}) {
     const n = cur && cur.day === day ? cur.n : 0;
     // Toppidrettsutøver, Trener og moderatorer får dobbelt så mange per dag.
     const max = AI_LIMITS[kind] * (isAdmin(u) || hasCoaching(u) || hasTopp(u) ? 2 : 1);
-    if (n >= max) throw new HttpError(429, 'Du har brukt AI-coachen mye i dag. Prøv igjen i morgen.');
+    if (n >= max) throw new HttpError(429, 'Du har brukt AI-treneren mye i dag. Prøv igjen i morgen.');
     aiUse.set(key, { day, n: n + 1 });
   }
   // Matbilde: AI anslår også kcal per 100 g for hver ingrediens. Treffet i matvaretabellen kontrolleres mot det,
@@ -767,7 +797,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       if (list.length) db.kudos[k] = list; else delete db.kudos[k];
     }
     for (const list of Object.values(db.assessments)) for (const x of list) if (x.by === u.id) { x.by = null; x.byName = 'Slettet bruker'; }
-    // Punkter en coach har lagt i andres planer beholdes, men uten navnet.
+    // Punkter en trener har lagt i andres planer beholdes, men uten navnet.
     for (const list of Object.values(db.plans)) {
       for (const x of list) if (x.createdBy === u.id) { x.createdBy = null; x.createdByName = 'Slettet bruker'; }
     }
@@ -849,7 +879,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       return send(res, 200, { ok: true });
     }
 
-    // ---------- AI-coach ----------
+    // ---------- AI-trener ----------
     if (p === '/api/ai' && m === 'GET') {
       const u = requireUser(req);
       return send(res, 200, { level: aiLevel(u), ready: ai.configured() });
@@ -1199,12 +1229,12 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       // Rettinger fra moderator gjelder også når telefonen sender en eldre kopi.
       applyFoodFixes(u.id, b);
       const updatedAt = Date.now();
-      // Aktivitet til coachene: hva er nytt siden forrige synk?
+      // Aktivitet til trenerne: hva er nytt siden forrige synk?
       if (followersOf(u.id).length) ACT.record(db, u.id, ACT.diff(db.data[u.id], b), updatedAt);
       db.data[u.id] = Object.assign(b, { _updatedAt: updatedAt });
-      // Rødt lys: si fra til coachene, én gang per dag.
+      // Rødt lys: si fra til trenerne, én gang per dag.
       const day = PC.dayKey(new Date());
-      // Notat til trener i dagens innsjekk: coachene får beskjed når det er nytt eller endret.
+      // Notat til trener i dagens innsjekk: trenerne får beskjed når det er nytt eller endret.
       const ci = (b.checkins || []).find((c) => c && c.date === day);
       const note = ci && typeof ci.note === 'string' ? ci.note.trim().slice(0, 300) : '';
       if (note && u.noteNotified !== day + ':' + sha(note).slice(0, 12)) {
@@ -1226,7 +1256,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
     }
 
     // ---------- Foreldre ----------
-    // Egen kobling, atskilt fra coachene: gir bare foreldrevisningen og påminnelser, ingen chat eller plan.
+    // Egen kobling, atskilt fra trenerne: gir bare foreldrevisningen og påminnelser, ingen chat eller plan.
     if (m === 'POST' && p === '/api/parent-invites') {
       const u = requireUser(req);
       if (!canBeFollowed(u)) throw new HttpError(403, 'Bare utøvere kan lage foreldrekode');
@@ -1313,7 +1343,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
 
     if (m === 'POST' && p === '/api/links/accept') {
       const u = requireUser(req);
-      if (!canFollow(u)) throw new HttpError(403, 'Bare coacher kan bruke en invitasjonskode');
+      if (!canFollow(u)) throw new HttpError(403, 'Bare trenere kan bruke en invitasjonskode');
       const b = await readBody(req);
       const code = String(b.code || '').toUpperCase().trim();
       const invite = db.invites.find((i) => i.code === code && !i.used && i.expires > Date.now());
@@ -1329,7 +1359,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       invite.used = true;
       const link = { id: crypto.randomUUID(), athleteId: invite.athleteId, followerId: u.id, status: 'pending', createdAt: new Date().toISOString() };
       db.links.push(link);
-      notify(invite.athleteId, 'request', 'Ny forespørsel', `${u.name} vil følge deg. Godkjenn eller avslå under Oppfølging → Coach og tilgang.`, { tab: 'innsjekk', sub: 'folgere' });
+      notify(invite.athleteId, 'request', 'Ny forespørsel', `${u.name} vil følge deg. Godkjenn eller avslå under Oppfølging → Trener og tilgang.`, { tab: 'innsjekk', sub: 'folgere' });
       save();
       return send(res, 201, { link });
     }
@@ -1343,7 +1373,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       return send(res, 200, { asAthlete, asFollower });
     }
 
-    // Siste aktivitet fra utøverne coachen følger (det de har logget eller endret).
+    // Siste aktivitet fra utøverne treneren følger (det de har logget eller endret).
     if (m === 'GET' && p === '/api/coach/activity') {
       const u = requireUser(req);
       const out = {};
@@ -1378,7 +1408,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       throw new HttpError(405, 'Metode ikke støttet');
     }
 
-    // Ukesmaler. Hver bruker har sine egne; coacher kan bruke sine i utøvernes planer.
+    // Ukesmaler. Hver bruker har sine egne; trenere kan bruke sine i utøvernes planer.
     const tplMatch = /^\/api\/templates(?:\/([\w-]+))?$/.exec(p);
     if (tplMatch) {
       const u = requireUser(req);
@@ -1434,7 +1464,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         const to = DATE_RE.test(url.searchParams.get('to') || '') ? url.searchParams.get('to') : null;
         return send(res, 200, { items: planRange(list, from, to), canWrite });
       }
-      if (!canWrite) throw new HttpError(403, 'Bare utøveren og coacher kan endre planen');
+      if (!canWrite) throw new HttpError(403, 'Bare utøveren og trenere kan endre planen');
 
       if (m === 'POST' && !itemId) {
         const b = await readBody(req);
@@ -1467,7 +1497,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         planProgress(b, item);
         item.updatedAt = Date.now();
         if (athleteId === u.id && item.createdBy && item.createdBy !== u.id) {
-          // Utøveren krysser av eller kommenterer et punkt coachen la inn.
+          // Utøveren krysser av eller kommenterer et punkt treneren la inn.
           const to = { tab: 'plan', athleteId, date: item.date };
           if (!wasDone && item.done && item.missed) {
             notify(item.createdBy, 'plan-done', `${u.name} fullførte ikke`, `${item.title} · ${shortDate(item.date)}`, to);
@@ -1487,7 +1517,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         return send(res, 200, { item });
       }
       if (m === 'DELETE') {
-        // Utøveren kan slette alt i egen plan; coacher bare det de selv har lagt inn.
+        // Utøveren kan slette alt i egen plan; trenere bare det de selv har lagt inn.
         if (!owner && athleteId !== u.id) throw new HttpError(403, 'Du kan bare slette punkter du har lagt inn');
         db.plans[athleteId] = list.filter((x) => x !== item);
         save();
@@ -1572,8 +1602,8 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       throw new HttpError(405, 'Metode ikke støttet');
     }
 
-    // ---------- Coachens verktøy ----------
-    // Justeringer (kostholdsmål, belastning, fokus, faste vurderinger) og coachens uke- og månedsvurderinger.
+    // ---------- Trenerens verktøy ----------
+    // Justeringer (kostholdsmål, belastning, fokus, faste vurderinger) og trenerens uke- og månedsvurderinger.
     const coachMatch = /^\/api\/athletes\/([\w-]+)\/(settings|assessments)(?:\/([\w-]+))?$/.exec(p);
     if (coachMatch) {
       const u = requireUser(req);
@@ -1581,7 +1611,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const link = db.links.find((l) => l.athleteId === athleteId && l.followerId === u.id && l.status === 'approved');
       if (!link) throw new HttpError(403, 'Utøveren har ikke godkjent tilgang til deg');
       if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Trener for å se denne utøveren.');
-      if (m !== 'GET' && !canFollow(u)) throw new HttpError(403, 'Bare coacher kan gjøre dette');
+      if (m !== 'GET' && !canFollow(u)) throw new HttpError(403, 'Bare trenere kan gjøre dette');
       if (coachMatch[2] === 'settings') {
         if (m === 'GET') return send(res, 200, { settings: db.coachSet[athleteId] || {} });
         if (m !== 'PUT') throw new HttpError(405, 'Metode ikke støttet');
@@ -1672,7 +1702,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         if (q.length >= 2) {
           list = db.users.filter((x) => x.id !== u.id && prof(x.id) && (x.username.toLowerCase().includes(q) || String(x.name || '').toLowerCase().includes(q)));
         } else {
-          // Forslag: de som følger deg som du ikke følger, og coacher og utøvere du er koblet til.
+          // Forslag: de som følger deg som du ikke følger, og trenere og utøvere du er koblet til.
           const ids = new Set(followersOk(u.id).filter((id) => !rel(u.id, id)));
           for (const l of db.links) if (l.status === 'approved') { if (l.athleteId === u.id) ids.add(l.followerId); if (l.followerId === u.id) ids.add(l.athleteId); }
           // Så venners venner, deretter folk med samme idrettstype, og til slutt de sist aktive.
@@ -1774,7 +1804,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       throw new HttpError(404, 'Finnes ikke');
     }
 
-    // Utøveren: det coachen har satt, og coachens vurderinger.
+    // Utøveren: det treneren har satt, og trenerens vurderinger.
     if (m === 'GET' && p === '/api/coach-settings') {
       const u = requireUser(req);
       const has = db.links.some((l) => l.athleteId === u.id && l.status === 'approved');

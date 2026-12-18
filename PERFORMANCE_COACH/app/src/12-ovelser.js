@@ -825,18 +825,18 @@
       title = { msg: 'Send melding til', plan: 'Lag eller endre plan for', 'plan-next': 'Planlegg neste uke for', uke: 'Ukevurdering for', mnd: 'Månedsvurdering for', juster: 'Juster for' }[extra] || 'Velg utøver';
       body = coachPickSheet(extra);
     } else if (kind === 'coach-adjust-menu') {
-      const f = Coach.find(extra);
+      const f = Trener.find(extra);
       title = `Juster for ${f && f.summary ? f.summary.name : 'utøver'}`;
       body = coachAdjustMenu(extra);
     } else if (kind === 'coach-adjust') {
       title = { food: 'Kostholdsmål', load: 'Belastning', focus: 'Fokus for perioden', checkins: 'Faste vurderinger' }[extra.sec] || 'Juster';
       body = coachAdjustSheet(extra.id, extra.sec);
     } else if (kind === 'coach-assess') {
-      const f = Coach.find(extra.id);
+      const f = Trener.find(extra.id);
       title = `${extra.kind === 'mnd' ? 'Månedsvurdering' : 'Ukevurdering'}${f && f.summary ? ': ' + f.summary.name : ''}`;
       body = coachAssessSheet(extra.id, extra.kind, extra.period);
     } else if (kind === 'coach-assess-list') {
-      title = 'Vurderinger fra coachen';
+      title = 'Vurderinger fra treneren';
       body = (coachSet && coachSet.assessments || []).map((a) => assessmentHtml(a, false)).join('') || '<div class="empty">Ingen vurderinger ennå.</div>';
     } else if (kind === 'chats') {
       title = 'Meldinger';

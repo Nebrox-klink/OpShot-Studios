@@ -1,7 +1,7 @@
   // ---------- Syklus: oppsett, fase, råd, kalender og symptomer ----------
   // Slås på med et kort oppsett (siste mens, menslengde, sykluslengde). Deretter viser siden fase og råd for
   // trening, kropp, mat og humør, en kalender med logget og forventet mens, og daglig logg av blødning og symptomer.
-  // Syklusdata deles aldri med coacher.
+  // Syklusdata deles aldri med trenere.
   const FLOW = ['Ingen', 'Lett', 'Middels', 'Kraftig'];
   let cycMonth = null;
   const cycleOpts = () => ({ cycleLen: state.athlete.cycleLen, periodLen: state.athlete.periodLen });
@@ -25,8 +25,8 @@
         ${ownSelect('hormonal', { nei: 'Nei', piller: 'Ja: p-piller, plaster eller ring', spiral: 'Ja: hormonspiral, p-stav eller sprøyte', '': 'Vil ikke oppgi' }, a.cycleHormonal == null ? 'nei' : a.cycleHormonal)}
         <small>Med hormonell prevensjon er eggløsning og faser mindre forutsigbare. Appen viser da blødning, symptomer og prognose for neste blødning.</small></div>
       <button class="btn block" type="submit">${cycleOn() ? 'Lagre' : 'Start syklusoppfølging'}</button>
-      <label class="checkrow"><input type="checkbox" name="share" value="1" ${a.cycleShare ? 'checked' : ''}> Del syklusen med coachen min</label>
-      <p class="muted small" style="margin-bottom:0">Deler du, ser coachen fase, syklusdag og når neste mens kommer, så treningen kan tilpasses. Symptomer og logg deles aldri. Du kan slå det av når som helst.</p>
+      <label class="checkrow"><input type="checkbox" name="share" value="1" ${a.cycleShare ? 'checked' : ''}> Del syklusen med treneren min</label>
+      <p class="muted small" style="margin-bottom:0">Deler du, ser treneren fase, syklusdag og når neste mens kommer, så treningen kan tilpasses. Symptomer og logg deles aldri. Du kan slå det av når som helst.</p>
       <button type="button" class="btn ghost block" style="margin-top:12px" data-open-sheet="meno-setup">Har du ikke mens lenger? Velg overgangsalder</button></form>`;
   }
 
@@ -129,8 +129,8 @@
       <div class="field"><span>Bruker du hormonbehandling (østrogen)?</span>
         ${ownSelect('hrt', { nei: tr('Nei'), ja: tr('Ja: tabletter, plaster, gel eller spray'), '': tr('Vil ikke oppgi') }, a.menoHrt == null ? 'nei' : a.menoHrt)}</div>
       <button class="btn block" type="submit">${menoOn() ? 'Lagre' : 'Start'}</button>
-      <label class="checkrow"><input type="checkbox" name="share" value="1" ${a.cycleShare ? 'checked' : ''}> Del med coachen min</label>
-      <p class="muted small" style="margin-bottom:0">Deler du, ser coachen at du er i eller etter overgangsalderen, og hva det betyr for treningen. Symptomer deles aldri.</p></form>`;
+      <label class="checkrow"><input type="checkbox" name="share" value="1" ${a.cycleShare ? 'checked' : ''}> Del med treneren min</label>
+      <p class="muted small" style="margin-bottom:0">Deler du, ser treneren at du er i eller etter overgangsalderen, og hva det betyr for treningen. Symptomer deles aldri.</p></form>`;
   }
   function menoLogHtml(d) {
     const L = (state.menoLog || {})[d] || { sym: [] };
@@ -168,10 +168,10 @@
         : '<p class="muted small" style="margin:0">Logg symptomer noen dager, så får du råd for det som går igjen.</p>'}</section>
       <div class="list" style="margin-top:18px">
         <button class="setting" data-open-sheet="meno-setup"><span>Endre oppsett</span><span>›</span></button>
-        <label class="setting"><span>Del med coachen min</span><input type="checkbox" class="switch" data-cycle-share ${a.cycleShare ? 'checked' : ''}></label>
+        <label class="setting"><span>Del med treneren min</span><input type="checkbox" class="switch" data-cycle-share ${a.cycleShare ? 'checked' : ''}></label>
         <button class="setting" data-open-sheet="cycle-setup"><span>Har mens igjen? Bytt til syklus</span><span>›</span></button>
         <button class="setting" data-action="cycle-off" style="color:var(--red)"><span>Slå av</span><span></span></button></div>
-      <p class="muted small" style="margin-top:12px">${a.cycleShare ? 'Coachen din ser at du er i eller etter overgangsalderen, og råd for treningen. Symptomer deles ikke.' : 'Dette deles ikke med coacher.'} Rådene er generelle og erstatter ikke lege.</p>`;
+      <p class="muted small" style="margin-top:12px">${a.cycleShare ? 'Treneren din ser at du er i eller etter overgangsalderen, og råd for treningen. Symptomer deles ikke.' : 'Dette deles ikke med trenere.'} Rådene er generelle og erstatter ikke lege.</p>`;
   }
 
   function viewSyklus() {
@@ -214,9 +214,9 @@
         <button class="btn small ghost" data-action="cycle-del" data-id="${esc(x.start)}" aria-label="Slett">✕</button></div>`).join('')}</div>` : ''}
       <div class="list" style="margin-top:18px">
         <button class="setting" data-open-sheet="cycle-setup"><span>Endre syklusoppsett</span><span>›</span></button>
-        <label class="setting"><span>Del syklusen med coachen min</span><input type="checkbox" class="switch" data-cycle-share ${state.athlete.cycleShare ? 'checked' : ''}></label>
+        <label class="setting"><span>Del syklusen med treneren min</span><input type="checkbox" class="switch" data-cycle-share ${state.athlete.cycleShare ? 'checked' : ''}></label>
         <button class="setting" data-action="cycle-off" style="color:var(--red)"><span>Slå av syklusoppfølging</span><span></span></button></div>
-      <p class="muted small" style="margin-top:12px">${state.athlete.cycleShare ? 'Coachen din ser fase, syklusdag og når neste mens kommer. Symptomer og logg deles ikke.' : 'Syklusen deles ikke med coacher.'} Appen er ikke prevensjon og ikke et medisinsk verktøy.</p>`;
+      <p class="muted small" style="margin-top:12px">${state.athlete.cycleShare ? 'Treneren din ser fase, syklusdag og når neste mens kommer. Symptomer og logg deles ikke.' : 'Syklusen deles ikke med trenere.'} Appen er ikke prevensjon og ikke et medisinsk verktøy.</p>`;
   }
 
   // Logger blødning for en dag. Første blødning som ikke hører til en logget mens, starter en ny.

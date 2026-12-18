@@ -23,7 +23,7 @@
   };
   const SESSION_TYPES = PC.TYPES;
   const TRAFFIC_TEXT = { grønn: 'Grønn', gul: 'Gul', rød: 'Rød', ukjent: 'Ingen data' };
-  // Utøver: Hjem, Plan, Logg (midten), Oppfølging, Mer. Coach: Oppfølging, Plan, Mer. Moderator (admin) bytter mellom dem.
+  // Utøver: Hjem, Plan, Logg (midten), Oppfølging, Mer. Trener: Oppfølging, Plan, Mer. Moderator (admin) bytter mellom dem.
   // Fanen «innsjekk» heter Oppfølging: dagens innsjekk, chat med coach, mål, tester, vekt, syklus og tilkoblinger.
   // Mer er bare innstillinger: abonnement, profil, konto, språk og utseende.
   const ATHLETE_TABS = ['hjem', 'plan', 'okter', 'innsjekk', 'mer'];
@@ -175,7 +175,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '186'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '187'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -191,7 +191,7 @@
   };
   const fmt = (n, d = 1) => (n == null ? '–' : Number(n).toLocaleString(LOC, { maximumFractionDigits: d, minimumFractionDigits: 0 }));
   const sportOf = () => PC.sportOf(state.athlete.sport);
-  // Roller: utøver og coach. Coach trenger Coaching for personlig oppfølging.
+  // Roller: utøver og coach. Trener trenger Coaching for personlig oppfølging.
   // Moderator (admin) kan alt begge kan, og velger selv hvilken visning som vises.
   const MOD_VIEW_KEY = 'pc.modView';
   // Utseende: system (følger telefonen), lys eller mørk. Selve byttet gjøres i theme.js.
@@ -206,7 +206,7 @@
   // Moderatoren styrer visningen selv, uansett hvilken rolle kontoen ble registrert med.
   const isCoach = () => !!me && (isMod() ? modView() === 'coach' : me.role === 'coach');
   const isFollower = isCoach;
-  const ROLE_TEXT = { utover: 'Utøver', folger: 'Utøver', coach: 'Coach' };
+  const ROLE_TEXT = { utover: 'Utøver', folger: 'Utøver', coach: 'Trener' };
   const roleText = (u) => (u && (u.moderator || u.admin) ? 'Moderator' : ROLE_TEXT[u && u.role] || 'Utøver');
   const CFG = window.PC_CONFIG || {};
   CFG.plans = Object.assign({
@@ -481,7 +481,7 @@
         <div class="a2-chips"><span style="--i:0"><em class="g"></em>${esc(tr('Klar for hard trening'))}</span><span style="--i:1">${glyph('sleep')}8 t 10 min</span><span style="--i:2">${glyph('food')}2 640 kcal</span></div>
       </div>
       <div class="a2-copy"><h1>${esc(tr(isReg ? 'Bli din beste versjon' : 'Velkommen tilbake'))}</h1>
-        <p>${esc(tr('Dagsform, belastning og ukeplan. For utøvere og coacher.'))}</p></div>
+        <p>${esc(tr('Dagsform, belastning og ukeplan. For utøvere og trenere.'))}</p></div>
       <div class="a2-card">
         <div class="a2-seg" role="group" aria-label="${esc(tr('Velg innlogging'))}">
           <button type="button" data-auth-mode="login" aria-pressed="${!isReg}">${esc(tr('Logg inn'))}</button>
@@ -494,7 +494,7 @@
             <button type="button" class="af-eye" data-pw-toggle aria-label="${esc(tr('Vis passord'))}" aria-pressed="false">${glyph('eye')}</button>`)}
           ${isReg && signupRequired ? F('key', `<input type="text" name="signupCode" autocomplete="off" autocapitalize="none" required placeholder=" " aria-label="${esc(tr('Registreringskode'))}"><span>${esc(tr('Registreringskode'))}</span>`) : ''}
           ${isReg ? `<div class="a2-roles" role="group" aria-label="${esc(tr('Jeg er'))}">
-              ${[['utover', 'Utøver', 'Logg trening, form og mat', 'run'], ['coach', 'Coach', 'Følg og planlegg for utøvere', 'users']].map(([v, l, d, g]) => `<button type="button" data-auth-role="${v}" aria-pressed="${authRole === v}">${glyph(g)}<b>${esc(tr(l))}</b><small>${esc(tr(d))}</small></button>`).join('')}
+              ${[['utover', 'Utøver', 'Logg trening, form og mat', 'run'], ['coach', 'Trener', 'Følg og planlegg for utøvere', 'users']].map(([v, l, d, g]) => `<button type="button" data-auth-role="${v}" aria-pressed="${authRole === v}">${glyph(g)}<b>${esc(tr(l))}</b><small>${esc(tr(d))}</small></button>`).join('')}
             </div>
             <p class="a2-note">${esc({ utover: tr('Du logger trening og helse, og velger selv hvem som får se.'), coach: `${tr('Personlig oppfølging av utøvere med Trener')} (${CFG.plans.coaching.price}). ${tr('Utøverne dine får Utøver inkludert.')}` }[authRole])}</p>
             <label class="a2-consent"><input type="checkbox" name="consent" value="1"><span class="a2-box">${glyph('ok')}</span>

@@ -369,7 +369,7 @@
     render();
   }
 
-  // Snarveiene for coachen: planlegg uke, vurdering eller justering for én utøver.
+  // Snarveiene for treneren: planlegg uke, vurdering eller justering for én utøver.
   async function coachDo(id, kind) {
     closeSheet();
     if (kind === 'msg') { Chat.openWith(id); return; }
@@ -472,6 +472,22 @@
       render(); if (CoachHome.sel) setTimeout(() => { const c = $('.cw'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); return; }
     if (action === 'cs-week') { Plan.week = PC.addDays(Plan.week, Number(btn.dataset.d)); Plan.loadedKey = null; render(); return; }
     if (action === 'coach-adjust-menu') { openSheet('coach-adjust-menu', id); return; }
+    if (action === 'coach-fix') {
+      // S6: treneren legger inn forslagene på sine egne økter hos utøveren (samme regler som utøverens «Juster øktene»).
+      const f = (followed || []).find((x) => x.athleteId === id);
+      const cf = ((f && f.summary && f.summary.conflicts) || []).filter((c) => me && c.by === me.id);
+      let n = 0;
+      for (const c of cf) {
+        const patch = { rpe: c.rpe };
+        if (c.minutes) patch.minutes = c.minutes;
+        try { await api('PATCH', `/api/athletes/${encodeURIComponent(id)}/plan/${encodeURIComponent(c.id)}`, patch); n++; } catch (e) { toast(e.message || tr('Noe gikk galt'), true); break; }
+      }
+      if (f && f.summary) f.summary.conflicts = (f.summary.conflicts || []).filter((c) => !(me && c.by === me.id));
+      Plan.loadedKey = null;
+      toast(`${n} ${tr(n === 1 ? 'økt justert' : 'økter justert')}`);
+      loadFollowed().then(render).catch(render);
+      return;
+    }
     if (action === 'coach-adjust') { openSheet('coach-adjust', { id, sec: btn.dataset.kind }); return; }
     if (action === 'coach-assess') { openSheet('coach-assess', { id, kind: btn.dataset.kind, period: btn.dataset.period }); return; }
     if (action === 'coach-kcal') {
@@ -483,19 +499,19 @@
     if (action === 'coach-set-clear') {
       const key = { food: 'foodGoal', load: 'load', focus: 'focus' }[btn.dataset.kind];
       btn.disabled = true;
-      try { await Coach.saveSettings(id, { [key]: null }); toast('Fjernet'); closeSheet(); render(); } catch (err) { toast(err.message, true); btn.disabled = false; }
+      try { await Trener.saveSettings(id, { [key]: null }); toast('Fjernet'); closeSheet(); render(); } catch (err) { toast(err.message, true); btn.disabled = false; }
       return;
     }
     if (action === 'coach-assess-del') {
       if (!confirm('Slette vurderingen?')) return;
-      try { await api('DELETE', `/api/athletes/${id}/assessments/${btn.dataset.kind}`); await Coach.refresh(id); toast('Slettet'); render(); } catch (err) { toast(err.message, true); }
+      try { await api('DELETE', `/api/athletes/${id}/assessments/${btn.dataset.kind}`); await Trener.refresh(id); toast('Slettet'); render(); } catch (err) { toast(err.message, true); }
       return;
     }
     if (action === 'chat-coach') { closeSheet(); tab = 'innsjekk'; sub = null; render(); return; }
     if (action === 'athlete-open') { openAthlete(id); return; }
     if (action === 'chat-athlete') { Chat.openWith(id); return; }
     if (action === 'coach-body-focus') {
-      try { await Coach.saveSettings(id, { focus: btn.dataset.label }); toast(tr('Fokus er satt og vises hos utøveren')); render(); } catch (err) { toast(err.message, true); }
+      try { await Trener.saveSettings(id, { focus: btn.dataset.label }); toast(tr('Fokus er satt og vises hos utøveren')); render(); } catch (err) { toast(err.message, true); }
       return;
     }
     if (action === 'chat-ref') { Chat.openWith(id, { ref: { kind: btn.dataset.kind, label: btn.dataset.label } }); return; }
@@ -1034,7 +1050,7 @@
           toast(`${TIER_TEXT[btn.dataset.plan]} ${Number(btn.dataset.days) ? 'gitt' : 'fjernet'}`);
         } else if (action === 'admin-role') {
           await api('POST', `/api/admin/users/${id}/role`, { role: btn.dataset.role });
-          toast(btn.dataset.role === 'coach' ? 'Rolle: coach' : 'Rolle: utøver');
+          toast(btn.dataset.role === 'coach' ? 'Rolle: trener' : 'Rolle: utøver');
         } else {
           const on = btn.dataset.on === '1';
           if (!confirm(on ? 'Gjøre denne brukeren til moderator? De får alle funksjoner og kan gi tilgang til andre.' : 'Fjerne som moderator?')) return;

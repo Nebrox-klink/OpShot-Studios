@@ -4448,3 +4448,21 @@ button.pl-row { appearance: none; background: none; border-left: 0; border-right
 .ns-grp .lg-lbl { margin: 4px 2px 0; }
 .ns-opt { appearance: none; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; }
 .ns-opt:active { transform: scale(.98); }
+/* S6: hvem trenger treneren nå */
+.att { margin: 10px 0 12px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
+.att.t0 { border-color: color-mix(in srgb, var(--red) 50%, transparent); }
+.att.t1 { border-color: color-mix(in srgb, var(--yellow) 50%, transparent); }
+.att-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.att-h b { font-size: 15px; flex: 1; min-width: 0; }
+.att-h small { color: var(--muted); font-size: 12.5px; }
+.att-ic { width: 30px; height: 30px; flex: none; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--green, #2b8a3e) 16%, transparent); color: var(--green, #2b8a3e); }
+.att.t0 .att-ic { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); }
+.att.t1 .att-ic { background: color-mix(in srgb, var(--yellow) 18%, transparent); color: var(--yellow); }
+.att.t2 .att-ic { background: color-mix(in srgb, var(--muted) 16%, transparent); color: var(--muted); }
+.att-ic svg { width: 16px; height: 16px; }
+.att-l { margin: 8px 0 0; padding: 0 0 0 18px; font-size: 13.5px; line-height: 1.45; }
+.att-cf { margin-top: 10px; display: grid; gap: 8px; }
+.att-c { display: grid; gap: 2px; padding: 8px 0 0; border-top: 1px solid var(--line); }
+.att-c b { font-size: 14px; } .att-c small { display: block; font-size: 12.5px; line-height: 1.35; }
+.att .btn { margin-top: 10px; }
+.att-note { margin: 8px 0 0; }

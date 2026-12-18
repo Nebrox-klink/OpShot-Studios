@@ -24,7 +24,7 @@
   };
   const SESSION_TYPES = PC.TYPES;
   const TRAFFIC_TEXT = { grønn: 'Grønn', gul: 'Gul', rød: 'Rød', ukjent: 'Ingen data' };
-  // Utøver: Hjem, Plan, Logg (midten), Oppfølging, Mer. Coach: Oppfølging, Plan, Mer. Moderator (admin) bytter mellom dem.
+  // Utøver: Hjem, Plan, Logg (midten), Oppfølging, Mer. Trener: Oppfølging, Plan, Mer. Moderator (admin) bytter mellom dem.
   // Fanen «innsjekk» heter Oppfølging: dagens innsjekk, chat med coach, mål, tester, vekt, syklus og tilkoblinger.
   // Mer er bare innstillinger: abonnement, profil, konto, språk og utseende.
   const ATHLETE_TABS = ['hjem', 'plan', 'okter', 'innsjekk', 'mer'];
@@ -176,7 +176,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '186'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '187'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -192,7 +192,7 @@
   };
   const fmt = (n, d = 1) => (n == null ? '–' : Number(n).toLocaleString(LOC, { maximumFractionDigits: d, minimumFractionDigits: 0 }));
   const sportOf = () => PC.sportOf(state.athlete.sport);
-  // Roller: utøver og coach. Coach trenger Coaching for personlig oppfølging.
+  // Roller: utøver og coach. Trener trenger Coaching for personlig oppfølging.
   // Moderator (admin) kan alt begge kan, og velger selv hvilken visning som vises.
   const MOD_VIEW_KEY = 'pc.modView';
   // Utseende: system (følger telefonen), lys eller mørk. Selve byttet gjøres i theme.js.
@@ -207,7 +207,7 @@
   // Moderatoren styrer visningen selv, uansett hvilken rolle kontoen ble registrert med.
   const isCoach = () => !!me && (isMod() ? modView() === 'coach' : me.role === 'coach');
   const isFollower = isCoach;
-  const ROLE_TEXT = { utover: 'Utøver', folger: 'Utøver', coach: 'Coach' };
+  const ROLE_TEXT = { utover: 'Utøver', folger: 'Utøver', coach: 'Trener' };
   const roleText = (u) => (u && (u.moderator || u.admin) ? 'Moderator' : ROLE_TEXT[u && u.role] || 'Utøver');
   const CFG = window.PC_CONFIG || {};
   CFG.plans = Object.assign({
@@ -482,7 +482,7 @@
         <div class="a2-chips"><span style="--i:0"><em class="g"></em>${esc(tr('Klar for hard trening'))}</span><span style="--i:1">${glyph('sleep')}8 t 10 min</span><span style="--i:2">${glyph('food')}2 640 kcal</span></div>
       </div>
       <div class="a2-copy"><h1>${esc(tr(isReg ? 'Bli din beste versjon' : 'Velkommen tilbake'))}</h1>
-        <p>${esc(tr('Dagsform, belastning og ukeplan. For utøvere og coacher.'))}</p></div>
+        <p>${esc(tr('Dagsform, belastning og ukeplan. For utøvere og trenere.'))}</p></div>
       <div class="a2-card">
         <div class="a2-seg" role="group" aria-label="${esc(tr('Velg innlogging'))}">
           <button type="button" data-auth-mode="login" aria-pressed="${!isReg}">${esc(tr('Logg inn'))}</button>
@@ -495,7 +495,7 @@
             <button type="button" class="af-eye" data-pw-toggle aria-label="${esc(tr('Vis passord'))}" aria-pressed="false">${glyph('eye')}</button>`)}
           ${isReg && signupRequired ? F('key', `<input type="text" name="signupCode" autocomplete="off" autocapitalize="none" required placeholder=" " aria-label="${esc(tr('Registreringskode'))}"><span>${esc(tr('Registreringskode'))}</span>`) : ''}
           ${isReg ? `<div class="a2-roles" role="group" aria-label="${esc(tr('Jeg er'))}">
-              ${[['utover', 'Utøver', 'Logg trening, form og mat', 'run'], ['coach', 'Coach', 'Følg og planlegg for utøvere', 'users']].map(([v, l, d, g]) => `<button type="button" data-auth-role="${v}" aria-pressed="${authRole === v}">${glyph(g)}<b>${esc(tr(l))}</b><small>${esc(tr(d))}</small></button>`).join('')}
+              ${[['utover', 'Utøver', 'Logg trening, form og mat', 'run'], ['coach', 'Trener', 'Følg og planlegg for utøvere', 'users']].map(([v, l, d, g]) => `<button type="button" data-auth-role="${v}" aria-pressed="${authRole === v}">${glyph(g)}<b>${esc(tr(l))}</b><small>${esc(tr(d))}</small></button>`).join('')}
             </div>
             <p class="a2-note">${esc({ utover: tr('Du logger trening og helse, og velger selv hvem som får se.'), coach: `${tr('Personlig oppfølging av utøvere med Trener')} (${CFG.plans.coaching.price}). ${tr('Utøverne dine får Utøver inkludert.')}` }[authRole])}</p>
             <label class="a2-consent"><input type="checkbox" name="consent" value="1"><span class="a2-box">${glyph('ok')}</span>
@@ -515,7 +515,7 @@
 
   // ---------- Ukeplan ----------
   // Planlagte økter, måltider, restitusjon og kommentarer, vist som en ukekalender.
-  // Innlogget: lagres på serveren (coachen kan legge inn). Lokal modus: i state.plan på enheten.
+  // Innlogget: lagres på serveren (treneren kan legge inn). Lokal modus: i state.plan på enheten.
   const PLAN_KINDS = {
     trening: { label: 'Trening', color: 'var(--accent)', icon: '<path d="M6.5 7v10M17.5 7v10M3.8 9.5v5M20.2 9.5v5M6.5 12h11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' },
     maltid: { label: 'Måltid', color: 'var(--green)', icon: '<path d="M7.5 3.5v17M5 3.5v4.5a2.5 2.5 0 0 0 5 0V3.5M16.5 20.5v-17c-2.3 1.3-3.3 4-3.3 7.5h3.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' },
@@ -526,7 +526,7 @@
     trening: [],
     maltid: ['Frokost', 'Lunsj', 'Mellommåltid', 'Middag', 'Kveldsmat', 'Før trening', 'Etter trening'],
     restitusjon: ['Tøying', 'Mobilitet', 'Foam roller', 'Massasje', 'Isbad', 'Badstue', 'Rolig jogg', 'Hviledag', 'Søvn 9 t'],
-    notat: ['Fokus denne uken', 'Husk', 'Beskjed fra coach'],
+    notat: ['Fokus denne uken', 'Husk', 'Beskjed fra treneren'],
   };
   const PLAN_DETAILS_HINT = {
     trening: 'Øvelser, sett × reps, pauser…',
@@ -597,7 +597,7 @@
 
   const Plan = {
     week: null,          // mandag i uken som vises
-    athleteId: null,     // null = egen plan; ellers utøveren en coach/følger ser på
+    athleteId: null,     // null = egen plan; ellers utøveren en trener/følger ser på
     items: [],
     canWrite: true,
     loadedKey: null,
@@ -609,7 +609,7 @@
     key() { return `${token ? 'srv' : 'local'}:${this.athleteId || 'me'}:${this.week}`; },
     range() { return [this.week, PC.addDays(this.week, 6)]; },
     mine(x) { return this.local() || (me && x.createdBy === me.id); },
-    // Utøveren kan slette alt i egen plan; coacher bare det de selv har lagt inn.
+    // Utøveren kan slette alt i egen plan; trenere bare det de selv har lagt inn.
     canDelete(x) { return this.canWrite && (this.local() || !this.athleteId || this.mine(x)); },
     ensure() {
       if (!this.week) this.week = weekStartOf(today());
@@ -932,7 +932,7 @@
         <button class="setting" data-action="plan-copy" data-id="4"><span>Gjenta uken de neste 4 ukene</span><span>›</span></button>`
           : `<button class="setting" data-action="plan-copy-prev"><span>Hent fra forrige uke</span><span>›</span></button>`}
       </div></details>` : ''}
-      ${follower && !Plan.canWrite ? '<p class="muted small" style="margin-top:14px">Du kan se planen. Bare utøveren og coacher kan endre den.</p>' : ''}
+      ${follower && !Plan.canWrite ? '<p class="muted small" style="margin-top:14px">Du kan se planen. Bare utøveren og trenere kan endre den.</p>' : ''}
 `;
   }
 
@@ -1068,7 +1068,7 @@
 
   // ---------- Ukesmaler ----------
   // En uke med planpunkter lagret under et navn. Kan legges inn i én eller flere uker fremover,
-  // i egen plan eller (for coacher) i en utøvers plan. Gratis og lokal modus lagrer malene på enheten.
+  // i egen plan eller (for trenere) i en utøvers plan. Gratis og lokal modus lagrer malene på enheten.
   const Templates = {
     list: null,
     local() { return !token || !isPaid(); },
@@ -1368,7 +1368,7 @@
     }
     const W = PC.weekEnergy(Object.assign({}, state.athlete, Food.needInput()), days);
     if (!W) return null;
-    // Eget mål under Kosthold (eller satt av coachen): brukes som snitt, og fordeles likevel etter treningen.
+    // Eget mål under Kosthold (eller satt av treneren): brukes som snitt, og fordeles likevel etter treningen.
     const g = foodGoalNow();
     if (g && g.kcal && W.avg) {
       const avgCarb = W.days.reduce((a, x) => a + x.carb, 0) / 7;
@@ -1529,7 +1529,7 @@
         <button class="btn block ${x.kind === 'trening' && !x.sessionId ? 'ghost' : ''}" style="margin-top:10px" data-action="plan-toggle" data-id="${esc(x.id)}">${x.done ? 'Åpne igjen' : 'Marker som gjort'}</button>
         <form data-form="plan-note" novalidate style="margin-top:14px">
           <input type="hidden" name="id" value="${esc(x.id)}">
-          <div class="field"><span>Kommentar${x.createdByRole === 'coach' && !Plan.local() ? ' til coach' : ''}</span><textarea name="athleteNote" rows="2" maxlength="1000" placeholder="Hvordan gikk det?">${esc(x.athleteNote || '')}</textarea></div>
+          <div class="field"><span>Kommentar${x.createdByRole === 'coach' && !Plan.local() ? ' til treneren' : ''}</span><textarea name="athleteNote" rows="2" maxlength="1000" placeholder="Hvordan gikk det?">${esc(x.athleteNote || '')}</textarea></div>
           <button class="btn small ghost" type="submit">Lagre kommentar</button>
         </form>`
       : x.athleteNote ? `<div class="pdesc"><b>Kommentar fra utøveren</b><br>${esc(x.athleteNote)}</div>` : ''}
@@ -1580,7 +1580,7 @@
         <span class="pt-copy"><b>${esc(tr('Dagsformen din venter'))}</b><span>${esc(tr(c ? 'Innsjekken din er gjort. Se hva den betyr for treningen i dag.' : 'Sjekk inn hver morgen og få svar på om du bør trene hardt eller rolig.'))}</span></span>
       </span>
       <span class="pt-list">
-        ${[['heart', 'Dagsform og trafikklys hver morgen'], ['trend', 'Trender, belastning og progresjon'], ['spark', 'AI-coach som kjenner treningen din']].map(([g, t], i) => `<span style="--i:${i}">${glyph(g)}${esc(tr(t))}</span>`).join('')}
+        ${[['heart', 'Dagsform og trafikklys hver morgen'], ['trend', 'Trender, belastning og progresjon'], ['spark', 'AI-trener som kjenner treningen din']].map(([g, t], i) => `<span style="--i:${i}">${glyph(g)}${esc(tr(t))}</span>`).join('')}
       </span>
       <span class="pt-foot">${priceTag('pro')}<span class="pt-cta">${esc(tr('Se Utøver'))}${glyph('right')}</span></span>
     </button>`;
@@ -1793,7 +1793,7 @@
         try { await Plan.update(x.id, patch); n++; } catch (e) { toast(e.message || tr('Noe gikk galt'), true); return; }
       }
       Plan.loadedKey = null;
-      toast(coach ? `${n} ${tr('justert')}. ${coach} ${tr('er fra coachen og ble ikke endret. Si fra til coachen.')}` : `${n} ${tr(n === 1 ? 'økt justert' : 'økter justert')}`);
+      toast(coach ? `${n} ${tr('justert')}. ${coach} ${tr('er fra treneren og ble ikke endret. Si fra til treneren.')}` : `${n} ${tr(n === 1 ? 'økt justert' : 'økter justert')}`);
       render();
     }
   }
@@ -1895,7 +1895,7 @@
   // Dagsformen fylles opp blokk for blokk. Under: mål og progresjon, melding og «endre» (økt og måltid).
   // Samme kapselstil som Oppfølging. Egne SVG-symboler, ingen emojier.
   const HH_LV = ['l0', 'l1', 'l2', 'l3', 'l4'];
-  // Dagsformkortet: brukes både på utøverens Hjem og i coachens utøverprofil, så de ser like ut.
+  // Dagsformkortet: brukes både på utøverens Hjem og i trenerens utøverprofil, så de ser like ut.
   function hhFormHtml(v, traffic, tipText, attr, anim, tag, zi) {
     const li = levelOf(v);
     const n = v == null ? 0 : Math.max(1, Math.min(10, Math.round(v / 10)));
@@ -1947,7 +1947,7 @@
       <span class="hh-ic hh-bubble"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="b-b" d="M6 14a8 8 0 0 1 8-8h20a8 8 0 0 1 8 8v13a8 8 0 0 1-8 8H20l-8 7v-7.4A8 8 0 0 1 6 27z"/>
         <circle class="b-d" cx="16.5" cy="20.5" r="2.6"/><circle class="b-d d2" cx="24" cy="20.5" r="2.6"/><circle class="b-d d3" cx="31.5" cy="20.5" r="2.6"/></svg>
         ${unread ? `<b class="hh-badge">${unread > 9 ? '9+' : unread}</b>` : ''}</span>
-      <span class="fh-foot"><b>${c0 ? esc(String(c0.person).split(/\s+/)[0]) : esc(tr('Coach'))}</b><small>${esc(!c0 ? tr('Koble til') : unread ? tr(unread === 1 ? 'Ny melding' : 'Nye meldinger') : tr('Skriv'))}</small></span></button>`;
+      <span class="fh-foot"><b>${c0 ? esc(String(c0.person).split(/\s+/)[0]) : esc(tr('Trener'))}</b><small>${esc(!c0 ? tr('Koble til') : unread ? tr(unread === 1 ? 'Ny melding' : 'Nye meldinger') : tr('Skriv'))}</small></span></button>`;
     // Endre: økt og måltid
     const editCap = `<button type="button" class="fh-cap hh-cap c-edit" data-open-sheet="today-edit"><span class="fh-chip">${esc(tr('Logg'))}</span>
       <span class="hh-ic hh-quill"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="q-line" d="M6 40c4-3 6 2 10-1s5-4 8-1 5 1 8-1"/>
@@ -2282,9 +2282,9 @@
       : `<p class="muted small" style="margin-top:18px;text-align:center">Lokal modus. <button class="back small" data-go="mer" data-sub="data">Logg inn for å synke</button></p>`;
   }
 
-  // ---------- Fra coachen (utøversiden) ----------
-  // Det coachen har satt: kostholdsmål (brukes i stedet for utøverens eget), belastning, fokus,
-  // faste ukeoppfølginger og coachens vurderinger. Hentes fra serveren når utøveren har en godkjent coach.
+  // ---------- Fra treneren (utøversiden) ----------
+  // Det treneren har satt: kostholdsmål (brukes i stedet for utøverens eget), belastning, fokus,
+  // faste ukeoppfølginger og trenerens vurderinger. Hentes fra serveren når utøveren har en godkjent coach.
   let coachSet = null;
   async function loadCoachSet() {
     if (!token || isFollower() || !links || !links.asAthlete.some((l) => l.status === 'approved')) { coachSet = null; return; }
@@ -2294,7 +2294,7 @@
     const g = coachSet && coachSet.settings && coachSet.settings.foodGoal;
     return g && g.kcal ? g : null;
   }
-  // Kostholdsmålet som gjelder: coachens først, så utøverens eget.
+  // Kostholdsmålet som gjelder: trenerens først, så utøverens eget.
   function foodGoalNow() { return coachFoodGoal() || state.athlete.foodGoal; }
   function loadLimitParts(l) {
     if (!l) return [];
@@ -2330,40 +2330,40 @@
     if (compact) {
       if (!due.athleteReview && !s.focus && !load.length) return '';
       return `<button class="card tap coachset-mini" data-go="innsjekk" data-sub="${due.athleteReview ? 'uke' : ''}">${glyph('users', 'inl')}
-        <span style="flex:1;min-width:0"><b>${esc(due.athleteReview ? 'Coachen ber om ukeoppfølging' : 'Fra coachen')}</b>
+        <span style="flex:1;min-width:0"><b>${esc(due.athleteReview ? 'Treneren ber om ukeoppfølging' : 'Fra treneren')}</b>
           <span class="muted small">${esc(due.athleteReview ? 'Tar et par minutter. Trykk for å starte.' : [s.focus, load.join(' · ')].filter(Boolean).join(' · '))}</span></span><span class="chev">›</span></button>`;
     }
     const rows = [];
-    if (due.athleteReview) rows.push(`<button class="setting frow cs-due" data-sub="uke"><span class="fic">${glyph('week')}</span><span class="frl"><b>Ukeoppfølging</b><small>Coachen ber om en oppsummering av uken</small></span><span class="pill warn">Ta nå</span></button>`);
+    if (due.athleteReview) rows.push(`<button class="setting frow cs-due" data-sub="uke"><span class="fic">${glyph('week')}</span><span class="frl"><b>Ukeoppfølging</b><small>Treneren ber om en oppsummering av uken</small></span><span class="pill warn">Ta nå</span></button>`);
     if (s.focus) rows.push(`<div class="cs-row"><span class="fic">${glyph('target')}</span><span><small>Fokus</small><b>${esc(s.focus)}</b></span></div>`);
     if (load.length) rows.push(`<div class="cs-row"><span class="fic">${glyph('trend')}</span><span><small>Belastning</small><b>${esc(load.join(' · '))}</b>${s.load.note ? `<em>${esc(s.load.note)}</em>` : ''}</span></div>`);
     if (fg) rows.push(`<button class="cs-row tap" data-open-sheet="food-goal"><span class="fic">${glyph('food')}</span><span><small>Kostholdsmål</small><b>${fmt(fg.kcal, 0)} kcal${fg.prot ? ` · ${fg.prot} g protein` : ''}</b>${fg.note ? `<em>${esc(fg.note)}</em>` : ''}</span><span class="chev">›</span></button>`);
     if (last) rows.push(`<button class="cs-row tap" data-open-sheet="coach-assess-list"><span class="fic">${glyph('bulb')}</span><span><small>${esc(assessTitle(last))}</small><b>${esc((last.text || 'Se vurderingen').slice(0, 90))}${(last.text || '').length > 90 ? '…' : ''}</b></span><span class="chev">›</span></button>`);
     if (!rows.length) return '';
-    return `<h2>Fra coachen${s.byName ? ` <span class="muted">${esc(s.byName)}</span>` : ''}</h2><section class="card coachset">${rows.join('')}</section>`;
+    return `<h2>Fra treneren${s.byName ? ` <span class="muted">${esc(s.byName)}</span>` : ''}</h2><section class="card coachset">${rows.join('')}</section>`;
   }
 
-  // ---------- Coachens verktøy ----------
+  // ---------- Trenerens verktøy ----------
   let athTab = 'oversikt';
-  const Coach = {
+  const Trener = {
     find(id) { return (followed || []).find((x) => x.athleteId === id); },
     async refresh(id) {
       try {
         const r = await api('GET', `/api/athletes/${id}/summary`);
-        const f = Coach.find(id);
+        const f = Trener.find(id);
         if (f) f.summary = r.summary;
       } catch (e) { /* viser det vi har */ }
     },
     async saveSettings(id, patch) {
       const r = await api('PUT', `/api/athletes/${id}/settings`, patch);
-      const f = Coach.find(id);
+      const f = Trener.find(id);
       if (f && f.summary) f.summary.settings = r.settings;
-      await Coach.refresh(id);
+      await Trener.refresh(id);
     },
   };
   const dowNow = () => (new Date(today() + 'T12:00:00').getDay() + 6) % 7;
 
-  // Oppgaver for coachen denne uken, samlet fra alle utøvere.
+  // Oppgaver for treneren denne uken, samlet fra alle utøvere.
   function coachTodo() {
     const out = [];
     for (const f of followed || []) {
@@ -2397,7 +2397,7 @@
         <button class="btn small" ${x.attr}>${esc(x.btn)}</button></div>`).join('')}</section>`;
   }
 
-  // ---------- Coachens Hjem ----------
+  // ---------- Trenerens Hjem ----------
   // Fire store widgets for det man gjør oftest, og en oversikt der utøverne rister (som når man redigerer
   // hjemskjermen på iPhone). Velger man en utøver, kommer ukeplanen hennes eller hans rett under.
   let coachStartShown = false;
@@ -2458,7 +2458,7 @@
     const pend = (links ? links.asFollower : []).filter((l) => l.status !== 'approved');
     return `<div class="add-sheet">
       <ol class="add-steps">
-        <li><span>1</span><p>${esc(tr('Utøveren åpner Oppfølging → Coach og tilgang og trykker Lag kode.'))}</p></li>
+        <li><span>1</span><p>${esc(tr('Utøveren åpner Oppfølging → Trener og tilgang og trykker Lag kode.'))}</p></li>
         <li><span>2</span><p>${esc(tr('Du skriver inn koden her.'))}</p></li>
         <li><span>3</span><p>${esc(tr('Utøveren godkjenner. Da ser du dagsform, plan og økter, og dere kan chatte.'))}</p></li></ol>
       <form data-form="accept-code" novalidate class="add-form">
@@ -2480,10 +2480,10 @@
     const list = coachActive();
     if (!list.length) {
       return `${head}<button type="button" class="card tap empty-cta" data-open-sheet="add-athlete"><span class="ec-ic">${glyph('adduser')}</span><b>${esc(tr('Legg til din første utøver'))}</b>
-        <span class="muted small">${esc(tr('Utøveren lager en kode under Oppfølging → Coach og tilgang. Trykk her og skriv den inn.'))}</span></button>${parBox}`;
+        <span class="muted small">${esc(tr('Utøveren lager en kode under Oppfølging → Trener og tilgang. Trykk her og skriv den inn.'))}</span></button>${parBox}`;
     }
     const unread = Chat.unread();
-    const need = list.filter((f) => ['rød', 'gul'].includes(traffOf(f.summary))).length;
+    const need = list.filter((f) => attLevel(f.summary) <= 1).length;
     const noPlan = list.filter((f) => f.summary.nextWeekPlanned === 0).length;
     const noCi = list.filter((f) => traffOf(f.summary) === 'ukjent').length;
     const nAct = list.reduce((n, f) => n + Activity.unseen(f.athleteId), 0);
@@ -2495,13 +2495,38 @@
     ];
     return `${head}${fwGrid(w)}${CoachHome.ov ? coachOverviewHtml(list) : coachFeedHtml(list) || `<p class="muted small cs-hint">${esc(tr('Trykk på Oversikt for å velge en utøver og se uka.'))}</p>`}`;
   }
+  // S6 (R6): hvem trenger oppmerksomhet nå. Nivå og grunner kommer fra serveren (attentionOf), med samme regler
+  // som utøverens eget dagssvar. Eldre server uten attention: trafikklyset.
+  function attLevel(s) {
+    if (!s || s.empty) return 5;
+    if (s.attention) return s.attention.level;
+    const t = traffOf(s);
+    return t === 'rød' ? 0 : t === 'gul' ? 1 : t === 'ukjent' ? 2 : 3;
+  }
+  const attText = (x) => (x.v ? (x.k === 'skade' ? `${tr(x.t)}: ${x.v}` : `${tr(x.t)} (${x.v})`) : tr(x.t));
+  // Kortet øverst hos valgt utøver: hvorfor hun eller han trenger deg, dagens svar, og økter som bør justeres.
+  function coachAttentionHtml(f) {
+    const s = f.summary, a = s.attention;
+    if (!a) return '';
+    const dz = !s.decision ? '' : s.decision.key === 'hvil' ? `${tr('Dagens svar')}: ${tr('hvile')}` : s.decision.zoneName ? `${tr('Dagens svar')}: ${tr(s.decision.zoneName)}` : '';
+    const cf = s.conflicts || [];
+    const mine = cf.filter((c) => me && c.by === me.id);
+    const head = a.level === 0 ? 'Trenger deg nå' : a.level === 1 ? 'Følg med' : a.level === 2 ? 'Ikke sjekket inn i dag' : 'Ser bra ut';
+    return `<div class="att t${a.level}">
+      <div class="att-h"><span class="att-ic">${glyph(a.level <= 1 ? 'bell' : 'ok')}</span><b>${esc(tr(head))}</b>${dz ? `<small>${esc(dz)}</small>` : ''}</div>
+      ${a.items.length && !(a.level === 2 && a.items.length === 1) ? `<ul class="att-l">${a.items.map((x) => `<li>${esc(attText(x))}</li>`).join('')}</ul>` : ''}
+      ${cf.length ? `<div class="att-cf">${cf.map((c, i) => `<div class="att-c"><span><b>${esc(c.title)}</b><small>${esc(shortDate(c.date))} · ${esc(c.fromRpe != null ? `RPE ${c.fromRpe}` : '')} → RPE ${c.rpe}${c.minutes ? ` · ${c.minutes} min` : ''}</small></span>${i && nsText(cf[i - 1]) === nsText(c) ? '' : `<small class="muted">${esc(nsText(c))}</small>`}</div>`).join('')}</div>
+        ${mine.length ? `<button type="button" class="btn small block" data-action="coach-fix" data-id="${esc(f.athleteId)}">${esc(tr(mine.length === 1 ? 'Juster økta' : 'Juster øktene'))} (${mine.length})</button>` : ''}
+        ${mine.length < cf.length ? `<p class="muted small att-note">${esc(tr('Øktene utøveren har lagt inn selv kan bare utøveren endre. Send en melding.'))}</p>` : ''}` : ''}
+    </div>`;
+  }
   function coachOverviewHtml(list) {
     const sel = CoachHome.sel && list.find((f) => f.athleteId === CoachHome.sel);
     const tiles = sortTeam(list).map((f, i) => {
-      const s = f.summary, t = traffOf(s);
+      const s = f.summary, t = s.attention ? ['rød', 'gul', 'ukjent', 'grønn'][s.attention.level] : traffOf(s);
       const n = sel && sel.athleteId === f.athleteId ? 0 : Activity.unseen(f.athleteId);
       return `<button type="button" class="ov-a t-${esc(t)}${sel && sel.athleteId === f.athleteId ? ' on' : ''}" data-action="cs-pick" data-id="${esc(f.athleteId)}" style="--i:${i}">
-        <span class="ov-av">${esc(initialsOf(s.name))}${n ? `<i class="act-dot" aria-label="${n} ${esc(tr('nye hendelser'))}">${n > 9 ? '9+' : n}</i>` : ''}</span><b>${esc(String(s.name || '').split(' ')[0])}</b><small>${esc(t === 'rød' ? tr('Trenger hvile') : t === 'gul' ? tr('Følg med') : t === 'grønn' ? tr('Klar') : tr('Ikke sjekket inn'))}</small></button>`;
+        <span class="ov-av">${esc(initialsOf(s.name))}${n ? `<i class="act-dot" aria-label="${n} ${esc(tr('nye hendelser'))}">${n > 9 ? '9+' : n}</i>` : ''}</span><b>${esc(String(s.name || '').split(' ')[0])}</b><small>${esc(s.attention ? (s.attention.items[0] ? attText(s.attention.items[0]) : tr('Klar')) : t === 'rød' ? tr('Trenger hvile') : t === 'gul' ? tr('Følg med') : t === 'grønn' ? tr('Klar') : tr('Ikke sjekket inn'))}</small></button>`;
     }).join('');
     return `<section class="ov${sel ? '' : ' wiggle'}">
       <div class="ov-h"><b>${esc(tr(sel ? 'Utøvere' : 'Velg en utøver'))}</b><button type="button" class="sec-add" data-action="cs-overview">${esc(tr('Ferdig'))}</button></div>
@@ -2529,6 +2554,7 @@
         <button type="button" class="cw-b" data-action="coach-do" data-id="${esc(f.athleteId)}" data-kind="plan">${glyph('calendar')}<span>${esc(tr('Åpne i Plan'))}</span></button>
         <button type="button" class="cw-b" data-action="coach-adjust-menu" data-id="${esc(f.athleteId)}">${glyph('target')}<span>${esc(tr('Juster'))}</span></button>
         <button type="button" class="cw-b" data-action="athlete-open" data-id="${esc(f.athleteId)}">${glyph('trend')}<span>${esc(tr('Profil'))}</span></button></div>
+      ${coachAttentionHtml(f)}
       ${coachActHtml(f)}
       ${!ready ? '' : days.map((d, i) => {
         const its = Plan.items.filter((x) => x.date === d).sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
@@ -2568,9 +2594,9 @@
     }).join('')}</div>`;
   }
 
-  // Hva coachen kan justere, med det som er satt nå.
+  // Hva treneren kan justere, med det som er satt nå.
   function coachAdjustMenu(id) {
-    const f = Coach.find(id);
+    const f = Trener.find(id);
     const s = (f && f.summary) || {};
     const st = s.settings || {};
     const n = s.nutrition || {};
@@ -2585,7 +2611,7 @@
   }
 
   function coachAdjustSheet(id, sec) {
-    const f = Coach.find(id);
+    const f = Trener.find(id);
     const s = (f && f.summary) || {};
     const st = s.settings || {};
     const n = s.nutrition || {};
@@ -2639,9 +2665,9 @@
       <button class="btn block" type="submit">Lagre</button></form>`;
   }
 
-  // Coachens uke- eller månedsvurdering, med tallene fra perioden øverst.
+  // Trenerens uke- eller månedsvurdering, med tallene fra perioden øverst.
   function coachAssessSheet(id, kind, period) {
-    const f = Coach.find(id);
+    const f = Trener.find(id);
     const s = (f && f.summary) || {};
     const per = period || (kind === 'mnd' ? today().slice(0, 7) : weekStartOf(today()));
     const old = (s.assessments || []).find((a) => a.kind === kind && a.period === per && a.by === me.id) || {};
@@ -2662,7 +2688,7 @@
       ${ASSESS_KEYS.map(([k, l]) => rate(k, l)).join('')}
       <div class="field"><span>Vurdering</span><textarea name="text" rows="4" maxlength="1500" placeholder="Hva gikk bra, hva bør justeres?">${esc(old.text || '')}</textarea></div>
       <div class="field"><span>Fokus videre</span><input type="text" name="nextFocus" maxlength="300" value="${esc(old.nextFocus || '')}"></div>
-      <label class="switchrow"><input type="checkbox" name="setFocus"><span><b>Bruk som fokus for perioden</b><small>Vises for utøveren under Fra coachen.</small></span></label>
+      <label class="switchrow"><input type="checkbox" name="setFocus"><span><b>Bruk som fokus for perioden</b><small>Vises for utøveren under Fra treneren.</small></span></label>
       <button class="btn block" type="submit">${old.id ? 'Lagre endringer' : 'Send vurdering'}</button></form>`;
   }
 
@@ -3083,10 +3109,10 @@
       ${chk('tests', 'Tester og progresjon', 'Resultater, personlige rekorder og fremgang')}
       <p class="muted small soc-never">${glyph('ok')} ${esc(tr('Deles aldri: innsjekk (søvn, stress, humør, smerte), kosthold, vekt, syklus, skader, notater og mål.'))}</p>
       <h4 class="sec">${esc(tr('Hvem kan se'))}</h4>
-      <p class="muted small" style="margin:0 2px 6px">${esc(tr('Bare følgere du har godtatt. Alle som vil følge deg, sender en forespørsel som du godtar eller avslår, på samme måte som en coach. Navnet og brukernavnet ditt kan søkes opp.'))}</p>
+      <p class="muted small" style="margin:0 2px 6px">${esc(tr('Bare følgere du har godtatt. Alle som vil følge deg, sender en forespørsel som du godtar eller avslår, på samme måte som en trener. Navnet og brukernavnet ditt kan søkes opp.'))}</p>
       <div class="soc-cmp">
         <div><b>${glyph('users')} ${esc(tr('Venner'))}</b><span>${esc(tr('Sender forespørsel som du godtar. Ser bare treningen du deler her.'))}</span></div>
-        <div><b>${glyph('target')} ${esc(tr('Coach'))}</b><span>${esc(tr('Kobles med kode du lager. Ser også innsjekk, kosthold, vekt, skader og plan.'))}</span></div></div>
+        <div><b>${glyph('target')} ${esc(tr('Trener'))}</b><span>${esc(tr('Kobles med kode du lager. Ser også innsjekk, kosthold, vekt, skader og plan.'))}</span></div></div>
       <label class="field"><span>${esc(tr('Om deg (valgfritt)'))}</span><input name="bio" maxlength="160" value="${esc(pr.bio || '')}" placeholder="${esc(tr('F.eks. Løper og bryter fra Bergen'))}"></label>
       <button class="btn block" type="submit">${esc(tr(label || (first ? 'Slå på profilen' : 'Lagre')))}</button>
       ${!first && pr.on ? `<button type="button" class="btn block danger" style="margin-top:10px" data-action="soc-off">${esc(tr('Slå av profilen'))}</button>
@@ -3149,8 +3175,8 @@
       <button type="button" class="btn block ghost" data-action="soc-open" style="margin-bottom:8px">${esc(tr('Se hele feeden'))}</button>`;
   }
 
-  // ---------- Coach: Oppfølging og utøverprofil ----------
-  // Oversikten sorterer etter hvem som trenger coachen nå. Et trykk åpner profilen: dagsform forklart i klartekst,
+  // ---------- Trener: Oppfølging og utøverprofil ----------
+  // Oversikten sorterer etter hvem som trenger treneren nå. Et trykk åpner profilen: dagsform forklart i klartekst,
   // dagens innsjekk, 14 dager med dagsform og belastning, plan, økter, skader, mål og ukeoppfølging.
   // Alt kan kommenteres rett inn i chatten.
   let coachAthlete = null;
@@ -3175,7 +3201,7 @@
     return `<svg class="mspark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}"/></svg>`;
   }
 
-  // Formen til utøveren for coachen: fem streker, et ord og retningen siden i går, i stedet for et tall.
+  // Formen til utøveren for treneren: fem streker, et ord og retningen siden i går, i stedet for et tall.
   function athForm(s, t) {
     const v = s.readiness == null || t === 'ukjent' ? null : s.readiness;
     const z = zoneOf(v);
@@ -3209,10 +3235,10 @@
   function viewFolgerHjem() {
     if (sub) return SUB[sub] ? SUB[sub]() : (sub = null, viewFolgerHjem());
     if (Chat.threads == null) Chat.loadThreads().then(() => { if (tab === 'hjem' && !sub) render(); });
-    const head = `<div class="screen-head"><div><div class="greet">${isMod() ? 'Moderator' : me.coaching ? 'Trener' : 'Coach'}</div><h1>Oppfølging</h1></div>
+    const head = `<div class="screen-head"><div><div class="greet">${isMod() ? 'Moderator' : me.coaching ? 'Trener' : 'Trener'}</div><h1>Oppfølging</h1></div>
       <div class="head-right"><button class="iconbtn" data-action="refresh-follow" aria-label="Oppdater">↻</button>${isFollower() ? addAthBtn() : ''}${Notif.bell()}</div></div>`;
     const addCard = `<section class="card add-ath"><h3>Legg til utøver</h3>
-        <p class="muted small">Utøveren lager en kode under <b>Oppfølging → Coach og tilgang</b> og godkjenner deg etterpå.</p>
+        <p class="muted small">Utøveren lager en kode under <b>Oppfølging → Trener og tilgang</b> og godkjenner deg etterpå.</p>
         <form data-form="accept-code" novalidate class="row" style="gap:8px;margin-top:8px">
           <input type="text" name="code" autocapitalize="characters" placeholder="Kode, f.eks. 1A2B3C4D" maxlength="8" required style="flex:1">
           <button class="btn" type="submit">Legg til</button></form></section>`;
@@ -3222,7 +3248,7 @@
     if (!followed.length) {
       return `${head}${upsell}
         <div class="empty-hero"><span class="eh-ic" aria-hidden="true">${glyph('adduser')}</span><b>Ingen utøvere ennå</b>
-          <ol class="steps-list"><li>Be utøveren åpne <b>Oppfølging → Coach og tilgang</b> og lage en kode.</li><li>Skriv inn koden under.</li><li>Når utøveren godkjenner, ser du dagsform, innsjekk og plan, og dere kan chatte.</li></ol></div>
+          <ol class="steps-list"><li>Be utøveren åpne <b>Oppfølging → Trener og tilgang</b> og lage en kode.</li><li>Skriv inn koden under.</li><li>Når utøveren godkjenner, ser du dagsform, innsjekk og plan, og dere kan chatte.</li></ol></div>
         ${addCard}
         <p class="muted small" style="text-align:center"><button class="back small" data-sub="folgere">Forespørsler og tilgang ›</button></p>`;
     }
@@ -3356,10 +3382,10 @@
       : athTab === 'vurdering' ? `${vurd}${coachProfileHtml(s, ref)}`
       : `${status}${bodyTeaserHtml(f)}${insightsHtml(s, id)}${ci}${settingsSummaryHtml(s, id)}${coachCycleHtml(s)}${inj}${goals}${recs}`;
     return `${head}${body}
-      <p class="muted small" style="margin-top:16px">Private notater på økter deles ikke med coacher. Syklus vises bare når utøveren har valgt å dele den.</p>`;
+      <p class="muted small" style="margin-top:16px">Private notater på økter deles ikke med trenere. Syklus vises bare når utøveren har valgt å dele den.</p>`;
   }
 
-  // ---------- Coach: Kropp ----------
+  // ---------- Trener: Kropp ----------
   // 3D-figuren til utøveren, og hva som henger etter mot det idretten og målet krever.
   const CoachBody = { data: {}, loading: {},
     get(id) {
@@ -3456,7 +3482,8 @@
   const TRAFFIC_ORDER = { rød: 0, gul: 1, ukjent: 2, grønn: 3 };
   // Den som trenger oppfølging først, øverst: rød, gul, ingen data, grønn. Låste nederst.
   function sortTeam(list) {
-    const rank = (f) => (f.locked ? 9 : !f.summary || f.summary.empty ? 2 : TRAFFIC_ORDER[f.summary.traffic] ?? 2);
+    // S6: hvem trenger treneren nå (serverens attention), ellers trafikklyset.
+    const rank = (f) => (f.locked ? 9 : !f.summary || f.summary.empty ? 5 : f.summary.attention ? f.summary.attention.level : TRAFFIC_ORDER[f.summary.traffic] ?? 2);
     return list.slice().sort((a, b) => rank(a) - rank(b) || String(a.summary && a.summary.name).localeCompare(String(b.summary && b.summary.name)));
   }
 
@@ -3519,27 +3546,27 @@
     return viewFolg();
   }
 
-  // Oppfølging (utøver): dagens innsjekk, samtalen med coachen og alt som følges over tid, samlet ett sted.
+  // Oppfølging (utøver): dagens innsjekk, samtalen med treneren og alt som følges over tid, samlet ett sted.
   function viewFolg() {
     const head = `<div class="screen-head"><div><div class="greet">${esc(new Date().toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' }))}</div><h1>Oppfølging</h1></div>${Notif.bell()}</div>`;
     const row = (sb, ic, label, extra) => `<button class="setting frow" data-sub="${sb}"><span class="fic" aria-hidden="true">${ic}</span><span class="frl">${esc(label)}</span><span>${extra || '›'}</span></button>`;
     const pending = links ? links.asAthlete.filter((l) => l.status === 'pending').length : 0;
-    const coachRow = row('folgere', glyph('users'), 'Coach og tilgang', pending ? `<span class="pill warn">${pending} venter</span>` : '›');
+    const coachRow = row('folgere', glyph('users'), 'Trener og tilgang', pending ? `<span class="pill warn">${pending} venter</span>` : '›');
     if (!unlocked()) {
       return `${head}
         <button type="button" class="card tap lockhero" data-go="mer" data-sub="pro">
           <span class="lk">${LOCK}</span>
           <b>Dagsform og oppfølging er med i Utøver</b>
-          <span class="muted small">Innsjekken lagres også på Gratis. Med Utøver blir svarene til dagsform, trafikklys, trender, mål, tester og AI-coach.</span>
+          <span class="muted small">Innsjekken lagres også på Gratis. Med Utøver blir svarene til dagsform, trafikklys, trender, mål, tester og AI-trener.</span>
           <span class="btn block" style="margin-top:12px">Se hva som er med ›</span>
         </button>
         ${state.checkins.some((c) => c.date === today()) ? `<div class="ok-note">${esc(tr('Innsjekken for i dag er lagret.'))}</div>`
           : `<button class="btn block" style="margin:2px 0 14px" data-action="wiz-start">${esc(tr('Gjør dagens innsjekk'))}</button>`}
         <section class="card" style="padding:6px 16px">${row('ukestruktur', glyph('week'), 'Ukestruktur')}</section>
         ${profileCardHtml()}
-        <h2>Coach</h2>
+        <h2>Trener</h2>
         <section class="card" style="padding:6px 16px">${coachRow}</section>
-        <p class="muted small">Følger en coach deg med Trener-abonnementet, får du Utøver inkludert.</p>
+        <p class="muted small">Følger en trener deg med Trener-abonnementet, får du Utøver inkludert.</p>
         ${socRowHtml(row)}`;
     }
     const done = state.checkins.find((c) => c.date === today());
@@ -3602,15 +3629,15 @@
       w.push({ k: 'msg', tag: 'Melding', t: `${unread} ${tr(unread === 1 ? 'ny melding' : 'nye meldinger')}`, s: last ? `${t0.person}: ${last}` : `${tr('Fra')} ${t0.person}`, btn: 'Les og svar',
         attr: coaches.filter((t) => t.unread).length > 1 ? 'data-open-sheet="chats"' : `data-action="chat-open" data-id="${esc(t0.linkId)}"` });
     }
-    if (!done) w.push({ k: 'checkin', tag: 'Innsjekk', t: tr('Dagens innsjekk'), s: tr('Under ett minutt. Gir dagsformen din') + (Chat.hasCoach() ? tr(' og sendes til coachen.') : '.'), btn: 'Start', attr: 'data-action="wiz-start"' });
+    if (!done) w.push({ k: 'checkin', tag: 'Innsjekk', t: tr('Dagens innsjekk'), s: tr('Under ett minutt. Gir dagsformen din') + (Chat.hasCoach() ? tr(' og sendes til treneren.') : '.'), btn: 'Start', attr: 'data-action="wiz-start"' });
     const newPlan = Notif.items.filter((x) => !x.read && x.type === 'plan').length;
-    if (newPlan) w.push({ k: 'plan', tag: 'Plan', t: tr('Ny plan fra coachen'), s: tr('Se hva som er lagt inn denne uka.'), btn: 'Se uka', attr: 'data-action="fw-plan"' });
+    if (newPlan) w.push({ k: 'plan', tag: 'Plan', t: tr('Ny plan fra treneren'), s: tr('Se hva som er lagt inn denne uka.'), btn: 'Se uka', attr: 'data-action="fw-plan"' });
     const due = coachSet && coachSet.due && coachSet.due.athleteReview;
     const dow = new Date().getDay();
-    if (due) w.push({ k: 'week', tag: 'Frist', t: tr('Ukeoppfølging'), s: tr('Coachen venter på vurderingen din. Tar et par minutter.'), btn: 'Fyll ut', attr: 'data-sub="uke"' });
+    if (due) w.push({ k: 'week', tag: 'Frist', t: tr('Ukeoppfølging'), s: tr('Treneren venter på vurderingen din. Tar et par minutter.'), btn: 'Fyll ut', attr: 'data-sub="uke"' });
     else if (dow === 0 || dow === 1) w.push({ k: 'week', tag: 'Uka', t: tr('Oppsummer uka'), s: tr('Hvordan gikk uka? Det gjør neste uke bedre.'), btn: 'Start', attr: 'data-sub="uke"', soft: true });
     const pend = links ? links.asAthlete.filter((l) => l.status === 'pending').length : 0;
-    if (pend) w.push({ k: 'coach', tag: 'Coach', t: `${pend} ${tr(pend === 1 ? 'coach venter' : 'coacher venter')}`, s: tr('Godkjenn eller avslå tilgang.'), btn: 'Svar', attr: 'data-sub="folgere"' });
+    if (pend) w.push({ k: 'coach', tag: 'Trener', t: `${pend} ${tr(pend === 1 ? 'trener venter' : 'trenere venter')}`, s: tr('Godkjenn eller avslå tilgang.'), btn: 'Svar', attr: 'data-sub="folgere"' });
     const nReq = Social.me ? Social.me.requests.length : 0;
     if (nReq) w.push({ k: 'friends', tag: 'Venner', t: `${nReq} ${tr(nReq === 1 ? 'venneforespørsel' : 'venneforespørsler')}`, s: tr('Godta eller avslå.'), btn: 'Se', attr: 'data-action="soc-open"' });
     const soon = state.goals.filter((g) => !g.done && g.due && g.due >= today() && g.due <= PC.addDays(today(), 7)).sort((a, b) => a.due.localeCompare(b.due))[0];
@@ -3656,10 +3683,10 @@
     const cap = (cls, attr, label, body, foot, badge) => `<button type="button" class="fh-cap ${cls}" ${attr}><span class="fh-chip">${esc(tr(label)).replace('Ukestruktur', 'Uke\u00adstruktur')}</span>${body}<span class="fh-foot">${foot}</span>${badge || ''}</button>`;
     const coachAttr = unread ? (coaches.filter((x) => x.unread).length > 1 ? 'data-open-sheet="chats"' : `data-action="chat-open" data-id="${esc(c0.linkId)}"`) : 'data-sub="folgere"';
     const coachCap = c0
-      ? cap('c-coach', coachAttr, 'Din coach', `<span class="fh-ava"><span>${esc(initialsOf(c0.person))}</span><i class="${unread ? 'on' : ''}"></i></span>`,
-        `<b>${esc(String(c0.person).split(/\s+/)[0])}</b><small>${esc(tr(unread ? (unread === 1 ? 'Ny melding' : 'Nye meldinger') : coaches.length > 1 ? `${coaches.length} coacher` : 'Tilkoblet'))}</small>`,
+      ? cap('c-coach', coachAttr, 'Din trener', `<span class="fh-ava"><span>${esc(initialsOf(c0.person))}</span><i class="${unread ? 'on' : ''}"></i></span>`,
+        `<b>${esc(String(c0.person).split(/\s+/)[0])}</b><small>${esc(tr(unread ? (unread === 1 ? 'Ny melding' : 'Nye meldinger') : coaches.length > 1 ? `${coaches.length} trenere` : 'Tilkoblet'))}</small>`,
         unread ? `<b class="fh-badge">${unread > 9 ? '9+' : unread}</b>` : '')
-      : cap('c-coach', 'data-sub="folgere"', 'Din coach', `<span class="fh-ava none">${glyph('adduser')}</span>`, `<b>${esc(tr('Ingen'))}</b><small>${esc(tr('Koble til coach'))}</small>`);
+      : cap('c-coach', 'data-sub="folgere"', 'Din trener', `<span class="fh-ava none">${glyph('adduser')}</span>`, `<b>${esc(tr('Ingen'))}</b><small>${esc(tr('Koble til treneren'))}</small>`);
     const goals = state.goals.filter((g) => !g.done);
     const allG = state.goals.length, doneG = allG - goals.length;
     const inj = state.injuries.filter((i) => i.status !== 'gjenopptatt');
@@ -3721,7 +3748,7 @@
     out.push(card('wide fk-weight', 'data-sub="vekt"', 'scale', 'Vekt', `<div class="fk-wrow"><div><b class="fk-v">${kg ? `${fmt(kg, 1)} <small>kg</small>` : '–'}</b>
       <span class="fk-s">${esc(diff != null && Math.abs(diff) >= 0.1 ? `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff), 1)} kg ${tr('siste veiinger')}` : kg ? tr('Siste veiing') : tr('Logg vekten'))}</span></div>
       ${ws.length > 1 ? `<span class="fk-spark">${sparkline(ws)}</span>` : ''}</div>`, ['data-sub="vekt"', 'Logg vekt']));
-    // Venner. Coach, mål, tester og ukestruktur ligger i kapslene øverst.
+    // Venner. Trener, mål, tester og ukestruktur ligger i kapslene øverst.
     const nFr = Social.me && Array.isArray(Social.me.following) ? Social.me.following.length : 0;
     out.push(`<button type="button" class="fk wide fk-friends" data-action="soc-open"><span class="fk-h"><span class="fw-ic" aria-hidden="true">${glyph('users')}</span><span>${esc(tr('Venner'))}</span></span>
       <span class="fk-s">${esc(nFr ? `${nFr} ${tr('følger')}` : Social.on() ? tr('Se feeden') : tr('Følg økter og fremgang'))}</span><span class="chev" aria-hidden="true">›</span></button>`);
@@ -4119,7 +4146,7 @@
       ${tips.length ? `<p class="anb-tip">${glyph('target', 'inl')} <span><b>${esc(tr(u.low.length ? 'Bør få mer fokus' : 'Tips'))}:</b> ${esc(tr(tips[0]))}</span></p>` : ''}`;
   }
   // Holder på 3D-visningen mellom hver tegning av skjermen: lerretet flyttes inn i den nye plassen i stedet for å lages på nytt.
-  // inj og sexFor settes når coachen ser en utøver; ellers brukes egne data.
+  // inj og sexFor settes når treneren ser en utøver; ellers brukes egne data.
   const Anat = { v: null, cv: null, loading: false, failed: false, sel: null, data: null, raf: 0, key: '', inj: null, sexFor: null,
     mount() {
       const slot = $('#an-slot');
@@ -4197,7 +4224,7 @@
     });
     const weak = bodyWeak();
     if (weak.hjerne) rp.low.hjerne = 1;
-    // Det idretten og målet krever, som coachen også ser.
+    // Det idretten og målet krever, som treneren også ser.
     try { for (const it of PC.bodyBalance(rp, state.athlete.sport, state.athlete.goal, bodyGoalOf(), [], state.profile && state.profile.focus).items) rp.low[it.k] = 1; } catch (e) { /* bare kroppsmålet */ }
     if (Anat.inj) { Anat.inj = null; Anat.sel = null; }
     Anat.sexFor = null;
@@ -5360,7 +5387,7 @@
       <section class="card" style="padding:6px 16px">
         ${isMod() ? `<div class="setting" style="cursor:default"><span>Visning</span><span class="seg" role="group" aria-label="Velg visning" style="margin:0;min-width:170px">
           <button type="button" data-mod-view="utover" aria-pressed="${modView() === 'utover'}">Utøver</button>
-          <button type="button" data-mod-view="coach" aria-pressed="${modView() === 'coach'}">Coach</button></span></div>` : ''}
+          <button type="button" data-mod-view="coach" aria-pressed="${modView() === 'coach'}">Trener</button></span></div>` : ''}
         <div class="setting" style="cursor:default"><span>Språk</span>${langSelect(' class="lang-select"')}</div>
         <div class="setting" style="cursor:default"><span>Utseende</span><span class="seg seg3" role="group" aria-label="Utseende">
           ${[['system', 'System'], ['light', 'Lys'], ['dark', 'Mørk']].map(([k, l]) => `<button type="button" data-theme-set="${k}" aria-pressed="${themePref() === k}">${l}</button>`).join('')}</span></div>
@@ -5381,7 +5408,7 @@
         ${row('om', 'Om modellen og kilder')}
         <a class="setting" href="personvern.html" target="_blank" rel="noopener"><span>Personvern og vilkår</span><span>›</span></a>
       </section>
-      <p class="muted small" style="text-align:center;margin-top:16px">${isFollower() ? 'Utøvere, chat og tilgang finner du under Oppfølging.' : 'Innsjekk, mål, tester, syklus og coach finner du under Oppfølging.'}</p>
+      <p class="muted small" style="text-align:center;margin-top:16px">${isFollower() ? 'Utøvere, chat og tilgang finner du under Oppfølging.' : 'Innsjekk, mål, tester, syklus og trener finner du under Oppfølging.'}</p>
       <p class="muted small" style="text-align:center;margin-top:4px;opacity:.6">Versjon ${APP_VERSION}</p>`;
   }
 
@@ -5396,25 +5423,25 @@
     free: {
       who: 'For deg som vil logge', tag: 'Logg alt du gjør. Alt lagres og vises i planen og i ernæringsmåleren, men appen regner ikke på det for deg.',
       groups: [['Med i Gratis', ['Logg økter med type, tid og hvor hardt det var (RPE)', 'Opptak av økt med live puls og pulssoner over Bluetooth', 'Matdagbok med matvaresøk, strekkodeskanner og ernæringsmåler', 'Daglig innsjekk, vekt og tester lagres', 'Ukeplan som lagres og synkes mellom enhetene']]],
-      locked: ['Dagsform, trafikklys og dagens råd', 'Trender, belastning og progresjon over tid', 'AI-coach og klokker', 'Avansert analyse for toppidrett'],
+      locked: ['Dagsform, trafikklys og dagens råd', 'Trender, belastning og progresjon over tid', 'AI-trener og klokker', 'Avansert analyse for toppidrett'],
     },
     pro: {
       who: 'For deg som trener selv', tag: 'Appen regner på alt du logger: dagsform, trender, belastning og progresjon, koblet til klokka di.',
       groups: [
         ['Alt i Gratis, pluss', ['Dagsform 0–100 med trafikklys og dagens råd', 'Belastning og belastningsforhold (ACWR)', 'Trender over 14 dager, tester og progresjon med grafer']],
         ['Oppfølging over tid', ['Mål og progresjon med smertelogg', 'Vekt og kroppssammensetning med vektplan', 'Ukeoppfølging med vurdering og historikk', 'Syklus: fase, råd, kalender, prognose og symptomer', 'Ukesmaler og kopiering av planen']],
-        ['Koblet sammen', ['Apple Helse, Health Connect og alle klokker: Garmin, Polar, Samsung, Huawei, Suunto, Coros, Fitbit og flere', 'Strava og Whoop', 'AI-coach: helhetsvurdering av restitusjon, kosthold og aktivitet', 'Chat med coachen din, og coachen kan følge deg']],
+        ['Koblet sammen', ['Apple Helse, Health Connect og alle klokker: Garmin, Polar, Samsung, Huawei, Suunto, Coros, Fitbit og flere', 'Strava og Whoop', 'AI-trener: helhetsvurdering av restitusjon, kosthold og aktivitet', 'Chat med treneren din, og treneren kan følge deg']],
       ],
     },
     topp: {
       who: 'For deg som satser', tag: 'Alt i Utøver, pluss analysene toppidrettsutøvere bruker for å styre treningen.',
       groups: [
         ['Alt i Utøver, pluss', ['Hopphøyde målt med video fra mobilen', '3D-anatomi: hvilke muskler som er trent, hva som henger etter og hvor skadene sitter', 'Mønstre appen finner i dine data: søvn, form, kosthold og hvordan øktene kjennes']],
-        ['Mer AI', ['Full AI-coach med spørsmål og søk', 'Dobbelt så mange AI-vurderinger per dag']],
+        ['Mer AI', ['Full AI-trener med spørsmål og søk', 'Dobbelt så mange AI-vurderinger per dag']],
       ],
     },
     coaching: {
-      who: 'For trenere og coacher', tag: 'Personlig 1:1-oppfølging av så mange utøvere du vil, med chat, planer og full oversikt.',
+      who: 'For trenere og trenere', tag: 'Personlig 1:1-oppfølging av så mange utøvere du vil, med chat, planer og full oversikt.',
       groups: [
         ['Alt i Toppidrettsutøver, pluss', ['Følg så mange utøvere du vil', 'Utøverne dine får Utøver inkludert']],
         ['Oversikt', ['Lagoversikt sortert etter hvem som trenger deg nå', 'Utøverprofil: dagsform forklart i klartekst, dagens innsjekk, 14-dagers trend, belastning, skader, mål og ukeoppfølging', 'Varsler ved rødt lys, nye notater i innsjekken, fullførte økter og kommentarer']],
@@ -5434,7 +5461,7 @@
     ['Trender, belastning og progresjon', false, true, true, true],
     ['Mål, skader, vekt og syklus', false, true, true, true],
     ['Klokker, Strava og Whoop', false, true, true, true],
-    ['AI-coach', false, 'Vurdering', 'Full', 'Full'],
+    ['AI-trener', false, 'Vurdering', 'Full', 'Full'],
     ['Toppidrett'],
     ['Videohopp og 3D-anatomi', false, false, true, true],
     ['Mønstre i dine data', false, false, true, true],
@@ -5582,7 +5609,7 @@
           <section class="card uk-q"><b>${esc(tr('Hva stemmer for uka?'))}</b><small class="muted">${esc(tr('Trykk på det som passer. Velg så mange du vil.'))}</small>
             ${WEEK_TAGS.map(([grp, list]) => `<div class="uk-grp"><small>${esc(tr(grp))}</small><div class="uk-chips">${list.map(([k, l, neg]) => `<label class="uk-chip${neg ? ' neg' : ''}"><input type="checkbox" name="tag" value="${k}"${(existing.tags || []).includes(k) ? ' checked' : ''}><span>${esc(tr(l))}</span></label>`).join('')}</div></div>`).join('')}</section>
           <section class="card uk-q">${T.map(([k, l, ph]) => `<label class="uk-t"><b>${esc(tr(l))}</b><textarea name="${k}" rows="2" placeholder="${esc(tr(ph))}">${esc(existing[k] || '')}</textarea></label>`).join('')}</section>
-          ${existing.coachNote ? `<section class="card uk-coach"><small>${esc(tr('Fra coachen'))}</small><p>${esc(existing.coachNote)}</p></section>` : ''}
+          ${existing.coachNote ? `<section class="card uk-coach"><small>${esc(tr('Fra treneren'))}</small><p>${esc(existing.coachNote)}</p></section>` : ''}
           <input type="hidden" name="coachNote" value="${esc(existing.coachNote || '')}">
           <input type="hidden" name="weekStart" value="${esc(weekStart)}">
           <button class="btn block nf-go" type="submit">${esc(tr(existing.id ? 'Oppdater uka' : 'Lagre uka'))}</button>
@@ -5594,7 +5621,7 @@
           ${r.highlights ? `<p class="small"><b>${esc(tr('Det beste'))}:</b> ${esc(r.highlights)}</p>` : ''}
           ${r.problems ? `<p class="small"><b>${esc(tr('Vanskelig'))}:</b> ${esc(r.problems)}</p>` : ''}
           ${r.nextFocus ? `<p class="small"><b>${esc(tr('Fokus'))}:</b> ${esc(r.nextFocus)}</p>` : ''}
-          ${r.coachNote ? `<p class="small"><b>${esc(tr('Coach'))}:</b> ${esc(r.coachNote)}</p>` : ''}
+          ${r.coachNote ? `<p class="small"><b>${esc(tr('Trener'))}:</b> ${esc(r.coachNote)}</p>` : ''}
           <button class="btn small ghost danger" data-action="del" data-coll="reviews" data-id="${esc(r.id)}">${esc(tr('Slett uke'))}</button></details>`;
         }).join('')}` : ''}`;
     },
@@ -5617,10 +5644,10 @@
               <button class="btn small danger" data-action="unlink" data-id="${esc(l.id)}">${l.status === 'approved' ? 'Slutt å følge' : 'Trekk tilbake'}</button></div>`).join('') : '<div class="empty">Ingen ennå.</div>'}</div>`;
       }
       const asA = links ? links.asAthlete : [];
-      return `${subHead('Coach og tilgang')}
+      return `${subHead('Trener og tilgang')}
         <section class="card">
           <h3>Del tilgang</h3>
-          <p class="muted small">Lag en engangskode til coachen din. Koden gjelder i 7 dager. Du godkjenner før noen ser data.</p>
+          <p class="muted small">Lag en engangskode til treneren din. Koden gjelder i 7 dager. Du godkjenner før noen ser data.</p>
           ${invite ? `<div class="code">${esc(invite.code)}</div><p class="muted small" style="text-align:center">Utløper ${new Date(invite.expires).toLocaleDateString(LOC)}</p>` : ''}
           <button class="btn block" style="margin-top:8px" data-action="invite">${invite ? 'Lag ny kode' : 'Lag kode'}</button>
           <p class="muted small" style="margin-top:12px">Er du under 18 år, bør foresatt være enig før dere deler koden. Du kan fjerne tilgang når som helst.</p>
@@ -5696,8 +5723,8 @@
       const cta = pick === cur ? `<div class="ok-note" style="margin:0"><b>Dette er abonnementet ditt.</b></div>`
         : pick === 'free' ? ''
         : isMod() ? ''
-        : pick === 'pro' || pick === 'topp' ? (isCoach() ? `<p class="muted small" style="text-align:center">${esc(TIER_TEXT[pick])} er for utøvere. Som coach velger du Trener.</p>` : buyBtn(pick, TIER_TEXT[pick]))
-        : isCoach() ? buyBtn('coaching', 'Trener') : '<p class="muted small" style="text-align:center">Trener er for coacher: lag en coach-konto for å følge utøvere. Følger en coach deg med Trener, får du Utøver inkludert.</p>';
+        : pick === 'pro' || pick === 'topp' ? (isCoach() ? `<p class="muted small" style="text-align:center">${esc(TIER_TEXT[pick])} ${esc(tr("er for utøvere."))} ${esc(tr("Som trener velger du abonnementet Trener."))}</p>` : buyBtn(pick, TIER_TEXT[pick]))
+        : isCoach() ? buyBtn('coaching', 'Trener') : '<p class="muted small" style="text-align:center">Trener er for trenere: lag en trenerkonto for å følge utøvere. Følger en trener deg med Trener, får du Utøver inkludert.</p>';
       const via = me && me.proVia ? `<div class="ok-note"><b>Utøver er inkludert</b> fordi ${esc(me.proVia)} følger deg med Trener.</div>` : '';
       const status = isMod() ? 'Du er moderator: alle funksjoner er inkludert, uten abonnement.'
         : cur === 'coaching' ? `Trener gjelder til ${esc(until(me.coachingUntil))}. Fornyes automatisk til du avslutter.`
@@ -5748,7 +5775,7 @@
         ${shown}
         <section class="card"><div class="grid2" style="margin:0">
           <div><div class="muted small">Brukere</div><b style="font-size:22px">${count(() => true)}</b></div>
-          <div><div class="muted small">Coacher</div><b style="font-size:22px">${count((u) => u.role === 'coach')}</b></div>
+          <div><div class="muted small">Trenere</div><b style="font-size:22px">${count((u) => u.role === 'coach')}</b></div>
           <div><div class="muted small">Utøver</div><b style="font-size:22px">${count((u) => u.tier === 'pro')}</b></div>
           <div><div class="muted small">Topp</div><b style="font-size:22px">${count((u) => u.tier === 'topp')}</b></div>
           <div><div class="muted small">Trener</div><b style="font-size:22px">${count((u) => u.tier === 'coaching')}</b></div></div></section>
@@ -6929,13 +6956,13 @@
   function foodGoalSheet() {
     const cg = coachFoodGoal();
     if (cg) {
-      const by = (coachSet.settings && coachSet.settings.byName) || 'coachen';
+      const by = (coachSet.settings && coachSet.settings.byName) || 'treneren';
       return `<div class="fg"><div class="fg-own"><b>${esc(tr('Satt av'))} ${esc(by)}</b></div>
         <div class="fg-card on" style="cursor:default"><div class="fg-num"><b>${fmt(cg.kcal, 0)}</b><span>${esc(tr('kcal per dag i snitt'))}</span></div>
           <div class="fg-mac">${cg.prot ? `<span><b>${cg.prot} g</b> ${esc(tr('protein'))}</span>` : ''}${cg.carb ? `<span><b>${cg.carb} g</b> ${esc(tr('karbo'))}</span>` : ''}${cg.fat ? `<span><b>${cg.fat} g</b> ${esc(tr('fett'))}</span>` : ''}</div>
           ${cg.note ? `<p>${esc(cg.note)}</p>` : ''}</div>
-        <p class="muted small">${esc(tr('Tallene er et snitt. Du får mer på treningsdager og mindre på hviledager. Snakk med coachen om du vil endre målet.'))}</p>
-        <button type="button" class="btn block ghost" data-action="chat-coach">${esc(tr('Send melding til coachen'))}</button></div>`;
+        <p class="muted small">${esc(tr('Tallene er et snitt. Du får mer på treningsdager og mindre på hviledager. Snakk med treneren om du vil endre målet.'))}</p>
+        <button type="button" class="btn block ghost" data-action="chat-coach">${esc(tr('Send melding til treneren'))}</button></div>`;
     }
     const w = latestWeight();
     const sug = Food.need();
@@ -7538,7 +7565,7 @@
       <div class="vp-tabs" role="tablist">${VP_TABS.map(([k, l]) => `<button type="button" role="tab" data-action="vp-tab" data-id="${k}" aria-selected="${VP.tab === k}">${esc(tr(l))}</button>`).join('')}</div>
       <div class="vp-panel" role="tabpanel">${body}</div>
       <button type="button" class="btn block" data-action="vp-apply">${esc(tr(coach ? 'Lagre mål og dato' : 'Bruk planen'))}</button>
-      ${coach ? `<p class="muted small" style="margin:6px 0 0">${esc(tr('Coachen setter dagsmålet ditt. Planen lagrer målvekt og dato, og coachen ser den.'))}</p>` : ''}`;
+      ${coach ? `<p class="muted small" style="margin:6px 0 0">${esc(tr('Treneren setter dagsmålet ditt. Planen lagrer målvekt og dato, og treneren ser den.'))}</p>` : ''}`;
   }
   function vpCardHtml(wp) {
     const on = wp && wp.date >= today();
@@ -8304,7 +8331,7 @@
   // ---------- Kartlegging ----------
   // Første gang utøveren logger inn (etter introduksjonen): seks korte deler med enkle spørsmål om hode og hverdag,
   // kropp, mat og mage, hormoner, søvn og energi. Svarene lagres i utøverens data, gir råd her i appen og
-  // vises for coachen når dere er koblet. Kvinner kan velge å dele syklusen med coachen til slutt.
+  // vises for treneren når dere er koblet. Kvinner kan velge å dele syklusen med treneren til slutt.
   const LEVEL = { ok: ['Bra', 'ok'], gul: ['Følg med', 'warn'], rod: ['Ta tak i', 'bad'] };
   const levelPill = (l) => l ? `<span class="pill ${LEVEL[l][1]}">${esc(LEVEL[l][0])}</span>` : '<span class="pill">Ikke svart</span>';
   const profileDone = () => !!(state.profile && state.profile.at);
@@ -8470,7 +8497,7 @@
           ${this.ringHtml(sum)}
           <div class="kq-unlock">${[['scale', 'Kalorimålet er justert etter formen din'], ['calendar', 'Ukeplanen vet hvor hardt du tåler'], ['sun', 'Sjekk inn i morgen tidlig og få din første dagsform']].map(([g, t], j) => `<div style="--j:${j}"><span class="kq-ic">${glyph(g)}</span><span>${esc(tr(t))}</span></div>`).join('')}</div>
           ${this.sex === 'kvinne' ? `<label class="checkrow kart-share"><input type="checkbox" name="kart-share" ${this.share ? 'checked' : ''}>
-            <span><b>Del syklusen med coachen min</b><small class="muted">Coachen ser fase, syklusdag og når neste mens kommer, så treningen kan tilpasses. Symptomer deles aldri. Kan slås av når som helst.</small></span></label>` : ''}
+            <span><b>Del syklusen med treneren min</b><small class="muted">Treneren ser fase, syklusdag og når neste mens kommer, så treningen kan tilpasses. Symptomer deles aldri. Kan slås av når som helst.</small></span></label>` : ''}
           <p class="small muted">${esc(tr('Vil du at rådene skal treffe enda bedre, kan du svare på flere spørsmål om hvert område under Oppfølging → Kartlegging. Dette er ikke en diagnose.'))}</p>
         </div>`;
       }
@@ -8562,8 +8589,8 @@
           <div class="kart-sum">${sum.domains.map((x) => `<div class="kart-row"><span>${esc(x.label)}</span>${levelPill(x.level)}</div>`).join('')}</div>
           ${focusListHtml(this.focus)}
           ${this.sex === 'kvinne' ? `<label class="checkrow kart-share"><input type="checkbox" name="kart-share" ${this.share ? 'checked' : ''}>
-            <span><b>Del syklusen med coachen min</b><small class="muted">Coachen ser fase, syklusdag og når neste mens kommer, så treningen kan tilpasses. Symptomer deles aldri. Kan slås av når som helst.</small></span></label>` : ''}
-          <p class="small muted">Coachen din ser vurderingen når dere er koblet, så hen kan hjelpe deg bedre. Dette er ikke en diagnose. Er du bekymret for noe, snakk med lege eller helsesykepleier.</p>
+            <span><b>Del syklusen med treneren min</b><small class="muted">Treneren ser fase, syklusdag og når neste mens kommer, så treningen kan tilpasses. Symptomer deles aldri. Kan slås av når som helst.</small></span></label>` : ''}
+          <p class="small muted">Treneren din ser vurderingen når dere er koblet, så hen kan hjelpe deg bedre. Dette er ikke en diagnose. Er du bekymret for noe, snakk med lege eller helsesykepleier.</p>
         </div>`;
       }
       const last = i === n - 1 || !!this.only;
@@ -8764,11 +8791,11 @@
       <section class="card kart-dom kart-fokus"><div class="row"><h3 style="margin:0">${esc(tr('Planlegging'))}</h3><button type="button" class="linkbtn" data-action="kart-fokus">${esc(tr('Endre'))}</button></div>
         ${focusListHtml(state.profile.focus) || `<p class="small" style="margin:8px 0 0">${esc(tr('Ingen områder valgt. Velg hva du vil styrke og hvilke skader du har hatt, så legger ukeplanen inn forebygging.'))}</p>`}</section>
       <button class="btn block" data-action="kart-start" style="margin-top:8px">Endre svarene</button>
-      ${state.athlete.sex === 'kvinne' ? `<div class="list" style="margin-top:14px"><label class="setting"><span>Del syklusen med coachen min</span><input type="checkbox" class="switch" data-cycle-share ${state.athlete.cycleShare ? 'checked' : ''}></label></div>` : ''}
-      <p class="muted small" style="margin-top:14px">Coachen din ser vurderingen når dere er koblet. Dette er ikke en diagnose. Er du bekymret for noe, snakk med lege eller helsesykepleier.</p>`;
+      ${state.athlete.sex === 'kvinne' ? `<div class="list" style="margin-top:14px"><label class="setting"><span>Del syklusen med treneren min</span><input type="checkbox" class="switch" data-cycle-share ${state.athlete.cycleShare ? 'checked' : ''}></label></div>` : ''}
+      <p class="muted small" style="margin-top:14px">Treneren din ser vurderingen når dere er koblet. Dette er ikke en diagnose. Er du bekymret for noe, snakk med lege eller helsesykepleier.</p>`;
   }
 
-  // Til utøverprofilen hos coachen.
+  // Til utøverprofilen hos treneren.
   function coachProfileHtml(s, ref) {
     const p = s.profile;
     if (!p) return `<h2>Kartlegging</h2><section class="card"><p class="muted small" style="margin:0">Utøveren har ikke svart på kartleggingen ennå.</p></section>`;
@@ -8800,7 +8827,7 @@
 
   // ---------- Introduksjon ----------
   // Vises første gang en ny konto logger inn: noen korte skjermer om hvordan appen virker.
-  // Kan åpnes igjen fra Mer → Se introduksjonen. Utøvere og coacher får hver sin versjon.
+  // Kan åpnes igjen fra Mer → Se introduksjonen. Utøvere og trenere får hver sin versjon.
   const INTRO_ICON = {
     hei: '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>',
     logg: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
@@ -8826,8 +8853,8 @@
       const pro = unlocked() ? '' : ' <span class="pill pro">Utøver</span>';
       if (isFollower()) {
         return [
-          { ic: 'hei', t: 'Velkommen, coach', p: 'Tenata gjør det enkelt å følge utøverne dine 1:1: se hvordan de har det, lag planer og skriv sammen. Her er det viktigste på ett minutt.' },
-          { ic: 'kode', t: 'Legg til en utøver', p: 'Utøveren lager en kode under Oppfølging → Coach og tilgang. Du skriver inn koden, og utøveren godkjenner deg. Ingen ser noe uten at utøveren sier ja.' },
+          { ic: 'hei', t: 'Velkommen, trener', p: 'Tenata gjør det enkelt å følge utøverne dine 1:1: se hvordan de har det, lag planer og skriv sammen. Her er det viktigste på ett minutt.' },
+          { ic: 'kode', t: 'Legg til en utøver', p: 'Utøveren lager en kode under Oppfølging → Trener og tilgang. Du skriver inn koden, og utøveren godkjenner deg. Ingen ser noe uten at utøveren sier ja.' },
           { ic: 'lys', t: 'Hvem trenger deg i dag?', p: 'Oversikten sorterer utøverne for deg. Rødt: trenger hvile. Gult: følg med. Grønt: klar for trening. Du ser også hvem som ikke har sjekket inn.' },
           { ic: 'profil', t: 'Utøverprofilen', p: 'Trykk på en utøver for å se dagsformen forklart i klartekst, dagens innsjekk, de siste 14 dagene, skader og mål.' },
           { ic: 'folg', t: 'Chat og tilbakemelding', p: 'Trykk Svar eller Kommenter ved en innsjekk, økt eller skade, så havner det rett i chatten. Med ett trykk kan du minne om innsjekken.' },
@@ -9094,15 +9121,15 @@
       })();
       return this.loadingThreads;
     },
-    // Kortet øverst på Oppfølging (utøver): samtalen med coachen, eller hvordan man får en.
+    // Kortet øverst på Oppfølging (utøver): samtalen med treneren, eller hvordan man får en.
     cardHtml() {
       if (this.threads == null) { this.loadThreads().then(() => { if (tab === 'innsjekk' && !sub) render(); }); return ''; }
       const list = this.threads.filter((t) => t.role === 'coach');
       if (!list.length) {
         return `<button class="card tap coach-cta" data-sub="folgere"><span class="avatar ghost">＋</span>
-          <span style="flex:1;min-width:0"><b>Har du en coach?</b><span class="muted small">Del en kode, så kan dere chatte og følge opp her.</span></span><span class="chev">›</span></button>`;
+          <span style="flex:1;min-width:0"><b>Har du en trener?</b><span class="muted small">Del en kode, så kan dere chatte og følge opp her.</span></span><span class="chev">›</span></button>`;
       }
-      return list.map((t) => this.rowHtml(t, 'Coach')).join('');
+      return list.map((t) => this.rowHtml(t, 'Trener')).join('');
     },
     // På Hjem: bare når det finnes uleste meldinger.
     homeHtml() {
@@ -9365,12 +9392,12 @@
       <section class="card" style="padding:14px"><h3 style="margin:0 0 10px">Rolle</h3>
         <div class="seg" role="group" aria-label="Rolle" style="margin:0">
           <button type="button" data-action="admin-role" data-id="${esc(u.id)}" data-role="utover" aria-pressed="${u.role !== 'coach'}">Utøver</button>
-          <button type="button" data-action="admin-role" data-id="${esc(u.id)}" data-role="coach" aria-pressed="${u.role === 'coach'}">Coach</button></div>
+          <button type="button" data-action="admin-role" data-id="${esc(u.id)}" data-role="coach" aria-pressed="${u.role === 'coach'}">Trener</button></div>
         <div class="setting" style="cursor:default;padding:12px 0 0"><span>Moderator<br><span class="muted small">Alle funksjoner, kan gi tilgang til andre</span></span>
           ${u.fixedModerator ? '<span class="pill">Fast</span>' : self ? '<span class="pill">Deg</span>'
             : `<button type="button" class="btn small ${u.moderator ? 'danger' : 'ghost'}" data-action="admin-mod" data-id="${esc(u.id)}" data-on="${u.moderator ? '0' : '1'}">${u.moderator ? 'Fjern' : 'Gjør til moderator'}</button>`}</div></section>
       ${plan('pro', 'Utøver', 'Dagsform, trender, progresjon og AI-vurdering.')}
-      ${plan('topp', 'Toppidrettsutøver', 'Alt i Utøver, pluss videohopp, 3D-anatomi, mønstre og full AI-coach.')}
+      ${plan('topp', 'Toppidrettsutøver', 'Alt i Utøver, pluss videohopp, 3D-anatomi, mønstre og full AI-trener.')}
       ${plan('coaching', 'Trener', 'Alt, og personlig oppfølging av utøvere. Utøverne treneren følger får Utøver inkludert.')}
       ${self ? '' : `<button type="button" class="btn block ghost" data-action="admin-reset" data-id="${esc(u.id)}" data-name="${esc(u.name)}">Nullstill passord</button>`}`;
   }
@@ -9524,7 +9551,7 @@
   }
   function cycleNow() { return cycleOn() && !menoOn() ? PC.cycleInfo(state.periods, today(), { cycleLen: state.athlete.cycleLen, periodLen: state.athlete.periodLen }) : null; }
 
-  // ---------- AI-coach (Claude på serveren) ----------
+  // ---------- AI-trener (Claude på serveren) ----------
   // Nivå fra serveren: 'full' (Toppidrettsutøver, Trener og utøvere med coach), 'tracking' (Utøver: bare vurdering), 'none' (Gratis).
   // Vurderingen regnes alltid ut lokalt (PC.assessAthlete). AI-rådene hentes på toppen, høyst hver 6. time automatisk.
   const AI_INS_KEY = 'pc.ai.ins';
@@ -9563,7 +9590,7 @@
       q = String(q || '').trim();
       if (this.level() !== 'full') { toast(this.level() === 'tracking' ? 'AI-søk er med i Toppidrettsutøver. Utøver har AI-vurdering av kosthold og restitusjon.' : 'AI-søk er med i Toppidrettsutøver', true); return; }
       if (q.length < 2) { toast('Skriv hva du leter etter først', true); return; }
-      if (!this.ready()) { toast('AI-coachen er ikke satt opp ennå', true); return; }
+      if (!this.ready()) { toast('AI-treneren er ikke satt opp ennå', true); return; }
       if (scope !== 'food') await Ex.load().catch(() => {});
       if (this.ask[scope] && this.ask[scope].loading) return;
       const gen = this.gen;
@@ -9590,13 +9617,13 @@
         <p>${esc(m.tip)}</p>${ai && ai.markers[m.k] && m.status !== 'unknown' ? `<p class="ai-tip"><span class="ai-mark">${glyph('spark')}</span> ${esc(ai.markers[m.k])}</p>` : ''}</details>`).join('');
     let foot = '';
     if (lvl === 'none') foot = `<button class="ai-lock" data-go="mer" data-sub="pro"><span class="ai-mark">${glyph('spark')}</span> ${esc(tr('Personlige AI-råd er med i Utøver og Toppidrettsutøver'))}</button>`;
-    else if (!AI.ready()) foot = `<p class="muted small">${esc(tr('AI-coachen er ikke satt opp på serveren ennå. Rådene over er appens egne.'))}</p>`;
+    else if (!AI.ready()) foot = `<p class="muted small">${esc(tr('AI-treneren er ikke satt opp på serveren ennå. Rådene over er appens egne.'))}</p>`;
     else {
-      const status = AI.loading ? tr('AI-coachen ser på tallene…') : AI.err ? AI.err : ai ? `${tr('AI-råd oppdatert')} ${new Date(c.at).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}` : tr('Personlige råd fra AI-coachen');
+      const status = AI.loading ? tr('AI-treneren ser på tallene…') : AI.err ? AI.err : ai ? `${tr('AI-råd oppdatert')} ${new Date(c.at).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}` : tr('Personlige råd fra AI-treneren');
       foot = `<div class="as-foot"><span class="muted small">${esc(status)}</span>
         <button class="back small" data-action="ai-refresh" ${AI.loading ? 'disabled' : ''}>${ai ? esc(tr('Oppdater')) : glyph('spark', 'inl') + ' ' + esc(tr('Få AI-råd'))}</button></div>`;
     }
-    const askBox = lvl === 'full' && AI.ready() ? `<div class="ai-ask"><input type="search" id="ai-q-all" placeholder="${esc(tr('Spør AI-coachen om trening, mat eller restitusjon'))}" enterkeyhint="send" maxlength="300" value="${esc((AI.ask.all && AI.ask.all.q) || '')}">
+    const askBox = lvl === 'full' && AI.ready() ? `<div class="ai-ask"><input type="search" id="ai-q-all" placeholder="${esc(tr('Spør AI-treneren om trening, mat eller restitusjon'))}" enterkeyhint="send" maxlength="300" value="${esc((AI.ask.all && AI.ask.all.q) || '')}">
         <button class="btn small" data-action="ai-ask" data-scope="all" aria-label="${esc(tr('Spør'))}">${glyph('spark')}</button></div><div id="ai-all">${aiResultHtml('all')}</div>` : '';
     return `<section class="card assess" id="assess">
       <div class="as-head"><h3>${esc(tr('Helhetsvurdering'))}</h3><span class="muted small">${esc(tr('siste 7 dager'))}</span></div>
@@ -9615,7 +9642,7 @@
   function aiResultHtml(scope) {
     const st = AI.ask[scope];
     if (!st) return '';
-    if (st.loading) return `<p class="muted small ai-wait"><span class="ai-mark">${glyph('spark')}</span> ${esc(tr('AI-coachen tenker…'))}</p>`;
+    if (st.loading) return `<p class="muted small ai-wait"><span class="ai-mark">${glyph('spark')}</span> ${esc(tr('AI-treneren tenker…'))}</p>`;
     if (st.err) return `<p class="small danger-t">${esc(st.err)}</p>`;
     const r = st.res || {};
     const L = Ex.lib();
@@ -9737,7 +9764,7 @@
   // ---------- Syklus: oppsett, fase, råd, kalender og symptomer ----------
   // Slås på med et kort oppsett (siste mens, menslengde, sykluslengde). Deretter viser siden fase og råd for
   // trening, kropp, mat og humør, en kalender med logget og forventet mens, og daglig logg av blødning og symptomer.
-  // Syklusdata deles aldri med coacher.
+  // Syklusdata deles aldri med trenere.
   const FLOW = ['Ingen', 'Lett', 'Middels', 'Kraftig'];
   let cycMonth = null;
   const cycleOpts = () => ({ cycleLen: state.athlete.cycleLen, periodLen: state.athlete.periodLen });
@@ -9761,8 +9788,8 @@
         ${ownSelect('hormonal', { nei: 'Nei', piller: 'Ja: p-piller, plaster eller ring', spiral: 'Ja: hormonspiral, p-stav eller sprøyte', '': 'Vil ikke oppgi' }, a.cycleHormonal == null ? 'nei' : a.cycleHormonal)}
         <small>Med hormonell prevensjon er eggløsning og faser mindre forutsigbare. Appen viser da blødning, symptomer og prognose for neste blødning.</small></div>
       <button class="btn block" type="submit">${cycleOn() ? 'Lagre' : 'Start syklusoppfølging'}</button>
-      <label class="checkrow"><input type="checkbox" name="share" value="1" ${a.cycleShare ? 'checked' : ''}> Del syklusen med coachen min</label>
-      <p class="muted small" style="margin-bottom:0">Deler du, ser coachen fase, syklusdag og når neste mens kommer, så treningen kan tilpasses. Symptomer og logg deles aldri. Du kan slå det av når som helst.</p>
+      <label class="checkrow"><input type="checkbox" name="share" value="1" ${a.cycleShare ? 'checked' : ''}> Del syklusen med treneren min</label>
+      <p class="muted small" style="margin-bottom:0">Deler du, ser treneren fase, syklusdag og når neste mens kommer, så treningen kan tilpasses. Symptomer og logg deles aldri. Du kan slå det av når som helst.</p>
       <button type="button" class="btn ghost block" style="margin-top:12px" data-open-sheet="meno-setup">Har du ikke mens lenger? Velg overgangsalder</button></form>`;
   }
 
@@ -9865,8 +9892,8 @@
       <div class="field"><span>Bruker du hormonbehandling (østrogen)?</span>
         ${ownSelect('hrt', { nei: tr('Nei'), ja: tr('Ja: tabletter, plaster, gel eller spray'), '': tr('Vil ikke oppgi') }, a.menoHrt == null ? 'nei' : a.menoHrt)}</div>
       <button class="btn block" type="submit">${menoOn() ? 'Lagre' : 'Start'}</button>
-      <label class="checkrow"><input type="checkbox" name="share" value="1" ${a.cycleShare ? 'checked' : ''}> Del med coachen min</label>
-      <p class="muted small" style="margin-bottom:0">Deler du, ser coachen at du er i eller etter overgangsalderen, og hva det betyr for treningen. Symptomer deles aldri.</p></form>`;
+      <label class="checkrow"><input type="checkbox" name="share" value="1" ${a.cycleShare ? 'checked' : ''}> Del med treneren min</label>
+      <p class="muted small" style="margin-bottom:0">Deler du, ser treneren at du er i eller etter overgangsalderen, og hva det betyr for treningen. Symptomer deles aldri.</p></form>`;
   }
   function menoLogHtml(d) {
     const L = (state.menoLog || {})[d] || { sym: [] };
@@ -9904,10 +9931,10 @@
         : '<p class="muted small" style="margin:0">Logg symptomer noen dager, så får du råd for det som går igjen.</p>'}</section>
       <div class="list" style="margin-top:18px">
         <button class="setting" data-open-sheet="meno-setup"><span>Endre oppsett</span><span>›</span></button>
-        <label class="setting"><span>Del med coachen min</span><input type="checkbox" class="switch" data-cycle-share ${a.cycleShare ? 'checked' : ''}></label>
+        <label class="setting"><span>Del med treneren min</span><input type="checkbox" class="switch" data-cycle-share ${a.cycleShare ? 'checked' : ''}></label>
         <button class="setting" data-open-sheet="cycle-setup"><span>Har mens igjen? Bytt til syklus</span><span>›</span></button>
         <button class="setting" data-action="cycle-off" style="color:var(--red)"><span>Slå av</span><span></span></button></div>
-      <p class="muted small" style="margin-top:12px">${a.cycleShare ? 'Coachen din ser at du er i eller etter overgangsalderen, og råd for treningen. Symptomer deles ikke.' : 'Dette deles ikke med coacher.'} Rådene er generelle og erstatter ikke lege.</p>`;
+      <p class="muted small" style="margin-top:12px">${a.cycleShare ? 'Treneren din ser at du er i eller etter overgangsalderen, og råd for treningen. Symptomer deles ikke.' : 'Dette deles ikke med trenere.'} Rådene er generelle og erstatter ikke lege.</p>`;
   }
 
   function viewSyklus() {
@@ -9950,9 +9977,9 @@
         <button class="btn small ghost" data-action="cycle-del" data-id="${esc(x.start)}" aria-label="Slett">✕</button></div>`).join('')}</div>` : ''}
       <div class="list" style="margin-top:18px">
         <button class="setting" data-open-sheet="cycle-setup"><span>Endre syklusoppsett</span><span>›</span></button>
-        <label class="setting"><span>Del syklusen med coachen min</span><input type="checkbox" class="switch" data-cycle-share ${state.athlete.cycleShare ? 'checked' : ''}></label>
+        <label class="setting"><span>Del syklusen med treneren min</span><input type="checkbox" class="switch" data-cycle-share ${state.athlete.cycleShare ? 'checked' : ''}></label>
         <button class="setting" data-action="cycle-off" style="color:var(--red)"><span>Slå av syklusoppfølging</span><span></span></button></div>
-      <p class="muted small" style="margin-top:12px">${state.athlete.cycleShare ? 'Coachen din ser fase, syklusdag og når neste mens kommer. Symptomer og logg deles ikke.' : 'Syklusen deles ikke med coacher.'} Appen er ikke prevensjon og ikke et medisinsk verktøy.</p>`;
+      <p class="muted small" style="margin-top:12px">${state.athlete.cycleShare ? 'Treneren din ser fase, syklusdag og når neste mens kommer. Symptomer og logg deles ikke.' : 'Syklusen deles ikke med trenere.'} Appen er ikke prevensjon og ikke et medisinsk verktøy.</p>`;
   }
 
   // Logger blødning for en dag. Første blødning som ikke hører til en logget mens, starter en ny.
@@ -10956,18 +10983,18 @@
       title = { msg: 'Send melding til', plan: 'Lag eller endre plan for', 'plan-next': 'Planlegg neste uke for', uke: 'Ukevurdering for', mnd: 'Månedsvurdering for', juster: 'Juster for' }[extra] || 'Velg utøver';
       body = coachPickSheet(extra);
     } else if (kind === 'coach-adjust-menu') {
-      const f = Coach.find(extra);
+      const f = Trener.find(extra);
       title = `Juster for ${f && f.summary ? f.summary.name : 'utøver'}`;
       body = coachAdjustMenu(extra);
     } else if (kind === 'coach-adjust') {
       title = { food: 'Kostholdsmål', load: 'Belastning', focus: 'Fokus for perioden', checkins: 'Faste vurderinger' }[extra.sec] || 'Juster';
       body = coachAdjustSheet(extra.id, extra.sec);
     } else if (kind === 'coach-assess') {
-      const f = Coach.find(extra.id);
+      const f = Trener.find(extra.id);
       title = `${extra.kind === 'mnd' ? 'Månedsvurdering' : 'Ukevurdering'}${f && f.summary ? ': ' + f.summary.name : ''}`;
       body = coachAssessSheet(extra.id, extra.kind, extra.period);
     } else if (kind === 'coach-assess-list') {
-      title = 'Vurderinger fra coachen';
+      title = 'Vurderinger fra treneren';
       body = (coachSet && coachSet.assessments || []).map((a) => assessmentHtml(a, false)).join('') || '<div class="empty">Ingen vurderinger ennå.</div>';
     } else if (kind === 'chats') {
       title = 'Meldinger';
@@ -11020,7 +11047,7 @@
     if (s.photo) prunePhotos();
     touch();
     if (isFollower()) return;
-    // Faktisk tid og innsats inn i planen der utøveren selv eier punktet (coachens punkter krysses bare av).
+    // Faktisk tid og innsats inn i planen der utøveren selv eier punktet (trenerens punkter krysses bare av).
     const done = (id) => { const x = Plan.find(id); const own = Plan.local() || !x || Plan.mine(x);
       return Plan.update(id, Object.assign({ done: true, sessionId: s.id }, own && x ? { minutes: s.minutes, rpe: s.rpe } : {})); };
     const p = planId ? done(planId)
@@ -11370,7 +11397,7 @@
       } else {
         patch = { checkins: { weekly: fd.get('weekly') === 'on', monthly: fd.get('monthly') === 'on' } };
       }
-      await Coach.saveSettings(id, patch);
+      await Trener.saveSettings(id, patch);
       return ['Lagret. Utøveren får beskjed.'];
     },
     async 'coach-assess'(fd) {
@@ -11381,7 +11408,7 @@
       if (!body.text && !Object.keys(ratings).length) return ['Skriv en vurdering eller gi en karakter', true];
       await api('POST', `/api/athletes/${id}/assessments`, body);
       if (fd.get('setFocus') === 'on' && body.nextFocus) await api('PUT', `/api/athletes/${id}/settings`, { focus: body.nextFocus });
-      await Coach.refresh(id);
+      await Trener.refresh(id);
       return ['Vurderingen er sendt til utøveren'];
     },
     async 'parent-code'(fd) {
@@ -11490,7 +11517,7 @@
     render();
   }
 
-  // Henter utøverne coachen følger. Flere kall samtidig deler samme henting, og listen byttes ut i ett
+  // Henter utøverne treneren følger. Flere kall samtidig deler samme henting, og listen byttes ut i ett
   // stykke når alt er hentet. Før kunne to samtidige hentinger skrive inn i samme liste, så antallet
   // hoppet mens den lastet og samme utøver kunne dukke opp to til fire ganger.
   let followedLoading = null;
@@ -11955,7 +11982,7 @@
     render();
   }
 
-  // Snarveiene for coachen: planlegg uke, vurdering eller justering for én utøver.
+  // Snarveiene for treneren: planlegg uke, vurdering eller justering for én utøver.
   async function coachDo(id, kind) {
     closeSheet();
     if (kind === 'msg') { Chat.openWith(id); return; }
@@ -12058,6 +12085,22 @@
       render(); if (CoachHome.sel) setTimeout(() => { const c = $('.cw'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); return; }
     if (action === 'cs-week') { Plan.week = PC.addDays(Plan.week, Number(btn.dataset.d)); Plan.loadedKey = null; render(); return; }
     if (action === 'coach-adjust-menu') { openSheet('coach-adjust-menu', id); return; }
+    if (action === 'coach-fix') {
+      // S6: treneren legger inn forslagene på sine egne økter hos utøveren (samme regler som utøverens «Juster øktene»).
+      const f = (followed || []).find((x) => x.athleteId === id);
+      const cf = ((f && f.summary && f.summary.conflicts) || []).filter((c) => me && c.by === me.id);
+      let n = 0;
+      for (const c of cf) {
+        const patch = { rpe: c.rpe };
+        if (c.minutes) patch.minutes = c.minutes;
+        try { await api('PATCH', `/api/athletes/${encodeURIComponent(id)}/plan/${encodeURIComponent(c.id)}`, patch); n++; } catch (e) { toast(e.message || tr('Noe gikk galt'), true); break; }
+      }
+      if (f && f.summary) f.summary.conflicts = (f.summary.conflicts || []).filter((c) => !(me && c.by === me.id));
+      Plan.loadedKey = null;
+      toast(`${n} ${tr(n === 1 ? 'økt justert' : 'økter justert')}`);
+      loadFollowed().then(render).catch(render);
+      return;
+    }
     if (action === 'coach-adjust') { openSheet('coach-adjust', { id, sec: btn.dataset.kind }); return; }
     if (action === 'coach-assess') { openSheet('coach-assess', { id, kind: btn.dataset.kind, period: btn.dataset.period }); return; }
     if (action === 'coach-kcal') {
@@ -12069,19 +12112,19 @@
     if (action === 'coach-set-clear') {
       const key = { food: 'foodGoal', load: 'load', focus: 'focus' }[btn.dataset.kind];
       btn.disabled = true;
-      try { await Coach.saveSettings(id, { [key]: null }); toast('Fjernet'); closeSheet(); render(); } catch (err) { toast(err.message, true); btn.disabled = false; }
+      try { await Trener.saveSettings(id, { [key]: null }); toast('Fjernet'); closeSheet(); render(); } catch (err) { toast(err.message, true); btn.disabled = false; }
       return;
     }
     if (action === 'coach-assess-del') {
       if (!confirm('Slette vurderingen?')) return;
-      try { await api('DELETE', `/api/athletes/${id}/assessments/${btn.dataset.kind}`); await Coach.refresh(id); toast('Slettet'); render(); } catch (err) { toast(err.message, true); }
+      try { await api('DELETE', `/api/athletes/${id}/assessments/${btn.dataset.kind}`); await Trener.refresh(id); toast('Slettet'); render(); } catch (err) { toast(err.message, true); }
       return;
     }
     if (action === 'chat-coach') { closeSheet(); tab = 'innsjekk'; sub = null; render(); return; }
     if (action === 'athlete-open') { openAthlete(id); return; }
     if (action === 'chat-athlete') { Chat.openWith(id); return; }
     if (action === 'coach-body-focus') {
-      try { await Coach.saveSettings(id, { focus: btn.dataset.label }); toast(tr('Fokus er satt og vises hos utøveren')); render(); } catch (err) { toast(err.message, true); }
+      try { await Trener.saveSettings(id, { focus: btn.dataset.label }); toast(tr('Fokus er satt og vises hos utøveren')); render(); } catch (err) { toast(err.message, true); }
       return;
     }
     if (action === 'chat-ref') { Chat.openWith(id, { ref: { kind: btn.dataset.kind, label: btn.dataset.label } }); return; }
@@ -12620,7 +12663,7 @@
           toast(`${TIER_TEXT[btn.dataset.plan]} ${Number(btn.dataset.days) ? 'gitt' : 'fjernet'}`);
         } else if (action === 'admin-role') {
           await api('POST', `/api/admin/users/${id}/role`, { role: btn.dataset.role });
-          toast(btn.dataset.role === 'coach' ? 'Rolle: coach' : 'Rolle: utøver');
+          toast(btn.dataset.role === 'coach' ? 'Rolle: trener' : 'Rolle: utøver');
         } else {
           const on = btn.dataset.on === '1';
           if (!confirm(on ? 'Gjøre denne brukeren til moderator? De får alle funksjoner og kan gi tilgang til andre.' : 'Fjerne som moderator?')) return;
@@ -13155,7 +13198,7 @@
     if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-cycle-share')) {
       state.athlete.cycleShare = e.target.checked;
       touch();
-      toast(e.target.checked ? 'Syklusen deles med coachen din' : 'Syklusen deles ikke lenger');
+      toast(e.target.checked ? 'Syklusen deles med treneren din' : 'Syklusen deles ikke lenger');
       render();
       return;
     }

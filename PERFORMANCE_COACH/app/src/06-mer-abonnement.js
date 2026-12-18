@@ -35,7 +35,7 @@
       <section class="card" style="padding:6px 16px">
         ${isMod() ? `<div class="setting" style="cursor:default"><span>Visning</span><span class="seg" role="group" aria-label="Velg visning" style="margin:0;min-width:170px">
           <button type="button" data-mod-view="utover" aria-pressed="${modView() === 'utover'}">Utøver</button>
-          <button type="button" data-mod-view="coach" aria-pressed="${modView() === 'coach'}">Coach</button></span></div>` : ''}
+          <button type="button" data-mod-view="coach" aria-pressed="${modView() === 'coach'}">Trener</button></span></div>` : ''}
         <div class="setting" style="cursor:default"><span>Språk</span>${langSelect(' class="lang-select"')}</div>
         <div class="setting" style="cursor:default"><span>Utseende</span><span class="seg seg3" role="group" aria-label="Utseende">
           ${[['system', 'System'], ['light', 'Lys'], ['dark', 'Mørk']].map(([k, l]) => `<button type="button" data-theme-set="${k}" aria-pressed="${themePref() === k}">${l}</button>`).join('')}</span></div>
@@ -56,7 +56,7 @@
         ${row('om', 'Om modellen og kilder')}
         <a class="setting" href="personvern.html" target="_blank" rel="noopener"><span>Personvern og vilkår</span><span>›</span></a>
       </section>
-      <p class="muted small" style="text-align:center;margin-top:16px">${isFollower() ? 'Utøvere, chat og tilgang finner du under Oppfølging.' : 'Innsjekk, mål, tester, syklus og coach finner du under Oppfølging.'}</p>
+      <p class="muted small" style="text-align:center;margin-top:16px">${isFollower() ? 'Utøvere, chat og tilgang finner du under Oppfølging.' : 'Innsjekk, mål, tester, syklus og trener finner du under Oppfølging.'}</p>
       <p class="muted small" style="text-align:center;margin-top:4px;opacity:.6">Versjon ${APP_VERSION}</p>`;
   }
 
@@ -71,25 +71,25 @@
     free: {
       who: 'For deg som vil logge', tag: 'Logg alt du gjør. Alt lagres og vises i planen og i ernæringsmåleren, men appen regner ikke på det for deg.',
       groups: [['Med i Gratis', ['Logg økter med type, tid og hvor hardt det var (RPE)', 'Opptak av økt med live puls og pulssoner over Bluetooth', 'Matdagbok med matvaresøk, strekkodeskanner og ernæringsmåler', 'Daglig innsjekk, vekt og tester lagres', 'Ukeplan som lagres og synkes mellom enhetene']]],
-      locked: ['Dagsform, trafikklys og dagens råd', 'Trender, belastning og progresjon over tid', 'AI-coach og klokker', 'Avansert analyse for toppidrett'],
+      locked: ['Dagsform, trafikklys og dagens råd', 'Trender, belastning og progresjon over tid', 'AI-trener og klokker', 'Avansert analyse for toppidrett'],
     },
     pro: {
       who: 'For deg som trener selv', tag: 'Appen regner på alt du logger: dagsform, trender, belastning og progresjon, koblet til klokka di.',
       groups: [
         ['Alt i Gratis, pluss', ['Dagsform 0–100 med trafikklys og dagens råd', 'Belastning og belastningsforhold (ACWR)', 'Trender over 14 dager, tester og progresjon med grafer']],
         ['Oppfølging over tid', ['Mål og progresjon med smertelogg', 'Vekt og kroppssammensetning med vektplan', 'Ukeoppfølging med vurdering og historikk', 'Syklus: fase, råd, kalender, prognose og symptomer', 'Ukesmaler og kopiering av planen']],
-        ['Koblet sammen', ['Apple Helse, Health Connect og alle klokker: Garmin, Polar, Samsung, Huawei, Suunto, Coros, Fitbit og flere', 'Strava og Whoop', 'AI-coach: helhetsvurdering av restitusjon, kosthold og aktivitet', 'Chat med coachen din, og coachen kan følge deg']],
+        ['Koblet sammen', ['Apple Helse, Health Connect og alle klokker: Garmin, Polar, Samsung, Huawei, Suunto, Coros, Fitbit og flere', 'Strava og Whoop', 'AI-trener: helhetsvurdering av restitusjon, kosthold og aktivitet', 'Chat med treneren din, og treneren kan følge deg']],
       ],
     },
     topp: {
       who: 'For deg som satser', tag: 'Alt i Utøver, pluss analysene toppidrettsutøvere bruker for å styre treningen.',
       groups: [
         ['Alt i Utøver, pluss', ['Hopphøyde målt med video fra mobilen', '3D-anatomi: hvilke muskler som er trent, hva som henger etter og hvor skadene sitter', 'Mønstre appen finner i dine data: søvn, form, kosthold og hvordan øktene kjennes']],
-        ['Mer AI', ['Full AI-coach med spørsmål og søk', 'Dobbelt så mange AI-vurderinger per dag']],
+        ['Mer AI', ['Full AI-trener med spørsmål og søk', 'Dobbelt så mange AI-vurderinger per dag']],
       ],
     },
     coaching: {
-      who: 'For trenere og coacher', tag: 'Personlig 1:1-oppfølging av så mange utøvere du vil, med chat, planer og full oversikt.',
+      who: 'For trenere og trenere', tag: 'Personlig 1:1-oppfølging av så mange utøvere du vil, med chat, planer og full oversikt.',
       groups: [
         ['Alt i Toppidrettsutøver, pluss', ['Følg så mange utøvere du vil', 'Utøverne dine får Utøver inkludert']],
         ['Oversikt', ['Lagoversikt sortert etter hvem som trenger deg nå', 'Utøverprofil: dagsform forklart i klartekst, dagens innsjekk, 14-dagers trend, belastning, skader, mål og ukeoppfølging', 'Varsler ved rødt lys, nye notater i innsjekken, fullførte økter og kommentarer']],
@@ -109,7 +109,7 @@
     ['Trender, belastning og progresjon', false, true, true, true],
     ['Mål, skader, vekt og syklus', false, true, true, true],
     ['Klokker, Strava og Whoop', false, true, true, true],
-    ['AI-coach', false, 'Vurdering', 'Full', 'Full'],
+    ['AI-trener', false, 'Vurdering', 'Full', 'Full'],
     ['Toppidrett'],
     ['Videohopp og 3D-anatomi', false, false, true, true],
     ['Mønstre i dine data', false, false, true, true],
@@ -257,7 +257,7 @@
           <section class="card uk-q"><b>${esc(tr('Hva stemmer for uka?'))}</b><small class="muted">${esc(tr('Trykk på det som passer. Velg så mange du vil.'))}</small>
             ${WEEK_TAGS.map(([grp, list]) => `<div class="uk-grp"><small>${esc(tr(grp))}</small><div class="uk-chips">${list.map(([k, l, neg]) => `<label class="uk-chip${neg ? ' neg' : ''}"><input type="checkbox" name="tag" value="${k}"${(existing.tags || []).includes(k) ? ' checked' : ''}><span>${esc(tr(l))}</span></label>`).join('')}</div></div>`).join('')}</section>
           <section class="card uk-q">${T.map(([k, l, ph]) => `<label class="uk-t"><b>${esc(tr(l))}</b><textarea name="${k}" rows="2" placeholder="${esc(tr(ph))}">${esc(existing[k] || '')}</textarea></label>`).join('')}</section>
-          ${existing.coachNote ? `<section class="card uk-coach"><small>${esc(tr('Fra coachen'))}</small><p>${esc(existing.coachNote)}</p></section>` : ''}
+          ${existing.coachNote ? `<section class="card uk-coach"><small>${esc(tr('Fra treneren'))}</small><p>${esc(existing.coachNote)}</p></section>` : ''}
           <input type="hidden" name="coachNote" value="${esc(existing.coachNote || '')}">
           <input type="hidden" name="weekStart" value="${esc(weekStart)}">
           <button class="btn block nf-go" type="submit">${esc(tr(existing.id ? 'Oppdater uka' : 'Lagre uka'))}</button>
@@ -269,7 +269,7 @@
           ${r.highlights ? `<p class="small"><b>${esc(tr('Det beste'))}:</b> ${esc(r.highlights)}</p>` : ''}
           ${r.problems ? `<p class="small"><b>${esc(tr('Vanskelig'))}:</b> ${esc(r.problems)}</p>` : ''}
           ${r.nextFocus ? `<p class="small"><b>${esc(tr('Fokus'))}:</b> ${esc(r.nextFocus)}</p>` : ''}
-          ${r.coachNote ? `<p class="small"><b>${esc(tr('Coach'))}:</b> ${esc(r.coachNote)}</p>` : ''}
+          ${r.coachNote ? `<p class="small"><b>${esc(tr('Trener'))}:</b> ${esc(r.coachNote)}</p>` : ''}
           <button class="btn small ghost danger" data-action="del" data-coll="reviews" data-id="${esc(r.id)}">${esc(tr('Slett uke'))}</button></details>`;
         }).join('')}` : ''}`;
     },
@@ -292,10 +292,10 @@
               <button class="btn small danger" data-action="unlink" data-id="${esc(l.id)}">${l.status === 'approved' ? 'Slutt å følge' : 'Trekk tilbake'}</button></div>`).join('') : '<div class="empty">Ingen ennå.</div>'}</div>`;
       }
       const asA = links ? links.asAthlete : [];
-      return `${subHead('Coach og tilgang')}
+      return `${subHead('Trener og tilgang')}
         <section class="card">
           <h3>Del tilgang</h3>
-          <p class="muted small">Lag en engangskode til coachen din. Koden gjelder i 7 dager. Du godkjenner før noen ser data.</p>
+          <p class="muted small">Lag en engangskode til treneren din. Koden gjelder i 7 dager. Du godkjenner før noen ser data.</p>
           ${invite ? `<div class="code">${esc(invite.code)}</div><p class="muted small" style="text-align:center">Utløper ${new Date(invite.expires).toLocaleDateString(LOC)}</p>` : ''}
           <button class="btn block" style="margin-top:8px" data-action="invite">${invite ? 'Lag ny kode' : 'Lag kode'}</button>
           <p class="muted small" style="margin-top:12px">Er du under 18 år, bør foresatt være enig før dere deler koden. Du kan fjerne tilgang når som helst.</p>
@@ -371,8 +371,8 @@
       const cta = pick === cur ? `<div class="ok-note" style="margin:0"><b>Dette er abonnementet ditt.</b></div>`
         : pick === 'free' ? ''
         : isMod() ? ''
-        : pick === 'pro' || pick === 'topp' ? (isCoach() ? `<p class="muted small" style="text-align:center">${esc(TIER_TEXT[pick])} er for utøvere. Som coach velger du Trener.</p>` : buyBtn(pick, TIER_TEXT[pick]))
-        : isCoach() ? buyBtn('coaching', 'Trener') : '<p class="muted small" style="text-align:center">Trener er for coacher: lag en coach-konto for å følge utøvere. Følger en coach deg med Trener, får du Utøver inkludert.</p>';
+        : pick === 'pro' || pick === 'topp' ? (isCoach() ? `<p class="muted small" style="text-align:center">${esc(TIER_TEXT[pick])} ${esc(tr("er for utøvere."))} ${esc(tr("Som trener velger du abonnementet Trener."))}</p>` : buyBtn(pick, TIER_TEXT[pick]))
+        : isCoach() ? buyBtn('coaching', 'Trener') : '<p class="muted small" style="text-align:center">Trener er for trenere: lag en trenerkonto for å følge utøvere. Følger en trener deg med Trener, får du Utøver inkludert.</p>';
       const via = me && me.proVia ? `<div class="ok-note"><b>Utøver er inkludert</b> fordi ${esc(me.proVia)} følger deg med Trener.</div>` : '';
       const status = isMod() ? 'Du er moderator: alle funksjoner er inkludert, uten abonnement.'
         : cur === 'coaching' ? `Trener gjelder til ${esc(until(me.coachingUntil))}. Fornyes automatisk til du avslutter.`
@@ -423,7 +423,7 @@
         ${shown}
         <section class="card"><div class="grid2" style="margin:0">
           <div><div class="muted small">Brukere</div><b style="font-size:22px">${count(() => true)}</b></div>
-          <div><div class="muted small">Coacher</div><b style="font-size:22px">${count((u) => u.role === 'coach')}</b></div>
+          <div><div class="muted small">Trenere</div><b style="font-size:22px">${count((u) => u.role === 'coach')}</b></div>
           <div><div class="muted small">Utøver</div><b style="font-size:22px">${count((u) => u.tier === 'pro')}</b></div>
           <div><div class="muted small">Topp</div><b style="font-size:22px">${count((u) => u.tier === 'topp')}</b></div>
           <div><div class="muted small">Trener</div><b style="font-size:22px">${count((u) => u.tier === 'coaching')}</b></div></div></section>

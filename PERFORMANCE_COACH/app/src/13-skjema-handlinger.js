@@ -13,7 +13,7 @@
     if (s.photo) prunePhotos();
     touch();
     if (isFollower()) return;
-    // Faktisk tid og innsats inn i planen der utøveren selv eier punktet (coachens punkter krysses bare av).
+    // Faktisk tid og innsats inn i planen der utøveren selv eier punktet (trenerens punkter krysses bare av).
     const done = (id) => { const x = Plan.find(id); const own = Plan.local() || !x || Plan.mine(x);
       return Plan.update(id, Object.assign({ done: true, sessionId: s.id }, own && x ? { minutes: s.minutes, rpe: s.rpe } : {})); };
     const p = planId ? done(planId)
@@ -363,7 +363,7 @@
       } else {
         patch = { checkins: { weekly: fd.get('weekly') === 'on', monthly: fd.get('monthly') === 'on' } };
       }
-      await Coach.saveSettings(id, patch);
+      await Trener.saveSettings(id, patch);
       return ['Lagret. Utøveren får beskjed.'];
     },
     async 'coach-assess'(fd) {
@@ -374,7 +374,7 @@
       if (!body.text && !Object.keys(ratings).length) return ['Skriv en vurdering eller gi en karakter', true];
       await api('POST', `/api/athletes/${id}/assessments`, body);
       if (fd.get('setFocus') === 'on' && body.nextFocus) await api('PUT', `/api/athletes/${id}/settings`, { focus: body.nextFocus });
-      await Coach.refresh(id);
+      await Trener.refresh(id);
       return ['Vurderingen er sendt til utøveren'];
     },
     async 'parent-code'(fd) {
@@ -483,7 +483,7 @@
     render();
   }
 
-  // Henter utøverne coachen følger. Flere kall samtidig deler samme henting, og listen byttes ut i ett
+  // Henter utøverne treneren følger. Flere kall samtidig deler samme henting, og listen byttes ut i ett
   // stykke når alt er hentet. Før kunne to samtidige hentinger skrive inn i samme liste, så antallet
   // hoppet mens den lastet og samme utøver kunne dukke opp to til fire ganger.
   let followedLoading = null;

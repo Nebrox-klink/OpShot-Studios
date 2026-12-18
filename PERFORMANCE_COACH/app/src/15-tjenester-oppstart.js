@@ -448,7 +448,7 @@
     if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-cycle-share')) {
       state.athlete.cycleShare = e.target.checked;
       touch();
-      toast(e.target.checked ? 'Syklusen deles med coachen din' : 'Syklusen deles ikke lenger');
+      toast(e.target.checked ? 'Syklusen deles med treneren din' : 'Syklusen deles ikke lenger');
       render();
       return;
     }

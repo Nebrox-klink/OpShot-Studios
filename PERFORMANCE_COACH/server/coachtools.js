@@ -1,8 +1,8 @@
 'use strict';
 /*
- * Verktøy for coacher: justeringer coachen setter for en utøver (kostholdsmål, belastning, fokus og
- * faste vurderinger), coachens egne uke- og månedsvurderinger, og tallene og forslagene som vises
- * på utøverprofilen hos coachen.
+ * Verktøy for trenere: justeringer treneren setter for en utøver (kostholdsmål, belastning, fokus og
+ * faste vurderinger), trenerens egne uke- og månedsvurderinger, og tallene og forslagene som vises
+ * på utøverprofilen hos treneren.
  */
 const PC = require('../app/model.js');
 
@@ -69,7 +69,7 @@ function latestWeight(state) {
   return c ? Number(c.bodyMassKg) : Number(a.weightKg) || null;
 }
 
-// Kostholdet siste 7 hele dager (i dag er ikke ferdig) mot målet: coachens, utøverens eget eller utregnet behov.
+// Kostholdet siste 7 hele dager (i dag er ikke ferdig) mot målet: trenerens, utøverens eget eller utregnet behov.
 function nutritionOf(state, today, coachGoal) {
   const ath = state.athlete || {};
   let goal = null, source = null;
@@ -102,7 +102,7 @@ function nutritionOf(state, today, coachGoal) {
   };
 }
 
-// Hva som venter: utøverens ukeoppfølging og coachens egne vurderinger.
+// Hva som venter: utøverens ukeoppfølging og trenerens egne vurderinger.
 function dueOf(settings, assessments, state, today) {
   const c = (settings && settings.checkins) || {};
   const wk = weekStart(today);
@@ -118,7 +118,7 @@ function dueOf(settings, assessments, state, today) {
   };
 }
 
-// Forslag til coachen, i prioritert rekkefølge. Hver har handlinger som åpner riktig verktøy i appen.
+// Forslag til treneren, i prioritert rekkefølge. Hver har handlinger som åpner riktig verktøy i appen.
 // s: sammendraget av utøveren (avg, nutrition, acwr, readiness, plan, nextWeekPlanned, settings).
 function insightsOf(s) {
   const out = [];

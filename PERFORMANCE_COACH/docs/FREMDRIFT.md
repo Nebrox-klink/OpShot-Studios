@@ -2,6 +2,7 @@
 
 Les dette først i en ny økt. Nyeste øverst.
 
+- v187 S6 Trener følger opp: rollen heter «Trener» i all norsk tekst (også AI-trener). Serveren regner hvem som trenger treneren nå (syk, plankonflikter, dagens svar, skade, innsjekk); oversikten sorterer og farger etter det, og kortet hos utøveren viser grunnene og justerer trenerens økter med ett trykk.
 - v186 S5 Noe skjer: «Noe skjer?» på Hjem (skade, syk, reise). Sykdom registreres én gang (state.illness, PC.illnessOn) og styrer dagens svar uten innsjekk. PC.planConflicts foreslår lettere planlagte økter ved sykdom, aktiv skade og reise; «Juster øktene» legger forslaget inn med ett trykk.
 - v185 S4 Mat i dag: dagsmålet bruker felles ukeplan og teller loggede pluss gjenstående planlagte økter. «Rundt økta» (PC.fuelAround) gir tid for måltid før og etter neste økt. «Nylig brukt» øverst i Mat. «Dagbok» heter «Mat».
 - v184 S3 Én uke, én sannhet (G2): har uka treningsøkter i planen, viser ukestrukturen planen (mode plan) i stedet for egne forslag. Felles kilde WeekPlans.get(mandag) for Ukestruktur, Oppfølging «Denne uka» og dagens råd, uavhengig av uka Plan-fanen står på.

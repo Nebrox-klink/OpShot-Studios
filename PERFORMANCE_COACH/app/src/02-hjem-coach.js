@@ -182,7 +182,7 @@
         try { await Plan.update(x.id, patch); n++; } catch (e) { toast(e.message || tr('Noe gikk galt'), true); return; }
       }
       Plan.loadedKey = null;
-      toast(coach ? `${n} ${tr('justert')}. ${coach} ${tr('er fra coachen og ble ikke endret. Si fra til coachen.')}` : `${n} ${tr(n === 1 ? 'økt justert' : 'økter justert')}`);
+      toast(coach ? `${n} ${tr('justert')}. ${coach} ${tr('er fra treneren og ble ikke endret. Si fra til treneren.')}` : `${n} ${tr(n === 1 ? 'økt justert' : 'økter justert')}`);
       render();
     }
   }
@@ -284,7 +284,7 @@
   // Dagsformen fylles opp blokk for blokk. Under: mål og progresjon, melding og «endre» (økt og måltid).
   // Samme kapselstil som Oppfølging. Egne SVG-symboler, ingen emojier.
   const HH_LV = ['l0', 'l1', 'l2', 'l3', 'l4'];
-  // Dagsformkortet: brukes både på utøverens Hjem og i coachens utøverprofil, så de ser like ut.
+  // Dagsformkortet: brukes både på utøverens Hjem og i trenerens utøverprofil, så de ser like ut.
   function hhFormHtml(v, traffic, tipText, attr, anim, tag, zi) {
     const li = levelOf(v);
     const n = v == null ? 0 : Math.max(1, Math.min(10, Math.round(v / 10)));
@@ -336,7 +336,7 @@
       <span class="hh-ic hh-bubble"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="b-b" d="M6 14a8 8 0 0 1 8-8h20a8 8 0 0 1 8 8v13a8 8 0 0 1-8 8H20l-8 7v-7.4A8 8 0 0 1 6 27z"/>
         <circle class="b-d" cx="16.5" cy="20.5" r="2.6"/><circle class="b-d d2" cx="24" cy="20.5" r="2.6"/><circle class="b-d d3" cx="31.5" cy="20.5" r="2.6"/></svg>
         ${unread ? `<b class="hh-badge">${unread > 9 ? '9+' : unread}</b>` : ''}</span>
-      <span class="fh-foot"><b>${c0 ? esc(String(c0.person).split(/\s+/)[0]) : esc(tr('Coach'))}</b><small>${esc(!c0 ? tr('Koble til') : unread ? tr(unread === 1 ? 'Ny melding' : 'Nye meldinger') : tr('Skriv'))}</small></span></button>`;
+      <span class="fh-foot"><b>${c0 ? esc(String(c0.person).split(/\s+/)[0]) : esc(tr('Trener'))}</b><small>${esc(!c0 ? tr('Koble til') : unread ? tr(unread === 1 ? 'Ny melding' : 'Nye meldinger') : tr('Skriv'))}</small></span></button>`;
     // Endre: økt og måltid
     const editCap = `<button type="button" class="fh-cap hh-cap c-edit" data-open-sheet="today-edit"><span class="fh-chip">${esc(tr('Logg'))}</span>
       <span class="hh-ic hh-quill"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="q-line" d="M6 40c4-3 6 2 10-1s5-4 8-1 5 1 8-1"/>
@@ -671,9 +671,9 @@
       : `<p class="muted small" style="margin-top:18px;text-align:center">Lokal modus. <button class="back small" data-go="mer" data-sub="data">Logg inn for å synke</button></p>`;
   }
 
-  // ---------- Fra coachen (utøversiden) ----------
-  // Det coachen har satt: kostholdsmål (brukes i stedet for utøverens eget), belastning, fokus,
-  // faste ukeoppfølginger og coachens vurderinger. Hentes fra serveren når utøveren har en godkjent coach.
+  // ---------- Fra treneren (utøversiden) ----------
+  // Det treneren har satt: kostholdsmål (brukes i stedet for utøverens eget), belastning, fokus,
+  // faste ukeoppfølginger og trenerens vurderinger. Hentes fra serveren når utøveren har en godkjent coach.
   let coachSet = null;
   async function loadCoachSet() {
     if (!token || isFollower() || !links || !links.asAthlete.some((l) => l.status === 'approved')) { coachSet = null; return; }
@@ -683,7 +683,7 @@
     const g = coachSet && coachSet.settings && coachSet.settings.foodGoal;
     return g && g.kcal ? g : null;
   }
-  // Kostholdsmålet som gjelder: coachens først, så utøverens eget.
+  // Kostholdsmålet som gjelder: trenerens først, så utøverens eget.
   function foodGoalNow() { return coachFoodGoal() || state.athlete.foodGoal; }
   function loadLimitParts(l) {
     if (!l) return [];
@@ -719,40 +719,40 @@
     if (compact) {
       if (!due.athleteReview && !s.focus && !load.length) return '';
       return `<button class="card tap coachset-mini" data-go="innsjekk" data-sub="${due.athleteReview ? 'uke' : ''}">${glyph('users', 'inl')}
-        <span style="flex:1;min-width:0"><b>${esc(due.athleteReview ? 'Coachen ber om ukeoppfølging' : 'Fra coachen')}</b>
+        <span style="flex:1;min-width:0"><b>${esc(due.athleteReview ? 'Treneren ber om ukeoppfølging' : 'Fra treneren')}</b>
           <span class="muted small">${esc(due.athleteReview ? 'Tar et par minutter. Trykk for å starte.' : [s.focus, load.join(' · ')].filter(Boolean).join(' · '))}</span></span><span class="chev">›</span></button>`;
     }
     const rows = [];
-    if (due.athleteReview) rows.push(`<button class="setting frow cs-due" data-sub="uke"><span class="fic">${glyph('week')}</span><span class="frl"><b>Ukeoppfølging</b><small>Coachen ber om en oppsummering av uken</small></span><span class="pill warn">Ta nå</span></button>`);
+    if (due.athleteReview) rows.push(`<button class="setting frow cs-due" data-sub="uke"><span class="fic">${glyph('week')}</span><span class="frl"><b>Ukeoppfølging</b><small>Treneren ber om en oppsummering av uken</small></span><span class="pill warn">Ta nå</span></button>`);
     if (s.focus) rows.push(`<div class="cs-row"><span class="fic">${glyph('target')}</span><span><small>Fokus</small><b>${esc(s.focus)}</b></span></div>`);
     if (load.length) rows.push(`<div class="cs-row"><span class="fic">${glyph('trend')}</span><span><small>Belastning</small><b>${esc(load.join(' · '))}</b>${s.load.note ? `<em>${esc(s.load.note)}</em>` : ''}</span></div>`);
     if (fg) rows.push(`<button class="cs-row tap" data-open-sheet="food-goal"><span class="fic">${glyph('food')}</span><span><small>Kostholdsmål</small><b>${fmt(fg.kcal, 0)} kcal${fg.prot ? ` · ${fg.prot} g protein` : ''}</b>${fg.note ? `<em>${esc(fg.note)}</em>` : ''}</span><span class="chev">›</span></button>`);
     if (last) rows.push(`<button class="cs-row tap" data-open-sheet="coach-assess-list"><span class="fic">${glyph('bulb')}</span><span><small>${esc(assessTitle(last))}</small><b>${esc((last.text || 'Se vurderingen').slice(0, 90))}${(last.text || '').length > 90 ? '…' : ''}</b></span><span class="chev">›</span></button>`);
     if (!rows.length) return '';
-    return `<h2>Fra coachen${s.byName ? ` <span class="muted">${esc(s.byName)}</span>` : ''}</h2><section class="card coachset">${rows.join('')}</section>`;
+    return `<h2>Fra treneren${s.byName ? ` <span class="muted">${esc(s.byName)}</span>` : ''}</h2><section class="card coachset">${rows.join('')}</section>`;
   }
 
-  // ---------- Coachens verktøy ----------
+  // ---------- Trenerens verktøy ----------
   let athTab = 'oversikt';
-  const Coach = {
+  const Trener = {
     find(id) { return (followed || []).find((x) => x.athleteId === id); },
     async refresh(id) {
       try {
         const r = await api('GET', `/api/athletes/${id}/summary`);
-        const f = Coach.find(id);
+        const f = Trener.find(id);
         if (f) f.summary = r.summary;
       } catch (e) { /* viser det vi har */ }
     },
     async saveSettings(id, patch) {
       const r = await api('PUT', `/api/athletes/${id}/settings`, patch);
-      const f = Coach.find(id);
+      const f = Trener.find(id);
       if (f && f.summary) f.summary.settings = r.settings;
-      await Coach.refresh(id);
+      await Trener.refresh(id);
     },
   };
   const dowNow = () => (new Date(today() + 'T12:00:00').getDay() + 6) % 7;
 
-  // Oppgaver for coachen denne uken, samlet fra alle utøvere.
+  // Oppgaver for treneren denne uken, samlet fra alle utøvere.
   function coachTodo() {
     const out = [];
     for (const f of followed || []) {
@@ -786,7 +786,7 @@
         <button class="btn small" ${x.attr}>${esc(x.btn)}</button></div>`).join('')}</section>`;
   }
 
-  // ---------- Coachens Hjem ----------
+  // ---------- Trenerens Hjem ----------
   // Fire store widgets for det man gjør oftest, og en oversikt der utøverne rister (som når man redigerer
   // hjemskjermen på iPhone). Velger man en utøver, kommer ukeplanen hennes eller hans rett under.
   let coachStartShown = false;
@@ -847,7 +847,7 @@
     const pend = (links ? links.asFollower : []).filter((l) => l.status !== 'approved');
     return `<div class="add-sheet">
       <ol class="add-steps">
-        <li><span>1</span><p>${esc(tr('Utøveren åpner Oppfølging → Coach og tilgang og trykker Lag kode.'))}</p></li>
+        <li><span>1</span><p>${esc(tr('Utøveren åpner Oppfølging → Trener og tilgang og trykker Lag kode.'))}</p></li>
         <li><span>2</span><p>${esc(tr('Du skriver inn koden her.'))}</p></li>
         <li><span>3</span><p>${esc(tr('Utøveren godkjenner. Da ser du dagsform, plan og økter, og dere kan chatte.'))}</p></li></ol>
       <form data-form="accept-code" novalidate class="add-form">
@@ -869,10 +869,10 @@
     const list = coachActive();
     if (!list.length) {
       return `${head}<button type="button" class="card tap empty-cta" data-open-sheet="add-athlete"><span class="ec-ic">${glyph('adduser')}</span><b>${esc(tr('Legg til din første utøver'))}</b>
-        <span class="muted small">${esc(tr('Utøveren lager en kode under Oppfølging → Coach og tilgang. Trykk her og skriv den inn.'))}</span></button>${parBox}`;
+        <span class="muted small">${esc(tr('Utøveren lager en kode under Oppfølging → Trener og tilgang. Trykk her og skriv den inn.'))}</span></button>${parBox}`;
     }
     const unread = Chat.unread();
-    const need = list.filter((f) => ['rød', 'gul'].includes(traffOf(f.summary))).length;
+    const need = list.filter((f) => attLevel(f.summary) <= 1).length;
     const noPlan = list.filter((f) => f.summary.nextWeekPlanned === 0).length;
     const noCi = list.filter((f) => traffOf(f.summary) === 'ukjent').length;
     const nAct = list.reduce((n, f) => n + Activity.unseen(f.athleteId), 0);
@@ -884,13 +884,38 @@
     ];
     return `${head}${fwGrid(w)}${CoachHome.ov ? coachOverviewHtml(list) : coachFeedHtml(list) || `<p class="muted small cs-hint">${esc(tr('Trykk på Oversikt for å velge en utøver og se uka.'))}</p>`}`;
   }
+  // S6 (R6): hvem trenger oppmerksomhet nå. Nivå og grunner kommer fra serveren (attentionOf), med samme regler
+  // som utøverens eget dagssvar. Eldre server uten attention: trafikklyset.
+  function attLevel(s) {
+    if (!s || s.empty) return 5;
+    if (s.attention) return s.attention.level;
+    const t = traffOf(s);
+    return t === 'rød' ? 0 : t === 'gul' ? 1 : t === 'ukjent' ? 2 : 3;
+  }
+  const attText = (x) => (x.v ? (x.k === 'skade' ? `${tr(x.t)}: ${x.v}` : `${tr(x.t)} (${x.v})`) : tr(x.t));
+  // Kortet øverst hos valgt utøver: hvorfor hun eller han trenger deg, dagens svar, og økter som bør justeres.
+  function coachAttentionHtml(f) {
+    const s = f.summary, a = s.attention;
+    if (!a) return '';
+    const dz = !s.decision ? '' : s.decision.key === 'hvil' ? `${tr('Dagens svar')}: ${tr('hvile')}` : s.decision.zoneName ? `${tr('Dagens svar')}: ${tr(s.decision.zoneName)}` : '';
+    const cf = s.conflicts || [];
+    const mine = cf.filter((c) => me && c.by === me.id);
+    const head = a.level === 0 ? 'Trenger deg nå' : a.level === 1 ? 'Følg med' : a.level === 2 ? 'Ikke sjekket inn i dag' : 'Ser bra ut';
+    return `<div class="att t${a.level}">
+      <div class="att-h"><span class="att-ic">${glyph(a.level <= 1 ? 'bell' : 'ok')}</span><b>${esc(tr(head))}</b>${dz ? `<small>${esc(dz)}</small>` : ''}</div>
+      ${a.items.length && !(a.level === 2 && a.items.length === 1) ? `<ul class="att-l">${a.items.map((x) => `<li>${esc(attText(x))}</li>`).join('')}</ul>` : ''}
+      ${cf.length ? `<div class="att-cf">${cf.map((c, i) => `<div class="att-c"><span><b>${esc(c.title)}</b><small>${esc(shortDate(c.date))} · ${esc(c.fromRpe != null ? `RPE ${c.fromRpe}` : '')} → RPE ${c.rpe}${c.minutes ? ` · ${c.minutes} min` : ''}</small></span>${i && nsText(cf[i - 1]) === nsText(c) ? '' : `<small class="muted">${esc(nsText(c))}</small>`}</div>`).join('')}</div>
+        ${mine.length ? `<button type="button" class="btn small block" data-action="coach-fix" data-id="${esc(f.athleteId)}">${esc(tr(mine.length === 1 ? 'Juster økta' : 'Juster øktene'))} (${mine.length})</button>` : ''}
+        ${mine.length < cf.length ? `<p class="muted small att-note">${esc(tr('Øktene utøveren har lagt inn selv kan bare utøveren endre. Send en melding.'))}</p>` : ''}` : ''}
+    </div>`;
+  }
   function coachOverviewHtml(list) {
     const sel = CoachHome.sel && list.find((f) => f.athleteId === CoachHome.sel);
     const tiles = sortTeam(list).map((f, i) => {
-      const s = f.summary, t = traffOf(s);
+      const s = f.summary, t = s.attention ? ['rød', 'gul', 'ukjent', 'grønn'][s.attention.level] : traffOf(s);
       const n = sel && sel.athleteId === f.athleteId ? 0 : Activity.unseen(f.athleteId);
       return `<button type="button" class="ov-a t-${esc(t)}${sel && sel.athleteId === f.athleteId ? ' on' : ''}" data-action="cs-pick" data-id="${esc(f.athleteId)}" style="--i:${i}">
-        <span class="ov-av">${esc(initialsOf(s.name))}${n ? `<i class="act-dot" aria-label="${n} ${esc(tr('nye hendelser'))}">${n > 9 ? '9+' : n}</i>` : ''}</span><b>${esc(String(s.name || '').split(' ')[0])}</b><small>${esc(t === 'rød' ? tr('Trenger hvile') : t === 'gul' ? tr('Følg med') : t === 'grønn' ? tr('Klar') : tr('Ikke sjekket inn'))}</small></button>`;
+        <span class="ov-av">${esc(initialsOf(s.name))}${n ? `<i class="act-dot" aria-label="${n} ${esc(tr('nye hendelser'))}">${n > 9 ? '9+' : n}</i>` : ''}</span><b>${esc(String(s.name || '').split(' ')[0])}</b><small>${esc(s.attention ? (s.attention.items[0] ? attText(s.attention.items[0]) : tr('Klar')) : t === 'rød' ? tr('Trenger hvile') : t === 'gul' ? tr('Følg med') : t === 'grønn' ? tr('Klar') : tr('Ikke sjekket inn'))}</small></button>`;
     }).join('');
     return `<section class="ov${sel ? '' : ' wiggle'}">
       <div class="ov-h"><b>${esc(tr(sel ? 'Utøvere' : 'Velg en utøver'))}</b><button type="button" class="sec-add" data-action="cs-overview">${esc(tr('Ferdig'))}</button></div>
@@ -918,6 +943,7 @@
         <button type="button" class="cw-b" data-action="coach-do" data-id="${esc(f.athleteId)}" data-kind="plan">${glyph('calendar')}<span>${esc(tr('Åpne i Plan'))}</span></button>
         <button type="button" class="cw-b" data-action="coach-adjust-menu" data-id="${esc(f.athleteId)}">${glyph('target')}<span>${esc(tr('Juster'))}</span></button>
         <button type="button" class="cw-b" data-action="athlete-open" data-id="${esc(f.athleteId)}">${glyph('trend')}<span>${esc(tr('Profil'))}</span></button></div>
+      ${coachAttentionHtml(f)}
       ${coachActHtml(f)}
       ${!ready ? '' : days.map((d, i) => {
         const its = Plan.items.filter((x) => x.date === d).sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
@@ -957,9 +983,9 @@
     }).join('')}</div>`;
   }
 
-  // Hva coachen kan justere, med det som er satt nå.
+  // Hva treneren kan justere, med det som er satt nå.
   function coachAdjustMenu(id) {
-    const f = Coach.find(id);
+    const f = Trener.find(id);
     const s = (f && f.summary) || {};
     const st = s.settings || {};
     const n = s.nutrition || {};
@@ -974,7 +1000,7 @@
   }
 
   function coachAdjustSheet(id, sec) {
-    const f = Coach.find(id);
+    const f = Trener.find(id);
     const s = (f && f.summary) || {};
     const st = s.settings || {};
     const n = s.nutrition || {};
@@ -1028,9 +1054,9 @@
       <button class="btn block" type="submit">Lagre</button></form>`;
   }
 
-  // Coachens uke- eller månedsvurdering, med tallene fra perioden øverst.
+  // Trenerens uke- eller månedsvurdering, med tallene fra perioden øverst.
   function coachAssessSheet(id, kind, period) {
-    const f = Coach.find(id);
+    const f = Trener.find(id);
     const s = (f && f.summary) || {};
     const per = period || (kind === 'mnd' ? today().slice(0, 7) : weekStartOf(today()));
     const old = (s.assessments || []).find((a) => a.kind === kind && a.period === per && a.by === me.id) || {};
@@ -1051,7 +1077,7 @@
       ${ASSESS_KEYS.map(([k, l]) => rate(k, l)).join('')}
       <div class="field"><span>Vurdering</span><textarea name="text" rows="4" maxlength="1500" placeholder="Hva gikk bra, hva bør justeres?">${esc(old.text || '')}</textarea></div>
       <div class="field"><span>Fokus videre</span><input type="text" name="nextFocus" maxlength="300" value="${esc(old.nextFocus || '')}"></div>
-      <label class="switchrow"><input type="checkbox" name="setFocus"><span><b>Bruk som fokus for perioden</b><small>Vises for utøveren under Fra coachen.</small></span></label>
+      <label class="switchrow"><input type="checkbox" name="setFocus"><span><b>Bruk som fokus for perioden</b><small>Vises for utøveren under Fra treneren.</small></span></label>
       <button class="btn block" type="submit">${old.id ? 'Lagre endringer' : 'Send vurdering'}</button></form>`;
   }
 

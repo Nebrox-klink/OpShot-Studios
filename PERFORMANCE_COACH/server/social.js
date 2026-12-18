@@ -15,7 +15,7 @@ const DEFAULT_SHARE = { sessions: true, tests: true, activity: true };
 // Visualiseringene en økt kan vises med i feeden. Ellers velger appen selv.
 const COVERS = ['kropp', 'intensitet', 'tall'];
 
-// Bare feltene som er med i b endres. Alle som vil følge, må godkjennes av brukeren, på samme måte som en coach.
+// Bare feltene som er med i b endres. Alle som vil følge, må godkjennes av brukeren, på samme måte som en trener.
 function cleanProfile(b, prev) {
   // Profilen er på fra start for alle. Den kan slås av under Venner.
   const out = Object.assign({ on: true, bio: '', share: Object.assign({}, DEFAULT_SHARE) }, prev || {});

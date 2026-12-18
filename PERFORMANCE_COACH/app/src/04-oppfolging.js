@@ -1,5 +1,5 @@
-  // ---------- Coach: Oppfølging og utøverprofil ----------
-  // Oversikten sorterer etter hvem som trenger coachen nå. Et trykk åpner profilen: dagsform forklart i klartekst,
+  // ---------- Trener: Oppfølging og utøverprofil ----------
+  // Oversikten sorterer etter hvem som trenger treneren nå. Et trykk åpner profilen: dagsform forklart i klartekst,
   // dagens innsjekk, 14 dager med dagsform og belastning, plan, økter, skader, mål og ukeoppfølging.
   // Alt kan kommenteres rett inn i chatten.
   let coachAthlete = null;
@@ -24,7 +24,7 @@
     return `<svg class="mspark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}"/></svg>`;
   }
 
-  // Formen til utøveren for coachen: fem streker, et ord og retningen siden i går, i stedet for et tall.
+  // Formen til utøveren for treneren: fem streker, et ord og retningen siden i går, i stedet for et tall.
   function athForm(s, t) {
     const v = s.readiness == null || t === 'ukjent' ? null : s.readiness;
     const z = zoneOf(v);
@@ -58,10 +58,10 @@
   function viewFolgerHjem() {
     if (sub) return SUB[sub] ? SUB[sub]() : (sub = null, viewFolgerHjem());
     if (Chat.threads == null) Chat.loadThreads().then(() => { if (tab === 'hjem' && !sub) render(); });
-    const head = `<div class="screen-head"><div><div class="greet">${isMod() ? 'Moderator' : me.coaching ? 'Trener' : 'Coach'}</div><h1>Oppfølging</h1></div>
+    const head = `<div class="screen-head"><div><div class="greet">${isMod() ? 'Moderator' : me.coaching ? 'Trener' : 'Trener'}</div><h1>Oppfølging</h1></div>
       <div class="head-right"><button class="iconbtn" data-action="refresh-follow" aria-label="Oppdater">↻</button>${isFollower() ? addAthBtn() : ''}${Notif.bell()}</div></div>`;
     const addCard = `<section class="card add-ath"><h3>Legg til utøver</h3>
-        <p class="muted small">Utøveren lager en kode under <b>Oppfølging → Coach og tilgang</b> og godkjenner deg etterpå.</p>
+        <p class="muted small">Utøveren lager en kode under <b>Oppfølging → Trener og tilgang</b> og godkjenner deg etterpå.</p>
         <form data-form="accept-code" novalidate class="row" style="gap:8px;margin-top:8px">
           <input type="text" name="code" autocapitalize="characters" placeholder="Kode, f.eks. 1A2B3C4D" maxlength="8" required style="flex:1">
           <button class="btn" type="submit">Legg til</button></form></section>`;
@@ -71,7 +71,7 @@
     if (!followed.length) {
       return `${head}${upsell}
         <div class="empty-hero"><span class="eh-ic" aria-hidden="true">${glyph('adduser')}</span><b>Ingen utøvere ennå</b>
-          <ol class="steps-list"><li>Be utøveren åpne <b>Oppfølging → Coach og tilgang</b> og lage en kode.</li><li>Skriv inn koden under.</li><li>Når utøveren godkjenner, ser du dagsform, innsjekk og plan, og dere kan chatte.</li></ol></div>
+          <ol class="steps-list"><li>Be utøveren åpne <b>Oppfølging → Trener og tilgang</b> og lage en kode.</li><li>Skriv inn koden under.</li><li>Når utøveren godkjenner, ser du dagsform, innsjekk og plan, og dere kan chatte.</li></ol></div>
         ${addCard}
         <p class="muted small" style="text-align:center"><button class="back small" data-sub="folgere">Forespørsler og tilgang ›</button></p>`;
     }
@@ -205,10 +205,10 @@
       : athTab === 'vurdering' ? `${vurd}${coachProfileHtml(s, ref)}`
       : `${status}${bodyTeaserHtml(f)}${insightsHtml(s, id)}${ci}${settingsSummaryHtml(s, id)}${coachCycleHtml(s)}${inj}${goals}${recs}`;
     return `${head}${body}
-      <p class="muted small" style="margin-top:16px">Private notater på økter deles ikke med coacher. Syklus vises bare når utøveren har valgt å dele den.</p>`;
+      <p class="muted small" style="margin-top:16px">Private notater på økter deles ikke med trenere. Syklus vises bare når utøveren har valgt å dele den.</p>`;
   }
 
-  // ---------- Coach: Kropp ----------
+  // ---------- Trener: Kropp ----------
   // 3D-figuren til utøveren, og hva som henger etter mot det idretten og målet krever.
   const CoachBody = { data: {}, loading: {},
     get(id) {
@@ -305,7 +305,8 @@
   const TRAFFIC_ORDER = { rød: 0, gul: 1, ukjent: 2, grønn: 3 };
   // Den som trenger oppfølging først, øverst: rød, gul, ingen data, grønn. Låste nederst.
   function sortTeam(list) {
-    const rank = (f) => (f.locked ? 9 : !f.summary || f.summary.empty ? 2 : TRAFFIC_ORDER[f.summary.traffic] ?? 2);
+    // S6: hvem trenger treneren nå (serverens attention), ellers trafikklyset.
+    const rank = (f) => (f.locked ? 9 : !f.summary || f.summary.empty ? 5 : f.summary.attention ? f.summary.attention.level : TRAFFIC_ORDER[f.summary.traffic] ?? 2);
     return list.slice().sort((a, b) => rank(a) - rank(b) || String(a.summary && a.summary.name).localeCompare(String(b.summary && b.summary.name)));
   }
 
@@ -368,27 +369,27 @@
     return viewFolg();
   }
 
-  // Oppfølging (utøver): dagens innsjekk, samtalen med coachen og alt som følges over tid, samlet ett sted.
+  // Oppfølging (utøver): dagens innsjekk, samtalen med treneren og alt som følges over tid, samlet ett sted.
   function viewFolg() {
     const head = `<div class="screen-head"><div><div class="greet">${esc(new Date().toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' }))}</div><h1>Oppfølging</h1></div>${Notif.bell()}</div>`;
     const row = (sb, ic, label, extra) => `<button class="setting frow" data-sub="${sb}"><span class="fic" aria-hidden="true">${ic}</span><span class="frl">${esc(label)}</span><span>${extra || '›'}</span></button>`;
     const pending = links ? links.asAthlete.filter((l) => l.status === 'pending').length : 0;
-    const coachRow = row('folgere', glyph('users'), 'Coach og tilgang', pending ? `<span class="pill warn">${pending} venter</span>` : '›');
+    const coachRow = row('folgere', glyph('users'), 'Trener og tilgang', pending ? `<span class="pill warn">${pending} venter</span>` : '›');
     if (!unlocked()) {
       return `${head}
         <button type="button" class="card tap lockhero" data-go="mer" data-sub="pro">
           <span class="lk">${LOCK}</span>
           <b>Dagsform og oppfølging er med i Utøver</b>
-          <span class="muted small">Innsjekken lagres også på Gratis. Med Utøver blir svarene til dagsform, trafikklys, trender, mål, tester og AI-coach.</span>
+          <span class="muted small">Innsjekken lagres også på Gratis. Med Utøver blir svarene til dagsform, trafikklys, trender, mål, tester og AI-trener.</span>
           <span class="btn block" style="margin-top:12px">Se hva som er med ›</span>
         </button>
         ${state.checkins.some((c) => c.date === today()) ? `<div class="ok-note">${esc(tr('Innsjekken for i dag er lagret.'))}</div>`
           : `<button class="btn block" style="margin:2px 0 14px" data-action="wiz-start">${esc(tr('Gjør dagens innsjekk'))}</button>`}
         <section class="card" style="padding:6px 16px">${row('ukestruktur', glyph('week'), 'Ukestruktur')}</section>
         ${profileCardHtml()}
-        <h2>Coach</h2>
+        <h2>Trener</h2>
         <section class="card" style="padding:6px 16px">${coachRow}</section>
-        <p class="muted small">Følger en coach deg med Trener-abonnementet, får du Utøver inkludert.</p>
+        <p class="muted small">Følger en trener deg med Trener-abonnementet, får du Utøver inkludert.</p>
         ${socRowHtml(row)}`;
     }
     const done = state.checkins.find((c) => c.date === today());
@@ -451,15 +452,15 @@
       w.push({ k: 'msg', tag: 'Melding', t: `${unread} ${tr(unread === 1 ? 'ny melding' : 'nye meldinger')}`, s: last ? `${t0.person}: ${last}` : `${tr('Fra')} ${t0.person}`, btn: 'Les og svar',
         attr: coaches.filter((t) => t.unread).length > 1 ? 'data-open-sheet="chats"' : `data-action="chat-open" data-id="${esc(t0.linkId)}"` });
     }
-    if (!done) w.push({ k: 'checkin', tag: 'Innsjekk', t: tr('Dagens innsjekk'), s: tr('Under ett minutt. Gir dagsformen din') + (Chat.hasCoach() ? tr(' og sendes til coachen.') : '.'), btn: 'Start', attr: 'data-action="wiz-start"' });
+    if (!done) w.push({ k: 'checkin', tag: 'Innsjekk', t: tr('Dagens innsjekk'), s: tr('Under ett minutt. Gir dagsformen din') + (Chat.hasCoach() ? tr(' og sendes til treneren.') : '.'), btn: 'Start', attr: 'data-action="wiz-start"' });
     const newPlan = Notif.items.filter((x) => !x.read && x.type === 'plan').length;
-    if (newPlan) w.push({ k: 'plan', tag: 'Plan', t: tr('Ny plan fra coachen'), s: tr('Se hva som er lagt inn denne uka.'), btn: 'Se uka', attr: 'data-action="fw-plan"' });
+    if (newPlan) w.push({ k: 'plan', tag: 'Plan', t: tr('Ny plan fra treneren'), s: tr('Se hva som er lagt inn denne uka.'), btn: 'Se uka', attr: 'data-action="fw-plan"' });
     const due = coachSet && coachSet.due && coachSet.due.athleteReview;
     const dow = new Date().getDay();
-    if (due) w.push({ k: 'week', tag: 'Frist', t: tr('Ukeoppfølging'), s: tr('Coachen venter på vurderingen din. Tar et par minutter.'), btn: 'Fyll ut', attr: 'data-sub="uke"' });
+    if (due) w.push({ k: 'week', tag: 'Frist', t: tr('Ukeoppfølging'), s: tr('Treneren venter på vurderingen din. Tar et par minutter.'), btn: 'Fyll ut', attr: 'data-sub="uke"' });
     else if (dow === 0 || dow === 1) w.push({ k: 'week', tag: 'Uka', t: tr('Oppsummer uka'), s: tr('Hvordan gikk uka? Det gjør neste uke bedre.'), btn: 'Start', attr: 'data-sub="uke"', soft: true });
     const pend = links ? links.asAthlete.filter((l) => l.status === 'pending').length : 0;
-    if (pend) w.push({ k: 'coach', tag: 'Coach', t: `${pend} ${tr(pend === 1 ? 'coach venter' : 'coacher venter')}`, s: tr('Godkjenn eller avslå tilgang.'), btn: 'Svar', attr: 'data-sub="folgere"' });
+    if (pend) w.push({ k: 'coach', tag: 'Trener', t: `${pend} ${tr(pend === 1 ? 'trener venter' : 'trenere venter')}`, s: tr('Godkjenn eller avslå tilgang.'), btn: 'Svar', attr: 'data-sub="folgere"' });
     const nReq = Social.me ? Social.me.requests.length : 0;
     if (nReq) w.push({ k: 'friends', tag: 'Venner', t: `${nReq} ${tr(nReq === 1 ? 'venneforespørsel' : 'venneforespørsler')}`, s: tr('Godta eller avslå.'), btn: 'Se', attr: 'data-action="soc-open"' });
     const soon = state.goals.filter((g) => !g.done && g.due && g.due >= today() && g.due <= PC.addDays(today(), 7)).sort((a, b) => a.due.localeCompare(b.due))[0];
@@ -505,10 +506,10 @@
     const cap = (cls, attr, label, body, foot, badge) => `<button type="button" class="fh-cap ${cls}" ${attr}><span class="fh-chip">${esc(tr(label)).replace('Ukestruktur', 'Uke\u00adstruktur')}</span>${body}<span class="fh-foot">${foot}</span>${badge || ''}</button>`;
     const coachAttr = unread ? (coaches.filter((x) => x.unread).length > 1 ? 'data-open-sheet="chats"' : `data-action="chat-open" data-id="${esc(c0.linkId)}"`) : 'data-sub="folgere"';
     const coachCap = c0
-      ? cap('c-coach', coachAttr, 'Din coach', `<span class="fh-ava"><span>${esc(initialsOf(c0.person))}</span><i class="${unread ? 'on' : ''}"></i></span>`,
-        `<b>${esc(String(c0.person).split(/\s+/)[0])}</b><small>${esc(tr(unread ? (unread === 1 ? 'Ny melding' : 'Nye meldinger') : coaches.length > 1 ? `${coaches.length} coacher` : 'Tilkoblet'))}</small>`,
+      ? cap('c-coach', coachAttr, 'Din trener', `<span class="fh-ava"><span>${esc(initialsOf(c0.person))}</span><i class="${unread ? 'on' : ''}"></i></span>`,
+        `<b>${esc(String(c0.person).split(/\s+/)[0])}</b><small>${esc(tr(unread ? (unread === 1 ? 'Ny melding' : 'Nye meldinger') : coaches.length > 1 ? `${coaches.length} trenere` : 'Tilkoblet'))}</small>`,
         unread ? `<b class="fh-badge">${unread > 9 ? '9+' : unread}</b>` : '')
-      : cap('c-coach', 'data-sub="folgere"', 'Din coach', `<span class="fh-ava none">${glyph('adduser')}</span>`, `<b>${esc(tr('Ingen'))}</b><small>${esc(tr('Koble til coach'))}</small>`);
+      : cap('c-coach', 'data-sub="folgere"', 'Din trener', `<span class="fh-ava none">${glyph('adduser')}</span>`, `<b>${esc(tr('Ingen'))}</b><small>${esc(tr('Koble til treneren'))}</small>`);
     const goals = state.goals.filter((g) => !g.done);
     const allG = state.goals.length, doneG = allG - goals.length;
     const inj = state.injuries.filter((i) => i.status !== 'gjenopptatt');
@@ -570,7 +571,7 @@
     out.push(card('wide fk-weight', 'data-sub="vekt"', 'scale', 'Vekt', `<div class="fk-wrow"><div><b class="fk-v">${kg ? `${fmt(kg, 1)} <small>kg</small>` : '–'}</b>
       <span class="fk-s">${esc(diff != null && Math.abs(diff) >= 0.1 ? `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff), 1)} kg ${tr('siste veiinger')}` : kg ? tr('Siste veiing') : tr('Logg vekten'))}</span></div>
       ${ws.length > 1 ? `<span class="fk-spark">${sparkline(ws)}</span>` : ''}</div>`, ['data-sub="vekt"', 'Logg vekt']));
-    // Venner. Coach, mål, tester og ukestruktur ligger i kapslene øverst.
+    // Venner. Trener, mål, tester og ukestruktur ligger i kapslene øverst.
     const nFr = Social.me && Array.isArray(Social.me.following) ? Social.me.following.length : 0;
     out.push(`<button type="button" class="fk wide fk-friends" data-action="soc-open"><span class="fk-h"><span class="fw-ic" aria-hidden="true">${glyph('users')}</span><span>${esc(tr('Venner'))}</span></span>
       <span class="fk-s">${esc(nFr ? `${nFr} ${tr('følger')}` : Social.on() ? tr('Se feeden') : tr('Følg økter og fremgang'))}</span><span class="chev" aria-hidden="true">›</span></button>`);
@@ -968,7 +969,7 @@
       ${tips.length ? `<p class="anb-tip">${glyph('target', 'inl')} <span><b>${esc(tr(u.low.length ? 'Bør få mer fokus' : 'Tips'))}:</b> ${esc(tr(tips[0]))}</span></p>` : ''}`;
   }
   // Holder på 3D-visningen mellom hver tegning av skjermen: lerretet flyttes inn i den nye plassen i stedet for å lages på nytt.
-  // inj og sexFor settes når coachen ser en utøver; ellers brukes egne data.
+  // inj og sexFor settes når treneren ser en utøver; ellers brukes egne data.
   const Anat = { v: null, cv: null, loading: false, failed: false, sel: null, data: null, raf: 0, key: '', inj: null, sexFor: null,
     mount() {
       const slot = $('#an-slot');
@@ -1046,7 +1047,7 @@
     });
     const weak = bodyWeak();
     if (weak.hjerne) rp.low.hjerne = 1;
-    // Det idretten og målet krever, som coachen også ser.
+    // Det idretten og målet krever, som treneren også ser.
     try { for (const it of PC.bodyBalance(rp, state.athlete.sport, state.athlete.goal, bodyGoalOf(), [], state.profile && state.profile.focus).items) rp.low[it.k] = 1; } catch (e) { /* bare kroppsmålet */ }
     if (Anat.inj) { Anat.inj = null; Anat.sel = null; }
     Anat.sexFor = null;

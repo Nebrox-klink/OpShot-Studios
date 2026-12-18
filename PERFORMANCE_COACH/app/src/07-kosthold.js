@@ -940,13 +940,13 @@
   function foodGoalSheet() {
     const cg = coachFoodGoal();
     if (cg) {
-      const by = (coachSet.settings && coachSet.settings.byName) || 'coachen';
+      const by = (coachSet.settings && coachSet.settings.byName) || 'treneren';
       return `<div class="fg"><div class="fg-own"><b>${esc(tr('Satt av'))} ${esc(by)}</b></div>
         <div class="fg-card on" style="cursor:default"><div class="fg-num"><b>${fmt(cg.kcal, 0)}</b><span>${esc(tr('kcal per dag i snitt'))}</span></div>
           <div class="fg-mac">${cg.prot ? `<span><b>${cg.prot} g</b> ${esc(tr('protein'))}</span>` : ''}${cg.carb ? `<span><b>${cg.carb} g</b> ${esc(tr('karbo'))}</span>` : ''}${cg.fat ? `<span><b>${cg.fat} g</b> ${esc(tr('fett'))}</span>` : ''}</div>
           ${cg.note ? `<p>${esc(cg.note)}</p>` : ''}</div>
-        <p class="muted small">${esc(tr('Tallene er et snitt. Du får mer på treningsdager og mindre på hviledager. Snakk med coachen om du vil endre målet.'))}</p>
-        <button type="button" class="btn block ghost" data-action="chat-coach">${esc(tr('Send melding til coachen'))}</button></div>`;
+        <p class="muted small">${esc(tr('Tallene er et snitt. Du får mer på treningsdager og mindre på hviledager. Snakk med treneren om du vil endre målet.'))}</p>
+        <button type="button" class="btn block ghost" data-action="chat-coach">${esc(tr('Send melding til treneren'))}</button></div>`;
     }
     const w = latestWeight();
     const sug = Food.need();

@@ -1,6 +1,6 @@
   // ---------- Ukeplan ----------
   // Planlagte økter, måltider, restitusjon og kommentarer, vist som en ukekalender.
-  // Innlogget: lagres på serveren (coachen kan legge inn). Lokal modus: i state.plan på enheten.
+  // Innlogget: lagres på serveren (treneren kan legge inn). Lokal modus: i state.plan på enheten.
   const PLAN_KINDS = {
     trening: { label: 'Trening', color: 'var(--accent)', icon: '<path d="M6.5 7v10M17.5 7v10M3.8 9.5v5M20.2 9.5v5M6.5 12h11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' },
     maltid: { label: 'Måltid', color: 'var(--green)', icon: '<path d="M7.5 3.5v17M5 3.5v4.5a2.5 2.5 0 0 0 5 0V3.5M16.5 20.5v-17c-2.3 1.3-3.3 4-3.3 7.5h3.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' },
@@ -11,7 +11,7 @@
     trening: [],
     maltid: ['Frokost', 'Lunsj', 'Mellommåltid', 'Middag', 'Kveldsmat', 'Før trening', 'Etter trening'],
     restitusjon: ['Tøying', 'Mobilitet', 'Foam roller', 'Massasje', 'Isbad', 'Badstue', 'Rolig jogg', 'Hviledag', 'Søvn 9 t'],
-    notat: ['Fokus denne uken', 'Husk', 'Beskjed fra coach'],
+    notat: ['Fokus denne uken', 'Husk', 'Beskjed fra treneren'],
   };
   const PLAN_DETAILS_HINT = {
     trening: 'Øvelser, sett × reps, pauser…',
@@ -82,7 +82,7 @@
 
   const Plan = {
     week: null,          // mandag i uken som vises
-    athleteId: null,     // null = egen plan; ellers utøveren en coach/følger ser på
+    athleteId: null,     // null = egen plan; ellers utøveren en trener/følger ser på
     items: [],
     canWrite: true,
     loadedKey: null,
@@ -94,7 +94,7 @@
     key() { return `${token ? 'srv' : 'local'}:${this.athleteId || 'me'}:${this.week}`; },
     range() { return [this.week, PC.addDays(this.week, 6)]; },
     mine(x) { return this.local() || (me && x.createdBy === me.id); },
-    // Utøveren kan slette alt i egen plan; coacher bare det de selv har lagt inn.
+    // Utøveren kan slette alt i egen plan; trenere bare det de selv har lagt inn.
     canDelete(x) { return this.canWrite && (this.local() || !this.athleteId || this.mine(x)); },
     ensure() {
       if (!this.week) this.week = weekStartOf(today());
@@ -417,7 +417,7 @@
         <button class="setting" data-action="plan-copy" data-id="4"><span>Gjenta uken de neste 4 ukene</span><span>›</span></button>`
           : `<button class="setting" data-action="plan-copy-prev"><span>Hent fra forrige uke</span><span>›</span></button>`}
       </div></details>` : ''}
-      ${follower && !Plan.canWrite ? '<p class="muted small" style="margin-top:14px">Du kan se planen. Bare utøveren og coacher kan endre den.</p>' : ''}
+      ${follower && !Plan.canWrite ? '<p class="muted small" style="margin-top:14px">Du kan se planen. Bare utøveren og trenere kan endre den.</p>' : ''}
 `;
   }
 
@@ -553,7 +553,7 @@
 
   // ---------- Ukesmaler ----------
   // En uke med planpunkter lagret under et navn. Kan legges inn i én eller flere uker fremover,
-  // i egen plan eller (for coacher) i en utøvers plan. Gratis og lokal modus lagrer malene på enheten.
+  // i egen plan eller (for trenere) i en utøvers plan. Gratis og lokal modus lagrer malene på enheten.
   const Templates = {
     list: null,
     local() { return !token || !isPaid(); },
@@ -853,7 +853,7 @@
     }
     const W = PC.weekEnergy(Object.assign({}, state.athlete, Food.needInput()), days);
     if (!W) return null;
-    // Eget mål under Kosthold (eller satt av coachen): brukes som snitt, og fordeles likevel etter treningen.
+    // Eget mål under Kosthold (eller satt av treneren): brukes som snitt, og fordeles likevel etter treningen.
     const g = foodGoalNow();
     if (g && g.kcal && W.avg) {
       const avgCarb = W.days.reduce((a, x) => a + x.carb, 0) / 7;
@@ -1014,7 +1014,7 @@
         <button class="btn block ${x.kind === 'trening' && !x.sessionId ? 'ghost' : ''}" style="margin-top:10px" data-action="plan-toggle" data-id="${esc(x.id)}">${x.done ? 'Åpne igjen' : 'Marker som gjort'}</button>
         <form data-form="plan-note" novalidate style="margin-top:14px">
           <input type="hidden" name="id" value="${esc(x.id)}">
-          <div class="field"><span>Kommentar${x.createdByRole === 'coach' && !Plan.local() ? ' til coach' : ''}</span><textarea name="athleteNote" rows="2" maxlength="1000" placeholder="Hvordan gikk det?">${esc(x.athleteNote || '')}</textarea></div>
+          <div class="field"><span>Kommentar${x.createdByRole === 'coach' && !Plan.local() ? ' til treneren' : ''}</span><textarea name="athleteNote" rows="2" maxlength="1000" placeholder="Hvordan gikk det?">${esc(x.athleteNote || '')}</textarea></div>
           <button class="btn small ghost" type="submit">Lagre kommentar</button>
         </form>`
       : x.athleteNote ? `<div class="pdesc"><b>Kommentar fra utøveren</b><br>${esc(x.athleteNote)}</div>` : ''}
@@ -1065,7 +1065,7 @@
         <span class="pt-copy"><b>${esc(tr('Dagsformen din venter'))}</b><span>${esc(tr(c ? 'Innsjekken din er gjort. Se hva den betyr for treningen i dag.' : 'Sjekk inn hver morgen og få svar på om du bør trene hardt eller rolig.'))}</span></span>
       </span>
       <span class="pt-list">
-        ${[['heart', 'Dagsform og trafikklys hver morgen'], ['trend', 'Trender, belastning og progresjon'], ['spark', 'AI-coach som kjenner treningen din']].map(([g, t], i) => `<span style="--i:${i}">${glyph(g)}${esc(tr(t))}</span>`).join('')}
+        ${[['heart', 'Dagsform og trafikklys hver morgen'], ['trend', 'Trender, belastning og progresjon'], ['spark', 'AI-trener som kjenner treningen din']].map(([g, t], i) => `<span style="--i:${i}">${glyph(g)}${esc(tr(t))}</span>`).join('')}
       </span>
       <span class="pt-foot">${priceTag('pro')}<span class="pt-cta">${esc(tr('Se Utøver'))}${glyph('right')}</span></span>
     </button>`;

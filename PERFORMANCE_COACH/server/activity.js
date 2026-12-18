@@ -1,4 +1,4 @@
-// Aktivitet: hva en utøver har logget eller endret, slik at coachene kan få det med seg.
+// Aktivitet: hva en utøver har logget eller endret, slik at trenerne kan få det med seg.
 // Lages ved å sammenligne forrige og ny synk av utøverens data. Ingen push, bare en liste.
 'use strict';
 const crypto = require('node:crypto');

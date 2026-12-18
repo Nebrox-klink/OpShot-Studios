@@ -299,10 +299,10 @@
       ${chk('tests', 'Tester og progresjon', 'Resultater, personlige rekorder og fremgang')}
       <p class="muted small soc-never">${glyph('ok')} ${esc(tr('Deles aldri: innsjekk (søvn, stress, humør, smerte), kosthold, vekt, syklus, skader, notater og mål.'))}</p>
       <h4 class="sec">${esc(tr('Hvem kan se'))}</h4>
-      <p class="muted small" style="margin:0 2px 6px">${esc(tr('Bare følgere du har godtatt. Alle som vil følge deg, sender en forespørsel som du godtar eller avslår, på samme måte som en coach. Navnet og brukernavnet ditt kan søkes opp.'))}</p>
+      <p class="muted small" style="margin:0 2px 6px">${esc(tr('Bare følgere du har godtatt. Alle som vil følge deg, sender en forespørsel som du godtar eller avslår, på samme måte som en trener. Navnet og brukernavnet ditt kan søkes opp.'))}</p>
       <div class="soc-cmp">
         <div><b>${glyph('users')} ${esc(tr('Venner'))}</b><span>${esc(tr('Sender forespørsel som du godtar. Ser bare treningen du deler her.'))}</span></div>
-        <div><b>${glyph('target')} ${esc(tr('Coach'))}</b><span>${esc(tr('Kobles med kode du lager. Ser også innsjekk, kosthold, vekt, skader og plan.'))}</span></div></div>
+        <div><b>${glyph('target')} ${esc(tr('Trener'))}</b><span>${esc(tr('Kobles med kode du lager. Ser også innsjekk, kosthold, vekt, skader og plan.'))}</span></div></div>
       <label class="field"><span>${esc(tr('Om deg (valgfritt)'))}</span><input name="bio" maxlength="160" value="${esc(pr.bio || '')}" placeholder="${esc(tr('F.eks. Løper og bryter fra Bergen'))}"></label>
       <button class="btn block" type="submit">${esc(tr(label || (first ? 'Slå på profilen' : 'Lagre')))}</button>
       ${!first && pr.on ? `<button type="button" class="btn block danger" style="margin-top:10px" data-action="soc-off">${esc(tr('Slå av profilen'))}</button>

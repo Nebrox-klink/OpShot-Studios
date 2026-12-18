@@ -6,7 +6,7 @@ Styrende dokument for hvordan appen skal fungere for brukeren. Bygger på metode
 Prinsippet: koden viser hva appen gjør i dag. Dette dokumentet sier hva brukeren skal få til, og hvordan appen
 skal støtte det. Ingen av dem godtas ukritisk som fasit for den andre.
 
-Status: **utkast 1, 18. des. 2026.** S1–S4 (v182–v185) er godkjent. S5 levert i v186. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
+Status: **utkast 1, 18. des. 2026.** S1–S5 (v182–v186) er godkjent. S6 levert i v187. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
 (fanene Hjem, Plan, Logg, Oppfølging og Mer). Ingenting her er godtatt før brukeren har sagt ja.
 
 ---
@@ -16,7 +16,7 @@ Status: **utkast 1, 18. des. 2026.** S1–S4 (v182–v185) er godkjent. S5 lever
 | Bruker | Hva de prøver å få til |
 |---|---|
 | Utøver (mosjonist til toppidrett, også unge) | Trene riktig mengde, bli bedre, unngå skader, spise nok til treningen |
-| Trener/coach | Se hvordan utøverne har det, justere planen, gripe inn tidlig |
+| Trener | Se hvordan utøverne har det, justere planen, gripe inn tidlig |
 | Forelder | Se at barnet har det bra og ikke trener eller spiser feil, uten å overvåke alt |
 
 Et godt utfall for utøveren er å vite **hva jeg skal gjøre i dag og hvorfor**, få gjort det, registrere det på
@@ -82,7 +82,7 @@ Hjem ........ dagsform, mål, melding, logg, mat, søk mat, dagbok, søvn, puls,
               (21 seksjoner, rundt 9 000 px høy på iPhone)
 Plan ........ uke/dag, ukestruktur, dager, maler og kopiering
 Logg (+) .... Økt | Mat
-Oppfølging .. innsjekk, coach, mål og skader, tester, ukestruktur, denne uka, dagens svar, vekt, venner,
+Oppfølging .. innsjekk, trener, mål og skader, tester, ukestruktur, denne uka, dagens svar, vekt, venner,
               mønstre, kartlegging
 Mer ......... profil, innstillinger, abonnement, venner, foreldre, konto, moderator, klokker, om appen
 ```
@@ -94,7 +94,7 @@ Mer ......... profil, innstillinger, abonnement, venner, foreldre, konto, modera
 | **I dag** (Hjem) | Hva gjør jeg nå? | Dagssvaret (R1), dagens økter, hva som mangler av mat | Helhetsvurdering, belastning over tid, langsiktige råd |
 | **Plan** | Hva skal skje? | Uka med plan og gjennomføring på samme rad | Ukestruktur, maler, kalender |
 | **Logg** (+) | Hva skjedde? | Den planlagte økta forhåndsutfylt, ellers tomt skjema; mat | Runder og puls, detaljer |
-| **Oppfølging** | Går det riktig vei? | Innsjekk-rekke, mål, tester, coach | Mønstre, anatomi, venner, kartlegging |
+| **Oppfølging** | Går det riktig vei? | Innsjekk-rekke, mål, tester, trener | Mønstre, anatomi, venner, kartlegging |
 | **Mer** | Oppsett | Profil, abonnement, tilkoblinger | Konto, moderator |
 
 Regler:
@@ -139,15 +139,15 @@ Ett begrep per ting. Nye ord krever en bevisst endring her.
 | **Belastning** | Hvor tungt det har vært, regnet fra tid og innsats | Intensitet i én økt |
 | **Intensitet** | Hvor hard én økt er: rolig, moderat, hard, maks | Belastning over tid |
 | **Porsjon** | Én normal servering av matvaren (se v179) | Hele pakken eller retten |
-| **Coach** | Personen som følger en utøver | Abonnementet |
+| **Trener** | Personen som følger en utøver. Abonnementet heter også Trener; skriv «abonnementet Trener» når det kan misforstås | «Coach» (bare i engelsk tekst og i koden) |
+| **AI-trener** | Rådene fra Claude i appen | Treneren (personen) |
 
 Avvik å rydde i:
-- **«Coach» og «Trener»** brukes om hverandre. I Mer står «Visning: Utøver/Coach» ved siden av abonnementet
-  «Trener», og merket «Trener» står ved navnet til en bruker som i visningen er utøver.
-  **Beslutning trengs:** én rolle, ett navn.
+- ~~**«Coach» og «Trener»** brukes om hverandre.~~ Besluttet i S6: rollen heter «Trener» (v187). All norsk
+  brukertekst er byttet, også «AI-coach» → «AI-trener» og visningsvalget i Mer. Koden beholder `coach`.
 - **«Dagens svar»** (Oppfølging) og **«Innsjekk»** er samme ting med to navn.
 - ~~**«Dagbok»** (knapp på Hjem) og **«Logg» → Mat** fører til det samme.~~ Knappen heter «Mat» fra v185.
-- **«Melding / Coach»**-flisen på Hjem viser «Coach, koble til» for en bruker uten coach. Den er et oppsettsvalg,
+- **«Melding / Trener»**-flisen på Hjem viser «Trener · Koble til» for en bruker uten trener. Den er et oppsettsvalg,
   ikke en melding.
 
 ## 7. Avgrensede samspillsstudier
@@ -162,7 +162,7 @@ studier bygges videre på, ikke tegnes om.
 | S3 | **Én uke, én sannhet**: plan, ukestruktur og normal uke | R4 | Løser G2; trengs før S5 |
 | S4 | **Mat i dag** | R3 | Porsjonslogikken (v179) og matbilde (v181) er nylig rettet; trenger helheten |
 | S5 | **Noe skjer**: skade, sykdom, reise | R5 | Krever S1 og S3 |
-| S6 | **Coach følger opp** | R6 | Egen bruker; tar ordlisten (Coach/Trener) først |
+| S6 | **Trener følger opp** | R6 | Egen bruker; tar ordlisten (Coach/Trener) først |
 | S7 | **Forelder** | – | Venter på sak #37 |
 
 Hver studie gir: et kjørbart eksemplar i appen bak et flagg eller på en egen gren, testet med minst tre ekte
@@ -189,7 +189,7 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
   - ingen skade og hard plan: «Gjennomfør planen», klar for hard
 - **Modelltest:** 13 tilfeller, blant annet syk, mye vondt, rask belastningsøkning, ingen innsjekk og ferdige økter.
 - **Ikke med i S1:**
-  - Coachens utøverliste bruker fortsatt bare trafikklyset (S6).
+  - ~~Coachens utøverliste bruker fortsatt bare trafikklyset (S6).~~ Rettet i S6.
   - Rå tall i rådene (ACWR) hører til G4.
 
 ### 7.2 S2 Logg fra plan: levert i v183, godkjent
@@ -222,7 +222,7 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
   Oppfølging sa «0 av 3 økter fullført» uten at Plan-fanen var åpnet, kapselen «3 økter i uka», ukestrukturen
   de samme tre øktene, og Plan de samme. Neste uke (uten plan) viser forslaget med klubbtreningen.
   Modelltest for regelen.
-- **Ikke med i S3:** coachens visning av utøverens uke bruker fortsatt bare Plan (S6).
+- **Ikke med i S3:** trenerens visning av utøverens uke bruker fortsatt bare Plan (S6 viser konfliktene, ikke ukestrukturen).
 
 ### 7.4 S4 Mat i dag: levert i v185, godkjent
 
@@ -244,7 +244,7 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
   - Modelltest for tidene.
 - **Ikke med i S4:** matbildet (G7) venter fortsatt på bekreftelse i produksjon.
 
-### 7.5 S5 Noe skjer: levert i v186, venter på godkjenning
+### 7.5 S5 Noe skjer: levert i v186, godkjent
 
 - **Funn før S5:** skade lå under Mål og skader og påvirket bare dagens råd. «Syk» fantes bare som merke i
   ukevurderingen, ikke som noe man registrerer når det skjer. Reise påvirket bare appens ukeforslag. Ingen av dem
@@ -258,7 +258,7 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
   - aktiv skade: harde økter (RPE 7+) blir moderate (RPE 5)
   - reise: harde økter på reisedager blir RPE 4 og høyst 45 min
   Hjem viser dem med «RPE 8 → 1 · 50 → 20 min». «Juster øktene» legger forslaget inn med ett trykk og skriver
-  «Justert: …» i kommentaren. Coachens økter endres ikke; brukeren får beskjed om å si fra.
+  «Justert: …» i kommentaren. Trenerens økter endres ikke; brukeren får beskjed om å si fra.
 - **Testet i nettleseren:**
   - Ny bruker: «Noe skjer?» vises; arket åpnes med tre valg.
   - Feber med hard økt i dag: dagssvaret går til hvil, to økter foreslås og justeres, «Frisk igjen» gir god dag tilbake.
@@ -266,6 +266,27 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
   - Modelltest for sykdom, skade og reise.
 - **Ikke med i S5:** ukestrukturen i planmodus viser ikke konfliktene; justeringen gjøres fra Hjem. Feilen der
   bare første økt ble justert (cachen ble tømt mellom lagringene) er rettet før levering.
+
+### 7.6 S6 Trener følger opp: levert i v187, venter på godkjenning
+
+- **Funn før S6:** rollen het «Coach» noen steder og «Trener» andre steder, også på samme skjerm. Trenerens
+  utøverliste sorterte bare på trafikklyset, så en utøver som hadde meldt seg syk eller hadde en hard økt i dag
+  med aktiv skade, kunne stå som «Klar». Treneren så ikke utøverens dagssvar.
+- **Navn (G6):** «Trener» i all norsk brukertekst, i oversettelsesnøklene og på serveren. Engelsk beholder «coach».
+- **Hvem trenger deg nå:** serveren regner `attention` i utøversammendraget med samme regler som utøverens Hjem
+  (`dayDecision`, `illnessOn`, `planConflicts`):
+  - 0 Trenger deg nå: syk med feber, mye vondt, rødt
+  - 1 Følg med: forkjølet, økter som bør justeres, planen er hardere enn dagsformen, aktiv skade, gult
+  - 2 Ikke sjekket inn i dag
+  - 3 Ser bra ut
+  Oversikten sorterer etter nivået, fargen på ruten følger det, og teksten under navnet er første grunn.
+- **Én utøver:** kortet øverst viser grunnene, dagens svar og øktene som bør justeres («RPE 8 → RPE 1 · 20 min»).
+  «Juster øktene» legger forslaget inn på øktene treneren selv har lagt inn. Utøverens egne økter kan bare
+  utøveren endre; kortet sier det og peker på Melding.
+- **Testet i nettleseren** med tre utøvere: syk med to treneroppsatte økter (rød, «Syk», justert til RPE 1 og
+  20 min med ett trykk), kneskade med egne harde økter (gul, «Økter bør justeres (2)», ingen knapp, beskjed om
+  melding) og en uten noe (grønn, «Klar»). Oversikten sier «2 trenger deg nå».
+- **Ikke med i S6:** treneren ser ikke ukestrukturen til utøveren, bare planen og konfliktene.
 
 ## 8. Sannferdig visning
 
@@ -289,7 +310,7 @@ Funn i dag (demodata, Hjem):
 | **G3** (lukket i v183) | Logg starter tomt selv når økta er planlagt | Logg foreslår dagens planlagte økt(er) først; ett trykk bekrefter, med tid og intensitet fra planen | R2 | 04 `viewOkter`, 01 | G2 | Planlagt økt registreres med to trykk; planpunktet krysses av |
 | **G4** | Råtall uten mening for vanlige brukere (RPE, belastning) | Ord først, tall bak et trykk; belastning sett mot brukerens eget normalnivå | R1, R4 | 01, 02, 04 | Ordlisten | Ingen rå RPE eller belastningstall på hovedflater |
 | **G5** | Hjem har 21 seksjoner og flere veier til det samme | Hjem svarer på «hva nå». Det andre flyttes til Oppfølging eller bak et trykk | R1 | 02 | G1 | Hjem er under tre skjermhøyder på iPhone med full data |
-| **G6** | Rolle- og abonnementsnavn blandes (Coach/Trener) | Ett navn per rolle, ett per plan | R6 | 06, server `tierOf` | Beslutning | Ordlisten er fulgt i all brukertekst (sjekkes med grep) |
+| **G6** (lukket i v187) | Rolle- og abonnementsnavn blandes (Coach/Trener) | Ett navn per rolle, ett per plan. Besluttet: «Trener» | R6 | 06, server `tierOf` | – | Ordlisten er fulgt i all brukertekst (sjekkes med grep) |
 | **G7** | Matbilde kunne feile uten forklaring | Fremdrift, ærlig feil med kode, nytt forsøk | R3 | `server/ai.js` | – | **Delvis lukket i v181.** Lukkes når et ekte bilde er bekreftet å virke i produksjon |
 
 ## 10. Visuell disiplin

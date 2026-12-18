@@ -1,5 +1,5 @@
 'use strict';
-// AI-coach med Claude (Anthropic). Brukes til to ting:
+// AI-trener med Claude (Anthropic). Brukes til to ting:
 //  1. insight: gjør helhetsvurderingen fra appen (model.js assessAthlete) om til personlige råd per markør.
 //  2. ask: hjelp i søk etter øvelser og mat, og spørsmål om trening og kosthold.
 // Krever ANTHROPIC_API_KEY. Uten nøkkel er configured() false, og appen bruker bare de innebygde rådene.
@@ -120,7 +120,7 @@ function createAi(options = {}) {
   // (overbelastet, tidsavbrudd, 5xx) prøves én gang til. Avviser API-et reserve-modellen (fallbacks), prøves
   // kallet på nytt uten den. Feilmeldingen til brukeren har med feilkoden, så den kan spores i loggen.
   async function call(system, cacheable, user, schema, maxTokens, effort = 'low', opts = {}) {
-    if (!client) throw new AiError(503, 'AI-coachen er ikke satt opp på serveren ennå.');
+    if (!client) throw new AiError(503, 'AI-treneren er ikke satt opp på serveren ennå.');
     const sys = [{ type: 'text', text: system }];
     if (cacheable) sys.push({ type: 'text', text: cacheable, cache_control: { type: 'ephemeral' } });
     const body = {
@@ -141,9 +141,9 @@ function createAi(options = {}) {
       } catch (e) {
         const st = e && e.status;
         console.warn('Claude:', st || (e && e.name), e && e.message);
-        if (e instanceof Anthropic.RateLimitError) throw new AiError(503, 'AI-coachen er opptatt akkurat nå. Prøv igjen om litt.');
+        if (e instanceof Anthropic.RateLimitError) throw new AiError(503, 'AI-treneren er opptatt akkurat nå. Prøv igjen om litt.');
         if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
-          throw new AiError(503, 'AI-coachen er ikke satt opp riktig på serveren.');
+          throw new AiError(503, 'AI-treneren er ikke satt opp riktig på serveren.');
         }
         if (!(e instanceof Anthropic.APIError)) throw e;
         if (st === 400 && body.fallbacks && /fallback/i.test(String(e.message)) && attempt === 0) {
@@ -154,13 +154,13 @@ function createAi(options = {}) {
         if (passing && attempt === 0) { if (timeout && body.output_config.effort === 'high') body.output_config.effort = 'medium'; continue; }
         if (timeout) throw new AiError(504, 'AI-en brukte for lang tid. Prøv igjen.');
         if (passing) throw new AiError(503, `AI-tjenesten er overbelastet akkurat nå. Prøv igjen om litt (feil ${st || 'nett'}).`);
-        throw new AiError(502, `AI-coachen svarer ikke akkurat nå (feil ${st}). Prøv igjen senere.`);
+        throw new AiError(502, `AI-treneren svarer ikke akkurat nå (feil ${st}). Prøv igjen senere.`);
       }
     }
-    if (res.stop_reason === 'refusal') throw new AiError(422, 'AI-coachen kan ikke svare på dette.');
+    if (res.stop_reason === 'refusal') throw new AiError(422, 'AI-treneren kan ikke svare på dette.');
     if (res.stop_reason === 'max_tokens') throw new AiError(502, 'Svaret ble for langt. Prøv et kortere spørsmål.');
     const text = (res.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
-    try { return JSON.parse(text); } catch (e) { throw new AiError(502, 'AI-coachen ga et ugyldig svar. Prøv igjen.'); }
+    try { return JSON.parse(text); } catch (e) { throw new AiError(502, 'AI-treneren ga et ugyldig svar. Prøv igjen.'); }
   }
 
   // summary: fra assessAthlete. Svar: { overall, markers: { k: tip } } bare for kjente markører.
