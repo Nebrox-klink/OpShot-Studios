@@ -176,7 +176,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '183'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '184'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -667,7 +667,10 @@
       return this.items.filter((x) => x.date === key)
         .sort((a, b) => (a.time || '99').localeCompare(b.time || '99') || (a.createdAt || 0) - (b.createdAt || 0));
     },
-    find(id) { return this.items.find((x) => x.id === id) || (this.backlog || []).find((x) => x.id === id); },
+    find(id) {
+      return this.items.find((x) => x.id === id) || (this.backlog || []).find((x) => x.id === id)
+        || Object.values(WeekPlans.cache).flatMap((l) => l || []).find((x) => x.id === id);
+    },
     // Avkryssede treningsøkter de siste 60 dagene som mangler tid eller intensitet (feeden og belastningen trenger begge).
     backlog: null,
     backlogLoading: false,
@@ -741,6 +744,32 @@
       };
     },
   };
+
+  // Én uke, én sannhet (G2): utøverens egen plan for en hvilken som helst uke. Ukestrukturen, «Denne uka» på
+  // Oppfølging og dagens råd leser herfra, så de viser de samme øktene som Plan. null betyr ukjent (henter eller feil).
+  const WeekPlans = {
+    cache: {}, busy: {},
+    get(mon) {
+      if (isFollower()) return null;
+      const to = PC.addDays(mon, 6);
+      if (Plan.local()) return (state.plan || []).filter((x) => x.date >= mon && x.date <= to);
+      if (!Plan.athleteId && Plan.week === mon && Plan.loadedKey === Plan.key() && !Plan.error) return Plan.items;
+      if (Object.prototype.hasOwnProperty.call(this.cache, mon)) return this.cache[mon];
+      if (!this.busy[mon]) {
+        this.busy[mon] = api('GET', `/api/plan?from=${mon}&to=${to}`)
+          .then((r) => { this.cache[mon] = r.items || []; render(); })
+          .catch(() => { this.cache[mon] = null; })
+          .finally(() => { delete this.busy[mon]; });
+      }
+      return null;
+    },
+    clear() { this.cache = {}; },
+  };
+  // Endres planen, hentes ukene på nytt neste gang de vises.
+  for (const m of ['load', 'add', 'update', 'remove', 'copyWeek']) {
+    const f = Plan[m];
+    Plan[m] = function () { WeekPlans.clear(); return f.apply(this, arguments); };
+  }
 
   function planMeta(x) {
     const parts = [];
@@ -1682,8 +1711,9 @@
   // Dagens plan for utøveren selv, eller null når den ikke er lastet (da sier rådet ingenting om plan).
   function planTodayOrNull() {
     Plan.ensure();
-    if (Plan.athleteId || Plan.week !== weekStartOf(today()) || Plan.loadedKey !== Plan.key() || Plan.error) return null;
-    return Plan.day(today());
+    const t = today();
+    const wk = WeekPlans.get(weekStartOf(t));
+    return wk ? wk.filter((x) => x.date === t).sort((a, b) => (a.time || '99').localeCompare(b.time || '99')) : null;
   }
   // Én beslutning for dagen (PC.dayDecision), som dagsformkortet og hovedrådet leser. Se G1 i docs/DESIGN.md.
   function dayDecisionOf(S) {
@@ -3573,8 +3603,8 @@
     // Ukestruktur: en liten ukestripe med dagens belastning. Vekt ligger som eget kort lenger ned.
     const wsc = wsCapHtml();
     const weekCap = cap('c-wk', 'data-sub="ukestruktur"', 'Ukestruktur', wsc.body, wsc.foot);
-    const thisWeek = !Plan.athleteId && Plan.week === weekStartOf(t) && Plan.loadedKey === Plan.key();
-    const wk = thisWeek ? Plan.items.filter((x) => x.kind !== 'notat') : [];
+    // Samme kilde som Plan og Ukestruktur (G2): utøverens plan for denne uka.
+    const wk = (WeekPlans.get(weekStartOf(t)) || []).filter((x) => x.kind !== 'notat');
     // Ukeprogresjon
     const wdone = wk.filter((x) => x.done && !x.missed);
     const wmin = wdone.reduce((a, x) => a + (Number(x.minutes) || 0), 0);
@@ -4154,9 +4184,11 @@
     if (state.normalWeek && Array.isArray(state.normalWeek.days)) return { days: state.normalWeek.days, kind: 'normal' };
     return { days: null, kind: 'standard' };
   }
-  function wsCompute(mon, days) {
+  // Har uka treningsøkter i planen, viser ukestrukturen dem (G2). noPlan gir appens forslag, til «Legg inn i planen».
+  function wsCompute(mon, days, o) {
     const s = wsSource(mon);
-    const r = PC.weekStructure(state, { today: today(), monday: mon, days: days || s.days, trainTime: state.normalWeek && state.normalWeek.trainTime, events: state.events || [] });
+    const plan = o && o.noPlan ? null : WeekPlans.get(mon);
+    const r = PC.weekStructure(state, { today: today(), monday: mon, days: days || s.days, trainTime: state.normalWeek && state.normalWeek.trainTime, events: state.events || [], plan });
     r.src = s;
     return r;
   }
@@ -4232,13 +4264,19 @@
     const r = wsCompute(mon);
     const end = PC.addDays(mon, 6);
     const range = `${shortDate(mon, { day: 'numeric', month: 'short' })} – ${shortDate(end, { day: 'numeric', month: 'short' })}`;
-    const srcTxt = { normal: 'Din normale uke', mal: `${tr('Mal')}: ${r.src.name}`, egen: 'Tilpasset denne uka', standard: 'Standardforslag' }[r.src.kind];
+    const pm = r.mode === 'plan';
+    const srcTxt = pm ? 'Viser planen' : { normal: 'Din normale uke', mal: `${tr('Mal')}: ${r.src.name}`, egen: 'Tilpasset denne uka', standard: 'Standardforslag' }[r.src.kind];
     const nav = `<div class="ws-nav">
       <button type="button" class="iconbtn" data-action="ws-week" data-id="-1" aria-label="${esc(tr('Forrige uke'))}">${glyph('left')}</button>
       <div class="ws-nav-t"><b>${esc(tr('Uke'))} ${wsWeekNo(mon)}</b><small>${esc(range)}</small></div>
       <button type="button" class="iconbtn" data-action="ws-week" data-id="1" aria-label="${esc(tr('Neste uke'))}">${glyph('right')}</button></div>
-      <div class="ws-src"><button type="button" class="pill ev-pill" data-sub="kalender">${glyph('calendar')} ${esc(tr('Kalender'))}</button><span class="pill${r.src.kind === 'standard' ? '' : ' ok'}">${esc(tr(srcTxt))}</span>${wsPhasePill(r)}${mon !== cur ? `<button type="button" class="pill" data-action="ws-week" data-id="0">${esc(tr('Til denne uka'))}</button>` : ''}</div>`;
-    const prec = `<section class="ws-prec">
+      <div class="ws-src"><button type="button" class="pill ev-pill" data-sub="kalender">${glyph('calendar')} ${esc(tr('Kalender'))}</button><span class="pill${r.src.kind === 'standard' && !pm ? '' : ' ok'}">${esc(tr(srcTxt))}</span>${wsPhasePill(r)}${mon !== cur ? `<button type="button" class="pill" data-action="ws-week" data-id="0">${esc(tr('Til denne uka'))}</button>` : ''}</div>`;
+    const done = pm ? r.days.reduce((n, d) => n + d.items.filter((x) => x.done).length, 0) : 0;
+    const prec = pm ? `<section class="ws-prec ws-planmode"><span class="ws-pm-ic" aria-hidden="true">${glyph('calendar')}</span>
+      <span><b>${esc(tr('Uka følger planen din'))}</b>
+      <small>${r.planned} ${esc(tr(r.planned === 1 ? 'økt i planen' : 'økter i planen'))}${done ? `, ${done} ${esc(tr('gjennomført'))}` : ''}. ${esc(tr('Søvn, skole og måltider kommer fra normal uke.'))}</small></span>
+      <button type="button" class="pill" data-action="ws-open-plan">${esc(tr('Åpne Plan'))}</button></section>`
+      : `<section class="ws-prec">
       <span class="ws-prec-bars" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<i class="${i < r.weeksLogged ? 'on' : ''}"></i>`).join('')}</span>
       <span><b>${esc(tr(r.weeksLogged >= 4 ? 'Bygget på treningsloggen din' : 'Et forslag ut fra kartlegging og mål'))}</b>
       <small>${esc(tr(r.weeksLogged >= 4 ? 'Forslaget følger det du faktisk har trent de siste fire ukene.' : 'Logg treningen i fire uker, så blir forslaget mest presist.'))} ${r.weeksLogged} ${esc(tr('av 4 uker'))}.</small></span></section>`;
@@ -4254,8 +4292,10 @@
       <button type="button" class="ws-rb" data-open-sheet="ws-day" data-id="${i}"><span class="ws-dn">${esc(tr(WS_DS[i]))}<small>${Number(d.date.slice(8))}.</small></span>
       <span class="ws-mid">${wsTrack(d, d.date === today())}<span class="ws-line">${wsDayLine(d)}</span></span></button>
       ${d.comp ? `<span class="ws-load l-${d.load}">${esc(tr('Kamp'))}</span>`
+        : pm ? `<span class="ws-load l-${d.load}">${esc(tr(WS_LOAD[d.load]))}</span>`
         : `<button type="button" class="ws-load l-${d.load}${d.set ? ' set' : ''}" data-open-sheet="ws-load" data-id="${i}" aria-label="${esc(tr(WS_DAYN[i]))}: ${esc(tr(WS_LOAD[d.load]))}. ${esc(tr('Endre'))}">${esc(tr(d.phase === 'taper' && d.load !== 'hvile' && !d.set ? 'Ned' : WS_LOAD[d.load]))}${glyph('down')}</button>`}</div>`).join('');
-    const editBar = `<div class="ws-edit"><span>${esc(tr(r.own ? 'Du har valgt dagene selv' : 'Forslag fra appen'))}<small>${esc(tr('Trykk på Hard, Middels, Rolig eller Hvile for å endre en dag.'))}</small></span>
+    const editBar = pm ? `<div class="ws-edit"><span>${esc(tr('Øktene kommer fra planen'))}<small>${esc(tr('Endre øktene i Plan. Trykk på en dag for å se hele dagen.'))}</small></span></div>`
+      : `<div class="ws-edit"><span>${esc(tr(r.own ? 'Du har valgt dagene selv' : 'Forslag fra appen'))}<small>${esc(tr('Trykk på Hard, Middels, Rolig eller Hvile for å endre en dag.'))}</small></span>
       ${r.own ? `<button type="button" class="pill" data-action="ws-auto">${esc(tr('Tilbake til forslaget'))}</button>` : ''}</div>`;
     const legend = [['sleep', 'Søvn', 'moon'], ['k-skole', 'Skole/jobb', 'book'], ['k-reise', 'Reise', 'car'], ['k-hendelse', 'Hendelse', 'party'], ['k-trening', 'Trening', 'strength'], ['meal', 'Måltid', 'food']]
       .map(([c, l]) => `<span class="ws-lg"><i class="${c}"></i>${esc(tr(l))}</span>`).join('');
@@ -4272,14 +4312,14 @@
         <p class="tiny muted ws-hint">${esc(tr('Trykk på en dag for å se hele dagen og endre tidene.'))}</p></section>
       ${tips ? `<ul class="pat-list ws-tips">${tips}</ul>` : ''}
       ${holiHtml(r)}
-      <button type="button" class="btn block" data-action="ws-plan">${glyph('calendar')} ${esc(tr('Legg øktene inn i planen'))}</button>
+      <button type="button" class="btn block${pm ? ' ghost' : ''}" data-action="ws-plan">${glyph('calendar')} ${esc(tr(pm ? 'Legg inn appens forslag' : 'Legg øktene inn i planen'))}</button>
       <div class="ws-acts">
         <button type="button" class="btn ghost" data-open-sheet="ws-save">${esc(tr('Lagre som mal'))}</button>
         <button type="button" class="btn ghost" data-open-sheet="ws-apply">${esc(tr(tpls.length ? 'Bruk en mal' : 'Bruk på flere uker'))}</button></div>
       <div class="ws-links">
         <button type="button" class="back small" data-open-sheet="ws-setup">${esc(tr(state.normalWeek ? 'Endre normal uke' : 'Lag normal uke'))} ›</button>
         ${r.src.kind === 'egen' || r.src.kind === 'mal' ? `<button type="button" class="back small" data-action="ws-reset">${esc(tr('Tilbake til normal uke'))}</button>` : ''}</div>
-      <p class="tiny muted ws-note">${esc(tr('Søvnbehov for din alder'))}: ${esc(tr(r.need.src))}. ${esc(tr('Ukestrukturen er et forslag. Du bestemmer selv.'))}</p>
+      <p class="tiny muted ws-note">${esc(tr('Søvnbehov for din alder'))}: ${esc(tr(r.need.src))}. ${esc(tr(pm ? 'Uker uten plan viser et forslag fra appen.' : 'Ukestrukturen er et forslag. Du bestemmer selv.'))}</p>
       ${cnsCardHtml()}
       ${adviceCardHtml()}`;
   }
@@ -4289,7 +4329,8 @@
     const ev = [];
     ev.push({ at: d.wake, ic: 'sun', t: 'Stå opp', c: 'sleep' });
     for (const b of d.blocks) if (b.kind !== 'trening') ev.push({ at: b.from, to: b.to, ic: WS_IC[b.kind], t: b.title || PC.WS_KINDS[b.kind].label, c: 'k-' + b.kind });
-    for (const x of d.items) ev.push({ at: x.from, to: x.to, ic: 'strength', t: x.title, c: 'k-trening', sub: x.fixed && !x.own ? 'Fast trening' : `${WS_LOAD[x.intensity]}${x.rpe ? ` · RPE ${x.rpe}` : ''}`, more: x.details });
+    for (const x of d.items) ev.push({ at: x.from, to: x.to, ic: 'strength', t: x.title, c: 'k-trening', sub: x.plan ? `${tr(x.done ? 'Gjennomført' : 'Fra planen')} · ${tr(WS_LOAD[x.intensity])}${x.timed ? '' : ` · ${tr('uten fast tid')}`}`
+      : x.fixed && !x.own ? 'Fast trening' : `${WS_LOAD[x.intensity]}${x.rpe ? ` · RPE ${x.rpe}` : ''}`, more: x.details });
     for (const m of d.meals) ev.push({ at: m.at, ic: 'food', t: m.label, c: 'meal' + (m.kind !== 'main' ? ' x' : '') });
     ev.push({ at: d.bed, ic: 'moon', t: 'Legg deg', c: 'sleep', sub: d.lateBy ? `${tr('Tidligere er bedre')}: ${d.bedGoal}` : '' });
     const key = (x) => { const n = wsM(x.at); return x.t === 'Legg deg' && n < 300 ? n + 1440 : n; };
@@ -4324,7 +4365,8 @@
       ${wsDayAgenda(d)}
       ${d.prep ? `<div class="ws-prep"><b>${esc(tr(d.phase === 'etter' ? 'Etter konkurransen' : d.phase === 'konk' ? 'På konkurransedagen' : 'Dagen før'))}</b><ul>${d.prep.map((x) => `<li>${esc(tr(x))}</li>`).join('')}</ul></div>` : ''}
       <h4 class="ws-h">${esc(tr('Økter'))}</h4>
-      ${d.comp ? `<p class="small muted">${esc(tr('Konkurransedag. Endre den i kalenderen.'))}</p>` : `${ses ? `<div class="ws-blks">${ses}</div>` : `<p class="small muted">${esc(tr('Ingen økter denne dagen.'))}</p>`}
+      ${d.comp ? `<p class="small muted">${esc(tr('Konkurransedag. Endre den i kalenderen.'))}</p>` : r.mode === 'plan' ? `<p class="small muted">${esc(tr('Uka følger planen, så øktene endres i Plan.'))}</p>
+      <button type="button" class="btn block ghost" data-action="ws-open-plan">${glyph('calendar')} ${esc(tr('Åpne Plan'))}</button>` : `${ses ? `<div class="ws-blks">${ses}</div>` : `<p class="small muted">${esc(tr('Ingen økter denne dagen.'))}</p>`}
       <button type="button" class="btn block ghost ws-add-s" data-action="ws-add-s">${glyph('strength')} ${esc(tr(ses ? 'Legg til en økt til' : 'Legg til økt'))}</button>`}
       <h4 class="ws-h">${esc(tr('Endre dagen'))}</h4>
       <div class="ws-times">${wsTime('wake', src.wake, 'Står opp')}${wsTime('bed', src.bed, 'Legger meg')}</div>
@@ -4586,8 +4628,9 @@
       if (state.weekPlans) { state.weekPlans = Object.assign({}, state.weekPlans); delete state.weekPlans[mon]; }
       touch(); toast(tr('Uka følger normal uke igjen')); render(); return;
     }
+    if (action === 'ws-open-plan') { tab = 'plan'; sub = null; Plan.week = mon; Plan.loadedKey = null; render(); window.scrollTo(0, 0); return; }
     if (action === 'ws-plan') {
-      const r = wsCompute(mon);
+      const r = wsCompute(mon, null, { noPlan: true });
       const t = today();
       const items = [];
       r.days.forEach((d) => {

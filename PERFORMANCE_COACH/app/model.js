@@ -2201,6 +2201,12 @@
       const set = WS_SET.includes(d.set) ? d.set : null;
       return { i, date: addDays(mon, i), wake, bed, blocks, set };
     });
+    // Én uke, én sannhet (G2): har uka treningsøkter i planen, viser ukestrukturen planen og lager ingen egne forslag.
+    // Normal uke gir fortsatt søvn, skole, jobb og måltider rundt øktene.
+    const planIn = Array.isArray(opts.plan) ? opts.plan.filter((x) => x && x.kind === 'trening' && x.date >= mon && x.date <= addDays(mon, 6)) : [];
+    const planMode = planIn.length > 0;
+    const planInt = (x) => { const r = num(x.rpe); return r == null ? 'moderat' : r >= 7 ? 'hard' : r <= 4 ? 'lett' : 'moderat'; };
+    if (planMode) for (const d of days) { d.blocks = d.blocks.filter((b) => b.kind !== 'trening'); d.set = null; }
     // Kalenderen: konkurranser og kamper styrer belastningen, hendelser og reiser gjør dagen travel.
     const evs = (Array.isArray(opts.events) ? opts.events : []).filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && EV_KINDS[e.kind]);
     const sportEv = evs.filter((e) => EV_KINDS[e.kind].sport).sort((x, y) => x.date.localeCompare(y.date));
@@ -2351,14 +2357,28 @@
         d.items.push({ kind: 'trening', from: wsHm(s0), to: wsHm(s0 + 120), title: e.title || EV_KINDS[e.kind].label, fixed: true, event: true, prio: prioOf(e), intensity: 'hard',
           details: 'Spis et kjent måltid 3–4 timer før, og ha noe lett å spise tett før start.' });
       }
+      if (planMode) {
+        for (const x of planIn.filter((y) => y.date === d.date).sort((u, v) => String(u.time || '99').localeCompare(String(v.time || '99')))) {
+          if (d.comp && x.title && d.comp.title && x.title.toLowerCase() === String(d.comp.title).toLowerCase()) continue;
+          const dur = num(x.minutes) || estimateMinutes(x.exercises) || 60;
+          let st0 = wsMin(x.time);
+          if (st0 == null) {
+            let best = null;
+            for (const [s, e] of d.win) { if (e - s < dur) continue; const c0 = Math.min(Math.max(pref, s), e - dur); if (!best || Math.abs(c0 - pref) < best.c) best = { st: c0, c: Math.abs(c0 - pref) }; }
+            st0 = best ? best.st : pref;
+          }
+          d.items.push({ kind: 'trening', from: wsHm(st0), to: wsHm(st0 + dur), title: x.title || 'Økt', plan: true, planId: x.id || null, done: !!x.done,
+            timed: wsMin(x.time) != null, intensity: planInt(x), minutes: dur, rpe: num(x.rpe), sessionType: x.sessionType || null, details: x.details || '' });
+        }
+      }
       // Faste økter: lagtrening og økter utøveren har lagt inn selv (med egen hardhet). Flere per dag går fint.
-      for (const b of d.fixed) if (!d.comp) {
+      if (!planMode) for (const b of d.fixed) if (!d.comp) {
         const it = d.set || b.int || (hard.has(d.i) && !d.noHard ? 'hard' : d.noHard ? 'lett' : 'moderat');
         const x = { kind: 'trening', from: b.from, to: b.to, title: b.title || 'Fast trening', fixed: true, intensity: it };
         if (b.int) Object.assign(x, { own: true, minutes: len(b), rpe: { hard: 8, moderat: 6, lett: 3 }[it], sessionType: b.sessionType || null, details: b.details || '' });
         d.items.push(x);
       }
-      if (chosen.has(d.i)) {
+      if (!planMode && chosen.has(d.i)) {
         const x = d.set ? wsSetSession(pick(d.set === 'hard'), d.set, goal) : d.phase === 'dagenfor' ? { title: 'Aktivering', minutes: 25, rpe: 4, sessionType: 'kondisjon', details: 'Rolig oppvarming og 3–4 korte, raske drag. Skal kjennes lett, så du er skarp i morgen.' }
           : d.phase === 'etter' ? { title: 'Restitusjon', minutes: 30, rpe: 2, sessionType: 'kondisjon', details: 'Rolig sykling, gåtur eller svømming og litt tøying.' }
             : pick(hard.has(d.i));
@@ -2383,7 +2403,7 @@
     // Ikke på konkurransedagen eller dagen før, og ikke i nedtrappingens siste uke.
     const kf = focusList(st ? st.profile && st.profile.focus : p.profileFocus);
     const prehab = [];
-    if (kf.length) {
+    if (kf.length && !planMode) {
       const slots = days.filter((d) => !d.comp && d.phase !== 'dagenfor' && !(d.phase === 'taper' && d.toNext <= 7))
         .flatMap((d) => d.items.filter((x) => x.kind === 'trening' && !x.event).map((x) => ({ d, x })))
         .sort((u, v) => (u.x.intensity === 'hard') - (v.x.intensity === 'hard') || u.d.i - v.d.i);
@@ -2457,11 +2477,11 @@
     const short = days.filter((d) => d.sleepH < need.min);
     if (short.length) tips.push({ key: 'sleep', warn: true, text: `${short.length} ${short.length === 1 ? 'natt' : 'netter'} med under ${need.min} timer søvn.`, tip: `Prøv å legge deg rundt ${days[short[0].i === 0 ? 6 : short[0].i - 1].bedGoal} kvelden før.` });
     const lost = days.filter((d) => d.busy).length;
-    if (lost) tips.push({ key: 'busy', text: `${lost} ${lost === 1 ? 'dag er travel' : 'dager er travle'}, så de blir hviledager.`, tip: 'Øktene er flyttet til dager med bedre plass.' });
+    if (lost && !planMode) tips.push({ key: 'busy', text: `${lost} ${lost === 1 ? 'dag er travel' : 'dager er travle'}, så de blir hviledager.`, tip: 'Øktene er flyttet til dager med bedre plass.' });
     const placed = days.reduce((s, d) => s + d.items.length, 0);
-    if (placed < N && !days.some((d) => d.set)) tips.push({ key: 'room', warn: true, text: `Uka har bare plass til ${placed} av ${N} økter.`, tip: 'Korte økter på 30 minutter hjemme kan fylle hullene.' });
+    if (!planMode && placed < N && !days.some((d) => d.set)) tips.push({ key: 'room', warn: true, text: `Uka har bare plass til ${placed} av ${N} økter.`, tip: 'Korte økter på 30 minutter hjemme kan fylle hullene.' });
     // Balanse: uka sammenlignet med det mål, grunnform og logg tilsier. Viktigst når utøveren har endret dagene selv.
-    const own = days.some((d) => d.set || d.blocks.some((b) => b.int));
+    const own = planMode || days.some((d) => d.set || d.blocks.some((b) => b.int));
     const nTr = days.filter((d) => d.items.length && !d.comp).length;
     const nHard = days.filter((d) => hard.has(d.i) && !d.comp).length;
     const nS = days.reduce((n, d) => n + (d.comp ? 0 : d.items.length), 0);
@@ -2490,7 +2510,7 @@
     if (fit.level === 'topp') tips.push({ key: 'base', text: 'Topp grunnform. Nå er det små marginer som avgjør.', tip: 'Hold de rolige øktene rolige (rundt 80 % av tiden), full kvalitet på de harde, 8–10 timer søvn og karbohydrat rundt øktene. Avlastningsuke hver 3.–4. uke.' });
     else if (fit.level === 'god' && fit.top && fit.top.hits.length >= 3) tips.push({ key: 'base', text: 'Veldig god grunnform, nær toppnivå.', tip: `For å nå toppnivå: øk mengden gradvis, høyst 10 % i uka, og legg inn mer spesifikk kvalitet. Mangler mest: ${fit.top.missing.slice(0, 2).join(' · ')}.` });
     if (fit.level === 'lav' && !adv) tips.push({ key: 'base', text: 'Grunnformen din tilsier en rolig start.', tip: 'Én hard økt i uka de første ukene, så bygger du opp.' });
-    return { monday: mon, days, need, avgSleep, sessions: placed, hard: hard.size, recN, recH, own, goal, fitness: fit.level, fitnessTop: fit.top || null, weeksLogged, source: adv ? 'logg' : 'profil', tips, focus, prehab, phase, phaseAuto, deload };
+    return { monday: mon, days, need, avgSleep, sessions: placed, hard: hard.size, recN, recH, own, goal, fitness: fit.level, fitnessTop: fit.top || null, weeksLogged, source: adv ? 'logg' : 'profil', tips, focus, prehab, phase, phaseAuto, deload, mode: planMode ? 'plan' : 'forslag', planned: planIn.length };
   }
 
   // ---------- Helhetlig vurdering ----------

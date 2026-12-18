@@ -152,7 +152,10 @@
       return this.items.filter((x) => x.date === key)
         .sort((a, b) => (a.time || '99').localeCompare(b.time || '99') || (a.createdAt || 0) - (b.createdAt || 0));
     },
-    find(id) { return this.items.find((x) => x.id === id) || (this.backlog || []).find((x) => x.id === id); },
+    find(id) {
+      return this.items.find((x) => x.id === id) || (this.backlog || []).find((x) => x.id === id)
+        || Object.values(WeekPlans.cache).flatMap((l) => l || []).find((x) => x.id === id);
+    },
     // Avkryssede treningsøkter de siste 60 dagene som mangler tid eller intensitet (feeden og belastningen trenger begge).
     backlog: null,
     backlogLoading: false,
@@ -226,6 +229,32 @@
       };
     },
   };
+
+  // Én uke, én sannhet (G2): utøverens egen plan for en hvilken som helst uke. Ukestrukturen, «Denne uka» på
+  // Oppfølging og dagens råd leser herfra, så de viser de samme øktene som Plan. null betyr ukjent (henter eller feil).
+  const WeekPlans = {
+    cache: {}, busy: {},
+    get(mon) {
+      if (isFollower()) return null;
+      const to = PC.addDays(mon, 6);
+      if (Plan.local()) return (state.plan || []).filter((x) => x.date >= mon && x.date <= to);
+      if (!Plan.athleteId && Plan.week === mon && Plan.loadedKey === Plan.key() && !Plan.error) return Plan.items;
+      if (Object.prototype.hasOwnProperty.call(this.cache, mon)) return this.cache[mon];
+      if (!this.busy[mon]) {
+        this.busy[mon] = api('GET', `/api/plan?from=${mon}&to=${to}`)
+          .then((r) => { this.cache[mon] = r.items || []; render(); })
+          .catch(() => { this.cache[mon] = null; })
+          .finally(() => { delete this.busy[mon]; });
+      }
+      return null;
+    },
+    clear() { this.cache = {}; },
+  };
+  // Endres planen, hentes ukene på nytt neste gang de vises.
+  for (const m of ['load', 'add', 'update', 'remove', 'copyWeek']) {
+    const f = Plan[m];
+    Plan[m] = function () { WeekPlans.clear(); return f.apply(this, arguments); };
+  }
 
   function planMeta(x) {
     const parts = [];

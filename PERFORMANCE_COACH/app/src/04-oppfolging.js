@@ -529,8 +529,8 @@
     // Ukestruktur: en liten ukestripe med dagens belastning. Vekt ligger som eget kort lenger ned.
     const wsc = wsCapHtml();
     const weekCap = cap('c-wk', 'data-sub="ukestruktur"', 'Ukestruktur', wsc.body, wsc.foot);
-    const thisWeek = !Plan.athleteId && Plan.week === weekStartOf(t) && Plan.loadedKey === Plan.key();
-    const wk = thisWeek ? Plan.items.filter((x) => x.kind !== 'notat') : [];
+    // Samme kilde som Plan og Ukestruktur (G2): utøverens plan for denne uka.
+    const wk = (WeekPlans.get(weekStartOf(t)) || []).filter((x) => x.kind !== 'notat');
     // Ukeprogresjon
     const wdone = wk.filter((x) => x.done && !x.missed);
     const wmin = wdone.reduce((a, x) => a + (Number(x.minutes) || 0), 0);

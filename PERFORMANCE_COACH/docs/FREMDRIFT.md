@@ -2,6 +2,7 @@
 
 Les dette først i en ny økt. Nyeste øverst.
 
+- v184 S3 Én uke, én sannhet (G2): har uka treningsøkter i planen, viser ukestrukturen planen (mode plan) i stedet for egne forslag. Felles kilde WeekPlans.get(mandag) for Ukestruktur, Oppfølging «Denne uka» og dagens råd, uavhengig av uka Plan-fanen står på.
 - v183 S2 Logg fra plan (G3): kortet «Planlagt i dag» øverst i Logg. «Gjennomført som planlagt» lagrer økta med planens tid og RPE og krysser av planpunktet; «Juster» eller «Logg økta» (uten RPE i planen) åpner steg 2. Loggede økter står med «Endre».
 ## Leveranser
 - v182 S1 Dagen i dag (G1): PC.dayDecision gir ett svar for dagen (hvil, lettere, tilpass, plan, fri, tren, innsjekk) ut fra syk, smerte, aktiv skade, dagsform, belastning, nervesystem og dagens plan. Dagsformkortet og Dagens råd leser samme svar; «Anbefalt i dag: Moderat» når noe holder intensiteten nede. Modelltest med 13 tilfeller.

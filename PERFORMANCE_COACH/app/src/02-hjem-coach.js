@@ -99,8 +99,9 @@
   // Dagens plan for utøveren selv, eller null når den ikke er lastet (da sier rådet ingenting om plan).
   function planTodayOrNull() {
     Plan.ensure();
-    if (Plan.athleteId || Plan.week !== weekStartOf(today()) || Plan.loadedKey !== Plan.key() || Plan.error) return null;
-    return Plan.day(today());
+    const t = today();
+    const wk = WeekPlans.get(weekStartOf(t));
+    return wk ? wk.filter((x) => x.date === t).sort((a, b) => (a.time || '99').localeCompare(b.time || '99')) : null;
   }
   // Én beslutning for dagen (PC.dayDecision), som dagsformkortet og hovedrådet leser. Se G1 i docs/DESIGN.md.
   function dayDecisionOf(S) {

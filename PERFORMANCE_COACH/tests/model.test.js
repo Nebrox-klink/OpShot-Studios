@@ -587,4 +587,37 @@ test('dagens beslutning: ett svar som ikke motsier seg selv (G1)', () => {
   assert.ok(PC.dayDecision(S, []).zone <= 2);
 });
 
+test('én uke, én sannhet: ukestrukturen viser planen når uka har en (G2)', () => {
+  const st = PC.makeDemo('2026-12-10');
+  const days = Array.from({ length: 7 }, (_, i) => ({ wake: '07:00', bed: '23:00', blocks: i === 1 ? [{ kind: 'trening', from: '18:00', to: '19:30', title: 'Klubbtrening', int: 'hard' }, { kind: 'skole', from: '08:00', to: '15:00' }] : [] }));
+  // Uten plan: forslag, med den faste klubbtreningen
+  let r = PC.weekStructure(st, { today: '2026-12-10', monday: '2026-12-07', days });
+  assert.equal(r.mode, 'forslag');
+  assert.ok(r.days[1].items.some((x) => x.title === 'Klubbtrening'));
+  // Med plan: nøyaktig planens økter, verken faste økter fra normal uke eller egne forslag
+  const plan = [
+    { id: 'a', date: '2026-12-07', kind: 'trening', time: '17:00', title: 'Styrke', minutes: 60, rpe: 8 },
+    { id: 'b', date: '2026-12-09', kind: 'trening', title: 'Rolig jogg', minutes: 40, rpe: 3, done: true },
+    { id: 'c', date: '2026-12-09', kind: 'notat', title: 'Husk drikke' },
+    { id: 'd', date: '2026-12-14', kind: 'trening', title: 'Neste uke', minutes: 60, rpe: 5 }];
+  r = PC.weekStructure(st, { today: '2026-12-10', monday: '2026-12-07', days, plan });
+  assert.equal(r.mode, 'plan');
+  const got = r.days.flatMap((d) => d.items.map((x) => `${d.date}|${x.title}`));
+  assert.deepEqual(got, ['2026-12-07|Styrke', '2026-12-09|Rolig jogg']);
+  assert.equal(r.sessions, 2);
+  assert.equal(r.days[0].items[0].from, '17:00');
+  assert.equal(r.days[0].items[0].to, '18:00');
+  assert.equal(r.days[0].load, 'hard');
+  assert.equal(r.days[2].load, 'lett');
+  assert.ok(r.days[2].items[0].done);
+  assert.equal(r.days[1].load, 'hvile');
+  // Skole fra normal uke ligger der fortsatt, og måltidene legges rundt planens økter
+  assert.ok(r.days[1].blocks.some((b) => b.kind === 'skole'));
+  assert.ok(!r.days[1].blocks.some((b) => b.kind === 'trening'));
+  assert.ok(r.days[0].meals.some((m) => m.at >= '18:00' && m.at <= '20:00'));
+  // Bare notater i planen: fortsatt forslag
+  r = PC.weekStructure(st, { today: '2026-12-10', monday: '2026-12-07', days, plan: [plan[2]] });
+  assert.equal(r.mode, 'forslag');
+});
+
 console.log(`\n${passed} tester bestått`);

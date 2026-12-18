@@ -6,7 +6,7 @@ Styrende dokument for hvordan appen skal fungere for brukeren. Bygger på metode
 Prinsippet: koden viser hva appen gjør i dag. Dette dokumentet sier hva brukeren skal få til, og hvordan appen
 skal støtte det. Ingen av dem godtas ukritisk som fasit for den andre.
 
-Status: **utkast 1, 18. des. 2026.** S1 levert i v182 og godkjent. S2 levert i v183. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
+Status: **utkast 1, 18. des. 2026.** S1 (v182) og S2 (v183) er godkjent. S3 levert i v184. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
 (fanene Hjem, Plan, Logg, Oppfølging og Mer). Ingenting her er godtatt før brukeren har sagt ja.
 
 ---
@@ -192,7 +192,7 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
   - Coachens utøverliste bruker fortsatt bare trafikklyset (S6).
   - Rå tall i rådene (ACWR) hører til G4.
 
-### 7.2 S2 Logg fra plan: levert i v183, venter på godkjenning
+### 7.2 S2 Logg fra plan: levert i v183, godkjent
 
 - **Logg (Økt):** kortet «Planlagt i dag» ligger øverst og viser dagens treningspunkter som ikke er gjort.
   - Har punktet tid og RPE: «Gjennomført som planlagt» lagrer økta med planens tid, RPE og tittel,
@@ -204,6 +204,25 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
   (`Styrke underkropp, styrke, 50 min, RPE 7`, med `planId`) og planpunktet er `done`.
   Sparring uten RPE går til steg 2 med «Fra planen: Sparring».
 - **Ikke med i S2:** gårsdagens planlagte økter vises ikke i kortet; de logges fortsatt fra Plan.
+
+### 7.3 S3 Én uke, én sannhet: levert i v184, venter på godkjenning
+
+- **Regel:** har uka minst én treningsøkt i planen, er planen sannheten for uka. Ellers viser ukestrukturen
+  appens forslag bygd fra normal uke, som før. Notater i planen teller ikke.
+- **Modell:** `PC.weekStructure(..., { plan })` gir `mode: 'plan'` og bruker planens økter med tid, minutter og
+  intensitet (RPE 7+ hard, 4 og lavere rolig, ellers middels). Faste økter fra normal uke og egne forslag tas ikke med.
+  Skole, jobb, søvn, kalender og måltider kommer fortsatt fra normal uke, og måltidene legges rundt planens økter.
+  Tipsene sammenligner planen med det som passer (antall, harde økter, to harde på rad).
+- **Klient:** `WeekPlans.get(mandag)` (01) er felles kilde for planen i en uke. Ukestrukturen, kapselen og
+  «Denne uka» på Oppfølging og dagens råd på Hjem leser herfra, uavhengig av hvilken uke Plan-fanen står på.
+  Cachen tømmes når planen endres.
+- **Ukestruktur i planmodus:** merket «Viser planen», kortet «Uka følger planen din» med «Åpne Plan», dagsmerkene
+  kan ikke endres (det gjøres i Plan), og knappen heter «Legg inn appens forslag» (åpner valgene fra v180).
+- **Testet:** normal uke med klubbtrening tirsdag og torsdag, og en plan med tre økter og et notat.
+  Oppfølging sa «0 av 3 økter fullført» uten at Plan-fanen var åpnet, kapselen «3 økter i uka», ukestrukturen
+  de samme tre øktene, og Plan de samme. Neste uke (uten plan) viser forslaget med klubbtreningen.
+  Modelltest for regelen.
+- **Ikke med i S3:** coachens visning av utøverens uke bruker fortsatt bare Plan (S6).
 
 ## 8. Sannferdig visning
 
@@ -223,7 +242,7 @@ Funn i dag (demodata, Hjem):
 | ID | Gap | Riktig oppførsel | Reiser | Eier i koden | Avhenger av | Lukket når |
 |---|---|---|---|---|---|---|
 | **G1** (lukket i v182) | Ingen samlet dagsbeslutning. Dagsform, dagens råd, langsiktig råd og plan regnes hver for seg og kan motsi hverandre | Én funksjon gir dagens svar (følg, lettere, hvil) med én begrunnelse, og tar hensyn til plan, skade, sykdom, dagsform og belastning. Alle kort leser det samme svaret | R1, R5 | `model.js` (`readiness`, `recommendations`, `trainingAdvice`), 02 | – | Modelltest: aktiv skade + god dagsform gir aldri «HARD»; ingen plan gir aldri «som planlagt». Hjem viser ett svar |
-| **G2** | Plan og ukestruktur er to modeller av uka | Ukestrukturen viser planen når den finnes, normal uke ellers, og sier tydelig hvilket den viser. «Denne uka» på Oppfølging bruker samme kilde | R4 | `model.js` `weekStructure`, 01, 04 | – | Samme uke gir samme økter i Plan, Ukestruktur og Oppfølging (test) |
+| **G2** (lukket i v184) | Plan og ukestruktur er to modeller av uka | Ukestrukturen viser planen når den finnes, normal uke ellers, og sier tydelig hvilket den viser. «Denne uka» på Oppfølging bruker samme kilde | R4 | `model.js` `weekStructure`, 01, 04 | – | Samme uke gir samme økter i Plan, Ukestruktur og Oppfølging (test) |
 | **G3** (lukket i v183) | Logg starter tomt selv når økta er planlagt | Logg foreslår dagens planlagte økt(er) først; ett trykk bekrefter, med tid og intensitet fra planen | R2 | 04 `viewOkter`, 01 | G2 | Planlagt økt registreres med to trykk; planpunktet krysses av |
 | **G4** | Råtall uten mening for vanlige brukere (RPE, belastning) | Ord først, tall bak et trykk; belastning sett mot brukerens eget normalnivå | R1, R4 | 01, 02, 04 | Ordlisten | Ingen rå RPE eller belastningstall på hovedflater |
 | **G5** | Hjem har 21 seksjoner og flere veier til det samme | Hjem svarer på «hva nå». Det andre flyttes til Oppfølging eller bak et trykk | R1 | 02 | G1 | Hjem er under tre skjermhøyder på iPhone med full data |

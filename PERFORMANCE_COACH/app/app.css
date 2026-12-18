@@ -4409,3 +4409,8 @@ button.pl-row { appearance: none; background: none; border-left: 0; border-right
 .pl-btns { display: flex; gap: 8px; margin-top: 10px; }
 .pl-btns .btn:first-child { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .pl-done .pl-ic { background: var(--surface-2); color: var(--muted); }
+
+/* S3 Én uke, én sannhet: ukestrukturen viser planen. */
+.ws-prec.ws-planmode { grid-template-columns: auto 1fr auto; background: color-mix(in srgb, var(--blue) 12%, var(--surface-2)); }
+.ws-pm-ic { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--blue) 22%, transparent); color: var(--blue); }
+.ws-pm-ic svg { width: 19px; height: 19px; }
