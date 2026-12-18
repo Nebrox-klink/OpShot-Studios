@@ -1,0 +1,23 @@
+# Source: "Fanden i Strømmene" ("The Devil in the Strait")
+
+**Book:** *Norske Sagn. Første Samling* (Parmann's Illustreret Familielæsning I). Kristiania: P. T. Mallings Boghandels Forlag. The National Library of Norway catalogues it as Vetle Vislie (ed.), *Norske Sagn: efter forskjellige Forfattere*, 1888. The subtitle means "after various authors", so this is a compiled retelling of an older written source; that source is not yet identified.
+
+- **Pages:** 68–69. Scans: `Vislie1888_p68.jpg`, `Vislie1888_p69.jpg`, `Vislie1888_title.jpg`.
+- **Online:** nb.no item 05fcb23f11a7fe48c31d5a8974f1a932 (URN:NBN:no-nb_digibok_2011052404002), access "everywhere". The text is public domain (1888).
+- **Legend type:** ML 3020, "Ukyndig løser Fanden" ("an unskilled person releases the Devil"), in Reidar Th. Christiansen's *The Migratory Legends* (FFC 175, 1958).
+
+## Transcription
+I transcribed this by eye from the gothic print, keeping the 1888 spelling. Check it against the scans before quoting it on screen.
+
+> **Fanden i Strømmene.**
+>
+> Før i Tiden, da der fandtes saamange vellærte Prester paa Søndmøre, var det ikke frit for, at En ogsaa kunde træffe Svartebogen hist og her omkring i Bygderne. Men den Bog skal det være raadløst at røre ved. Der er et smalt Sund, som kaldes Strømmene, hvor Sjøen ved Flod og Fjære gaar ud og ind som en Fos mellem Storfjorden og Skodjebugten, tæt ved Gaarden Strømmen, og her fandtes Svartebogen i den Tid, Hr. Peder Strøm var Prest i Borgund. En Søndag, da Hr. Peder prækede i Skodje Kirke, reiste alle Gaardens Folk did paa en Pige nær, som skulde blive hjemme. Hvorledes det nu gik eller ikke, saa kom hun over Svartebogen, og det traf sig just saa, at hun slog op det Sted, som handler om at løse Fanden. Aldrig saa snart havde hun det gjort, saa kom Gamle-Erik og spurgte, hvad der var at forrette; thi han er nu slig han, at naar han bliver løst, saa vil han straks sættes til Arbeide og det maa den skaffe, som har løst ham, men da maa En ogsaa sætte ham til et Verk, som kan give ham nok at bestille, indtil det lykkes at faa ham bunden igjen. Gjenten var klog og vidste, hvorledes Fanden skulde tages. Hun sagde derfor til ham, at han maatte gaa ned og øse ud Strømmene. Erik gik, begyndte at øse, og da viste det sig, at han havde gode Kræfter; thi da han ret kom igang, stod Sødrevet jevnhøit med Fjeldene. Ud paa Eftermiddagen kom Hr. Peder roende fra Kirken og skulde hjemover, men da han var kommen saa langt som til Strømmene, skjønte baade han og Skydsen, hvad der var paafærde. Men igjennem maatte han nu, for anden Vei var der ikke. Han bød da Folkene styre saa nær som muligt ind paa Erik, der stod og baskede i Sundet det bedste han kunde. Derpaa reiste Hr. Peder sig op i Baaden og gav sig til at binde Fanden. Hvorledes dette gik til, kunde Ingen sige, men sikkert er det, at han blev bunden, for han har aldrig vist sig siden, ialfald ikke paa de Kanter.
+
+## English working translation (mine; not for publication as is)
+In the old days, when there were so many learned priests in Sunnmøre, you might come across the Black Book here and there in the parishes. But that book, they say, is not something to touch. There is a narrow sound called Strømmene, where the sea runs in and out like a waterfall with the tide, between Storfjorden and Skodje bay, close to the farm Strømmen. That is where the Black Book was, at the time Hr. Peder Strøm was priest in Borgund.
+
+One Sunday, while Hr. Peder preached in Skodje church, everyone on the farm went there except one girl, who was to stay at home. Somehow she came upon the Black Book, and it so happened that she opened it at the place that tells how to release the Devil. No sooner had she done it than Old Erik came and asked what work there was to do. That is how he is: once released, he wants work at once, and whoever released him must give it. But you must give him a task big enough to keep him busy until someone manages to bind him again.
+
+The girl was clever and knew how the Devil should be handled. So she told him to go down and bail the strait dry. Erik went and began to bail, and it turned out he was strong: once he really got going, the sea spray stood as high as the mountains.
+
+Late in the afternoon Hr. Peder came rowing home from church. When he got as far as Strømmene, both he and his boatmen understood what was going on. But he had to go through; there was no other way. So he told the men to steer as close to Erik as they could, while Erik stood there thrashing in the sound as best he could. Then Hr. Peder stood up in the boat and began to bind the Devil. How it was done, no one could say. But it is certain that he was bound, for he has never been seen since, at least not in those parts.
