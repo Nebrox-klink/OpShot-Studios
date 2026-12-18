@@ -25,10 +25,10 @@ Rule (the producer's): we may tell things we don't know are true if they build s
 ## Real-world facts to verify before the script locks
 | # | Claim | Status |
 |---|---|---|
-| R1 | Peder Strøm (1682–1741), priest (prost) in Borgund, father of the naturalist Hans Strøm | **TO VERIFY.** A web search reported lokalhistoriewiki.no saying so; the page could not be loaded here |
+| R1 | Peder Strøm (1682–1741), priest (prost) in Borgund, father of the naturalist Hans Strøm | **PARTLY VERIFIED.** snl.no: Hans Strøm was born in Borgund, where his father was prost (Hans was born 1726). The name Peder and the dates 1682–1741 still come from a web summary of lokalhistoriewiki.no |
 | R2 | Skodje church existed and was served from Borgund at that time | TO VERIFY |
 | R3 | The places Strømmene, Strømmen farm and Skodjebukta near Ålesund today | TO VERIFY (map) |
-| R4 | Norwegian black books: over 100 survive, from about 1480–1850; the Vinjeboka (about 1500) is the oldest | from a web summary of snl.no; TO VERIFY on snl.no before use |
+| R4 | Norwegian black books: over 100 survive, from about 1480–1850; the Vinjeboka (about 1500) is the oldest | **VERIFIED** on snl.no ("svartebok"), which also lists spells for contacting the dead and for pacts with the Devil |
 | R5 | ML 3020 "Ukyndig løser Fanden" is the catalogue type | partly confirmed: archive records use this label; Christiansen 1958 |
 
 ## Allowed dramatisation (atmosphere, thoughts, small actions)
