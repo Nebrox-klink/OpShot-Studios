@@ -839,18 +839,17 @@
   function energyWeek() {
     const t = today();
     const mon = weekStartOf(t);
-    const planReady = !Plan.athleteId && Plan.week === mon && Plan.loadedKey === Plan.key();
+    // Samme plan som Ukestruktur og Hjem (G2). I dag og fremover teller loggede økter pluss planlagte som gjenstår.
+    const wk = WeekPlans.get(mon) || [];
     const days = [];
     for (let i = 0; i < 7; i++) {
       const d = PC.addDays(mon, i);
-      const logged = state.sessions.filter((x) => x.date === d).map((x) => ({ minutes: x.minutes, rpe: x.rpe, type: x.type }));
-      let sessions = logged, planned = false;
-      if (!logged.length && d >= t && planReady) {
-        sessions = Plan.day(d).filter((x) => x.kind === 'trening' && !x.doneAt && Number(x.minutes) > 0)
-          .map((x) => ({ minutes: x.minutes, rpe: x.rpe, type: x.sessionType }));
-        planned = sessions.length > 0;
-      }
-      days.push({ date: d, sessions, planned });
+      const own = state.sessions.filter((x) => x.date === d);
+      const used = new Set(own.map((x) => x.planId).filter(Boolean));
+      const logged = own.map((x) => ({ minutes: x.minutes, rpe: x.rpe, type: x.type }));
+      const rest = d >= t ? wk.filter((x) => x.date === d && x.kind === 'trening' && !x.done && !used.has(x.id) && Number(x.minutes) > 0)
+        .map((x) => ({ minutes: x.minutes, rpe: x.rpe, type: x.sessionType })) : [];
+      days.push({ date: d, sessions: logged.concat(rest), planned: rest.length > 0 && !logged.length });
     }
     const W = PC.weekEnergy(Object.assign({}, state.athlete, Food.needInput()), days);
     if (!W) return null;
@@ -889,7 +888,7 @@
     const quickFor = (d, scan) => `<div class="en-quick${scan ? '' : ' two'}">
         ${scan ? `<button type="button" class="en-qb" data-action="food-scan" data-date="${d}">${SCAN_ICON}<span>Skann</span></button>` : ''}
         <button type="button" class="en-qb" data-action="food-add" data-date="${d}">${glyph('search')}<span>Søk mat</span></button>
-        <button type="button" class="en-qb" data-action="food-open" data-date="${d}">${glyph('food')}<span>Dagbok</span></button></div>`;
+        <button type="button" class="en-qb" data-action="food-open" data-date="${d}">${glyph('food')}<span>${esc(tr('Mat'))}</span></button></div>`;
     const quick = quickFor(today(), !noScan);
     if (!W) {
       return `<section class="card energy-card">${quick}

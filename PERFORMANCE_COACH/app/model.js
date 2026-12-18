@@ -3118,6 +3118,27 @@
 
   // Påminnelse om det som mangler i dag. eaten: { kcal, prot, carb, fat }, target: én dag fra weekEnergy.
   // hour: klokkeslett 0–23. Forventet andel av dagen øker fra 07 til 21. Returnerer null når alt ser greit ut.
+  // Mat rundt dagens økt (S4, R3): et måltid med karbohydrater 2–3 timer før, noe lett når det er kort tid igjen,
+  // og protein og karbohydrater innen en time etter (Thomas mfl. 2016, ACSM/AND/DC; Kerksick mfl. 2017, ISSN).
+  // planned: dagens treningsøkter i planen; nowMin: minutter siden midnatt. Gir null når ingen økt gjenstår.
+  function fuelAround(planned, nowMin) {
+    const hm = (m) => { m = ((Math.round(m / 15) * 15) % 1440 + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+    const tm = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+    const left = (planned || []).filter((x) => x && x.kind === 'trening' && !x.done)
+      .map((x) => ({ x, at: tm(x.time), dur: num(x.minutes) || estimateMinutes(x.exercises) || 60 }))
+      .filter((o) => o.at == null || o.at + o.dur > nowMin)
+      .sort((a, b) => (a.at == null ? 9999 : a.at) - (b.at == null ? 9999 : b.at));
+    if (!left.length) return null;
+    const o = left[0];
+    const title = o.x.title || 'Økta';
+    if (o.at == null) return { title, time: null, step: 'utid', pre: 'Spis et måltid med karbohydrater 2–3 timer før økta.', post: 'Protein og karbohydrater innen en time.' };
+    const end = o.at + o.dur;
+    const step = nowMin >= o.at ? 'under' : o.at - nowMin < 120 ? 'snart' : 'for';
+    return { title, time: hm(o.at), step, preAt: hm(o.at - 150), postAt: hm(end + 30),
+      pre: step === 'for' ? `Spis et måltid med karbohydrater rundt ${hm(o.at - 150)}.` : step === 'snart' ? 'Kort tid igjen: noe lett med karbohydrater, for eksempel en banan eller en brødskive.' : null,
+      post: `Protein og karbohydrater innen en time, rundt ${hm(end + 30)}.` };
+  }
+
   function intakeReminder(eaten, target, hour, opts) {
     if (!target) return null;
     const o = opts || {};
@@ -4358,7 +4379,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, athleteType, TESTS, TEST_CATS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, dayDecision, rpeZone, normalPortion, suggestServings, migratePortions, sleepNeed, holistic, energyGap, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, bodyDemands, bodyBalance, BODY_TIP, BODY_NAME, SPORT_DEMANDS, FOCUS_WEAK, FOCUS_END, FOCUS_END_NAME, FOCUS_INJ, FOCUS_KIND, profileFocus, focusList, parentGuide,  sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, dayDecision, rpeZone, fuelAround, normalPortion, suggestServings, migratePortions, sleepNeed, holistic, energyGap, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, bodyDemands, bodyBalance, BODY_TIP, BODY_NAME, SPORT_DEMANDS, FOCUS_WEAK, FOCUS_END, FOCUS_END_NAME, FOCUS_INJ, FOCUS_KIND, profileFocus, focusList, parentGuide,  sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,

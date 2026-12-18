@@ -374,7 +374,30 @@
       const r = PC.intakeReminder({ kcal: s.kcal || 0, prot: s.prot || 0, carb: s.carb || 0, fat: s.fat || 0 }, g, new Date().getHours(), { logged: list.length > 0 });
       if (r && r.text) tip = `<div class="en-tip t-${r.tone}">${glyph(r.tone === 'warn' ? 'alert' : r.tone === 'ok' ? 'ok' : 'bulb')}<p>${esc(r.text)}</p></div>`;
     }
-    return `${parts.length ? `<p class="food-why">${parts.join('')}</p>` : ''}${tip}`;
+    return `${parts.length ? `<p class="food-why">${parts.join('')}</p>` : ''}${date === today() ? fdAroundHtml() : ''}${tip}`;
+  }
+  // S4 Mat i dag: når neste økt i dag er, og når du bør spise før og etter. Samme plan som Hjem og Ukestruktur.
+  function fdAroundHtml() {
+    const items = planTodayOrNull();
+    if (!items) return '';
+    const n = new Date();
+    const f = PC.fuelAround(items, n.getHours() * 60 + n.getMinutes());
+    if (!f) return '';
+    const head = f.time ? `${esc(f.title)} ${esc(tr('kl.'))} ${esc(f.time)}` : esc(f.title);
+    return `<div class="fd-around"><span class="fd-ar-ic" aria-hidden="true">${glyph('clock')}</span><span><b>${esc(tr('Rundt økta'))}: ${head}</b>
+      ${f.pre ? `<small>${esc(tr('Før'))}: ${esc(trTimes(f.pre))}</small>` : ''}<small>${esc(tr('Etter'))}: ${esc(trTimes(f.post))}</small></span></div>`;
+  }
+  // Oversetter en setning med klokkeslett: tiden tas ut, setningen slås opp, og tiden settes inn igjen.
+  function trTimes(t) {
+    const m = String(t).match(/\d{2}:\d{2}/);
+    return m ? tr(t.replace(m[0], '{t}')).replace('{t}', m[0]) : tr(t);
+  }
+  // Nylig brukt: det du pleier å spise, ett trykk åpner mengden (starter på én normal porsjon).
+  function fdRecentHtml(d) {
+    const rec = Food.recent().slice(0, 8);
+    if (!rec.length) return '';
+    return `<div class="fd-rec"><div class="lg-lbl">${esc(tr('Nylig brukt'))}</div><div class="fd-rec-row">${rec.map((x, i) => `<button type="button" class="fd-rc" data-food-hit="${i}" data-list="recent" data-meal="${PC.mealFor()}" data-date="${esc(d)}">
+      <b>${esc(x.name)}</b><small>${x.lastGrams ? `${esc(tr('sist'))} ${fmt(x.lastGrams, 0)} g` : esc(tr('Legg til'))}</small></button>`).join('')}</div></div>`;
   }
 
   function foodSummaryHtml(date, compact) {
@@ -443,6 +466,7 @@
       <div class="fd-search"><button type="button" class="fd-q" data-action="food-add">${glyph('search')}<span>Søk etter mat</span></button>
         <button type="button" class="fd-scan" data-action="food-photo" aria-label="${esc(tr('Ta bilde av maten'))}">${glyph('camera')}</button>
         <button type="button" class="fd-scan" data-action="food-scan" aria-label="Skann strekkode eller QR-kode">${SCAN_ICON}</button></div>
+      ${fdRecentHtml(d)}
       ${showSeg}
       <section class="card fd-meals">${meals}</section>
       <div class="lg-lbl fd-sec">Mine retter</div>

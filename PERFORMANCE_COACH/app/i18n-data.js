@@ -4924,5 +4924,14 @@ window.PC_I18N_DATA = {
     ["Fra planen","From the plan","Del plan","Iz plana","Aus dem Plan"],
     ["uten fast tid","no set time","sin hora fija","bez tačnog vremena","ohne feste Uhrzeit"],
     ["Uka følger planen, så øktene endres i Plan.","The week follows the plan, so sessions are changed in Plan.","La semana sigue el plan, así que las sesiones se cambian en Plan.","Sedmica prati plan, pa se treninzi mijenjaju u Planu.","Die Woche folgt dem Plan, daher werden die Einheiten im Plan geändert."],
+    ["Rundt økta","Around the session","Alrededor de la sesión","Oko treninga","Rund um die Einheit"],
+    ["Før","Before","Antes","Prije","Vorher"],
+    ["Etter","After","Después","Poslije","Nachher"],
+    ["sist","last","última vez","zadnji put","zuletzt"],
+    ["Spis et måltid med karbohydrater rundt {t}.","Eat a meal with carbohydrates around {t}.","Come algo con carbohidratos sobre las {t}.","Pojedi obrok s ugljikohidratima oko {t}.","Iss gegen {t} eine Mahlzeit mit Kohlenhydraten."],
+    ["Kort tid igjen: noe lett med karbohydrater, for eksempel en banan eller en brødskive.","Not long to go: something light with carbohydrates, like a banana or a slice of bread.","Queda poco: algo ligero con carbohidratos, como un plátano o una rebanada de pan.","Još malo: nešto lagano s ugljikohidratima, npr. banana ili kriška hljeba.","Nicht mehr lange: etwas Leichtes mit Kohlenhydraten, etwa eine Banane oder eine Scheibe Brot."],
+    ["Protein og karbohydrater innen en time, rundt {t}.","Protein and carbohydrates within an hour, around {t}.","Proteína y carbohidratos en la hora siguiente, sobre las {t}.","Proteini i ugljikohidrati u roku od sat vremena, oko {t}.","Eiweiß und Kohlenhydrate innerhalb einer Stunde, gegen {t}."],
+    ["Spis et måltid med karbohydrater 2–3 timer før økta.","Eat a meal with carbohydrates 2–3 hours before the session.","Come algo con carbohidratos 2–3 horas antes de la sesión.","Pojedi obrok s ugljikohidratima 2–3 sata prije treninga.","Iss 2–3 Stunden vor der Einheit eine Mahlzeit mit Kohlenhydraten."],
+    ["Protein og karbohydrater innen en time.","Protein and carbohydrates within an hour.","Proteína y carbohidratos en la hora siguiente.","Proteini i ugljikohidrati u roku od sat vremena.","Eiweiß und Kohlenhydrate innerhalb einer Stunde."],
   ]
 };

@@ -176,7 +176,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '184'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '185'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1354,18 +1354,17 @@
   function energyWeek() {
     const t = today();
     const mon = weekStartOf(t);
-    const planReady = !Plan.athleteId && Plan.week === mon && Plan.loadedKey === Plan.key();
+    // Samme plan som Ukestruktur og Hjem (G2). I dag og fremover teller loggede økter pluss planlagte som gjenstår.
+    const wk = WeekPlans.get(mon) || [];
     const days = [];
     for (let i = 0; i < 7; i++) {
       const d = PC.addDays(mon, i);
-      const logged = state.sessions.filter((x) => x.date === d).map((x) => ({ minutes: x.minutes, rpe: x.rpe, type: x.type }));
-      let sessions = logged, planned = false;
-      if (!logged.length && d >= t && planReady) {
-        sessions = Plan.day(d).filter((x) => x.kind === 'trening' && !x.doneAt && Number(x.minutes) > 0)
-          .map((x) => ({ minutes: x.minutes, rpe: x.rpe, type: x.sessionType }));
-        planned = sessions.length > 0;
-      }
-      days.push({ date: d, sessions, planned });
+      const own = state.sessions.filter((x) => x.date === d);
+      const used = new Set(own.map((x) => x.planId).filter(Boolean));
+      const logged = own.map((x) => ({ minutes: x.minutes, rpe: x.rpe, type: x.type }));
+      const rest = d >= t ? wk.filter((x) => x.date === d && x.kind === 'trening' && !x.done && !used.has(x.id) && Number(x.minutes) > 0)
+        .map((x) => ({ minutes: x.minutes, rpe: x.rpe, type: x.sessionType })) : [];
+      days.push({ date: d, sessions: logged.concat(rest), planned: rest.length > 0 && !logged.length });
     }
     const W = PC.weekEnergy(Object.assign({}, state.athlete, Food.needInput()), days);
     if (!W) return null;
@@ -1404,7 +1403,7 @@
     const quickFor = (d, scan) => `<div class="en-quick${scan ? '' : ' two'}">
         ${scan ? `<button type="button" class="en-qb" data-action="food-scan" data-date="${d}">${SCAN_ICON}<span>Skann</span></button>` : ''}
         <button type="button" class="en-qb" data-action="food-add" data-date="${d}">${glyph('search')}<span>Søk mat</span></button>
-        <button type="button" class="en-qb" data-action="food-open" data-date="${d}">${glyph('food')}<span>Dagbok</span></button></div>`;
+        <button type="button" class="en-qb" data-action="food-open" data-date="${d}">${glyph('food')}<span>${esc(tr('Mat'))}</span></button></div>`;
     const quick = quickFor(today(), !noScan);
     if (!W) {
       return `<section class="card energy-card">${quick}
@@ -6286,7 +6285,30 @@
       const r = PC.intakeReminder({ kcal: s.kcal || 0, prot: s.prot || 0, carb: s.carb || 0, fat: s.fat || 0 }, g, new Date().getHours(), { logged: list.length > 0 });
       if (r && r.text) tip = `<div class="en-tip t-${r.tone}">${glyph(r.tone === 'warn' ? 'alert' : r.tone === 'ok' ? 'ok' : 'bulb')}<p>${esc(r.text)}</p></div>`;
     }
-    return `${parts.length ? `<p class="food-why">${parts.join('')}</p>` : ''}${tip}`;
+    return `${parts.length ? `<p class="food-why">${parts.join('')}</p>` : ''}${date === today() ? fdAroundHtml() : ''}${tip}`;
+  }
+  // S4 Mat i dag: når neste økt i dag er, og når du bør spise før og etter. Samme plan som Hjem og Ukestruktur.
+  function fdAroundHtml() {
+    const items = planTodayOrNull();
+    if (!items) return '';
+    const n = new Date();
+    const f = PC.fuelAround(items, n.getHours() * 60 + n.getMinutes());
+    if (!f) return '';
+    const head = f.time ? `${esc(f.title)} ${esc(tr('kl.'))} ${esc(f.time)}` : esc(f.title);
+    return `<div class="fd-around"><span class="fd-ar-ic" aria-hidden="true">${glyph('clock')}</span><span><b>${esc(tr('Rundt økta'))}: ${head}</b>
+      ${f.pre ? `<small>${esc(tr('Før'))}: ${esc(trTimes(f.pre))}</small>` : ''}<small>${esc(tr('Etter'))}: ${esc(trTimes(f.post))}</small></span></div>`;
+  }
+  // Oversetter en setning med klokkeslett: tiden tas ut, setningen slås opp, og tiden settes inn igjen.
+  function trTimes(t) {
+    const m = String(t).match(/\d{2}:\d{2}/);
+    return m ? tr(t.replace(m[0], '{t}')).replace('{t}', m[0]) : tr(t);
+  }
+  // Nylig brukt: det du pleier å spise, ett trykk åpner mengden (starter på én normal porsjon).
+  function fdRecentHtml(d) {
+    const rec = Food.recent().slice(0, 8);
+    if (!rec.length) return '';
+    return `<div class="fd-rec"><div class="lg-lbl">${esc(tr('Nylig brukt'))}</div><div class="fd-rec-row">${rec.map((x, i) => `<button type="button" class="fd-rc" data-food-hit="${i}" data-list="recent" data-meal="${PC.mealFor()}" data-date="${esc(d)}">
+      <b>${esc(x.name)}</b><small>${x.lastGrams ? `${esc(tr('sist'))} ${fmt(x.lastGrams, 0)} g` : esc(tr('Legg til'))}</small></button>`).join('')}</div></div>`;
   }
 
   function foodSummaryHtml(date, compact) {
@@ -6355,6 +6377,7 @@
       <div class="fd-search"><button type="button" class="fd-q" data-action="food-add">${glyph('search')}<span>Søk etter mat</span></button>
         <button type="button" class="fd-scan" data-action="food-photo" aria-label="${esc(tr('Ta bilde av maten'))}">${glyph('camera')}</button>
         <button type="button" class="fd-scan" data-action="food-scan" aria-label="Skann strekkode eller QR-kode">${SCAN_ICON}</button></div>
+      ${fdRecentHtml(d)}
       ${showSeg}
       <section class="card fd-meals">${meals}</section>
       <div class="lg-lbl fd-sec">Mine retter</div>
@@ -11694,6 +11717,8 @@
     if (hit) {
       const list = hit.dataset.list === 'recent' ? Food.recent() : hit.dataset.list === 'dishes' ? (state.dishes || []).map(dishItem) : Array.isArray(Food.results) ? Food.results : [];
       const item = list[Number(hit.dataset.foodHit)];
+      if (hit.dataset.meal) Food.meal = hit.dataset.meal;
+      if (hit.dataset.date) Food.date = hit.dataset.date;
       if (item) { Food.pick = item; openSheet('food-amount'); }
       return;
     }

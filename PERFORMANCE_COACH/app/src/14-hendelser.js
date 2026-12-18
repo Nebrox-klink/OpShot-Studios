@@ -210,6 +210,8 @@
     if (hit) {
       const list = hit.dataset.list === 'recent' ? Food.recent() : hit.dataset.list === 'dishes' ? (state.dishes || []).map(dishItem) : Array.isArray(Food.results) ? Food.results : [];
       const item = list[Number(hit.dataset.foodHit)];
+      if (hit.dataset.meal) Food.meal = hit.dataset.meal;
+      if (hit.dataset.date) Food.date = hit.dataset.date;
       if (item) { Food.pick = item; openSheet('food-amount'); }
       return;
     }

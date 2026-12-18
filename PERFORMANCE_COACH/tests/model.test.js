@@ -620,4 +620,21 @@ test('én uke, én sannhet: ukestrukturen viser planen når uka har en (G2)', ()
   assert.equal(r.mode, 'forslag');
 });
 
+test('mat rundt dagens økt: tider før og etter (S4)', () => {
+  const plan = [{ kind: 'trening', time: '18:00', title: 'Sparring', minutes: 60 }, { kind: 'trening', time: '07:00', title: 'Morgenjogg', minutes: 30, done: true }, { kind: 'notat', title: 'Vann' }];
+  let f = PC.fuelAround(plan, 10 * 60);
+  assert.equal(f.title, 'Sparring'); assert.equal(f.step, 'for');
+  assert.equal(f.preAt, '15:30'); assert.equal(f.postAt, '19:30');
+  assert.ok(/15:30/.test(f.pre) && /19:30/.test(f.post));
+  f = PC.fuelAround(plan, 17 * 60);
+  assert.equal(f.step, 'snart'); assert.ok(/banan/.test(f.pre));
+  f = PC.fuelAround(plan, 18 * 60 + 20);
+  assert.equal(f.step, 'under'); assert.equal(f.pre, null);
+  assert.equal(PC.fuelAround(plan, 19 * 60 + 5), null);
+  f = PC.fuelAround([{ kind: 'trening', title: 'Styrke' }], 12 * 60);
+  assert.equal(f.step, 'utid'); assert.equal(f.time, null);
+  assert.equal(PC.fuelAround([], 12 * 60), null);
+  assert.equal(PC.fuelAround(null, 12 * 60), null);
+});
+
 console.log(`\n${passed} tester bestått`);

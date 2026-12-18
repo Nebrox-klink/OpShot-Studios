@@ -6,7 +6,7 @@ Styrende dokument for hvordan appen skal fungere for brukeren. Bygger på metode
 Prinsippet: koden viser hva appen gjør i dag. Dette dokumentet sier hva brukeren skal få til, og hvordan appen
 skal støtte det. Ingen av dem godtas ukritisk som fasit for den andre.
 
-Status: **utkast 1, 18. des. 2026.** S1 (v182) og S2 (v183) er godkjent. S3 levert i v184. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
+Status: **utkast 1, 18. des. 2026.** S1 (v182), S2 (v183) og S3 (v184) er godkjent. S4 levert i v185. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
 (fanene Hjem, Plan, Logg, Oppfølging og Mer). Ingenting her er godtatt før brukeren har sagt ja.
 
 ---
@@ -146,7 +146,7 @@ Avvik å rydde i:
   «Trener», og merket «Trener» står ved navnet til en bruker som i visningen er utøver.
   **Beslutning trengs:** én rolle, ett navn.
 - **«Dagens svar»** (Oppfølging) og **«Innsjekk»** er samme ting med to navn.
-- **«Dagbok»** (knapp på Hjem) og **«Logg» → Mat** fører til det samme.
+- ~~**«Dagbok»** (knapp på Hjem) og **«Logg» → Mat** fører til det samme.~~ Knappen heter «Mat» fra v185.
 - **«Melding / Coach»**-flisen på Hjem viser «Coach, koble til» for en bruker uten coach. Den er et oppsettsvalg,
   ikke en melding.
 
@@ -205,7 +205,7 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
   Sparring uten RPE går til steg 2 med «Fra planen: Sparring».
 - **Ikke med i S2:** gårsdagens planlagte økter vises ikke i kortet; de logges fortsatt fra Plan.
 
-### 7.3 S3 Én uke, én sannhet: levert i v184, venter på godkjenning
+### 7.3 S3 Én uke, én sannhet: levert i v184, godkjent
 
 - **Regel:** har uka minst én treningsøkt i planen, er planen sannheten for uka. Ellers viser ukestrukturen
   appens forslag bygd fra normal uke, som før. Notater i planen teller ikke.
@@ -223,6 +223,26 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
   de samme tre øktene, og Plan de samme. Neste uke (uten plan) viser forslaget med klubbtreningen.
   Modelltest for regelen.
 - **Ikke med i S3:** coachens visning av utøverens uke bruker fortsatt bare Plan (S6).
+
+### 7.4 S4 Mat i dag: levert i v185, venter på godkjenning
+
+- **Funn før S4:** dagsmålet regnet bare med planlagte økter når Plan-fanen sto på denne uka, og når én økt var
+  logget i dag, ble resten av dagens plan ignorert. Mat sa ikke når man burde spise rundt økta, og det man pleier
+  å spise lå bare inne i søket.
+- **Dagsmålet:** bruker `WeekPlans` (S3). I dag og fremover teller loggede økter pluss planlagte som gjenstår.
+- **Rundt økta** (`PC.fuelAround`): neste økt i dag med klokkeslett. Før: måltid med karbohydrater 2–3 timer før
+  (konkret tid), eller noe lett når det er under to timer igjen. Etter: protein og karbohydrater innen en time
+  (konkret tid). Uten tid i planen: samme råd uten klokkeslett. Forsvinner når dagens økter er over eller gjort.
+- **Nylig brukt** øverst i Mat: de åtte siste matvarene som knapper. Ett trykk åpner mengden (sist brukte mengde
+  eller én normal porsjon), og maten havner i måltidet som passer klokka.
+- **Ordliste:** «Dagbok» på Hjem heter «Mat».
+- **Testet i nettleseren:**
+  - Ny bruker uten data: ingen rundt økta og ingen nylig brukt, bare «Få ditt eget dagsmål».
+  - Vanlig dag med Plan-fanen på neste uke: «Planlagt treningsdag: 1 økt» og «Rundt økta: Sparring».
+    Havregryn fra Nylig brukt ga 60 g i Kveldsmat med to trykk.
+  - Én økt logget og én planlagt: «Treningsdag: 2 økter», rundt økta for den planlagte.
+  - Modelltest for tidene.
+- **Ikke med i S4:** matbildet (G7) venter fortsatt på bekreftelse i produksjon.
 
 ## 8. Sannferdig visning
 
