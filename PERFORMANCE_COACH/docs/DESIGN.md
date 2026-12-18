@@ -6,7 +6,7 @@ Styrende dokument for hvordan appen skal fungere for brukeren. Bygger på metode
 Prinsippet: koden viser hva appen gjør i dag. Dette dokumentet sier hva brukeren skal få til, og hvordan appen
 skal støtte det. Ingen av dem godtas ukritisk som fasit for den andre.
 
-Status: **utkast 1, 18. des. 2026.** Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
+Status: **utkast 1, 18. des. 2026.** S1 levert i v182. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
 (fanene Hjem, Plan, Logg, Oppfølging og Mer). Ingenting her er godtatt før brukeren har sagt ja.
 
 ---
@@ -168,6 +168,30 @@ studier bygges videre på, ikke tegnes om.
 Hver studie gir: et kjørbart eksemplar i appen bak et flagg eller på en egen gren, testet med minst tre ekte
 scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). Simulert oppførsel merkes tydelig.
 
+### 7.1 S1 Dagen i dag: levert i v182, venter på godkjenning
+
+- **Modell:** `PC.dayDecision(S, planlagt, ekstra)` gir ett svar: `hvil`, `lettere`, `tilpass`, `plan`, `fri`, `tren`
+  eller `innsjekk`. Svaret har anbefalt intensitet (lett til maks), et tak og begrunnelser.
+- **Rekkefølge:**
+  1. syk eller mye vondt (hvil)
+  2. aktiv skade eller noe vondt (maks moderat)
+  3. lav dagsform, rask økning i belastning eller slitent nervesystem (maks moderat)
+  4. dagsform
+  5. til slutt holdes svaret opp mot dagens plan
+- **Ukjent plan:** er planen ikke lastet, sier svaret ingenting om plan.
+- **Hjem:**
+  - Dagsformkortet viser «Anbefalt i dag: Moderat» når noe holder intensiteten nede, med første begrunnelse.
+  - «Dagens råd» starter med samme svar i full lengde.
+  - «Ingen varsler. Gjennomfør planlagt økt» er borte.
+- **Scenarioer testet i nettleseren** (demodata, god dagsform 78):
+  - skade og ingen plan: «Ingen økt planlagt i dag. Aktiv skade: Kne», anbefalt moderat
+  - skade og hard plan: «Gjør dagens økt lettere», anbefalt moderat
+  - ingen skade og hard plan: «Gjennomfør planen», klar for hard
+- **Modelltest:** 13 tilfeller, blant annet syk, mye vondt, rask belastningsøkning, ingen innsjekk og ferdige økter.
+- **Ikke med i S1:**
+  - Coachens utøverliste bruker fortsatt bare trafikklyset (S6).
+  - Rå tall i rådene (ACWR) hører til G4.
+
 ## 8. Sannferdig visning
 
 Appen skal skille mellom:
@@ -185,7 +209,7 @@ Funn i dag (demodata, Hjem):
 
 | ID | Gap | Riktig oppførsel | Reiser | Eier i koden | Avhenger av | Lukket når |
 |---|---|---|---|---|---|---|
-| **G1** | Ingen samlet dagsbeslutning. Dagsform, dagens råd, langsiktig råd og plan regnes hver for seg og kan motsi hverandre | Én funksjon gir dagens svar (følg, lettere, hvil) med én begrunnelse, og tar hensyn til plan, skade, sykdom, dagsform og belastning. Alle kort leser det samme svaret | R1, R5 | `model.js` (`readiness`, `recommendations`, `trainingAdvice`), 02 | – | Modelltest: aktiv skade + god dagsform gir aldri «HARD»; ingen plan gir aldri «som planlagt». Hjem viser ett svar |
+| **G1** (lukket i v182) | Ingen samlet dagsbeslutning. Dagsform, dagens råd, langsiktig råd og plan regnes hver for seg og kan motsi hverandre | Én funksjon gir dagens svar (følg, lettere, hvil) med én begrunnelse, og tar hensyn til plan, skade, sykdom, dagsform og belastning. Alle kort leser det samme svaret | R1, R5 | `model.js` (`readiness`, `recommendations`, `trainingAdvice`), 02 | – | Modelltest: aktiv skade + god dagsform gir aldri «HARD»; ingen plan gir aldri «som planlagt». Hjem viser ett svar |
 | **G2** | Plan og ukestruktur er to modeller av uka | Ukestrukturen viser planen når den finnes, normal uke ellers, og sier tydelig hvilket den viser. «Denne uka» på Oppfølging bruker samme kilde | R4 | `model.js` `weekStructure`, 01, 04 | – | Samme uke gir samme økter i Plan, Ukestruktur og Oppfølging (test) |
 | **G3** | Logg starter tomt selv når økta er planlagt | Logg foreslår dagens planlagte økt(er) først; ett trykk bekrefter, med tid og intensitet fra planen | R2 | 04 `viewOkter`, 01 | G2 | Planlagt økt registreres med to trykk; planpunktet krysses av |
 | **G4** | Råtall uten mening for vanlige brukere (RPE, belastning) | Ord først, tall bak et trykk; belastning sett mot brukerens eget normalnivå | R1, R4 | 01, 02, 04 | Ordlisten | Ingen rå RPE eller belastningstall på hovedflater |

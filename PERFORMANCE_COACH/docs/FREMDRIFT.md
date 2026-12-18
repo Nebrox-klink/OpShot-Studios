@@ -3,6 +3,7 @@
 Les dette først i en ny økt. Nyeste øverst.
 
 ## Leveranser
+- v182 S1 Dagen i dag (G1): PC.dayDecision gir ett svar for dagen (hvil, lettere, tilpass, plan, fri, tren, innsjekk) ut fra syk, smerte, aktiv skade, dagsform, belastning, nervesystem og dagens plan. Dagsformkortet og Dagens råd leser samme svar; «Anbefalt i dag: Moderat» når noe holder intensiteten nede. Modelltest med 13 tilfeller.
 - Design: docs/DESIGN.md (utkast 1) anvender designmetodikken på appen: brukerreiser R1–R6, foreslått fanearkitektur, ordliste, produktgap G1–G7 og studierekkefølge S1–S7. Ingen kodeendring.
 - v181 Matbilde: tidsgrense 100 s per forsøk (210 s i appen), innsats medium, ett nytt forsøk ved overbelastning/tidsavbrudd/5xx, nytt forsøk uten reserve-modell hvis API-et avviser den. Feilmeldingen viser feilkoden, og serveren logger status og melding fra Claude.
 - v180 Ukestruktur → «Legg øktene inn i planen»: har uka økter fra før, velger man Erstatt planen, Legg sammen eller Bare dager uten plan (med antall som fjernes og legges inn). Leser planen for riktig uke fra serveren. Avkryssede økter og notater røres ikke.

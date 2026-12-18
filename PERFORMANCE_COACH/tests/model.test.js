@@ -107,7 +107,7 @@ test('demodata gir gyldig tilstand for i dag', () => {
 test('computeState med tom tilstand gir ukjent trafikklys og fallback-tekst', () => {
   const S = PC.computeState({ athlete: {}, sessions: [], checkins: [], injuries: [] }, '2026-12-03');
   assert.equal(S.traffic, 'ukjent');
-  assert.equal(S.recs[0], 'Ingen varsler. Gjennomfør planlagt økt og registrer RPE etterpå.');
+  assert.equal(S.recs[0], 'Ingen varsler i dag.');
 });
 
 test('ACWR vises først når første økt er minst 21 dager gammel', () => {
@@ -547,6 +547,44 @@ test('porsjoner: gamle retter rettes trygt, historikken tas vare på', () => {
   assert.equal(st.foods[1].grams, 87, 'føringer i gram røres ikke');
   assert.equal(st.foodRecent[0].lastGrams, 100);
   assert.equal(PC.migratePortions(st), 0, 'kjøres bare én gang');
+});
+
+test('dagens beslutning: ett svar som ikke motsier seg selv (G1)', () => {
+  const base = (o) => Object.assign({ form: { total: 78 }, readiness: { score: 78 }, maxPain: 0, traffic: 'grønn', load: { ratio: 1.0 }, activeInjuries: [], signals: { flags: {} } }, o || {});
+  const hard = [{ kind: 'trening', title: 'Intervaller', rpe: 8 }];
+  // God form, aktiv skade, ingenting planlagt: aldri «hard», aldri «som planlagt»
+  let D = PC.dayDecision(base({ activeInjuries: [{ area: 'Kne' }] }), []);
+  assert.equal(D.key, 'fri'); assert.ok(D.zone <= 2); assert.ok(D.limited); assert.equal(D.injuries[0], 'Kne');
+  // Skade og planlagt hard økt: gjør den lettere
+  D = PC.dayDecision(base({ activeInjuries: [{ area: 'Kne' }] }), hard);
+  assert.equal(D.key, 'lettere'); assert.equal(D.zone, 2);
+  // God form og planlagt økt: følg planen
+  assert.equal(PC.dayDecision(base(), hard).key, 'plan');
+  // Plan ikke kjent: sier ingenting om plan
+  D = PC.dayDecision(base(), null);
+  assert.equal(D.key, 'tren'); assert.equal(D.zone, 3); assert.equal(D.planned, null);
+  // Ingen plan, alt bra: fri dag, men formen sier hva som passer
+  assert.equal(PC.dayDecision(base(), []).key, 'fri');
+  // Moderat dagsform og hard plan: lettere
+  D = PC.dayDecision(base({ form: { total: 55 }, readiness: { score: 55 }, traffic: 'gul' }), hard);
+  assert.equal(D.key, 'lettere'); assert.equal(D.zone, 2);
+  // Mye vondt eller syk: hvil, uansett plan
+  assert.equal(PC.dayDecision(base({ maxPain: 8, traffic: 'rød' }), hard).key, 'hvil');
+  assert.equal(PC.dayDecision(base({ maxPain: 8, traffic: 'rød' }), hard).zone, 0);
+  assert.equal(PC.dayDecision(base({ signals: { flags: { sick: true } } }), hard).key, 'hvil');
+  // Rask økning i belastning: maks moderat
+  assert.equal(PC.dayDecision(base({ load: { ratio: 1.7 } }), null).zone, 2);
+  // Ingen innsjekk og ingen begrensning: be om innsjekk; med skade vises begrensningen likevel
+  assert.equal(PC.dayDecision(base({ form: { total: null }, readiness: null }), []).key, 'innsjekk');
+  D = PC.dayDecision(base({ form: { total: null }, readiness: null, activeInjuries: [{ area: 'Rygg' }] }), []);
+  assert.equal(D.key, 'fri'); assert.equal(D.zone, 2);
+  // Ferdige økter teller ikke som plan
+  assert.equal(PC.dayDecision(base(), [{ kind: 'trening', title: 'X', rpe: 8, done: true }]).key, 'fri');
+  // Hele computeState + beslutning med demodata gir aldri hard når en skade er aktiv
+  const st = PC.makeDemo('2026-12-18');
+  st.injuries = [{ id: 'i', area: 'Ankel', status: 'aktiv' }];
+  const S = PC.computeState(st, '2026-12-18');
+  assert.ok(PC.dayDecision(S, []).zone <= 2);
 });
 
 console.log(`\n${passed} tester bestått`);

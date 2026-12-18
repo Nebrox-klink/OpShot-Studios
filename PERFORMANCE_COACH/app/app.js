@@ -176,7 +176,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '181'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '182'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -1679,19 +1679,49 @@
     mosjon: [['Litt bevegelse gjør godt', 'En rolig gåtur eller sykkeltur på 20–30 minutter. Det bygger formen gradvis.'],
       ['Moderat trening', 'Velg en økt der du kan prate underveis. Litt og jevnt er det som bygger form.']],
   };
-  function formTip(S) {
-    const v = S.form.total; const lv = levelOf(v); const goal = PC.goalOf(state.athlete);
-    if (v == null) return { t: 'Sjekk inn for dagens råd', p: 'Ett minutt, så tilpasser appen dagen til deg.' };
-    if ((S.maxPain || 0) >= 7) return { t: 'Prioriter hvile', p: 'Du har mye vondt i dag. Hvil den vonde kroppsdelen, og snakk med trener eller fysio hvis det ikke går over.' };
-    if (lv <= 1 || S.traffic === 'rød') {
-      const kind = goal === 'helse' || goal === 'vektned' ? 'mosjon' : sportOf().kind;
-      const x = (LOW_TIPS[kind] || LOW_TIPS.mosjon)[lv === 0 || S.traffic === 'rød' ? 0 : 1];
-      return { t: x[0], p: x[1] };
-    }
-    // Nervesystemet trenger hvile selv om dagsformen er god.
+  // Dagens plan for utøveren selv, eller null når den ikke er lastet (da sier rådet ingenting om plan).
+  function planTodayOrNull() {
+    Plan.ensure();
+    if (Plan.athleteId || Plan.week !== weekStartOf(today()) || Plan.loadedKey !== Plan.key() || Plan.error) return null;
+    return Plan.day(today());
+  }
+  // Én beslutning for dagen (PC.dayDecision), som dagsformkortet og hovedrådet leser. Se G1 i docs/DESIGN.md.
+  function dayDecisionOf(S) {
     const cns = isPaid() ? PC.cnsLoad(state, today()) : null;
-    if (cns && cns.status === 'hoy') {
-      const td = cns.tips.find((x) => x.key === 'today');
+    return PC.dayDecision(S, planTodayOrNull(), { cnsHigh: !!(cns && cns.status === 'hoy'), cns });
+  }
+  const ZONE_WORD = ['lett', 'rolig', 'moderat', 'hard', 'maks'];
+  // Begrunnelse på brukerens språk: fast tekst oversettes, verdien (smerte, skadeområde) settes inn etterpå.
+  const reasonText = (x) => (x.t ? (x.k === 'skade' ? `${tr(x.t)}: ${x.v}` : `${tr(x.t)} (${x.v})`) : tr(x.text));
+  function formTip(S, D) {
+    D = D || dayDecisionOf(S);
+    const v = S.form.total; const lv = levelOf(v); const goal = PC.goalOf(state.athlete);
+    const why = D.reasons.map(reasonText).join('. ');
+    const zw = D.zone == null ? '' : tr(ZONE_WORD[D.zone]);
+    const titles = (D.planned || []).map((x) => x.title || tr('Økt')).join(' og ');
+    const low = () => {
+      const kind = goal === 'helse' || goal === 'vektned' ? 'mosjon' : sportOf().kind;
+      return (LOW_TIPS[kind] || LOW_TIPS.mosjon)[lv === 0 || S.traffic === 'rød' ? 0 : 1];
+    };
+    if (D.key === 'innsjekk') return { t: 'Sjekk inn for dagens råd', p: 'Ett minutt, så tilpasser appen dagen til deg.' };
+    if (D.key === 'hvil') {
+      if ((S.maxPain || 0) >= 7) return { t: 'Prioriter hvile', p: 'Du har mye vondt i dag. Hvil den vonde kroppsdelen, og snakk med trener eller fysio hvis det ikke går over.' };
+      if (D.reasons.some((x) => x.k === 'syk')) return { t: 'Hvil i dag', p: 'Du har krysset av for syk. Ingen harde økter før du har vært feberfri et døgn. Rolig gange er nok.' };
+      const x = low(); return { t: x[0], p: x[1] };
+    }
+    if (D.key === 'lettere') {
+      return { t: 'Gjør dagens økt lettere', p: `${titles} ${tr('er planlagt som')} ${tr(ZONE_WORD[D.planZone])}. ${why}, ${tr('så hold den')} ${zw} ${tr('i dag, og ikke tren gjennom smerte.')}` };
+    }
+    if (D.key === 'tilpass') {
+      return { t: D.injuries.length ? 'Tren rundt skaden' : 'Ta det roligere i dag', p: `${why}. ${tr('Hold intensiteten')} ${zw}${D.injuries.length ? `, ${tr('og ikke tren gjennom smerte')}` : ''}.` };
+    }
+    if (D.key === 'fri') {
+      if (D.limited) return { t: 'Ingen økt planlagt i dag', p: `${why}. ${tr('Hvil, eller gjør noe')} ${zw} ${tr('hvis du vil bevege deg.')}` };
+      return { t: 'Ingen økt planlagt i dag', p: `${tr('Hviledag er en del av treningen. Vil du trene likevel, passer en')} ${zw} ${tr('økt.')}` };
+    }
+    if (lv <= 1) { const x = low(); return { t: x[0], p: x[1] }; }
+    if (D.cap < 4 && D.reasons.some((x) => x.k === 'nerve')) {
+      const td = D.cns && D.cns.tips ? D.cns.tips.find((x) => x.key === 'today') : null;
       return { t: 'Skån nervesystemet i dag', p: td ? td.tip : 'Mange tunge økter tett på hverandre. Velg en rolig økt eller teknikk, og spar de tunge løftene og sprintene til du er uthvilt.' };
     }
     const hi = {
@@ -1710,8 +1740,11 @@
       vektned: 'Følg planen, og spis nok protein gjennom dagen.',
       vektklasse: 'Følg planen, og drikk og spis jevnt gjennom dagen.',
     };
-    if (lv >= 3) return { t: lv === 4 ? 'Bruk overskuddet' : 'Tren som planlagt', p: hi[goal] || hi.prestasjon };
-    return { t: 'Tren som planlagt', p: mid[goal] || mid.prestasjon };
+    // Planlagt økt: følg planen. Ellers er planen ukjent (ikke lastet), og rådet nevner den ikke.
+    const pre = D.key === 'plan' && titles ? `${tr('I dag')}: ${titles}. ` : '';
+    const head = D.key === 'plan' ? 'Gjennomfør planen' : lv === 4 ? 'Bruk overskuddet' : 'God dag for trening';
+    if (lv >= 3) return { t: head, p: pre + (hi[goal] || hi.prestasjon) };
+    return { t: head, p: pre + (mid[goal] || mid.prestasjon) };
   }
   // Under skalaen: hva dagsform og grunnform betyr, med vanlige ord, og én setning om hva de to sammen sier i dag.
   function formMix(F) {
@@ -1757,15 +1790,16 @@
   // Samme kapselstil som Oppfølging. Egne SVG-symboler, ingen emojier.
   const HH_LV = ['l0', 'l1', 'l2', 'l3', 'l4'];
   // Dagsformkortet: brukes både på utøverens Hjem og i coachens utøverprofil, så de ser like ut.
-  function hhFormHtml(v, traffic, tipText, attr, anim, tag) {
+  function hhFormHtml(v, traffic, tipText, attr, anim, tag, zi) {
     const li = levelOf(v);
     const n = v == null ? 0 : Math.max(1, Math.min(10, Math.round(v / 10)));
     const segs = Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? 'on' : ''}" style="--i:${i}"></i>`).join('');
-    const z = zoneOf(v);
+    // zi: anbefalt intensitet fra dagens beslutning (kan være lavere enn formen tilsier, f.eks. ved skade).
+    const z = zi != null ? ZONES[zi] : zoneOf(v);
     const el = tag || 'div';
     return `<${el}${el === 'button' ? ' type="button"' : ''} class="hh-form ${v == null ? 'none' : HH_LV[li]}${anim || ''}" ${attr || ''} aria-label="${esc(tr('Dagsform'))}: ${v == null ? esc(tr('ukjent')) : v}">
       <span class="hh-top"><span class="hh-lab">${esc(tr('Dagsform'))}</span>
-        <span class="hh-ready">${z ? `${esc(tr('Klar for'))} <b>${esc(tr(z.act))}</b> ${esc(tr('trening'))}` : esc(tr(el === 'button' ? 'Sjekk inn' : 'Venter på innsjekk'))}${el === 'button' ? '<i aria-hidden="true">›</i>' : ''}</span></span>
+        <span class="hh-ready">${z ? (zi != null && v != null && zi < levelOf(v) ? `${esc(tr('Anbefalt i dag'))}: <b>${esc(tr(z.act))}</b>` : `${esc(tr('Klar for'))} <b>${esc(tr(z.act))}</b> ${esc(tr('trening'))}`) : esc(tr(el === 'button' ? 'Sjekk inn' : 'Venter på innsjekk'))}${el === 'button' ? '<i aria-hidden="true">›</i>' : ''}</span></span>
       <span class="hh-mid"><b class="hh-num">${v == null ? '–' : `<span data-count="${v}">${v}</span>`}</b>
         <span class="hh-lvl"><b>${esc(v == null ? tr('Ikke sjekket inn') : tr(LEVELS[li]))}<span class="hh-tr t-${esc(traffic || 'ukjent')}"><i></i>${esc(tr(TRAFFIC_TEXT[traffic] || TRAFFIC_TEXT.ukjent))}</span></b>
           <small>${esc(tipText || '')}</small></span></span>
@@ -1780,10 +1814,9 @@
       <span class="fh-foot"><b>${esc(tr(b))}</b><small>${esc(tr(small))}</small></span></button>`;
   }
   function homeHero(S, anim) {
-    const F = S.form; const v = F.total; const tip = formTip(S);
-    const li = levelOf(v);
-    const n = v == null ? 0 : Math.max(1, Math.min(10, Math.round(v / 10)));
-    const form = hhFormHtml(v, S.traffic, tip.t, `data-open-sheet="form"`, anim, 'button') + `
+    const F = S.form; const v = F.total; const D = dayDecisionOf(S); const tip = formTip(S, D);
+    const tipLine = D.limited && D.reasons[0] && D.key !== 'innsjekk' ? `${tr(tip.t)}. ${reasonText(D.reasons[0])}.` : tip.t;
+    const form = hhFormHtml(v, S.traffic, tipLine, `data-open-sheet="form"`, anim, 'button', D.zone) + `
       ${S.checkin ? '' : `<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-2px 0 4px">${esc(tr('Start innsjekk'))}</button>`}`;
     // Mål og progresjon
     const goals = state.goals.filter((g) => !g.done);
@@ -1984,6 +2017,12 @@
       <p class="muted small" style="margin:6px 0 0">${homeTrend === '12' ? 'Snitt per uke: utviklingen i grunnformen.' : 'Hver dag: svingningene i dagsformen.'}</p></section>`;
   }
 
+  // Dagens råd: begrunnelsen for dagens beslutning først (samme svar som dagsformkortet), så de andre rådene.
+  function dayRecs(S) {
+    const D = dayDecisionOf(S); const tip = formTip(S, D);
+    const rest = S.recs.filter((x) => x !== 'Ingen varsler i dag.');
+    return D.key === 'innsjekk' ? (rest.length ? rest : S.recs) : [`${tr(tip.t)}. ${tip.p}`, ...rest];
+  }
   function adviceHtml(recs) {
     const icon = (x) => glyph(/smerte|pain/i.test(x) ? 'pain' : /ACWR|belastning/i.test(x) ? 'trend' : /dagsform/i.test(x) ? 'battery' : /vekt/i.test(x) ? 'scale' : /Monotoni/i.test(x) ? 'repeat' : 'ok');
     return `<div class="advice">${recs.map((x, i) => `<div class="adv" style="--i:${i}"><span class="adv-i" aria-hidden="true">${icon(x)}</span><p>${esc(x)}</p></div>`).join('')}</div>`;
@@ -2121,7 +2160,7 @@
       ${assessHtml()}
       ${todayPlanHtml()}
       <h2>Dagens råd</h2>
-      ${adviceHtml(S.recs)}
+      ${adviceHtml(dayRecs(S))}
       ${longAdviceHtml()}
       ${loadCard(S, anim)}
       ${trendCard(S)}

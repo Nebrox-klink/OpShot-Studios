@@ -470,8 +470,51 @@
     if (s.signals) out.push(...signalTips(s.signals));
     if (s.advice && s.advice.headline) out.push(s.advice.headline);
     if (s.patterns && s.patterns.length) { const w = s.patterns.find((x) => !x.good) || s.patterns[0]; out.push(`Mønster i dataene dine: ${w.text} ${w.tip}`); }
-    if (!out.length) out.push('Ingen varsler. Gjennomfør planlagt økt og registrer RPE etterpå.');
+    if (!out.length) out.push('Ingen varsler i dag.');
     return out;
+  }
+
+  // ---------- Dagens beslutning (G1 i docs/DESIGN.md) ----------
+  // Ett svar på «hva gjør jeg i dag?» som alle kort på Hjem leser. Tar hensyn til, i denne rekkefølgen:
+  // syk eller mye vondt (hvil), aktiv skade og noe vondt (tilpass, maks moderat), lav dagsform, rask økning i
+  // belastning eller slitent nervesystem (lettere, maks moderat), så dagsformen. Til slutt holdes svaret opp mot
+  // dagens plan: planlagt økt (følg eller gjør lettere) eller ingen økt (fri dag). planned = null betyr at planen
+  // ikke er kjent (ikke lastet); da sier svaret ingenting om plan.
+  // Intensitet 0–4: lett, rolig, moderat, hard, maks (samme trinn som formskalaen).
+  const DD_ZONE = ['lett', 'rolig', 'moderat', 'hard', 'maks'];
+  function rpeZone(rpe) { const r = num(rpe); return r == null ? null : r <= 2 ? 0 : r <= 4 ? 1 : r <= 6 ? 2 : r <= 8 ? 3 : 4; }
+  function dayDecision(S, planned, extra) {
+    S = S || {}; extra = extra || {};
+    const form = S.form && S.form.total != null ? S.form.total : null;
+    const formZone = form == null ? null : form <= 0 ? 0 : Math.min(4, Math.ceil(form / 20) - 1);
+    const pain = S.maxPain || 0;
+    const r = S.readiness ? S.readiness.score : null;
+    const ratio = S.load ? S.load.ratio : null;
+    const flags = (S.signals && S.signals.flags) || {};
+    const inj = (S.activeInjuries || []).map((i) => i.area).filter(Boolean);
+    const reasons = [];
+    let cap = 4, key = null;
+    if (flags.sick) { cap = 1; key = 'hvil'; reasons.push({ k: 'syk', text: 'Du har krysset av for syk' }); }
+    if (pain >= 7 || S.traffic === 'rød') { cap = 0; key = 'hvil'; reasons.push(pain >= 7 ? { k: 'smerte', text: `Mye vondt i dag (${pain}/10)`, t: 'Mye vondt i dag', v: `${pain}/10` } : { k: 'form', text: 'Kroppen trenger hvile i dag' }); }
+    if (inj.length) { cap = Math.min(cap, 2); reasons.push({ k: 'skade', text: `Aktiv skade: ${inj.slice(0, 2).join(', ')}`, t: 'Aktiv skade', v: inj.slice(0, 2).join(', ') }); }
+    if (pain >= 4 && pain < 7) { cap = Math.min(cap, 2); reasons.push({ k: 'smerte', text: `Noe vondt i dag (${pain}/10)`, t: 'Noe vondt i dag', v: `${pain}/10` }); }
+    if (r != null && r < 60 && S.traffic !== 'rød') { cap = Math.min(cap, 2); reasons.push({ k: 'form', text: 'Dagsformen er under det vanlige' }); }
+    if (ratio != null && ratio > 1.5) { cap = Math.min(cap, 2); reasons.push({ k: 'belastning', text: 'Belastningen har økt raskt' }); }
+    if (extra.cnsHigh) { cap = Math.min(cap, 2); reasons.push({ k: 'nerve', text: 'Mange tunge økter tett på hverandre' }); }
+    const zone = formZone == null ? (cap < 4 ? cap : null) : Math.min(formZone, cap);
+    const plan = Array.isArray(planned) ? planned.filter((x) => x && (x.kind || 'trening') === 'trening' && !x.done) : null;
+    const planZone = plan && plan.length ? Math.max(...plan.map((x) => { const z = rpeZone(x.rpe); return z == null ? 2 : z; })) : null;
+    const limited = cap < 4;
+    if (!key) {
+      if (form == null && !limited) key = 'innsjekk';
+      else if (plan && plan.length) key = zone != null && planZone > zone ? 'lettere' : 'plan';
+      else if (plan && !plan.length) key = 'fri';
+      else key = limited ? 'tilpass' : 'tren';
+    }
+    return {
+      key, zone, zoneName: zone == null ? null : DD_ZONE[zone], cap, limited,
+      formZone, planZone, planned: plan, injuries: inj, reasons,
+    };
   }
 
   // ---------- Signaler: alt utøveren har svart, samlet ----------
@@ -4295,7 +4338,7 @@
   return {
     TYPES, SPORTS, KINDS, POPULAR_SPORTS, GOALS, GOAL_INFO, sportOf, goalOf, searchSports, athleteType, TESTS, TEST_CATS, PHASES,
     dayKey, addDays, dayRange, daysBetween,
-    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, normalPortion, suggestServings, migratePortions, sleepNeed, holistic, energyGap, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, bodyDemands, bodyBalance, BODY_TIP, BODY_NAME, SPORT_DEMANDS, FOCUS_WEAK, FOCUS_END, FOCUS_END_NAME, FOCUS_INJ, FOCUS_KIND, profileFocus, focusList, parentGuide,  sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
+    sessionLoad, estimateMinutes, weightPlan, signals, signalTips, patterns, trainingAdvice, weekStructure, dayDecision, rpeZone, normalPortion, suggestServings, migratePortions, sleepNeed, holistic, energyGap, longAdvice, loadTargetText, loadTargetShort, loadNowText, phaseWeek, sportSessions, PHASE_MIX, WS_KINDS, WS_EVENTS, EV_KINDS, EV_PRIO, EV_PHASE, roundPhase, roundCfg, ROUND_PRESETS, regionProgress, bodyDemands, bodyBalance, BODY_TIP, BODY_NAME, SPORT_DEMANDS, FOCUS_WEAK, FOCUS_END, FOCUS_END_NAME, FOCUS_INJ, FOCUS_KIND, profileFocus, focusList, parentGuide,  sessionRegions, sessionStimulus, exerciseStimulus, dayFuel, patternContrib, patternPopulation, populationText, parseProgram, scheduleProgram, dailyLoads, ewma, zoneOf, acwr, monotony,
     readiness, traffic, weightStatus, recommendations,
     computeState, formScore, FORM_WEIGHTS, testSeries, testDelta, makeDemo,
     sleepHoursFrom, averageFrom, latestFrom, workoutToSession, pendingWorkouts,
