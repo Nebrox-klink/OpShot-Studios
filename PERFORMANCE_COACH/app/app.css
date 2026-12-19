@@ -4466,3 +4466,11 @@ button.pl-row { appearance: none; background: none; border-left: 0; border-right
 .att-c b { font-size: 14px; } .att-c small { display: block; font-size: 12.5px; line-height: 1.35; }
 .att .btn { margin-top: 10px; }
 .att-note { margin: 8px 0 0; }
+.cw-view { margin: 10px 0 4px; }
+.cws { margin-top: 8px; }
+.cws-row { display: block; }
+.cws-row > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 38px 1fr 70px; gap: 8px; align-items: center; width: 100%; }
+.cws-row > summary .ws-load { justify-self: end; }
+.cws-row > summary::-webkit-details-marker { display: none; }
+.cws-row > summary .ws-mid { min-width: 0; }
+.cws-row[open] .ws-ag { margin: 6px 0 10px; }

@@ -790,7 +790,7 @@
   // Fire store widgets for det man gjør oftest, og en oversikt der utøverne rister (som når man redigerer
   // hjemskjermen på iPhone). Velger man en utøver, kommer ukeplanen hennes eller hans rett under.
   let coachStartShown = false;
-  const CoachHome = { ov: false, sel: null };
+  const CoachHome = { ov: false, sel: null, view: 'plan' };
   function coachActive() { return (followed || []).filter((f) => !f.locked && f.summary); }
   // Aktivitet fra utøverne: det de logger eller endrer. Vises stille under hver utøver, uten å riste.
   const Activity = {
@@ -909,6 +909,41 @@
         ${mine.length < cf.length ? `<p class="muted small att-note">${esc(tr('Øktene utøveren har lagt inn selv kan bare utøveren endre. Send en melding.'))}</p>` : ''}` : ''}
     </div>`;
   }
+  // Utøverens ukestruktur sett fra treneren (S6): samme utregning som utøveren ser, hentet fra serveren. Bare lesing.
+  const CoachWeek = { key: null, data: null, loading: null, err: false };
+  function coachStructHtml(f) {
+    const key = `${f.athleteId}:${Plan.week}`;
+    if (CoachWeek.key !== key && !CoachWeek.loading) {
+      CoachWeek.key = key; CoachWeek.data = null; CoachWeek.err = false;
+      CoachWeek.loading = api('GET', `/api/athletes/${encodeURIComponent(f.athleteId)}/week?mon=${Plan.week}`)
+        .then((r) => { if (CoachWeek.key === key) CoachWeek.data = r.week; })
+        .catch(() => { if (CoachWeek.key === key) CoachWeek.err = true; })
+        .finally(() => { CoachWeek.loading = null; if (tab === 'start') render(); });
+    }
+    if (CoachWeek.err) return `<p class="muted small">${esc(tr('Fikk ikke hentet ukestrukturen. Prøv igjen senere.'))}</p>`;
+    const r = CoachWeek.key === key && CoachWeek.data;
+    if (!r) return `<p class="muted small">${esc(tr('Henter ukestrukturen…'))}</p>`;
+    const first = String(f.summary.name || '').split(' ')[0];
+    const pm = r.mode === 'plan';
+    const srcTxt = pm ? tr('Viser planen') : { normal: tr('Normal uke'), mal: `${tr('Mal')}: ${r.src.name}`, egen: tr('Tilpasset denne uka'), standard: tr('Standardforslag') }[r.src.kind];
+    const stat = (v, l, warn) => `<div class="ws-stat${warn ? ' warn' : ''}"><b>${v}</b><span>${esc(tr(l))}</span></div>`;
+    const t = today();
+    const axis = `<div class="ws-axis" aria-hidden="true"><span></span><span class="ws-ticks">${[6, 9, 12, 15, 18, 21].map((h) => `<i style="left:${wsPct(String(h).padStart(2, '0') + ':00')}%">${String(h).padStart(2, '0')}</i>`).join('')}</span><span></span></div>`;
+    const rows = r.days.map((d, i) => `<details class="ws-row cws-row${d.date === t ? ' today' : ''}"><summary class="ws-rb"><span class="ws-dn">${esc(tr(WS_DS[i]))}<small>${Number(d.date.slice(8))}.</small></span>
+      <span class="ws-mid">${wsTrack(d, d.date === t)}<span class="ws-line">${wsDayLine(d)}</span></span>
+      <span class="ws-load l-${d.load}">${esc(tr(d.comp ? 'Kamp' : WS_LOAD[d.load]))}</span></summary>${wsDayAgenda(d)}</details>`).join('');
+    const legend = [['sleep', 'Søvn'], ['k-skole', 'Skole/jobb'], ['k-reise', 'Reise'], ['k-hendelse', 'Hendelse'], ['k-trening', 'Trening'], ['meal', 'Måltid']]
+      .map(([c, l]) => `<span class="ws-lg"><i class="${c}"></i>${esc(tr(l))}</span>`).join('');
+    const tips = (r.tips || []).filter((x) => x.warn).slice(0, 3).map((x) => `<li class="pat-row warn"><span class="pat-ic" aria-hidden="true">${glyph(x.key === 'sleep' ? 'moon' : 'alert')}</span>
+      <span class="pat-tx"><b>${esc(tr(x.text))}</b><small>${esc(tr(x.tip))}</small></span></li>`).join('');
+    return `<div class="cws">
+      <div class="ws-src"><span class="pill${r.src.kind === 'standard' && !pm ? '' : ' ok'}">${esc(srcTxt)}</span>${r.hasNormal ? '' : `<span class="pill">${esc(first)} ${esc(tr('har ikke laget normal uke'))}</span>`}</div>
+      <div class="ws-stats">${stat(`${fmt(r.avgSleep, 1)} ${esc(tr('t'))}`, `${tr('søvn, mål')} ${fmt(r.need.target, 1)}`, r.avgSleep < r.need.min)}
+        ${stat(r.sessions, 'økter')}${stat(r.hard, 'harde')}${stat(r.days.filter((d) => d.load === 'hvile').length, 'hviledager')}</div>
+      <section class="card ws-board">${axis}${rows}<div class="ws-legend">${legend}</div>
+        <p class="tiny muted ws-hint">${esc(tr('Trykk på en dag for å se hele dagen.'))} ${esc(tr(pm ? 'Øktene kommer fra planen.' : 'Uten plan viser uka appens forslag til utøveren.'))}</p></section>
+      ${tips ? `<ul class="pat-list ws-tips">${tips}</ul>` : ''}</div>`;
+  }
   function coachOverviewHtml(list) {
     const sel = CoachHome.sel && list.find((f) => f.athleteId === CoachHome.sel);
     const tiles = sortTeam(list).map((f, i) => {
@@ -943,9 +978,12 @@
         <button type="button" class="cw-b" data-action="coach-do" data-id="${esc(f.athleteId)}" data-kind="plan">${glyph('calendar')}<span>${esc(tr('Åpne i Plan'))}</span></button>
         <button type="button" class="cw-b" data-action="coach-adjust-menu" data-id="${esc(f.athleteId)}">${glyph('target')}<span>${esc(tr('Juster'))}</span></button>
         <button type="button" class="cw-b" data-action="athlete-open" data-id="${esc(f.athleteId)}">${glyph('trend')}<span>${esc(tr('Profil'))}</span></button></div>
+      <div class="seg seg2 cw-view" role="group" aria-label="${esc(tr('Visning'))}">
+        <button type="button" data-action="cs-view" data-id="plan" aria-pressed="${CoachHome.view !== 'uke'}">${esc(tr('Plan'))}</button>
+        <button type="button" data-action="cs-view" data-id="uke" aria-pressed="${CoachHome.view === 'uke'}">${esc(tr('Ukestruktur'))}</button></div>
       ${coachAttentionHtml(f)}
-      ${coachActHtml(f)}
-      ${!ready ? '' : days.map((d, i) => {
+      ${CoachHome.view === 'uke' ? coachStructHtml(f) : coachActHtml(f)}
+      ${!ready || CoachHome.view === 'uke' ? '' : days.map((d, i) => {
         const its = Plan.items.filter((x) => x.date === d).sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
         return `<div class="cw-day${d === t ? ' today' : ''}${d < t ? ' past' : ''}"><div class="cw-dl"><b>${esc(tr(DAY_NAMES[i]).slice(0, 3))}</b><small>${esc(shortDate(d, { day: 'numeric' }))}</small></div>
           <div class="cw-items">${its.length ? its.map(planItemHtml).join('') : `<span class="cw-free">${esc(tr('Fri'))}</span>`}

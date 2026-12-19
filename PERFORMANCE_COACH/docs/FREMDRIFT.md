@@ -2,6 +2,7 @@
 
 Les dette først i en ny økt. Nyeste øverst.
 
+- v188 S6 godkjent: treneren ser utøverens ukestruktur («Plan | Ukestruktur» hos valgt utøver). Ny rute GET /api/athletes/:id/week?mon= regner weekStructure på serveren med utøverens normale uke, kalender og plan. Bare lesing; dagen åpnes med trykk.
 - v187 S6 Trener følger opp: rollen heter «Trener» i all norsk tekst (også AI-trener). Serveren regner hvem som trenger treneren nå (syk, plankonflikter, dagens svar, skade, innsjekk); oversikten sorterer og farger etter det, og kortet hos utøveren viser grunnene og justerer trenerens økter med ett trykk.
 - v186 S5 Noe skjer: «Noe skjer?» på Hjem (skade, syk, reise). Sykdom registreres én gang (state.illness, PC.illnessOn) og styrer dagens svar uten innsjekk. PC.planConflicts foreslår lettere planlagte økter ved sykdom, aktiv skade og reise; «Juster øktene» legger forslaget inn med ett trykk.
 - v185 S4 Mat i dag: dagsmålet bruker felles ukeplan og teller loggede pluss gjenstående planlagte økter. «Rundt økta» (PC.fuelAround) gir tid for måltid før og etter neste økt. «Nylig brukt» øverst i Mat. «Dagbok» heter «Mat».

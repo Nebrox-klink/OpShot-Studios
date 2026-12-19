@@ -6,7 +6,7 @@ Styrende dokument for hvordan appen skal fungere for brukeren. Bygger på metode
 Prinsippet: koden viser hva appen gjør i dag. Dette dokumentet sier hva brukeren skal få til, og hvordan appen
 skal støtte det. Ingen av dem godtas ukritisk som fasit for den andre.
 
-Status: **utkast 1, 18. des. 2026.** S1–S5 (v182–v186) er godkjent. S6 levert i v187. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
+Status: **utkast 1, 18. des. 2026.** S1–S6 (v182–v188) er godkjent. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
 (fanene Hjem, Plan, Logg, Oppfølging og Mer). Ingenting her er godtatt før brukeren har sagt ja.
 
 ---
@@ -222,7 +222,7 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
   Oppfølging sa «0 av 3 økter fullført» uten at Plan-fanen var åpnet, kapselen «3 økter i uka», ukestrukturen
   de samme tre øktene, og Plan de samme. Neste uke (uten plan) viser forslaget med klubbtreningen.
   Modelltest for regelen.
-- **Ikke med i S3:** trenerens visning av utøverens uke bruker fortsatt bare Plan (S6 viser konfliktene, ikke ukestrukturen).
+- **Ikke med i S3:** trenerens visning av utøverens uke bruker fortsatt bare Plan. Rettet: treneren ser ukestrukturen fra v188.
 
 ### 7.4 S4 Mat i dag: levert i v185, godkjent
 
@@ -267,7 +267,7 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
 - **Ikke med i S5:** ukestrukturen i planmodus viser ikke konfliktene; justeringen gjøres fra Hjem. Feilen der
   bare første økt ble justert (cachen ble tømt mellom lagringene) er rettet før levering.
 
-### 7.6 S6 Trener følger opp: levert i v187, venter på godkjenning
+### 7.6 S6 Trener følger opp: levert i v187–v188, godkjent
 
 - **Funn før S6:** rollen het «Coach» noen steder og «Trener» andre steder, også på samme skjerm. Trenerens
   utøverliste sorterte bare på trafikklyset, så en utøver som hadde meldt seg syk eller hadde en hard økt i dag
@@ -286,7 +286,12 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
 - **Testet i nettleseren** med tre utøvere: syk med to treneroppsatte økter (rød, «Syk», justert til RPE 1 og
   20 min med ett trykk), kneskade med egne harde økter (gul, «Økter bør justeres (2)», ingen knapp, beskjed om
   melding) og en uten noe (grønn, «Klar»). Oversikten sier «2 trenger deg nå».
-- **Ikke med i S6:** treneren ser ikke ukestrukturen til utøveren, bare planen og konfliktene.
+- **Ukestruktur hos treneren (v188, etter tilbakemelding):** valgt utøver har «Plan | Ukestruktur». Ukestrukturen
+  hentes fra `GET /api/athletes/:id/week?mon=` og regnes på serveren med samme `weekStructure` som utøveren ser:
+  utøverens normale uke eller tilpasning for uka, kalender og plan. Søvn, økter, harde økter, hviledager, tidslinje
+  per dag og advarslene. Trykk på en dag viser hele dagen. Bare lesing; mangler normal uke, står det.
+- **Testet i nettleseren (v188):** syk utøver uten normal uke: «Viser planen», merket om manglende normal uke,
+  økta i dag som Rolig etter justeringen, og dagsvisningen åpnes.
 
 ## 8. Sannferdig visning
 

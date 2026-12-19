@@ -470,6 +470,7 @@
       if (btn.dataset.open) { CoachHome.ov = true; CoachHome.sel = id; } else CoachHome.sel = CoachHome.sel === id ? null : id;
       if (CoachHome.sel) { Activity.markSeen(CoachHome.sel); Activity.load(true).then(() => { if (tab === 'start') render(); }); }
       render(); if (CoachHome.sel) setTimeout(() => { const c = $('.cw'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); return; }
+    if (action === 'cs-view') { CoachHome.view = id === 'uke' ? 'uke' : 'plan'; render(); return; }
     if (action === 'cs-week') { Plan.week = PC.addDays(Plan.week, Number(btn.dataset.d)); Plan.loadedKey = null; render(); return; }
     if (action === 'coach-adjust-menu') { openSheet('coach-adjust-menu', id); return; }
     if (action === 'coach-fix') {
@@ -483,7 +484,7 @@
         try { await api('PATCH', `/api/athletes/${encodeURIComponent(id)}/plan/${encodeURIComponent(c.id)}`, patch); n++; } catch (e) { toast(e.message || tr('Noe gikk galt'), true); break; }
       }
       if (f && f.summary) f.summary.conflicts = (f.summary.conflicts || []).filter((c) => !(me && c.by === me.id));
-      Plan.loadedKey = null;
+      Plan.loadedKey = null; CoachWeek.key = null;
       toast(`${n} ${tr(n === 1 ? 'økt justert' : 'økter justert')}`);
       loadFollowed().then(render).catch(render);
       return;

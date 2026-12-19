@@ -4973,5 +4973,11 @@ window.PC_I18N_DATA = {
     ["Øktene utøveren har lagt inn selv kan bare utøveren endre. Send en melding.","Sessions the athlete added can only be changed by the athlete. Send a message.","Solo el deportista puede cambiar las sesiones que añadió. Envía un mensaje.","Treninge koje je sportista sam dodao može mijenjati samo sportista. Pošalji poruku.","Einheiten, die der Sportler selbst eingetragen hat, kann nur er ändern. Schick eine Nachricht."],
     ["Klar","Ready","Listo","Spreman","Bereit"],
     ["hvile","rest","descanso","odmor","Ruhe"],
+    ["Fikk ikke hentet ukestrukturen. Prøv igjen senere.","Couldn't load the week structure. Try again later.","No se pudo cargar la estructura semanal. Inténtalo más tarde.","Nije moguće učitati strukturu sedmice. Pokušaj kasnije.","Wochenstruktur konnte nicht geladen werden. Versuch es später."],
+    ["Henter ukestrukturen…","Loading the week structure…","Cargando la estructura semanal…","Učitavam strukturu sedmice…","Wochenstruktur wird geladen…"],
+    ["har ikke laget normal uke","hasn't set up a normal week","no ha creado una semana normal","nije napravio/la normalnu sedmicu","hat keine normale Woche angelegt"],
+    ["Trykk på en dag for å se hele dagen.","Tap a day to see the whole day.","Toca un día para ver el día completo.","Dodirni dan da vidiš cijeli dan.","Tippe auf einen Tag, um den ganzen Tag zu sehen."],
+    ["Øktene kommer fra planen.","The sessions come from the plan.","Las sesiones vienen del plan.","Treninge dolaze iz plana.","Die Einheiten kommen aus dem Plan."],
+    ["Uten plan viser uka appens forslag til utøveren.","Without a plan, the week shows the app's suggestion for the athlete.","Sin plan, la semana muestra la sugerencia de la app para el deportista.","Bez plana, sedmica prikazuje prijedlog aplikacije za sportistu.","Ohne Plan zeigt die Woche den Vorschlag der App für den Sportler."],
   ]
 };

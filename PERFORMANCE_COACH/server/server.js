@@ -268,6 +268,24 @@ function summaryOf(db, athleteId) {
   return out;
 }
 
+function weekOf(db, athleteId, mon, today) {
+  const state = db.data[athleteId];
+  if (!state) return null;
+  const o = state.weekPlans && state.weekPlans[mon];
+  const nw = state.normalWeek;
+  const src = o && Array.isArray(o.days) ? { days: o.days, kind: o.name ? 'mal' : 'egen', name: o.name || '' }
+    : nw && Array.isArray(nw.days) ? { days: nw.days, kind: 'normal' } : { days: null, kind: 'standard' };
+  const plan = (db.plans[athleteId] || []).filter((x) => x.date >= mon && x.date <= PC.addDays(mon, 6));
+  let r;
+  try {
+    r = PC.weekStructure(state, { today, monday: mon, days: src.days, trainTime: nw && nw.trainTime, events: state.events || [], plan });
+  } catch (e) {
+    console.error(`weekOf ${athleteId}:`, e.message);
+    return null;
+  }
+  return Object.assign(r, { src: { kind: src.kind, name: src.name || '' }, monday: mon, hasNormal: !!nw });
+}
+
 // Nivå 0: hvil i dag (syk med feber, mye vondt, rødt). 1: følg med (forkjølet, økter som bør justeres,
 // planlagt hardere enn dagsformen, aktiv skade, gult). 2: har ikke sjekket inn i dag. 3: alt ser bra ut.
 // items er korte grunner med fast tekst (t) og verdi (v), så klienten kan oversette.
@@ -1821,6 +1839,20 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       if (!link) throw new HttpError(403, 'Utøveren har ikke godkjent tilgang til deg');
       if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Trener for å se denne utøveren.');
       return send(res, 200, { summary: summaryOf(db, sumMatch[1]) });
+    }
+
+    // Utøverens ukestruktur for treneren (S6): samme utregning som utøveren ser, med utøverens normale uke,
+    // tilpasning for uka, kalender og plan. Bare lesing.
+    const weekMatch = /^\/api\/athletes\/([\w-]+)\/week$/.exec(p);
+    if (m === 'GET' && weekMatch) {
+      const u = requireUser(req);
+      const link = db.links.find((l) => l.athleteId === weekMatch[1] && l.followerId === u.id && l.status === 'approved');
+      if (!link) throw new HttpError(403, 'Utøveren har ikke godkjent tilgang til deg');
+      if (!withinLimit(u, link)) throw new HttpError(402, 'Abonnementet er utløpt. Forny Trener for å se denne utøveren.');
+      const today = PC.dayKey(new Date());
+      const q = url.searchParams.get('mon');
+      const mon = /^\d{4}-\d{2}-\d{2}$/.test(q || '') ? q : CT.weekStart(today);
+      return send(res, 200, { week: weekOf(db, weekMatch[1], mon, today) });
     }
 
     const bodyMatch = /^\/api\/athletes\/([\w-]+)\/body$/.exec(p);
