@@ -43,7 +43,7 @@
         <div class="setting" style="cursor:default"><span>Utseende</span><span class="seg seg3" role="group" aria-label="Utseende">
           ${[['system', 'System'], ['light', 'Lys'], ['dark', 'Mørk']].map(([k, l]) => `<button type="button" data-theme-set="${k}" aria-pressed="${themePref() === k}">${l}</button>`).join('')}</span></div>
         ${row('pro', 'Abonnement', isPaid() ? `<span class="pill pro">${esc(TIER_TEXT[tier()])}</span>` : '<span class="pill warn">Gratis · Oppgrader</span>')}
-        ${isFollower() ? '' : row('plan', 'Profil og trening', profileMissing().length ? '<span class="pill warn">Mangler info</span>' : '›')}
+        ${isFollower() || isParentOnly() ? '' : row('plan', 'Profil og trening', profileMissing().length ? '<span class="pill warn">Mangler info</span>' : '›')}
         <button type="button" class="setting" data-action="soc-open"><span>${esc(tr('Venner og feed'))}</span><span>›</span></button>
         ${row('foreldre', tr('Foreldre'), (() => { const n = parents ? parents.asChild.filter((l) => l.status === 'pending').length : 0; return n ? `<span class="pill warn">${n} ${esc(tr('venter'))}</span>` : '›'; })())}
         ${row('data', 'Konto og data', me && me.mustChangePassword ? '<span class="pill warn">Bytt passord</span>' : '›')}
