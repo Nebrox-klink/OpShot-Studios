@@ -26,8 +26,8 @@
 <body>
 <main class="pv">
   <h1>Skuddene i Frispark</h1>
-  <p>Spill av hvert utfall fra begge sider. Denne siden er bare for å se på animasjonene.</p>
-  <div class="pvstage"><div id="scene" class="scene"></div></div>
+  <p>Øverst: videoklippene som brukes i spillet. Nederst: den tegnede reserven, fra begge sider. Denne siden er bare for å se på skuddene.</p>
+  <div class="pvstage"><div id="scene" class="scene"></div><div id="clips" class="clips"></div></div>
   <div class="pvbar">
     <span class="pvnow" id="now">Velg et skudd</span>
   </div>
@@ -35,9 +35,11 @@
     <button data-s="1" class="on">Normal fart</button><button data-s="0.5">Halv fart</button><button data-s="0.2">Sakte film</button>
     <button id="all">Spill alle</button>
   </div>
+  <div class="pvgrid" id="vgrid" style="grid-template-columns:1fr auto"></div>
   <div class="pvgrid" id="grid"></div>
 </main>
 <script src="shot.js"></script>
+<script src="clips.js"></script>
 <script>
 (function () {
   var FS = window.FrisparkShot, speed = 1, queue = [];
@@ -47,9 +49,9 @@
     [2, 'Stang ut', '+25: treffer stolpen og spretter ut'],
     [2, 'Stang ut, tverrligger', '+25: smeller i tverrliggeren', 'bar'],
     [3, 'Over muren', '+50: høy bue over muren'],
-    [4, 'Lavt i hjørnet', '+100: langs gresset, under muren'],
+    [4, 'Lavt i hjørnet (reserve for Utenfor rekkevidde)', '+100: langs gresset, under muren'],
     [5, 'Skru i krysset', '+175: bøyer rundt muren og inn i vinkelen'],
-    [6, 'Rabona i krysset', '+300: rabona med kraftig skru']
+    [6, 'Rabona (reserve for Perfekt frispark)', '+300: rabona med kraftig skru']
   ];
   var grid = document.getElementById('grid'), h = '';
   rows.forEach(function (r, i) {
@@ -76,6 +78,22 @@
     speed = +b.getAttribute('data-s');
     [].forEach.call(this.querySelectorAll('[data-s]'), function (x) { x.classList.toggle('on', x === b); });
   });
+  var FC = window.FrisparkClips, clipsEl = document.getElementById('clips');
+  var NAMES = { 1: 'Reddet', 2: 'Stang ut', 3: 'Over muren', 4: 'Utenfor rekkevidde', 5: 'Skru i krysset', 6: 'Perfekt frispark' };
+  var vh = '';
+  Object.keys(FC.CLIPS).forEach(function (t) { FC.CLIPS[t].forEach(function (c, k) { vh += '<span>' + NAMES[t] + '<small>' + c.note + '</small></span><button data-t="' + t + '" data-k="' + k + '">Spill video</button>'; }); });
+  document.getElementById('vgrid').innerHTML = vh;
+  FC.mount(clipsEl);
+  document.getElementById('vgrid').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var t = +b.getAttribute('data-t'), c = FC.CLIPS[t][+b.getAttribute('data-k')];
+    clipsEl.hidden = false; FC.idle();
+    document.getElementById('now').textContent = NAMES[t] + ': ' + c.note;
+    FC.play(t, { key: +b.getAttribute('data-k') }, function () { document.getElementById('now').textContent = NAMES[t] + ': dommen vises nå'; });
+  });
+  grid.addEventListener('click', function () { clipsEl.hidden = true; FC.idle(); }, true);
+  document.getElementById('all').addEventListener('click', function () { clipsEl.hidden = true; FC.idle(); }, true);
+  clipsEl.hidden = true;
   FS.mount(document.getElementById('scene'));
   window.addEventListener('resize', function () { FS.mount(document.getElementById('scene')); });
 })();

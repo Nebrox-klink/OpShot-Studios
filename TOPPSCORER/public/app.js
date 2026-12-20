@@ -6,7 +6,7 @@
     { at: 450, name: 'Premier League' }, { at: 700, name: 'Champions League' }, { at: 1000, name: 'VM-finalen' }
   ];
   var PIPC = ['', '#6f6a76', '#8a8590', '#4dabf7', '#51cf66', '#ffd43b', '#f26a2e'];
-  var LABEL = ['', 'Redning!', 'Stang ut!', 'Mål!', 'Mål!', 'Mål!', 'Mål!'];
+  var LABEL = ['', 'Redning!', 'Stang ut!', 'Mål!', 'Mål!', 'Mål!', 'Perfekt!'];
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (id) { return document.getElementById(id); };
   var store = load();
@@ -26,8 +26,14 @@
   function levelIndex(p) { var i = 0; for (var k = 0; k < LEVELS.length; k++) if (p >= LEVELS[k].at) i = k; return i; }
 
   // ---------- Scene: bak skytteren, mot mål (tegnes av shot.js) ----------
-  var FS = window.FrisparkShot;
+  // Videoklippene (clips.js) er hovedvisningen. SVG-motoren (shot.js) ligger under som reserve.
+  var FS = window.FrisparkShot, FC = window.FrisparkClips;
   function drawStatic() { FS.mount($('scene')); }
+  function showIdle() { $('clips').hidden = false; FC.idle(); drawStatic(); }
+  function syncSnd() { var on = FC.sound(); $('snd').setAttribute('aria-pressed', on ? 'true' : 'false'); $('snd').setAttribute('aria-label', on ? 'Slå av lyd' : 'Slå på lyd'); }
+  $('snd').onclick = function () { FC.setSound(!FC.sound()); syncSnd(); };
+  syncSnd();
+  FC.mount($('clips'));
   var lastW = 0, lastH = 0, rzt;
   function rescene() {
     if ($('stage').hidden || animating) return;
@@ -42,7 +48,13 @@
   function playShot(tier, cb, key) {
     animating = true;
     var h = hash(String(key || '') + ':' + tier);
-    FS.play(tier, { side: h & 1 ? 1 : -1, variant: tier === 2 && (h & 6) === 6 ? 'bar' : '', reduce: reduce }, function () { animating = false; if (cb) cb(); });
+    var done = function () { animating = false; if (cb) cb(); };
+    if (!tier) { done(); return; }
+    FC.play(tier, { key: h >>> 3, reduce: reduce }, done, function () {
+      // Reserve hvis videoen ikke kan spilles: den tegnede animasjonen.
+      $('clips').hidden = true;
+      FS.play(tier, { side: h & 1 ? 1 : -1, variant: tier === 2 && (h & 6) === 6 ? 'bar' : '', reduce: reduce }, done);
+    });
   }
 
   // ---------- Spillflyt ----------
@@ -71,12 +83,12 @@
       else if (idx > 0) { $('intro').hidden = true; enterGame(); }
     }).catch(function () { $('introDay').textContent = 'Fikk ikke kontakt med serveren. Prøv igjen.'; });
   }
-  function drawIntro() { FS.mount($('introScene')); }
+  function drawIntro() { FC.intro($('introScene')); }
   function enterGame() {
     $('introScene').innerHTML = '';
     ['hud', 'qcard', 'stage', 'dock'].forEach(function (id) { $(id).hidden = false; });
     lastW = 0; lastH = 0;
-    drawStatic();
+    showIdle();
     nextQuestion();
   }
   function nextQuestion() {
@@ -91,7 +103,7 @@
     $('tmsg').textContent = 'Gjør deg klar. Klokka starter om 2 sekunder.'; $('tmsg').hidden = false;
     $('miss').hidden = true;
     $('bar').style.width = '100%'; $('bar').parentNode.classList.remove('low'); $('secs').textContent = QTIME;
-    setHud(); drawStatic();
+    setHud(); showIdle();
     clearInterval(timer); clearTimeout(window.__idleStart);
     window.__idleStart = setTimeout(startClock, reduce ? 0 : 2000);
     setTimeout(function () { $('answer').focus(); }, 60);
@@ -211,6 +223,6 @@
   $('start').onclick = function () { $('intro').hidden = true; enterGame(); };
   $('leaguesBtn').onclick = function () { window.TopLeagues.open(); };
   $('howto').onclick = function () { var t = $('introTiers'); t.hidden = !t.hidden; };
-  window.Toppscorer = { play: function (t, cb, key) { drawStatic(); playShot(t, cb, key); }, draw: drawStatic };
+  window.Toppscorer = { play: function (t, cb, key) { showIdle(); playShot(t, cb, key); }, draw: showIdle };
   begin();
 })();

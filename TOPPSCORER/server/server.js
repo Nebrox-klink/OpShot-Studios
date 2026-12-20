@@ -114,7 +114,7 @@ function readBody(req) {
   });
 }
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.json': 'application/json' };
 function serveStatic(req, res) {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (p === '/') p = '/index.html';
@@ -122,8 +122,20 @@ function serveStatic(req, res) {
   if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Ikke funnet'); }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    res.end(data);
+    const ext = path.extname(file);
+    const head = { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': p.startsWith('/clips/') ? 'public, max-age=86400' : 'no-cache', 'Accept-Ranges': 'bytes' };
+    // Videoer må støtte Range (Safari spiller ellers ikke av).
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (m && (m[1] || m[2])) {
+      let start = m[1] ? +m[1] : data.length - +m[2];
+      let end = m[1] && m[2] ? Math.min(+m[2], data.length - 1) : data.length - 1;
+      if (start < 0) start = 0;
+      if (start > end || start >= data.length) { res.writeHead(416, { 'Content-Range': 'bytes */' + data.length }); return res.end(); }
+      res.writeHead(206, Object.assign(head, { 'Content-Range': 'bytes ' + start + '-' + end + '/' + data.length, 'Content-Length': end - start + 1 }));
+      return res.end(req.method === 'HEAD' ? undefined : data.subarray(start, end + 1));
+    }
+    res.writeHead(200, Object.assign(head, { 'Content-Length': data.length }));
+    res.end(req.method === 'HEAD' ? undefined : data);
   });
 }
 
