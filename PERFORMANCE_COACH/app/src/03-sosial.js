@@ -27,7 +27,7 @@
     // Første gang: be om å se over den sosiale profilen, så venneforslag. Venter til oppstarten er ferdig.
     setupKey() { return 'pc.socSetup.' + (me ? me.id : ''); },
     setupDue() {
-      return !!(token && me && !me.introPending && !isFollower() && this.me && this.me.profile && this.me.profile.fresh && this.me.profile.on
+      return !!(token && me && !me.introPending && !isFollower() && !isParentOnly() && this.me && this.me.profile && this.me.profile.fresh && this.me.profile.on
         && localStorage.getItem(this.setupKey()) !== 'done');
     },
     maybeSetup() {

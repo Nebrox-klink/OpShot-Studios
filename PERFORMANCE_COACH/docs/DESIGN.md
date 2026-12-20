@@ -6,7 +6,7 @@ Styrende dokument for hvordan appen skal fungere for brukeren. Bygger på metode
 Prinsippet: koden viser hva appen gjør i dag. Dette dokumentet sier hva brukeren skal få til, og hvordan appen
 skal støtte det. Ingen av dem godtas ukritisk som fasit for den andre.
 
-Status: **utkast 1, 18. des. 2026.** S1–S6 (v182–v188) er godkjent. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
+Status: **utkast 1, 18. des. 2026.** S1–S6 (v182–v188) er godkjent. S7 er levert i v190 og venter på godkjenning. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
 (fanene Hjem, Plan, Logg, Oppfølging og Mer). Ingenting her er godtatt før brukeren har sagt ja.
 
 ---
@@ -141,6 +141,7 @@ Ett begrep per ting. Nye ord krever en bevisst endring her.
 | **Porsjon** | Én normal servering av matvaren (se v179) | Hele pakken eller retten |
 | **Trener** | Personen som følger en utøver. Abonnementet heter også Trener; skriv «abonnementet Trener» når det kan misforstås | «Coach» (bare i engelsk tekst og i koden) |
 | **AI-trener** | Rådene fra Claude i appen | Treneren (personen) |
+| **Forelder** | Personen som ser til et barn som trener. Også eget valg ved registrering | «Foresatt», «verge» |
 
 Avvik å rydde i:
 - ~~**«Coach» og «Trener»** brukes om hverandre.~~ Besluttet i S6: rollen heter «Trener» (v187). All norsk
@@ -163,7 +164,7 @@ studier bygges videre på, ikke tegnes om.
 | S4 | **Mat i dag** | R3 | Porsjonslogikken (v179) og matbilde (v181) er nylig rettet; trenger helheten |
 | S5 | **Noe skjer**: skade, sykdom, reise | R5 | Krever S1 og S3 |
 | S6 | **Trener følger opp** | R6 | Egen bruker; tar ordlisten (Coach/Trener) først |
-| S7 | **Forelder** | – | Venter på sak #37 |
+| S7 | **Forelder** | – | Egen bruker; bygger på dagssvaret fra S1 og sykdom/skade fra S5 |
 
 Hver studie gir: et kjørbart eksemplar i appen bak et flagg eller på en egen gren, testet med minst tre ekte
 scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). Simulert oppførsel merkes tydelig.
@@ -292,6 +293,26 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
   per dag og advarslene. Trykk på en dag viser hele dagen. Bare lesing; mangler normal uke, står det.
 - **Testet i nettleseren (v188):** syk utøver uten normal uke: «Viser planen», merket om manglende normal uke,
   økta i dag som Rolig etter justeringen, og dagsvisningen åpnes.
+
+### 7.7 S7 Forelder: levert i v190, venter på godkjenning
+
+- **Funn før S7:** en forelder måtte registrere seg som utøver, gå gjennom oppstart og kartlegging, og finne
+  barna under Mer → Foreldre. Barnesiden startet med dagsformtallet og belastningsforholdet, som en forelder ikke
+  vet hva betyr. Den sa ingenting om sykdom eller hva som kom denne uka.
+- **Eget valg ved registrering:** «Forelder» er det tredje valget. Kontoen er en utøverkonto med `parentMode`, uten
+  oppstart, kartlegging eller sosialt oppsett. Faner: Hjem og Mer. «Vil du logge din egen trening?» i Mer slår på hele
+  appen (og starter introen). En utøver med barn og ingen egne økter kan gå andre veien med «Bare vis barna mine».
+- **Hjem viser barna:** ett kort per barn med status i dag og hvorfor, neste hendelse og «Har spist lite» ved behov.
+  Venter et barn på å godkjenne, står det. Uten barn står koble-til-skjemaet med stegene.
+- **Status med samme regler som barnet ser** (`parentStatusOf` på serveren, fra `dayDecision`, sykdom og skade):
+  Syk, Forkjølet, Mye vondt i dag, Hviledag, Trener rundt en skade, Roligere enn planlagt, Litt sliten, Ikke sjekket
+  inn, Klar for trening, Fridag. Feltet heter `today` i listen, så det ikke krasjer med lenkens egen `status`.
+- **Barnesiden:** status og hvorfor øverst, så «Denne uka» (dagstripe med harde og rolige økter, antall, dager uten
+  planlagt økt, hendelser de neste 14 dagene), så belastning med ord. Tallene ligger bak «Se tallene». Innholdet i
+  øktene, notater, vekt, syklus, meldinger og hva som er spist er fortsatt private.
+- **Testet i nettleseren:** forelder registrert som Forelder (ingen oppstart, to faner), ett barn syk med feber (rød,
+  «Syk»), ett klar med plan og regionsmesterskap (grønn, «Klar for trening», hendelsen som merke), barnesiden for
+  begge, og «Vil du logge din egen trening?» som gir fem faner og intro.
 
 ## 8. Sannferdig visning
 

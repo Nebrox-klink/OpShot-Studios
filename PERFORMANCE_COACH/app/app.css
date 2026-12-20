@@ -4496,3 +4496,46 @@ button.pl-row { appearance: none; background: none; border-left: 0; border-right
 .pph-box li b { font-size: 14px; } .pph-box li small { color: var(--muted); font-size: 12px; margin-left: 4px; }
 .pph-box li span { display: block; font-size: 13.5px; line-height: 1.4; }
 .pph-box > small { display: block; font-size: 12px; }
+
+/* S7: forelderens hjem */
+.par-hero .par-dot { width: 14px; height: 14px; }
+.par-hero b { font-size: 18px; }
+.ph-kid { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; text-align: left; border-left: 4px solid var(--lv); margin-bottom: 12px; }
+.ph-kid.lv-na { border-left-color: var(--line); }
+.ph-top { display: flex; align-items: center; gap: 12px; }
+.ph-av { flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: color-mix(in srgb, var(--lv) 22%, var(--surface-2)); font-weight: 700; font-size: 15px; }
+.ph-kid.lv-na .ph-av { background: var(--surface-2); }
+.ph-n { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ph-n b { font-size: 17px; }
+.ph-n small { font-size: 15px; font-weight: 600; color: var(--lv); }
+.ph-kid.lv-na .ph-n small, .ph-kid.lv-ok .ph-n small { color: var(--ink); }
+.ph-why { font-size: 14px; color: var(--muted); line-height: 1.4; }
+.ph-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ph-chips:empty { display: none; }
+.ph-chips .glyph.inl { width: 14px; height: 14px; vertical-align: -2px; }
+.ph-pend { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.ph-pend small { display: block; }
+.ph-more { margin: 4px 0 12px; }
+.ph-more > summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 10px 0; list-style: none; }
+.ph-more > summary::-webkit-details-marker { display: none; }
+.ph-note { margin-top: 8px; }
+.ph-own { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin-bottom: 12px; }
+.ph-own small { display: block; }
+.par-week .pw-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.pw-d { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.pw-d small { font-size: 12px; color: var(--muted); text-transform: capitalize; }
+.pw-d.now small { color: var(--ink); font-weight: 700; }
+.pw-d i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--surface-2); font-style: normal; font-size: 12px; font-weight: 700; color: #fff; }
+.pw-d i.on { background: color-mix(in srgb, var(--accent) 55%, var(--surface-2)); }
+.pw-d i.hard { background: var(--red); }
+.pw-d i.done { box-shadow: inset 0 0 0 2px var(--green); }
+.pw-d.past i:not(.done) { opacity: .55; }
+.pw-d.now i { outline: 2px solid var(--ink); outline-offset: 2px; }
+.par-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-left: 6px; background: color-mix(in srgb, var(--accent) 55%, var(--surface-2)); }
+.par-key.hard { background: var(--red); margin-left: 0; }
+.par-key.done { background: transparent; box-shadow: inset 0 0 0 2px var(--green); }
+.pw-ev { margin-top: 12px; }
+.pw-ev-ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--surface-2); color: var(--accent); }
+.pw-ev-ic .glyph { width: 18px; height: 18px; }
+.par-num { margin-top: 10px; }
+.par-num > summary { cursor: pointer; color: var(--accent); font-size: 14px; font-weight: 600; }

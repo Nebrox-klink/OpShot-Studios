@@ -28,6 +28,7 @@
   // Mer er bare innstillinger: abonnement, profil, konto, språk og utseende.
   const ATHLETE_TABS = ['hjem', 'plan', 'okter', 'innsjekk', 'mer'];
   const FOLLOWER_TABS = ['start', 'hjem', 'plan', 'mer'];
+  const PARENT_TABS = ['hjem', 'mer'];
   // Ikoner i SF Symbols-stil: kontur når fanen ikke er valgt, fylt når den er valgt.
   const ICONS = {
     hjem: ['<path d="M3.5 10.6 12 3.8l8.5 6.8V20a1 1 0 0 1-1 1H15v-6.2H9V21H4.5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
@@ -176,7 +177,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '189'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '190'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -207,8 +208,10 @@
   // Moderatoren styrer visningen selv, uansett hvilken rolle kontoen ble registrert med.
   const isCoach = () => !!me && (isMod() ? modView() === 'coach' : me.role === 'coach');
   const isFollower = isCoach;
+  // S7: forelderkonto. En utøverkonto som bare viser barna til egen trening slås på (me.parentMode).
+  const isParentOnly = () => !!me && !!me.parentMode && !isCoach();
   const ROLE_TEXT = { utover: 'Utøver', folger: 'Utøver', coach: 'Trener' };
-  const roleText = (u) => (u && (u.moderator || u.admin) ? 'Moderator' : ROLE_TEXT[u && u.role] || 'Utøver');
+  const roleText = (u) => (u && (u.moderator || u.admin) ? 'Moderator' : u && u.parentMode && u.role === 'utover' ? 'Forelder' : ROLE_TEXT[u && u.role] || 'Utøver');
   const CFG = window.PC_CONFIG || {};
   CFG.plans = Object.assign({
     pro: { entitlement: 'pro', offering: 'pro', price: '20,99 kr/mnd' },
@@ -495,9 +498,9 @@
             <button type="button" class="af-eye" data-pw-toggle aria-label="${esc(tr('Vis passord'))}" aria-pressed="false">${glyph('eye')}</button>`)}
           ${isReg && signupRequired ? F('key', `<input type="text" name="signupCode" autocomplete="off" autocapitalize="none" required placeholder=" " aria-label="${esc(tr('Registreringskode'))}"><span>${esc(tr('Registreringskode'))}</span>`) : ''}
           ${isReg ? `<div class="a2-roles" role="group" aria-label="${esc(tr('Jeg er'))}">
-              ${[['utover', 'Utøver', 'Logg trening, form og mat', 'run'], ['coach', 'Trener', 'Følg og planlegg for utøvere', 'users']].map(([v, l, d, g]) => `<button type="button" data-auth-role="${v}" aria-pressed="${authRole === v}">${glyph(g)}<b>${esc(tr(l))}</b><small>${esc(tr(d))}</small></button>`).join('')}
+              ${[['utover', 'Utøver', 'Logg trening, form og mat', 'run'], ['coach', 'Trener', 'Følg og planlegg for utøvere', 'users'], ['forelder', 'Forelder', 'Se at barnet har det bra', 'heart']].map(([v, l, d, g]) => `<button type="button" data-auth-role="${v}" aria-pressed="${authRole === v}">${glyph(g)}<b>${esc(tr(l))}</b><small>${esc(tr(d))}</small></button>`).join('')}
             </div>
-            <p class="a2-note">${esc({ utover: tr('Du logger trening og helse, og velger selv hvem som får se.'), coach: `${tr('Personlig oppfølging av utøvere med Trener')} (${CFG.plans.coaching.price}). ${tr('Utøverne dine får Utøver inkludert.')}` }[authRole])}</p>
+            <p class="a2-note">${esc({ forelder: tr('Du ser hvordan barnet har det, hva som kommer denne uka, og råd om søvn og mat. Barnet godkjenner deg med en kode.'), utover: tr('Du logger trening og helse, og velger selv hvem som får se.'), coach: `${tr('Personlig oppfølging av utøvere med Trener')} (${CFG.plans.coaching.price}). ${tr('Utøverne dine får Utøver inkludert.')}` }[authRole])}</p>
             <label class="a2-consent"><input type="checkbox" name="consent" value="1"><span class="a2-box">${glyph('ok')}</span>
               <span>${esc(tr('Jeg er minst 13 år. Er jeg under 18, vet en foresatt om kontoen. Jeg godtar'))} <a href="personvern.html" target="_blank" rel="noopener">${esc(tr('personvern og vilkår'))}</a>.</span></label>` : ''}
           <div class="a2-opts">

@@ -18,7 +18,7 @@
     on: false, i: 0, slides: [], tx: null,
     key() { return 'pc.intro.' + (me && me.id); },
     due() {
-      if (!me) return false;
+      if (!me || isParentOnly()) return false;
       if (me.introPending && !localStorage.getItem(this.key())) return true;
       return !isFollower() && !localStorage.getItem(this.key() + '.v3');
     },

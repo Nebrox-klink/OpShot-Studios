@@ -1004,8 +1004,19 @@
     } else if (action === 'parent-invite') {
       try { parentInvite = await api('POST', '/api/parent-invites'); render(); toast('Ny foreldrekode laget'); } catch (err) { toast(err.message, true); }
       return;
+    } else if (action === 'parent-mode') {
+      try {
+        const r = await api('POST', '/api/me/parent-mode', { on: id === 'on' });
+        me = r.user; saveMe(); tab = 'hjem'; sub = null;
+        toast(tr(id === 'on' ? 'Hjem viser nå bare barna dine.' : 'Hele appen er slått på. Velkommen!'));
+        render();
+        if (id !== 'on' && Intro.due()) Intro.open();
+      } catch (err) { toast(err.message, true); }
+      return;
+    } else if (action === 'parent-home') {
+      sub = null; tab = 'hjem'; render(); window.scrollTo(0, 0); return;
     } else if (action === 'parent-open') {
-      parentSel = id; tab = 'mer'; sub = 'barn'; render(); window.scrollTo(0, 0); return;
+      parentSel = id; tab = isParentOnly() ? 'hjem' : 'mer'; sub = 'barn'; render(); window.scrollTo(0, 0); return;
     } else if (action === 'parent-approve' || action === 'parent-unlink') {
       try {
         if (action === 'parent-approve') await api('POST', `/api/parents/${id}/approve`); else await api('DELETE', `/api/parents/${id}`);

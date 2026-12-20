@@ -379,7 +379,41 @@ function parentViewOf(db, childId) {
     food: { goal: nutrition.goal ? nutrition.goal.kcal : null, today: nutrition.today ? nutrition.today.kcal : 0, avg: nutrition.avg ? nutrition.avg.kcal : null, loggedDays: nutrition.loggedDays,
       status: guide.food.status, pct: guide.food.pct, avgPct: guide.food.avgPct, low40: guide.food.low40, advice: guide.food.advice },
     recovery: guide.recovery,
+    // S7: betydningen først. status sier hvordan barnet har det i dag med samme regler som barnets eget dagssvar
+    // (dayDecision, sykdom, skade). week og events sier hva som kommer, uten innholdet i øktene.
+    status: parentStatusOf(S, state, db.plans[childId] || [], today, last),
+    week: parentWeekOf(db.plans[childId] || [], today),
+    events: (state.events || []).filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && (e.end && e.end >= e.date ? e.end : e.date) >= today && e.date <= PC.addDays(today, 14))
+      .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4)
+      .map((e) => ({ date: e.date, end: e.end && e.end > e.date ? e.end : null, kind: String(e.kind || 'hendelse'), title: String(e.title || '').slice(0, 60) })),
   };
+}
+// k er en fast nøkkel klienten oversetter; v er en verdi som settes inn (skadeområde, smerte).
+function parentStatusOf(S, state, plans, today, last) {
+  const dec = PC.dayDecision(S, plans.filter((x) => x.date === today));
+  const ill = PC.illnessOn(state, today);
+  const trainToday = plans.filter((x) => x.date === today && x.kind === 'trening');
+  if (ill) return { k: ill.kind === 'kropp' ? 'syk' : 'forkjolet', lvl: ill.kind === 'kropp' ? 'rod' : 'gul' };
+  if (dec.key === 'hvil') {
+    const r = dec.reasons.find((x) => x.k === 'smerte');
+    return r ? { k: 'vondt', lvl: 'rod', v: r.v } : { k: 'hvil', lvl: 'rod' };
+  }
+  if (dec.injuries.length) return { k: 'skade', lvl: 'gul', v: dec.injuries.slice(0, 2).join(', ') };
+  if (dec.key === 'lettere') return { k: 'lettere', lvl: 'gul' };
+  if (S.traffic === 'gul') return { k: 'sliten', lvl: 'gul' };
+  if (!(last && last.date === today)) return { k: 'innsjekk', lvl: 'na', plan: trainToday.length };
+  return trainToday.length ? { k: 'klar', lvl: 'ok', plan: trainToday.length } : { k: 'fri', lvl: 'ok' };
+}
+function parentWeekOf(plans, today) {
+  const d0 = new Date(today + 'T12:00:00');
+  const mon = PC.addDays(today, -((d0.getDay() + 6) % 7));
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = PC.addDays(mon, i);
+    const tr = plans.filter((x) => x.date === d && x.kind === 'trening');
+    days.push({ date: d, n: tr.length, hard: tr.some((x) => Number(x.rpe) >= 7), done: tr.filter((x) => x.done && !x.missed).length });
+  }
+  return { monday: mon, days, sessions: days.reduce((a, d) => a + d.n, 0), hard: days.filter((d) => d.hard).length, rest: days.filter((d) => !d.n).length };
 }
 
 // Kartleggingen fra første innlogging, vurdert per område. Treneren ser vurderingen og enkeltsvarene som bør tas opp.
@@ -617,6 +651,7 @@ function createServer(options = {}) {
     id: u.id, username: u.username, name: u.name, role: u.role, admin: isAdmin(u), moderator: isAdmin(u),
     mustChangePassword: !!u.mustChangePassword,
     introPending: u.introPending === true,
+    parentMode: u.parentMode === true && u.role === 'utover',
     tier: tierOf(u), pro: isPro(u), coaching: hasCoaching(u),
     proUntil: u.proUntil || null, toppUntil: u.toppUntil || null, coachingUntil: u.coachingUntil || null,
     proVia: !(u.proUntil > Date.now()) && !hasCoaching(u) && sponsorOf(u) ? sponsorOf(u).name : null,
@@ -949,13 +984,16 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const username = String(b.username || '').toLowerCase().trim();
       const name = String(b.name || '').trim();
       const role = b.role === 'coach' ? 'coach' : 'utover';
+      // S7: «Forelder» er en utøverkonto som starter med bare barna (parentMode). Kan slå på egen trening senere.
+      const parentMode = b.role === 'forelder';
       if (b.consent !== true) throw new HttpError(400, 'Du må bekrefte alder og vilkår');
       if (!/^[a-z0-9_]{3,20}$/.test(username)) throw new HttpError(400, 'Brukernavn: 3–20 tegn, bare a–z, 0–9 og _');
       if (!name || name.length > 40) throw new HttpError(400, 'Skriv navnet ditt (maks 40 tegn)');
       if (typeof b.password !== 'string' || b.password.length < 8) throw new HttpError(400, 'Passordet må ha minst 8 tegn');
       if (db.users.some((u) => u.username === username)) throw new HttpError(409, 'Brukernavnet er tatt');
       const { salt, hash } = hashPassword(b.password);
-      const user = { id: crypto.randomUUID(), username, name, role, salt, hash, createdAt: new Date().toISOString(), consentAt: new Date().toISOString(), introPending: true };
+      const user = { id: crypto.randomUUID(), username, name, role, salt, hash, createdAt: new Date().toISOString(), consentAt: new Date().toISOString(), introPending: !parentMode };
+      if (parentMode) user.parentMode = true;
       db.users.push(user);
       db.purged = db.purged.filter((h) => h !== sha(username));
       const token = issueSession(user.id);
@@ -990,6 +1028,16 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
 
     if (m === 'GET' && p === '/api/me') {
       return send(res, 200, { user: publicUser(requireUser(req)) });
+    }
+
+    // Forelderkonto (S7): slå egen trening på (parentMode av) eller tilbake til bare barna.
+    if (m === 'POST' && p === '/api/me/parent-mode') {
+      const u = requireUser(req);
+      const b = await readBody(req);
+      if (u.role !== 'utover') throw new HttpError(400, 'Bare for utøverkontoer');
+      if (b.on === true) u.parentMode = true; else { delete u.parentMode; u.introPending = true; }
+      save();
+      return send(res, 200, { user: publicUser(u) });
     }
 
     // Introduksjonen vises første gang en ny konto logger inn. Appen sier fra når den er sett eller hoppet over.
@@ -1290,7 +1338,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const code = String(b.code || '').toUpperCase().trim();
       const invite = db.invites.find((i) => i.code === code && !i.used && i.expires > Date.now());
       if (!invite) throw new HttpError(404, 'Ugyldig eller utløpt kode');
-      if (invite.kind !== 'forelder') throw new HttpError(400, 'Dette er en coachkode. Be om en foreldrekode fra Mer → Foreldre hos barnet.');
+      if (invite.kind !== 'forelder') throw new HttpError(400, 'Dette er en trenerkode. Be om en foreldrekode fra Mer → Foreldre hos barnet.');
       if (invite.athleteId === u.id) throw new HttpError(400, 'Du kan ikke følge deg selv');
       if (db.parents.some((l) => l.childId === invite.athleteId && l.parentId === u.id)) throw new HttpError(409, 'Du har allerede en forespørsel hit');
       if (db.parents.filter((l) => l.parentId === u.id).length >= 8) throw new HttpError(400, 'Du kan følge opptil 8 barn');
@@ -1308,7 +1356,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
         const out = { id: l.id, status: l.status, person: nameOf(db, l.childId), childId: l.childId, createdAt: l.createdAt };
         if (l.status === 'approved') {
           const v = parentViewOf(db, l.childId);
-          out.traffic = v.traffic || null; out.low40 = !!(v.food && v.food.low40); out.foodStatus = v.food ? v.food.status : null;
+          out.traffic = v.traffic || null; out.low40 = !!(v.food && v.food.low40); out.foodStatus = v.food ? v.food.status : null; out.today = v.status || null; out.next = v.events && v.events[0] || null;
         }
         return out;
       });
