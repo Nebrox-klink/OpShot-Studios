@@ -5,7 +5,7 @@
   "description": "Daglig fotballquiz: jo sjeldnere svar, jo flere poeng.",
   "scripts": {
     "start": "node server/server.js",
-    "test": "node --test test/game.test.js test/leagues.test.js"
+    "test": "node --test test/game.test.js test/leagues.test.js test/shot.test.js"
   },
   "engines": { "node": ">=20" }
 }

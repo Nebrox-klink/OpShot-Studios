@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>Frispark: forhåndsvisning av skudd</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css">
+<style>
+  body{display:flex;justify-content:center}
+  .pv{width:min(100%,520px);padding:14px;overflow:auto;max-height:100vh;display:flex;flex-direction:column;gap:12px;min-height:100vh}
+  .pv h1{font:800 20px/1.1 var(--round,inherit);margin:4px 0 0}
+  .pv p{margin:0;color:var(--muted);font-size:13px}
+  .pvstage{position:relative;flex:none;height:min(62vh,560px);border-radius:var(--radius,16px);overflow:hidden;border:1px solid var(--line);background:#0b0b10}
+  .pvstage .scene{position:absolute;inset:0}
+  .pvgrid{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center}
+  .pvgrid span{font-size:14px}
+  .pvgrid small{display:block;color:var(--faint);font-size:12px}
+  .pvgrid button,.pvbar button{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:600 13px/1 inherit;cursor:pointer}
+  .pvgrid button:hover,.pvbar button:hover{border-color:var(--accent)}
+  .pvbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .pvbar button.on{background:var(--accent-soft);border-color:var(--accent)}
+  .pvnow{font-size:13px;color:var(--muted);min-height:1em}
+</style>
+</head>
+<body>
+<main class="pv">
+  <h1>Skuddene i Frispark</h1>
+  <p>Spill av hvert utfall fra begge sider. Denne siden er bare for å se på animasjonene.</p>
+  <div class="pvstage"><div id="scene" class="scene"></div></div>
+  <div class="pvbar">
+    <span class="pvnow" id="now">Velg et skudd</span>
+  </div>
+  <div class="pvbar" id="speed">
+    <button data-s="1" class="on">Normal fart</button><button data-s="0.5">Halv fart</button><button data-s="0.2">Sakte film</button>
+    <button id="all">Spill alle</button>
+  </div>
+  <div class="pvgrid" id="grid"></div>
+</main>
+<script src="shot.js"></script>
+<script>
+(function () {
+  var FS = window.FrisparkShot, speed = 1, queue = [];
+  var rows = [
+    [0, 'Skutt over', 'Over tverrliggeren, ut på tribunen'],
+    [1, 'Reddet', '+10: keeperen slår ballen til side'],
+    [2, 'Stang ut', '+25: treffer stolpen og spretter ut'],
+    [2, 'Stang ut, tverrligger', '+25: smeller i tverrliggeren', 'bar'],
+    [3, 'Over muren', '+50: høy bue over muren'],
+    [4, 'Lavt i hjørnet', '+100: langs gresset, under muren'],
+    [5, 'Skru i krysset', '+175: bøyer rundt muren og inn i vinkelen'],
+    [6, 'Rabona i krysset', '+300: rabona med kraftig skru']
+  ];
+  var grid = document.getElementById('grid'), h = '';
+  rows.forEach(function (r, i) {
+    h += '<span>' + r[1] + '<small>' + r[2] + '</small></span><button data-i="' + i + '" data-side="-1">Venstre</button><button data-i="' + i + '" data-side="1">Høyre</button>';
+  });
+  grid.innerHTML = h;
+  function shoot(i, side, done) {
+    var r = rows[i];
+    FS.mount(document.getElementById('scene'));
+    document.getElementById('now').textContent = r[1] + ', ' + (side < 0 ? 'venstre' : 'høyre') + ' side';
+    setTimeout(function () { FS.play(r[0], { side: side, variant: r[3], speed: speed, onEnd: done }); }, 250);
+  }
+  grid.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    queue = []; shoot(+b.getAttribute('data-i'), +b.getAttribute('data-side'));
+  });
+  document.getElementById('speed').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'all') {
+      queue = []; rows.forEach(function (r, i) { queue.push([i, -1], [i, 1]); });
+      (function next() { var q = queue.shift(); if (q) shoot(q[0], q[1], function () { setTimeout(next, 500); }); })();
+      return;
+    }
+    speed = +b.getAttribute('data-s');
+    [].forEach.call(this.querySelectorAll('[data-s]'), function (x) { x.classList.toggle('on', x === b); });
+  });
+  FS.mount(document.getElementById('scene'));
+  window.addEventListener('resize', function () { FS.mount(document.getElementById('scene')); });
+})();
+</script>
+</body>
+</html>
