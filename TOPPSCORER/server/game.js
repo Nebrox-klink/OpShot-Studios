@@ -3,12 +3,12 @@ const QUESTIONS = require('./questions');
 
 // De seks poengtrinnene, fra vanligste til sjeldneste svar.
 const TIERS = [
-  { tier: 1, name: 'Innkast', points: 10 },
-  { tier: 2, name: 'Corner', points: 25 },
-  { tier: 3, name: 'Frispark', points: 50 },
-  { tier: 4, name: 'Straffe', points: 100 },
-  { tier: 5, name: 'Kråkesparket', points: 175 },
-  { tier: 6, name: 'Saksespark', points: 300 },
+  { tier: 1, name: 'Innkast', points: 10, shot: 'Redning' },
+  { tier: 2, name: 'Corner', points: 25, shot: 'Stang ut' },
+  { tier: 3, name: 'Frispark', points: 50, shot: 'Over muren' },
+  { tier: 4, name: 'Straffe', points: 100, shot: 'Lavt i hjørnet' },
+  { tier: 5, name: 'Kråkesparket', points: 175, shot: 'Skru i krysset' },
+  { tier: 6, name: 'Saksespark', points: 300, shot: 'Rabona i krysset' },
 ];
 // Grenser for hvor stor andel av det mest vanlige svaret et svar har.
 const TIER_LIMITS = [0.7, 0.35, 0.2, 0.1, 0.05, 0];

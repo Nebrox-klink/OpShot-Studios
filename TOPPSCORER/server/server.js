@@ -98,7 +98,7 @@ const server = http.createServer(async (req, res) => {
       const t = game.tierFor(q, counts, a.name);
       ds.seen[key] = { valid: true, name: a.name, tier: t.tier };
       dirty = true;
-      return send(res, 200, { valid: true, name: a.name, tier: t.tier, tierName: t.name, points: t.points, others: counts[a.name] - 1 });
+      return send(res, 200, { valid: true, name: a.name, tier: t.tier, tierName: t.name, shot: t.shot, points: t.points, others: counts[a.name] - 1 });
     }
     if (url.pathname === '/api/finish' && req.method === 'POST') {
       const b = await readBody(req);
