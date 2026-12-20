@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>Toppscorer: daglig fotballquiz</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Fem fotballspørsmål hver dag. Jo sjeldnere svar, jo flere poeng.">
+<meta name="theme-color" content="#1E4FA8">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top" class="card top" hidden>
+    <div class="pts"><span id="pts">0</span><small> poeng</small></div>
+    <div class="dots" id="dots" aria-label="Fremdrift"></div>
+  </header>
+
+  <section id="qcard" class="card qcard" hidden>
+    <h1 id="qtext"></h1>
+    <p id="qhint"></p>
+    <form id="form" autocomplete="off">
+      <input id="answer" type="text" placeholder="Skriv ett svar" enterkeyhint="go" autocapitalize="words" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" aria-label="Svar">
+      <button id="go" type="submit" disabled>Gå</button>
+    </form>
+    <div class="timer"><div class="bar"><i id="bar"></i></div><span id="secs">25</span></div>
+    <p id="tmsg" class="tmsg">Klokka starter straks</p>
+  </section>
+
+  <div id="scene" class="scene"></div>
+  <div id="bubble" class="bubble" hidden></div>
+
+  <section id="sheet" class="card sheet" hidden></section>
+
+  <section id="intro" class="screen">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 64 64" width="72" height="72"><circle cx="32" cy="32" r="28" fill="#fff" stroke="#0F2A1E" stroke-width="3"/><path d="M32 18l10 7-4 12H26l-4-12z" fill="#0F2A1E"/><path d="M32 18V8M42 25l10-4M38 37l7 9M26 37l-7 9M22 25l-10-4" stroke="#0F2A1E" stroke-width="3" fill="none"/></svg></div>
+    <h2>Toppscorer</h2>
+    <p class="lead" id="introDay">Daglig fotballquiz</p>
+    <ul class="rules">
+      <li>Fem spørsmål hver dag, 25 sekunder på hvert.</li>
+      <li>Skriv ett svar. Jo færre andre som svarer det samme, jo flere poeng.</li>
+      <li>Gå fra grusbanen helt opp til VM-finalen.</li>
+    </ul>
+    <button id="start" class="primary">Spill</button>
+    <button id="howto" class="link">Se poengtrinnene</button>
+    <div id="introTiers" hidden></div>
+  </section>
+
+  <section id="final" class="screen" hidden></section>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

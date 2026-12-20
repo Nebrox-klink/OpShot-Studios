@@ -1,0 +1,143 @@
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const game = require('./game');
+
+const PORT = process.env.PORT || 3000;
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
+const PUBLIC = path.join(__dirname, '..', 'public');
+const START_DATE = '2026-12-20'; // dag 1
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const STATE_FILE = path.join(DATA_DIR, 'state.json');
+const REPORT_FILE = path.join(DATA_DIR, 'reports.jsonl');
+
+let state = { days: {} };
+try { state = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch (e) { /* ny start */ }
+let dirty = false;
+function save() {
+  if (!dirty) return;
+  dirty = false;
+  const tmp = STATE_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(state));
+  fs.renameSync(tmp, STATE_FILE);
+}
+setInterval(save, 5000).unref();
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { save(); process.exit(0); });
+
+function todayOslo() {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Oslo' }).format(new Date());
+}
+function dayNumber(dateStr) {
+  const a = Date.parse(dateStr + 'T00:00:00Z'), b = Date.parse(START_DATE + 'T00:00:00Z');
+  return Math.floor((a - b) / 86400000) + 1;
+}
+function dayState(date) {
+  if (!state.days[date]) state.days[date] = { counts: {}, seen: {}, finished: {}, totals: [] };
+  // Rydd gamle dager (behold 14).
+  const keys = Object.keys(state.days).sort();
+  while (keys.length > 14) delete state.days[keys.shift()];
+  return state.days[date];
+}
+
+function send(res, code, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(body);
+}
+function readBody(req) {
+  return new Promise((resolve) => {
+    let b = '';
+    req.on('data', (c) => { b += c; if (b.length > 10000) req.destroy(); });
+    req.on('end', () => { try { resolve(JSON.parse(b || '{}')); } catch (e) { resolve({}); } });
+  });
+}
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' };
+function serveStatic(req, res) {
+  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (p === '/') p = '/index.html';
+  const file = path.join(PUBLIC, path.normalize(p).replace(/^(\.\.[\/\\])+/, ''));
+  if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); return res.end('Ikke funnet'); }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(data);
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  try {
+    if (url.pathname === '/api/health') return send(res, 200, { ok: true });
+    if (url.pathname === '/api/daily' && req.method === 'GET') {
+      const date = todayOslo();
+      const day = dayNumber(date);
+      const qs = game.questionsForDay(day).map((q) => ({ id: q.id, text: q.text, hint: q.hint }));
+      return send(res, 200, { date, day, questions: qs, tiers: game.TIERS });
+    }
+    if (url.pathname === '/api/answer' && req.method === 'POST') {
+      const b = await readBody(req);
+      const date = todayOslo();
+      const day = dayNumber(date);
+      const q = game.questionsForDay(day).find((x) => x.id === b.qid);
+      const pid = String(b.playerId || '').slice(0, 64);
+      if (!q || !pid) return send(res, 400, { error: 'Ugyldig forespørsel' });
+      const ds = dayState(date);
+      const key = pid + ':' + q.id;
+      const counts = ds.counts[q.id] || (ds.counts[q.id] = {});
+      if (ds.seen[key]) return send(res, 409, { error: 'Allerede besvart' });
+      const text = String(b.answer || '').slice(0, 80);
+      const a = game.matchAnswer(q.id, text);
+      if (!a) {
+        ds.seen[key] = { valid: false };
+        dirty = true;
+        return send(res, 200, { valid: false });
+      }
+      counts[a.name] = (counts[a.name] || 0) + 1;
+      const t = game.tierFor(q, counts, a.name);
+      ds.seen[key] = { valid: true, name: a.name, tier: t.tier };
+      dirty = true;
+      return send(res, 200, { valid: true, name: a.name, tier: t.tier, tierName: t.name, points: t.points, others: counts[a.name] - 1 });
+    }
+    if (url.pathname === '/api/finish' && req.method === 'POST') {
+      const b = await readBody(req);
+      const date = todayOslo();
+      const pid = String(b.playerId || '').slice(0, 64);
+      if (!pid) return send(res, 400, { error: 'Ugyldig forespørsel' });
+      const ds = dayState(date);
+      if (ds.finished[pid] === undefined) {
+        // Serveren regner selv ut summen fra svarene som er registrert.
+        const qs = game.questionsForDay(dayNumber(date));
+        let total = 0;
+        for (const q of qs) {
+          const s = ds.seen[pid + ':' + q.id];
+          if (s && s.valid) total += game.TIERS[s.tier - 1].points;
+        }
+        ds.finished[pid] = total;
+        ds.totals.push(total);
+        dirty = true;
+      }
+      const mine = ds.finished[pid];
+      const all = ds.totals;
+      const avg = Math.round(all.reduce((s, v) => s + v, 0) / all.length);
+      const below = all.filter((v) => v < mine).length;
+      const better = all.length > 1 ? Math.round((below / (all.length - 1)) * 100) : null;
+      return send(res, 200, { total: mine, avg, players: all.length, better });
+    }
+    if (url.pathname === '/api/report' && req.method === 'POST') {
+      const b = await readBody(req);
+      const line = JSON.stringify({ at: new Date().toISOString(), qid: String(b.qid || '').slice(0, 40), answer: String(b.answer || '').slice(0, 80) }) + '\n';
+      fs.appendFile(REPORT_FILE, line, () => {});
+      return send(res, 200, { ok: true });
+    }
+    if (url.pathname.startsWith('/api/')) return send(res, 404, { error: 'Ukjent' });
+    serveStatic(req, res);
+  } catch (e) {
+    console.error(e);
+    send(res, 500, { error: 'Serverfeil' });
+  }
+});
+
+if (require.main === module) server.listen(PORT, () => console.log('Toppscorer på port ' + PORT));
+module.exports = server;
