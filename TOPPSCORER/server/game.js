@@ -39,6 +39,7 @@ function lev(a, b) {
 }
 
 // Spillerlister fra Wikipedia (tools/fetch-players.py) utvider fasiten med sjeldne svar.
+const EXTRA_ANS = {};
 const EXTRA_KEYS = {
   chelsea: 'chelsea', real: 'real', liverpool: 'liverpool', united: 'united', barca: 'barca', arsenal: 'arsenal',
   bayern: 'bayern', juventus: 'juventus', milan: 'milan', city: 'city', spurs: 'spurs', psg: 'psg', rosenborg: 'rosenborg',
@@ -46,7 +47,17 @@ const EXTRA_KEYS = {
 };
 let EXTRA = {};
 try { EXTRA = require('./players.json'); } catch (e) { /* fungerer også uten */ }
-const EXTRA_WEIGHT = 2;
+let VIEWS = {};
+try { VIEWS = require('./views.json'); } catch (e) { /* uten visninger får alle lav vekt */ }
+// Hvor kjent en spiller er (Wikipedia-visninger siste 60 dager) styrer hvor vanlig svaret er.
+// Kjente spillere får høy vekt (vanlig svar, få poeng), ukjente lav vekt (sjeldent, mange poeng).
+function extraWeight(name) {
+  const v = VIEWS[name];
+  if (v === undefined) return 25; // ikke slått opp ennå: moderat vekt (ikke sjeldent) til visninger er hentet
+  if (!v) return 2;
+  const x = Math.log(1 + v / 500) / Math.log(1 + 600000 / 500);
+  return Math.max(2, Math.min(90, Math.round(100 * Math.pow(Math.min(1, x), 2.5))));
+}
 for (const q of QUESTIONS) {
   const key = EXTRA_KEYS[q.id];
   if (!key || !EXTRA[key]) continue;
@@ -56,7 +67,9 @@ for (const q of QUESTIONS) {
     const n = normalize(name);
     if (n.length < 3 || have.has(n)) continue;
     have.add(n);
-    q.answers.push({ name, weight: EXTRA_WEIGHT, aliases: [] });
+    const ans = { name, weight: extraWeight(name), aliases: [], extra: true };
+    q.answers.push(ans);
+    (EXTRA_ANS[name] = EXTRA_ANS[name] || []).push(ans);
   }
 }
 
@@ -154,4 +167,6 @@ function questionsForDay(dayNumber) {
   return order.slice(start, start + per).map((i) => QUESTIONS[i]);
 }
 
-module.exports = { QUESTIONS, TIERS, normalize, matchAnswer, effective, tierFor, questionsForDay };
+function hasViews(name) { return VIEWS[name] !== undefined; }
+function setViews(name, v) { VIEWS[name] = v; for (const a of EXTRA_ANS[name] || []) a.weight = extraWeight(name); }
+module.exports = { hasViews, setViews, QUESTIONS, TIERS, normalize, matchAnswer, effective, tierFor, questionsForDay };

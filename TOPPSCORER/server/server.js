@@ -12,6 +12,23 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const REPORT_FILE = path.join(DATA_DIR, 'reports.jsonl');
 
+const VIEWS_FILE = path.join(DATA_DIR, 'views-cache.json');
+try { const vc = JSON.parse(fs.readFileSync(VIEWS_FILE, 'utf8')); for (const k of Object.keys(vc)) game.setViews(k, vc[k]); } catch (e) { /* ingen cache ennå */ }
+// Slår opp hvor kjent spilleren er (Wikipedia-visninger, siste 3 mnd) første gang navnet brukes.
+async function ensureViews(a) {
+  if (!a.extra || game.hasViews(a.name)) return;
+  try {
+    const t = encodeURIComponent(a.name.replace(/ /g, '_'));
+    const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 2500);
+    const r = await fetch('https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/' + t + '/monthly/20260901/20261130', { headers: { 'User-Agent': 'Toppscorer/1.0 (football quiz)' }, signal: ac.signal });
+    clearTimeout(to);
+    let v;
+    if (r.status === 404) v = 0; else if (r.ok) { const d = await r.json(); v = Math.round(d.items.reduce((s, i) => s + i.views, 0) / 3 * 2); } else return;
+    game.setViews(a.name, v);
+    let vc = {}; try { vc = JSON.parse(fs.readFileSync(VIEWS_FILE, 'utf8')); } catch (e) {}
+    vc[a.name] = v; fs.writeFileSync(VIEWS_FILE, JSON.stringify(vc));
+  } catch (e) { /* beholder moderat standardvekt */ }
+}
 const EPOCH = '2'; // øk for å nullstille alle dager og poeng
 let state = { days: {} };
 try { state = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch (e) { /* ny start */ }
@@ -97,6 +114,7 @@ const server = http.createServer(async (req, res) => {
       const m = game.matchAnswer(q.id, text);
       if (!m.answer) return send(res, 200, { valid: false, suggestions: m.suggestions }); // ikke registrert, spilleren kan prøve igjen
       const a = m.answer;
+      await ensureViews(a);
       counts[a.name] = (counts[a.name] || 0) + 1;
       const t = game.tierFor(q, counts, a.name);
       ds.seen[key] = { valid: true, name: a.name, tier: t.tier };
