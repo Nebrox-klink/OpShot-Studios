@@ -92,6 +92,18 @@ for (const q of QUESTIONS) {
   INDEX.set(q.id, { exact, bySur, entries, q });
 }
 
+function INDEX_ADD(qid, a) {
+  const ix = INDEX.get(qid);
+  if (!ix) return;
+  const full = normalize(a.name);
+  const toks = full.split(' ');
+  const e = { a, full, first: toks.length > 1 ? toks[0] : '', sur: toks[toks.length - 1], alias: [] };
+  ix.entries.push(e);
+  if (!ix.exact.has(full)) ix.exact.set(full, a);
+  if (!ix.bySur.has(e.sur)) ix.bySur.set(e.sur, []);
+  ix.bySur.get(e.sur).push(e);
+}
+
 // Returnerer { answer } ved treff, ellers { suggestions: [navn...] } (kan være tom).
 function matchAnswer(qid, input) {
   const ix = INDEX.get(qid);
@@ -167,6 +179,28 @@ function questionsForDay(dayNumber) {
   return order.slice(start, start + per).map((i) => QUESTIONS[i]);
 }
 
+// Wikipedia-kategorier per spørsmål: brukes til å sjekke svar som mangler i listene.
+const QCATS = {
+  chelsea: ['Chelsea F.C. players'], real: ['Real Madrid CF players', 'Real Madrid Castilla footballers'],
+  liverpool: ['Liverpool F.C. players'], united: ['Manchester United F.C. players'],
+  barca: ['FC Barcelona players', 'FC Barcelona Atlètic players'], arsenal: ['Arsenal F.C. players'],
+  bayern: ['FC Bayern Munich footballers'], juventus: ['Juventus FC players'], milan: ['AC Milan players'],
+  city: ['Manchester City F.C. players'], spurs: ['Tottenham Hotspur F.C. players'],
+  psg: ['Paris Saint-Germain FC players'], rosenborg: ['Rosenborg BK players'], ajax: ['AFC Ajax players'],
+  'norsk-landslag': ["Norway men's international footballers"]
+};
+function addAnswer(qid, name) {
+  const q = QUESTIONS.find((x) => x.id === qid);
+  if (!q) return null;
+  const n = normalize(name);
+  let a = q.answers.find((x) => normalize(x.name) === n);
+  if (a) return a;
+  a = { name, weight: extraWeight(name), aliases: [], extra: true };
+  q.answers.push(a);
+  (EXTRA_ANS[name] = EXTRA_ANS[name] || []).push(a);
+  INDEX_ADD(qid, a);
+  return a;
+}
 function hasViews(name) { return VIEWS[name] !== undefined; }
 function setViews(name, v) { VIEWS[name] = v; for (const a of EXTRA_ANS[name] || []) a.weight = extraWeight(name); }
-module.exports = { hasViews, setViews, QUESTIONS, TIERS, normalize, matchAnswer, effective, tierFor, questionsForDay };
+module.exports = { QCATS, addAnswer, hasViews, setViews, QUESTIONS, TIERS, normalize, matchAnswer, effective, tierFor, questionsForDay };

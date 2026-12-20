@@ -29,6 +29,46 @@ async function ensureViews(a) {
     vc[a.name] = v; fs.writeFileSync(VIEWS_FILE, JSON.stringify(vc));
   } catch (e) { /* beholder moderat standardvekt */ }
 }
+const LEARN_FILE = path.join(DATA_DIR, 'learned.json');
+let learned = {};
+try { learned = JSON.parse(fs.readFileSync(LEARN_FILE, 'utf8')); } catch (e) { /* ingen ennå */ }
+for (const qid of Object.keys(learned)) for (const n of learned[qid]) game.addAnswer(qid, n);
+const wikiMiss = new Map(); // qid|tekst -> tidspunkt for nylig nei
+// Svar som mangler i listene: spør Wikipedia om siden hører til klubbens spillerkategori.
+async function wikiLookup(q, text) {
+  const cats = game.QCATS[q.id];
+  const norm = game.normalize(text);
+  if (!cats || norm.length < 3) return null;
+  const mk = q.id + '|' + norm;
+  if (wikiMiss.get(mk) > Date.now() - 6 * 3600e3) return null;
+  try {
+    const u = 'https://en.wikipedia.org/w/api.php?' + new URLSearchParams({
+      action: 'query', format: 'json', generator: 'search', gsrsearch: text + ' footballer', gsrlimit: '5', gsrnamespace: '0',
+      prop: 'categories', cllimit: 'max', clcategories: cats.map((c) => 'Category:' + c).join('|'), redirects: '1'
+    });
+    const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 4000);
+    const r = await fetch(u, { headers: { 'User-Agent': 'Toppscorer/1.0 (football quiz)' }, signal: ac.signal });
+    clearTimeout(to);
+    if (!r.ok) return null;
+    const d = await r.json();
+    const toks = norm.split(' ');
+    const pages = Object.values((d.query && d.query.pages) || {}).filter((p) => p.categories && p.categories.length)
+      .sort((a, b) => (a.index || 9) - (b.index || 9));
+    for (const p of pages) {
+      const title = p.title.replace(/\s*\(.*?\)\s*$/, '').trim();
+      const tt = game.normalize(title).split(' ');
+      // alle ordene spilleren skrev må finnes i navnet (etternavn alene godtas)
+      if (toks.every((t) => tt.includes(t)) || tt.join('') === toks.join('')) {
+        game.addAnswer(q.id, title);
+        (learned[q.id] = learned[q.id] || []).push(title);
+        try { fs.writeFileSync(LEARN_FILE, JSON.stringify(learned)); } catch (e) {}
+        return title;
+      }
+    }
+    wikiMiss.set(mk, Date.now());
+  } catch (e) { /* prøv igjen senere */ }
+  return null;
+}
 const EPOCH = '2'; // øk for å nullstille alle dager og poeng
 let state = { days: {} };
 try { state = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch (e) { /* ny start */ }
@@ -111,7 +151,8 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { valid: true, name: prev.name, tier: t.tier, tierName: t.name, shot: t.shot, points: t.points, others: Math.max(0, (counts[prev.name] || 1) - 1) });
       }
       const text = String(b.answer || '').slice(0, 80);
-      const m = game.matchAnswer(q.id, text);
+      let m = game.matchAnswer(q.id, text);
+      if (!m.answer && await wikiLookup(q, text)) m = game.matchAnswer(q.id, text);
       if (!m.answer) return send(res, 200, { valid: false, suggestions: m.suggestions }); // ikke registrert, spilleren kan prøve igjen
       const a = m.answer;
       await ensureViews(a);
