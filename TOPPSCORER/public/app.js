@@ -30,6 +30,8 @@
   function showIdle() { FC.idle(); }
   function syncSnd() { var on = FC.sound(); $('snd').setAttribute('aria-pressed', on ? 'true' : 'false'); $('snd').setAttribute('aria-label', on ? 'Slå av lyd' : 'Slå på lyd'); }
   $('snd').onclick = function () { FC.setSound(!FC.sound()); syncSnd(); };
+  // Uten video (animerte bilder) finnes ingen lyd.
+  FC.onMode(function (m) { $('snd').hidden = m === 'image'; });
   syncSnd();
   FC.mount($('clips'));
 

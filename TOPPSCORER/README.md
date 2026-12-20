@@ -8,7 +8,7 @@ Seks poengtrinn: Reddet (10), Stang ut (25), Over muren (50), Utenfor rekkevidde
 - `server/questions.js`: fasiten. Hvert svar har en vekt som gir sjeldenhet fra første spiller. Ekte telling veier tyngre jo flere som spiller.
 - `server/game.js`: matching (etternavn, alias, små skrivefeil), poengtrinn og valg av dagens spørsmål.
 - `public/`: spillet i nettleseren.
-- `public/clips.js` og `public/clips/`: videoklippene for forsiden og hvert poengtrinn (Reddet har to varianter). Klippene er 720x1280, H.264 med lyd. `hit` i `clips.js` er sekundet der dommen vises. Lyden er av til spilleren slår den på. Kan et klipp ikke spilles, vises dommen over startbildet.
+- `public/clips.js` og `public/clips/`: videoklippene for forsiden og hvert poengtrinn (Reddet har to varianter). Klippene er 720x1280, H.264 med lyd. `hit` i `clips.js` er sekundet der dommen vises. Lyden er av til spilleren slår den på. Blokkerer nettleseren video uten trykk (iPhone i strømsparing), spilles de samme klippene som animerte WebP-bilder (`clips/*.webp`, 540x960, uten lyd). Kan et klipp ikke spilles i det hele tatt, vises dommen over startbildet.
 - `public/preview.html`: forhåndsvisning av alle videoklippene. Åpne `/preview.html`.
 - `npm test` kjører testene, `npm start` starter serveren på port 3000.
 - Meldte svar («Dette burde telle») havner i `DATA_DIR/reports.jsonl`.
