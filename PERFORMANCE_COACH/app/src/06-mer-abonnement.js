@@ -460,6 +460,11 @@
         <section class="card">
           <h3>Øvelsesillustrasjoner</h3>
           <p class="small">Animasjonene av øvelsene er fra <a href="https://github.com/laurentwu/open-exercises-dataset" target="_blank" rel="noopener" style="color:var(--accent)">Open Exercises Dataset</a> av Laurent Wu, lisensiert under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:var(--accent)">CC BY 4.0</a>. Vi har skalert dem ned og koblet dem til øvelsene i appen. Øvelser uten illustrasjon vises med appens egen 3D-figur.</p>
+        </section>
+        <section class="card">
+          <h3>${esc(tr('3D-anatomi'))}</h3>
+          <p class="small">${esc(tr('Musklene, skjelettet og huden på hodet i anatomifiguren er fra'))} <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener" style="color:var(--accent)">BodyParts3D</a>, © The Database Center for Life Science, ${esc(tr('lisensiert under'))} <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en" target="_blank" rel="noopener" style="color:var(--accent)">CC BY-SA 2.1 Japan</a>. ${esc(tr('Vi har slått sammen musklene til grupper, forenklet modellen og lagt til farger og skygger. Den endrede modellen deles videre under samme lisens.'))}</p>
+          <p class="muted small">Mitsuhashi N, Fujieda K, Tamura T, Kawamoto S, Takagi T, Okubo K. BodyParts3D: 3D structure database for anatomical concepts. Nucleic Acids Res. 2009;37:D782-5.</p>
         </section>`;
     },
   };

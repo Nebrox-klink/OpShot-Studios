@@ -4559,3 +4559,7 @@ button.pl-row { appearance: none; background: none; border-left: 0; border-right
 .adv-more { margin: -4px 0 12px; }
 .adv-more > summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; padding: 6px 4px; list-style: none; }
 .adv-more > summary::-webkit-details-marker { display: none; }
+
+/* Kreditering av 3D-modellen (BodyParts3D, CC BY-SA 2.1 JP) */
+.an-credit { margin: 8px 0 0; font-size: 11px; line-height: 1.4; color: var(--muted); text-align: center; }
+.an-credit a { color: inherit; text-decoration: underline; }

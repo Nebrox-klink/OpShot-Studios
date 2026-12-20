@@ -2,6 +2,7 @@
 
 Les dette først i en ny økt. Nyeste øverst.
 
+- v196 Kreditering av BodyParts3D (CC BY-SA 2.1 Japan): linje under 3D-figuren (Mål og progresjon, og hos treneren) og eget avsnitt med kilde og endringer i Mer → Om modellen og kilder.
 - v195 Forelder: Mer viser ikke Profil og trening for en forelder uten egen trening.
 - v194 Forkjølet er ikke syk: toppen på Hjem viser Forkjølet/Gul eller Syk/Rød i stedet for dagsformnivået, og dagens råd skiller rolig aktivitet (forkjølet) fra feberfri et døgn (syk).
 - v193 G5 Hjem: ordnet etter hva nå (dagsform, noe skjer, dagens plan, dagens råd), langsiktig råd, belastning, trender, helhetsvurdering og siste økter flyttet til Oppfølging under Uka di og trendene, flere råd bak et trykk. Hjem 2,5–2,9 skjermhøyder (før 4,9). Rettet kortoppsett fra S7.
@@ -75,6 +76,5 @@ Les dette først i en ny økt. Nyeste øverst.
 - Miljøvariabler i Render: `DATABASE_URL`, `PC_ADMINS`, `KASSAL_API_KEY`.
 - Laste opp .aab (Google Play) og TestFlight-bygg.
 - Opprette produkter i butikkene og entitlement i RevenueCat.
-- Kreditering av BodyParts3D (CC BY-SA 2.1 Japan) synlig i appen.
 
 ## Kjente svakheter

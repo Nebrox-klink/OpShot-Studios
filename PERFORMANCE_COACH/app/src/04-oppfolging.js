@@ -268,6 +268,7 @@
         <div id="an-slot" class="an-slot"></div>
         <div id="an-bub" class="an-bub" role="status" hidden></div>
         <div class="an-ctl"><span class="an-rot-ic">${glyph('swap')}</span><input id="an-rot" type="range" min="-180" max="180" step="1" value="18" aria-label="${esc(tr('Roter figuren'))}"><button type="button" class="an-home" data-action="an-close">${esc(tr('Hele kroppen'))}</button></div>
+        <p class="an-credit">${esc(tr('3D-modell'))}: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en" target="_blank" rel="noopener">CC BY-SA 2.1 JP</a>. ${esc(tr('Endret av Tenata.'))}</p>
       </div>
       <div class="an-key"><span class="an-k-sc"><small>${esc(tr('Lite'))}</small><i></i><small>${esc(tr('Mye trent'))}</small></span><span class="an-k-f"><i></i>${esc(tr('Mer fokus'))}</span>${Object.keys(mark).length ? `<span class="an-k-i"><i></i>${esc(tr('Skade'))}</span>` : ''}</div>
       ${bl.enough && bl.items.length ? `<h2>${esc(tr('Bør få mer fokus'))} <span class="muted">${bl.items.length}</span></h2><section class="card bf-list">${bl.items.map(item).join('')}</section>` : ''}
@@ -1081,6 +1082,7 @@
         <div id="an-slot" class="an-slot"></div>
         <div id="an-bub" class="an-bub" role="status" hidden></div>
         <div class="an-ctl"><span class="an-rot-ic">${glyph('swap')}</span><input id="an-rot" type="range" min="-180" max="180" step="1" value="18" aria-label="${esc(tr('Roter figuren'))}"><button type="button" class="an-home" data-action="an-close">${esc(tr('Hele kroppen'))}</button></div>
+        <p class="an-credit">${esc(tr('3D-modell'))}: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en" target="_blank" rel="noopener">CC BY-SA 2.1 JP</a>. ${esc(tr('Endret av Tenata.'))}</p>
       </div>
       <div class="an-key"><span class="an-k-sc"><small>${esc(tr('Lite'))}</small><i></i><small>${esc(tr('Mye trent'))}</small></span><span class="an-k-f"><i></i>${esc(tr('Mer fokus'))}</span>${Object.keys(mark).length ? `<span class="an-k-i"><i></i>${esc(tr('Skade'))}</span>` : ''}</div>
       ${injU.length ? `<small class="pf-h inj">${esc(tr('Skade'))}</small><div class="an-chips">${injU.map((u) => chip(u, 'inj')).join('')}</div>` : ''}
