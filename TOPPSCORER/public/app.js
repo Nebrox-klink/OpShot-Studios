@@ -10,7 +10,7 @@
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (id) { return document.getElementById(id); };
   var store = load();
-  var daily, answers, idx, total, timer, started, busy, animating = false, raf;
+  var daily, answers, idx, total, timer, started, busy, raf;
 
   function load() {
     try { var s = JSON.parse(localStorage.getItem('toppscorer.v1')); if (s && s.playerId) return s; } catch (e) {}
@@ -25,36 +25,22 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function levelIndex(p) { var i = 0; for (var k = 0; k < LEVELS.length; k++) if (p >= LEVELS[k].at) i = k; return i; }
 
-  // ---------- Scene: bak skytteren, mot mål (tegnes av shot.js) ----------
-  // Videoklippene (clips.js) er hovedvisningen. SVG-motoren (shot.js) ligger under som reserve.
-  var FS = window.FrisparkShot, FC = window.FrisparkClips;
-  function drawStatic() { FS.mount($('scene')); }
-  function showIdle() { $('clips').hidden = false; FC.idle(); drawStatic(); }
+  // ---------- Scene: videoklippene (clips.js) ----------
+  var FC = window.FrisparkClips;
+  function showIdle() { FC.idle(); }
   function syncSnd() { var on = FC.sound(); $('snd').setAttribute('aria-pressed', on ? 'true' : 'false'); $('snd').setAttribute('aria-label', on ? 'Slå av lyd' : 'Slå på lyd'); }
   $('snd').onclick = function () { FC.setSound(!FC.sound()); syncSnd(); };
   syncSnd();
   FC.mount($('clips'));
-  var lastW = 0, lastH = 0, rzt;
-  function rescene() {
-    if ($('stage').hidden || animating) return;
-    var el = $('scene');
-    if (Math.abs(el.clientWidth - lastW) < 3 && Math.abs(el.clientHeight - lastH) < 3) return;
-    lastW = el.clientWidth; lastH = el.clientHeight; drawStatic();
-  }
-  if (window.ResizeObserver) new ResizeObserver(function () { clearTimeout(rzt); rzt = setTimeout(rescene, 80); }).observe($('scene'));
 
-  // Side og variant følger svaret, så samme svar gir samme skudd.
+  // Varianten følger svaret, så samme svar gir samme klipp.
   function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function playShot(tier, cb, key) {
-    animating = true;
     var h = hash(String(key || '') + ':' + tier);
-    var done = function () { animating = false; if (cb) cb(); };
+    var done = function () { if (cb) cb(); };
     if (!tier) { done(); return; }
-    FC.play(tier, { key: h >>> 3, reduce: reduce }, done, function () {
-      // Reserve hvis videoen ikke kan spilles: den tegnede animasjonen.
-      $('clips').hidden = true;
-      FS.play(tier, { side: h & 1 ? 1 : -1, variant: tier === 2 && (h & 6) === 6 ? 'bar' : '', reduce: reduce }, done);
-    });
+    // Kan videoen ikke spilles, vises dommen over startbildet.
+    FC.play(tier, { key: h >>> 3, reduce: reduce }, done, done);
   }
 
   // ---------- Spillflyt ----------
@@ -87,7 +73,6 @@
   function enterGame() {
     $('introScene').innerHTML = '';
     ['hud', 'qcard', 'stage', 'dock'].forEach(function (id) { $(id).hidden = false; });
-    lastW = 0; lastH = 0;
     showIdle();
     nextQuestion();
   }
