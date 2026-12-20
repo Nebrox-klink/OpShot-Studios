@@ -190,11 +190,12 @@
     $('qtext').textContent = q.text; $('qhint').textContent = q.hint;
     $('answer').value = ''; $('answer').disabled = false; $('go').disabled = true;
     $('dock').hidden = false;
-    $('tmsg').textContent = 'Klokka starter når du begynner å skrive'; $('tmsg').hidden = false;
+    $('tmsg').textContent = 'Gjør deg klar. Klokka starter om 2 sekunder.'; $('tmsg').hidden = false;
+    $('miss').hidden = true;
     $('bar').style.width = '100%'; $('bar').parentNode.classList.remove('low'); $('secs').textContent = QTIME;
     setHud(); drawStatic();
     clearInterval(timer); clearTimeout(window.__idleStart);
-    window.__idleStart = setTimeout(startClock, 8000);
+    window.__idleStart = setTimeout(startClock, reduce ? 0 : 2000);
     setTimeout(function () { $('answer').focus(); }, 60);
   }
   function startClock() {
@@ -207,27 +208,45 @@
       $('bar').style.width = (left / QTIME * 100) + '%';
       $('secs').textContent = Math.ceil(left);
       if (left <= 6) $('bar').parentNode.classList.add('low');
-      if (left <= 0) { clearInterval(timer); submit(true); }
+      if (left <= 0) { clearInterval(timer); (function t() { if (busy) return setTimeout(t, 150); submit(true); })(); }
     }, 100);
   }
   $('answer').addEventListener('input', function () {
     $('go').disabled = $('answer').value.trim().length < 1;
-    if ($('answer').value.length) startClock();
+    if (!$('miss').hidden) $('miss').hidden = true;
   });
-  $('dock').addEventListener('submit', function (e) { e.preventDefault(); submit(false); });
+  $('form').addEventListener('submit', function (e) { e.preventDefault(); submit(false); });
 
-  function submit(timeout) {
+  function lock(on) { $('answer').disabled = on; $('go').disabled = on || $('answer').value.trim().length < 1; }
+  function submit(timeout, forced) {
     if (busy) return;
-    var text = $('answer').value.trim();
+    var text = (forced || $('answer').value).trim();
     if (!text && !timeout) return;
-    busy = true; clearInterval(timer); clearTimeout(window.__idleStart);
-    $('answer').blur(); $('answer').disabled = true; $('go').disabled = true;
+    busy = true;
+    lock(true);
     var q = daily.questions[idx];
-    if (!text) return result(q, text, { valid: false }, true);
+    var finalize = function () { clearInterval(timer); clearTimeout(window.__idleStart); $('answer').blur(); };
+    if (!text) { finalize(); return result(q, text, { valid: false }, true); }
     api('/api/answer', { qid: q.id, answer: text, playerId: store.playerId }).then(function (r) {
-      if (r._status === 409) r = { valid: false, dup: true };
-      result(q, text, r, false);
-    }).catch(function () { busy = false; $('answer').disabled = false; $('go').disabled = false; $('tmsg').hidden = false; $('tmsg').textContent = 'Fikk ikke kontakt med serveren. Trykk Skyt igjen.'; });
+      if (r.valid) { finalize(); return result(q, text, r, false); }
+      if (timeout) { finalize(); return result(q, text, { valid: false }, false); }
+      // Ikke funnet: spilleren kan prøve igjen så lenge klokka går.
+      busy = false; lock(false);
+      showMiss(text, r.suggestions || []);
+      $('answer').focus();
+    }).catch(function () { busy = false; lock(false); showMiss(text, null); });
+  }
+  function showMiss(text, sug) {
+    var m = $('miss'), h;
+    if (sug === null) h = 'Fikk ikke kontakt med serveren. Prøv igjen.';
+    else if (sug.length) {
+      h = 'Fant ikke <b>' + esc(text) + '</b>. Mente du:<div class="chips">' + sug.map(function (n) { return '<button type="button" class="chip" data-n="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>';
+    } else h = 'Fant ikke <b>' + esc(text) + '</b>. Sjekk stavemåten og prøv igjen.';
+    if (sug !== null) h += '<button type="button" class="rep">Dette burde telle</button>';
+    m.innerHTML = h; m.hidden = false;
+    [].forEach.call(m.querySelectorAll('.chip'), function (b) { b.onclick = function () { $('answer').value = b.getAttribute('data-n'); $('miss').hidden = true; submit(false, b.getAttribute('data-n')); }; });
+    var rep = m.querySelector('.rep');
+    if (rep) rep.onclick = function () { api('/api/report', { qid: daily.questions[idx].id, answer: text }); rep.textContent = 'Takk, vi ser på det. Prøv et annet navn imens.'; rep.disabled = true; };
   }
   function result(q, text, r, empty) {
     var item = r.valid ? { qid: q.id, text: q.text, answer: r.name, tier: r.tier, tierName: r.tierName, shot: r.shot, points: r.points, valid: true } : { qid: q.id, text: q.text, answer: text, tier: 0, tierName: '', shot: empty ? 'Rakk ikke skuddet' : 'Skutt over', points: 0, valid: false };

@@ -86,14 +86,15 @@ const server = http.createServer(async (req, res) => {
       const ds = dayState(date);
       const key = pid + ':' + q.id;
       const counts = ds.counts[q.id] || (ds.counts[q.id] = {});
-      if (ds.seen[key]) return send(res, 409, { error: 'Allerede besvart' });
-      const text = String(b.answer || '').slice(0, 80);
-      const a = game.matchAnswer(q.id, text);
-      if (!a) {
-        ds.seen[key] = { valid: false };
-        dirty = true;
-        return send(res, 200, { valid: false });
+      const prev = ds.seen[key];
+      if (prev && prev.valid) {
+        const t = game.TIERS[prev.tier - 1];
+        return send(res, 200, { valid: true, name: prev.name, tier: t.tier, tierName: t.name, shot: t.shot, points: t.points, others: Math.max(0, (counts[prev.name] || 1) - 1) });
       }
+      const text = String(b.answer || '').slice(0, 80);
+      const m = game.matchAnswer(q.id, text);
+      if (!m.answer) return send(res, 200, { valid: false, suggestions: m.suggestions }); // ikke registrert, spilleren kan prøve igjen
+      const a = m.answer;
       counts[a.name] = (counts[a.name] || 0) + 1;
       const t = game.tierFor(q, counts, a.name);
       ds.seen[key] = { valid: true, name: a.name, tier: t.tier };

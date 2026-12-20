@@ -38,7 +38,14 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}
 .verdict.bad b{color:var(--muted)}.verdict.bad span{background:var(--surface-2);color:var(--muted)}
 .verdict.top b{color:var(--accent);font-size:54px}
 @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
-.dock{display:flex;gap:10px;padding:12px 14px 14px}
+.dock{display:flex;flex-direction:column;gap:10px;padding:10px 14px 14px}
+.dockrow{display:flex;gap:10px}
+.miss{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 13px;font-size:14px;color:var(--muted)}
+.miss b{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border:1px solid var(--accent);background:transparent;color:var(--ink);border-radius:999px;padding:7px 12px;font-size:14px;font-weight:600;cursor:pointer}
+.chip:active{background:var(--accent-soft)}
+.miss .rep{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:13px;padding:8px 0 0;cursor:pointer}
 #answer{flex:1;min-width:0;border:1px solid var(--line);border-radius:14px;padding:14px 15px;font-size:17px;color:var(--ink);background:var(--surface);outline:none}
 #answer:focus{border-color:var(--accent)}
 #answer::placeholder{color:var(--faint)}

@@ -22,7 +22,7 @@
     <h1 id="qtext"></h1>
     <p id="qhint"></p>
     <div class="timer"><div class="bar"><i id="bar"></i></div><span id="secs">25</span></div>
-    <p id="tmsg" class="tmsg">Klokka starter når du begynner å skrive</p>
+    <p id="tmsg" class="tmsg">Gjør deg klar. Klokka starter om 2 sekunder.</p>
   </section>
 
   <div id="stage" class="stage" hidden>
@@ -31,10 +31,13 @@
     <section id="panel" class="panel" hidden></section>
   </div>
 
-  <form id="dock" class="dock" autocomplete="off" hidden>
-    <input id="answer" type="text" placeholder="Skriv ett svar" enterkeyhint="go" autocapitalize="words" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" aria-label="Svar">
-    <button id="go" type="submit" disabled>Skyt</button>
-  </form>
+  <div id="dock" class="dock" hidden>
+    <div id="miss" class="miss" hidden></div>
+    <form id="form" class="dockrow" autocomplete="off">
+      <input id="answer" type="text" placeholder="Skriv ett svar" enterkeyhint="go" autocapitalize="words" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" aria-label="Svar">
+      <button id="go" type="submit" disabled>Skyt</button>
+    </form>
+  </div>
 
   <section id="intro" class="screen intro">
     <div id="introScene" class="introScene" aria-hidden="true"></div>

@@ -12,7 +12,6 @@ const TIERS = [
 ];
 // Grenser for hvor stor andel av det mest vanlige svaret et svar har.
 const TIER_LIMITS = [0.7, 0.35, 0.2, 0.1, 0.05, 0];
-const PRIOR_WEIGHT = 40; // hvor mange «forhåndssvar» fasitvektene teller som
 
 function normalize(s) {
   return String(s || '')
@@ -39,64 +38,96 @@ function lev(a, b) {
   return prev[n];
 }
 
-// Bygger oppslag per spørsmål: normalisert tekst -> svar.
+// Spillerlister fra Wikipedia (tools/fetch-players.py) utvider fasiten med sjeldne svar.
+const EXTRA_KEYS = {
+  chelsea: 'chelsea', real: 'real', liverpool: 'liverpool', united: 'united', barca: 'barca', arsenal: 'arsenal',
+  bayern: 'bayern', juventus: 'juventus', milan: 'milan', city: 'city', spurs: 'spurs', psg: 'psg', rosenborg: 'rosenborg',
+  ajax: 'ajax', 'norsk-landslag': 'norway', 'norsk-pl': 'norway_pl', 'barca-chelsea': 'barca_chelsea', 'barca-real': 'barca_real'
+};
+let EXTRA = {};
+try { EXTRA = require('./players.json'); } catch (e) { /* fungerer også uten */ }
+const EXTRA_WEIGHT = 2;
+for (const q of QUESTIONS) {
+  const key = EXTRA_KEYS[q.id];
+  if (!key || !EXTRA[key]) continue;
+  const have = new Set();
+  for (const a of q.answers) { have.add(normalize(a.name)); for (const al of a.aliases) have.add(normalize(al)); }
+  for (const name of EXTRA[key]) {
+    const n = normalize(name);
+    if (n.length < 3 || have.has(n)) continue;
+    have.add(n);
+    q.answers.push({ name, weight: EXTRA_WEIGHT, aliases: [] });
+  }
+}
+
+// Oppslag per spørsmål.
 const INDEX = new Map();
 for (const q of QUESTIONS) {
   const exact = new Map();
-  const surname = new Map();
+  const bySur = new Map();
+  const entries = [];
   for (const a of q.answers) {
     const full = normalize(a.name);
-    exact.set(full, a);
-    for (const al of a.aliases) exact.set(normalize(al), a);
-    const parts = full.split(' ');
-    if (parts.length > 1) {
-      const last = parts[parts.length - 1];
-      if (!surname.has(last)) surname.set(last, a); else surname.set(last, null);
-    }
+    const toks = full.split(' ');
+    const e = { a, full, first: toks.length > 1 ? toks[0] : '', sur: toks[toks.length - 1], alias: a.aliases.map(normalize) };
+    entries.push(e);
+    if (!exact.has(full)) exact.set(full, a);
+    for (const al of e.alias) if (!exact.has(al)) exact.set(al, a);
+    if (!bySur.has(e.sur)) bySur.set(e.sur, []);
+    bySur.get(e.sur).push(e);
   }
-  INDEX.set(q.id, { exact, surname, q });
+  INDEX.set(q.id, { exact, bySur, entries, q });
 }
 
+// Returnerer { answer } ved treff, ellers { suggestions: [navn...] } (kan være tom).
 function matchAnswer(qid, input) {
   const ix = INDEX.get(qid);
-  if (!ix) return null;
+  if (!ix) return { suggestions: [] };
   const n = normalize(input);
-  if (n.length < 2) return null;
-  if (ix.exact.has(n)) return ix.exact.get(n);
-  if (ix.surname.get(n)) return ix.surname.get(n);
-  // Små skrivefeil.
-  if (n.length >= 5) {
-    const max = n.length >= 9 ? 2 : 1;
-    let best = null, bestD = 99, tie = false;
-    const keys = [...ix.exact.keys(), ...[...ix.surname.keys()].filter((k) => ix.surname.get(k))];
-    for (const k of keys) {
-      if (Math.abs(k.length - n.length) > max) continue;
-      const d = lev(n, k);
-      if (d <= max) {
-        const a = ix.exact.get(k) || ix.surname.get(k);
-        if (d < bestD) { best = a; bestD = d; tie = false; } else if (d === bestD && a !== best) tie = true;
+  if (n.length < 2) return { suggestions: [] };
+  if (ix.exact.has(n)) return { answer: ix.exact.get(n) };
+  const toks = n.split(' ');
+  // Bare etternavn (eller etternavn med feil fornavn blir forslag under).
+  if (toks.length === 1 && ix.bySur.has(n)) {
+    const c = ix.bySur.get(n).slice().sort((x, y) => y.a.weight - x.a.weight);
+    if (c.length === 1 || c[0].a.weight >= 3 * c[1].a.weight) return { answer: c[0].a };
+    return { suggestions: c.slice(0, 5).map((e) => e.a.name) };
+  }
+  // Forslag ved skrivefeil.
+  const lastIn = toks[toks.length - 1], firstIn = toks.length > 1 ? toks[0] : '';
+  const thr = Math.max(1, Math.floor(n.length * 0.34));
+  const scored = [];
+  for (const e of ix.entries) {
+    let d = 99;
+    if (Math.abs(e.full.length - n.length) <= thr + 3) d = Math.min(d, lev(n, e.full));
+    for (const al of e.alias) if (Math.abs(al.length - n.length) <= thr) d = Math.min(d, lev(n, al));
+    if (Math.abs(e.sur.length - lastIn.length) <= 2) {
+      const ds = lev(lastIn, e.sur);
+      if (ds <= Math.max(1, Math.floor(e.sur.length * 0.3))) {
+        const df = firstIn && e.first ? Math.min(lev(firstIn, e.first), 4) * 0.5 : (firstIn ? 1 : 0);
+        d = Math.min(d, ds + df + (toks.length === 1 ? 0.5 : 0));
       }
     }
-    if (best && !tie) return best;
+    if (d <= thr + 0.01) scored.push({ e, d });
   }
-  return null;
+  scored.sort((x, y) => x.d - y.d || y.e.a.weight - x.e.a.weight);
+  return { suggestions: scored.slice(0, 4).map((x) => x.e.a.name) };
 }
 
-// counts: { navn: antall } for spørsmålet så langt i dag.
-function shares(q, counts) {
-  const wsum = q.answers.reduce((s, a) => s + a.weight, 0) || 1;
-  const total = Object.values(counts).reduce((s, v) => s + v, 0);
+// Hvor vanlig et svar er, målt mot det mest vanlige svaret. Fasitvekten teller som antall «forhåndssvar»,
+// så de første spillerne får fornuftig sjeldenhet, og ekte svar tar over jo flere som spiller.
+const PRIOR_SCALE = 20;
+function effective(q, counts) {
+  const wmax = Math.max(...q.answers.map((a) => a.weight)) || 1;
   const out = {};
-  for (const a of q.answers) {
-    out[a.name] = ((counts[a.name] || 0) + (a.weight / wsum) * PRIOR_WEIGHT) / (total + PRIOR_WEIGHT);
-  }
+  for (const a of q.answers) out[a.name] = (counts[a.name] || 0) + (a.weight / wmax) * PRIOR_SCALE;
   return out;
 }
 
 function tierFor(q, counts, name) {
-  const sh = shares(q, counts);
-  const max = Math.max(...Object.values(sh));
-  const r = sh[name] / max;
+  const eff = effective(q, counts);
+  const max = Math.max(...Object.values(eff));
+  const r = eff[name] / max;
   for (let i = 0; i < TIER_LIMITS.length; i++) if (r >= TIER_LIMITS[i]) return TIERS[i];
   return TIERS[5];
 }
@@ -123,4 +154,4 @@ function questionsForDay(dayNumber) {
   return order.slice(start, start + per).map((i) => QUESTIONS[i]);
 }
 
-module.exports = { QUESTIONS, TIERS, normalize, matchAnswer, shares, tierFor, questionsForDay };
+module.exports = { QUESTIONS, TIERS, normalize, matchAnswer, effective, tierFor, questionsForDay };

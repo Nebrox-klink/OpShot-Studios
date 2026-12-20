@@ -3,18 +3,22 @@ const test = require('node:test');
 const assert = require('node:assert');
 const g = require('../server/game');
 
-test('matcher fullt navn, etternavn og skrivefeil', () => {
-  assert.strictEqual(g.matchAnswer('chelsea', 'Drogba').name, 'Didier Drogba');
-  assert.strictEqual(g.matchAnswer('chelsea', 'eden hazard').name, 'Eden Hazard');
-  assert.strictEqual(g.matchAnswer('chelsea', 'Hazzard').name, 'Eden Hazard');
-  assert.strictEqual(g.matchAnswer('chelsea', 'kante').name, "N'Golo Kanté");
-  assert.strictEqual(g.matchAnswer('chelsea', 'Messi'), null);
-  assert.strictEqual(g.matchAnswer('norsk-landslag', 'odegaard').name, 'Martin Ødegaard');
+test('matcher fullt navn og etternavn, foreslår ved skrivefeil', () => {
+  const ans = (q, i) => { const r = g.matchAnswer(q, i); return r.answer ? r.answer.name : null; };
+  assert.strictEqual(ans('chelsea', 'Drogba'), 'Didier Drogba');
+  assert.strictEqual(ans('chelsea', 'eden hazard'), 'Eden Hazard');
+  assert.strictEqual(ans('chelsea', 'kante'), "N'Golo Kanté");
+  assert.strictEqual(ans('chelsea', 'Messi'), null);
+  assert.strictEqual(ans('norsk-landslag', 'odegaard'), 'Martin Ødegaard');
+  assert.ok(g.matchAnswer('chelsea', 'Hazzard').suggestions.includes('Eden Hazard'));
+  assert.ok(g.matchAnswer('united', 'Fellainy').suggestions.includes('Marouane Fellaini'));
+  assert.ok(g.matchAnswer('norsk-pl', 'Stig Arne Bjornebye').suggestions.includes('Stig Inge Bjørnebye'));
+  assert.strictEqual(ans('norsk-pl', 'Henning Berg'), 'Henning Berg');
 });
 
 test('ukjent eller tomt svar avvises', () => {
-  assert.strictEqual(g.matchAnswer('chelsea', ''), null);
-  assert.strictEqual(g.matchAnswer('finnes-ikke', 'Drogba'), null);
+  assert.ok(!g.matchAnswer('chelsea', '').answer);
+  assert.ok(!g.matchAnswer('finnes-ikke', 'Drogba').answer);
 });
 
 test('seks trinn med stigende poeng', () => {
