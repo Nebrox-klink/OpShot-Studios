@@ -1,4 +1,4 @@
-# Toppscorer
+# Frispark
 
 Daglig fotballquiz. Fem spørsmål per dag, 25 sekunder på hvert. Skriv ett svar: jo færre andre som svarer det samme, jo flere poeng.
 

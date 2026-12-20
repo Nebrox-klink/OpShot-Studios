@@ -157,8 +157,8 @@
       '<h4>Dagens kamp</h4><div class="today">' + todays + '</div>' +
       '<button class="link lgleave" id="leave">Forlat ' + (isCup ? 'cupen' : 'ligaen') + '</button>', showList);
     el.querySelector('#cpLink').onclick = function () {
-      var t = 'Bli med i ' + v.name + ' på Toppscorer: ' + link;
-      if (navigator.share) navigator.share({ title: v.name, text: 'Bli med i ' + v.name + ' på Toppscorer', url: link }).catch(function () {});
+      var t = 'Bli med i ' + v.name + ' på Frispark: ' + link;
+      if (navigator.share) navigator.share({ title: v.name, text: 'Bli med i ' + v.name + ' på Frispark', url: link }).catch(function () {});
       else copy(link, el.querySelector('#cpLink'));
       void t;
     };

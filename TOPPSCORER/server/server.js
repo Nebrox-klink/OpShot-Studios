@@ -227,5 +227,5 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-if (require.main === module) server.listen(PORT, () => console.log('Toppscorer på port ' + PORT));
+if (require.main === module) server.listen(PORT, () => console.log('Frispark på port ' + PORT));
 module.exports = server;

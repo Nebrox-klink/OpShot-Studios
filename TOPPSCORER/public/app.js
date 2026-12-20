@@ -51,7 +51,7 @@
     s += '<ellipse cx="' + W * .12 + '" cy="' + H * .02 + '" rx="' + W * .22 + '" ry="' + H * .12 + '" fill="url(#gl)" opacity=".5"/><ellipse cx="' + W * .88 + '" cy="' + H * .02 + '" rx="' + W * .22 + '" ry="' + H * .12 + '" fill="url(#gl)" opacity=".5"/>';
     s += '<rect y="' + H * 0.30 + '" width="' + W + '" height="' + H * 0.042 + '" fill="#17161a"/><rect y="' + H * 0.30 + '" width="' + W + '" height="2" fill="#f26a2e"/>';
     var fs = Math.max(8, Math.min(H * 0.022, W * 0.03));
-    for (var a = 0; a < 3; a++) s += '<text x="' + (W * (a * .34 + .06)) + '" y="' + (H * 0.30 + H * 0.028) + '" fill="#f4f2f0" opacity=".7" font-family="Inter Tight,Inter,sans-serif" font-weight="800" font-size="' + fs.toFixed(1) + '" letter-spacing="1.5">TOPPSCORER</text>';
+    for (var a = 0; a < 3; a++) s += '<text x="' + (W * (a * .34 + .06)) + '" y="' + (H * 0.30 + H * 0.028) + '" fill="#f4f2f0" opacity=".7" font-family="Inter Tight,Inter,sans-serif" font-weight="800" font-size="' + fs.toFixed(1) + '" letter-spacing="1.5">FRISPARK</text>';
     var y0 = H * 0.342, n = 10;
     for (var b = 0; b < n; b++) {
       var ya = y0 + (H - y0) * Math.pow(b / n, 1.5), yb = y0 + (H - y0) * Math.pow((b + 1) / n, 1.5);
@@ -306,7 +306,7 @@
     $('lgFinal').onclick = function () { window.TopLeagues.open(); };
     $('share').onclick = function () {
       var shots = answers.map(function (a) { return a.valid ? a.tierName : 'Bom'; }).join(', ');
-      var txt = 'Toppscorer dag ' + daily.day + ': ' + total + ' poeng (' + lv.name + ')\n' + shots + '\n' + location.origin;
+      var txt = 'Frispark dag ' + daily.day + ': ' + total + ' poeng (' + lv.name + ')\n' + shots + '\n' + location.origin;
       if (navigator.share) navigator.share({ text: txt }).catch(function () {});
       else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { $('share').textContent = 'Kopiert'; });
     };

@@ -1,4 +1,4 @@
-/* Toppscorer følger Tenatas design: blekk-mørk bakgrunn, rødoransje aksent, Inter og Inter Tight. */
+/* Frispark følger Tenatas design: blekk-mørk bakgrunn, rødoransje aksent, Inter og Inter Tight. */
 @font-face{font-family:"Inter";font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-latin-wght-normal.woff2) format("woff2")}
 @font-face{font-family:"Inter Tight";font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/inter-tight-latin-wght-normal.woff2) format("woff2")}
 :root{--bg:#0e0d10;--surface:#1b1a1f;--surface-2:#2a2830;--line:#34313b;--ink:#f4f2f0;--muted:#b5b0bb;--faint:#6f6a76;--accent:#f26a2e;--accent-soft:#3a1d10;--yellow:#ffd43b;--green:#51cf66;--blue:#4dabf7;--red:#ff6b6b;--radius:20px;
