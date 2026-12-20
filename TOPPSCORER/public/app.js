@@ -301,8 +301,9 @@
     if (f.avg != null && f.players > 1) sub += ' Snittet i dag er ' + f.avg + ' poeng' + (f.better != null ? ', og du slo ' + f.better + ' % av spillerne.' : '.');
     else sub += ' Du er blant de første som har spilt i dag.';
     var fin = $('final');
-    fin.innerHTML = '<p class="lead" style="margin-bottom:4px">Dag ' + daily.day + '</p><div class="big">' + total + '</div><div class="lead" style="margin-bottom:0">poeng</div><p class="fin-sub">' + sub + '</p><div class="res">' + rows + '</div><div class="final-btns"><button class="btn" id="share">Del resultatet</button></div><p class="note">Nye spørsmål i morgen.</p>';
+    fin.innerHTML = '<p class="lead" style="margin-bottom:4px">Dag ' + daily.day + '</p><div class="big">' + total + '</div><div class="lead" style="margin-bottom:0">poeng</div><p class="fin-sub">' + sub + '</p><div class="res">' + rows + '</div><div class="final-btns"><button class="btn" id="share">Del resultatet</button><button class="btn sec" id="lgFinal" style="margin-top:8px">Ligaer og cuper</button></div><p class="note">Nye spørsmål i morgen.</p>';
     fin.hidden = false; $('intro').hidden = true;
+    $('lgFinal').onclick = function () { window.TopLeagues.open(); };
     $('share').onclick = function () {
       var shots = answers.map(function (a) { return a.valid ? a.tierName : 'Bom'; }).join(', ');
       var txt = 'Toppscorer dag ' + daily.day + ': ' + total + ' poeng (' + lv.name + ')\n' + shots + '\n' + location.origin;
@@ -311,6 +312,7 @@
     };
   }
   $('start').onclick = function () { $('intro').hidden = true; enterGame(); };
+  $('leaguesBtn').onclick = function () { window.TopLeagues.open(); };
   $('howto').onclick = function () { var t = $('introTiers'); t.hidden = !t.hidden; };
   window.Toppscorer = { play: function (t, cb) { drawStatic(); playShot(t, cb); }, draw: drawStatic };
   begin();

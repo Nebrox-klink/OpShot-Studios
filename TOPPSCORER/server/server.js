@@ -3,6 +3,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const game = require('./game');
+const leagues = require('./leagues');
 
 const PORT = process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
@@ -73,6 +74,7 @@ const EPOCH = '3'; // øk for å nullstille alle dager og poeng
 let state = { days: {} };
 try { state = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch (e) { /* ny start */ }
 if (state.epoch !== EPOCH) { state = { days: {}, epoch: EPOCH }; }
+const LS = leagues.createStore(path.join(DATA_DIR, 'leagues.json'), EPOCH);
 let dirty = false;
 function save() {
   if (!dirty) return;
@@ -180,12 +182,29 @@ const server = http.createServer(async (req, res) => {
         ds.totals.push(total);
         dirty = true;
       }
+      LS.record(date, pid, ds.finished[pid]);
       const mine = ds.finished[pid];
       const all = ds.totals;
       const avg = Math.round(all.reduce((s, v) => s + v, 0) / all.length);
       const below = all.filter((v) => v < mine).length;
       const better = all.length > 1 ? Math.round((below / (all.length - 1)) * 100) : null;
       return send(res, 200, { total: mine, avg, players: all.length, better });
+    }
+    if (url.pathname === '/api/leagues/meta') return send(res, 200, { countries: leagues.COUNTRIES, cupDays: leagues.CUP_DAYS, seasonLength: leagues.SEASON_LEN });
+    if (url.pathname === '/api/leagues' && req.method === 'GET') {
+      const pid = String(url.searchParams.get('playerId') || '').slice(0, 64);
+      return send(res, 200, { leagues: pid ? LS.mine(pid, todayOslo()) : [] });
+    }
+    if (url.pathname === '/api/league' && req.method === 'GET') {
+      const v = LS.get(url.searchParams.get('code'), String(url.searchParams.get('playerId') || '').slice(0, 64), todayOslo());
+      return v ? send(res, 200, v) : send(res, 404, { error: 'Fant ingen liga med den koden' });
+    }
+    if (url.pathname.startsWith('/api/league/') && req.method === 'POST') {
+      const b = await readBody(req);
+      const pid = String(b.playerId || '').slice(0, 64);
+      const act = url.pathname.slice('/api/league/'.length);
+      const r = act === 'create' ? LS.create(pid, b, todayOslo()) : act === 'join' ? LS.join(pid, b, todayOslo()) : act === 'leave' ? LS.leave(pid, b.code) : { error: 'Ukjent' };
+      return send(res, r.error ? 400 : 200, r);
     }
     if (url.pathname === '/api/reports' && req.method === 'GET') {
       const tok = process.env.ADMIN_TOKEN;
