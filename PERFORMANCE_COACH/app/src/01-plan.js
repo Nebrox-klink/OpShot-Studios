@@ -268,7 +268,27 @@
     return parts.join(' · ');
   }
 
+  // Forebygging fra kartleggingen (#36): ukestrukturen fordeler områdene (svake områder og tidligere skader) på
+  // planens økter, to økter per område. Bare for egen plan; treneren ser det i utøverens ukestruktur.
+  const PrehabMemo = { key: null, map: null };
+  function planPrehab(x) {
+    if (!x || x.kind !== 'trening' || x.done || Plan.athleteId || isFollower()) return null;
+    const focus = state.profile && state.profile.focus;
+    if (!focus) return null;
+    const mon = weekStartOf(x.date);
+    const wk = WeekPlans.get(mon);
+    if (!wk) return null;
+    const key = `${mon}|${wk.map((y) => y.id + (y.done ? 1 : 0) + y.date + (y.rpe || '')).join(',')}|${JSON.stringify(focus)}`;
+    if (PrehabMemo.key !== key) {
+      let map = {};
+      try { map = wsCompute(mon).prehabByPlan || {}; } catch (e) { map = {}; }
+      PrehabMemo.key = key; PrehabMemo.map = map;
+    }
+    return PrehabMemo.map[x.id] || null;
+  }
+  const prehabLine = (ph) => `${tr('Forebygging etterpå, 10 min')}: ${ph.map((f) => tr(f.name)).join(', ')}`;
   function planItemHtml(x) {
+    const ph = planPrehab(x);
     const canTick = Plan.canWrite && !isFollower();
     const k = PLAN_KINDS[x.kind] || PLAN_KINDS.notat;
     const drag = Plan.canWrite && Plan.mine(x) && !(isFollower() && !Plan.athleteId);
@@ -280,6 +300,7 @@
         <span class="ptext"><span class="t">${esc(x.title)}</span>
           ${x.missed ? `<span class="s pmiss">${esc(tr('Ikke fullført'))}</span>` : planMeta(x) ? `<span class="s">${esc(planMeta(x))}</span>` : ''}
           ${x.details ? `<span class="d">${esc(x.details)}</span>` : ''}
+          ${ph ? `<span class="s pph">${glyph('shield', 'inl')} ${esc(prehabLine(ph))}</span>` : ''}
           ${x.athleteNote ? `<span class="n">${glyph('chat', 'inl')} ${esc(x.athleteNote)}</span>` : ''}</span>
       </button></div>`;
   }
@@ -1004,6 +1025,9 @@
           <div style="font-size:20px;font-weight:700">${esc(x.title)}</div></div></div>
         ${planMeta(x) ? `<p class="muted small" style="margin:10px 0 0">${esc(planMeta(x))}</p>` : ''}
         ${x.details ? `<div class="pdesc">${esc(x.details)}</div>` : ''}
+        ${(() => { const ph = planPrehab(x); return ph ? `<div class="pph-box"><b>${glyph('shield', 'inl')} ${esc(tr('Forebygging etterpå, 10 min'))}</b>
+          <ul>${ph.map((f) => `<li><b>${esc(tr(f.name))}</b> <small>${esc(tr(PC.FOCUS_KIND[f.kind]))}</small><span>${esc(tr(f.short || f.tip))}</span></li>`).join('')}</ul>
+          <small class="muted">${esc(tr('Fra kartleggingen din. Hvert område får to økter i uka.'))}</small></div>` : ''; })()}
         ${Array.isArray(x.exercises) && x.exercises.length ? `<h3 style="margin:16px 0 8px">Øvelser</h3>${exRows(x.exercises, false).replace(/data-ex-view="/g, `data-plan-id="${esc(x.id)}" data-ex-view="`)}` : ''}
         ${x.missed ? `<p class="small pmiss" style="font-weight:600;margin-top:12px">✕ ${esc(tr('Ikke fullført'))}</p>` : x.done ? `<p class="small" style="color:var(--green);font-weight:600;margin-top:12px">✓ Gjort${x.doneAt ? ' ' + esc(new Date(x.doneAt).toLocaleDateString(LOC, { weekday: 'long', hour: '2-digit', minute: '2-digit' })) : ''}</p>` : ''}
       </div>

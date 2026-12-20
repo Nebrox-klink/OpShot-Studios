@@ -102,6 +102,23 @@
         <p class="small muted">${esc(tr('Prestasjon handler om mer enn trening. Hverdagsliv, forberedelser, konkurranse og restitusjon teller like mye.'))}</p>
         ${items}</section>`;
   }
+  // Forebygging denne uka (#36): områdene fra kartleggingen (tidligere skader og svake områder) og hvor mange økter
+  // som har dem. Målet er to økter per område. own = brukerens egen visning (kan endre områdene).
+  function prehabCardHtml(r, own) {
+    const L = (r.prehab || []).filter((f) => f.k !== 'hjerte');
+    if (!L.length) {
+      if (!own || isFollower()) return '';
+      return `<button type="button" class="card tap ws-ph ws-ph-cta" data-action="kart-fokus"><span class="ws-ph-ic" aria-hidden="true">${glyph('shield')}</span>
+        <span><b>${esc(tr('Har du hatt skader eller svake områder?'))}</b><small>${esc(tr('Velg dem, så legger uka inn 10 minutter forebygging på to økter per område.'))}</small></span><span class="chev">›</span></button>`;
+    }
+    const rows = L.map((f) => `<li class="${f.n >= 2 ? 'ok' : f.n ? 'half' : 'none'}"><span class="ws-ph-n" aria-label="${f.n} ${esc(tr('av'))} 2">${[0, 1].map((i) => `<i class="${i < f.n ? 'on' : ''}"></i>`).join('')}</span>
+      <span class="ws-ph-t"><b>${esc(tr(f.name))}</b><small>${esc(tr(PC.FOCUS_KIND[f.kind]))}</small></span></li>`).join('');
+    const miss = L.filter((f) => f.n < 2).length;
+    return `<section class="card ws-ph"><div class="ws-ph-h"><span class="ws-ph-ic" aria-hidden="true">${glyph('shield')}</span><b>${esc(tr('Forebygging denne uka'))}</b>
+      ${own && !isFollower() ? `<button type="button" class="linkbtn" data-action="kart-fokus">${esc(tr('Endre'))}</button>` : ''}</div>
+      <ul class="ws-ph-l">${rows}</ul>
+      <p class="tiny muted">${esc(tr(miss ? (r.mode === 'plan' ? 'For få økter i planen til to per område. Legg til en kort økt, eller gjør forebyggingen hjemme.' : 'For få økter til to per område denne uka.') : '10 minutter etter øktene. Trykk på en dag for å se hva du skal gjøre.'))}</p></section>`;
+  }
   function viewUkestruktur() {
     const mon = wsMonday();
     const cur = weekStartOf(today());
@@ -152,6 +169,7 @@
       ${evFocusHtml(r)}
       ${prec}
       ${stats}
+      ${prehabCardHtml(r, true)}
       <section class="card ws-board">${editBar}${axis}${rows}<div class="ws-legend">${legend}</div>
         <p class="tiny muted ws-hint">${esc(tr('Trykk på en dag for å se hele dagen og endre tidene.'))}</p></section>
       ${tips ? `<ul class="pat-list ws-tips">${tips}</ul>` : ''}
@@ -174,7 +192,8 @@
     ev.push({ at: d.wake, ic: 'sun', t: 'Stå opp', c: 'sleep' });
     for (const b of d.blocks) if (b.kind !== 'trening') ev.push({ at: b.from, to: b.to, ic: WS_IC[b.kind], t: b.title || PC.WS_KINDS[b.kind].label, c: 'k-' + b.kind });
     for (const x of d.items) ev.push({ at: x.from, to: x.to, ic: 'strength', t: x.title, c: 'k-trening', sub: x.plan ? `${tr(x.done ? 'Gjennomført' : 'Fra planen')} · ${tr(WS_LOAD[x.intensity])}${x.timed ? '' : ` · ${tr('uten fast tid')}`}`
-      : x.fixed && !x.own ? 'Fast trening' : `${WS_LOAD[x.intensity]}${x.rpe ? ` · RPE ${x.rpe}` : ''}`, more: x.details });
+      : x.fixed && !x.own ? 'Fast trening' : `${WS_LOAD[x.intensity]}${x.rpe ? ` · RPE ${x.rpe}` : ''}`,
+      more: x.plan && x.prehab ? [x.details, `${prehabLine(x.prehab)}. ${x.prehab.map((f) => `${tr(f.name)}: ${tr(f.short || f.tip)}`).join(' ')}`].filter(Boolean).join(' · ') : x.details });
     for (const m of d.meals) ev.push({ at: m.at, ic: 'food', t: m.label, c: 'meal' + (m.kind !== 'main' ? ' x' : '') });
     ev.push({ at: d.bed, ic: 'moon', t: 'Legg deg', c: 'sleep', sub: d.lateBy ? `${tr('Tidligere er bedre')}: ${d.bedGoal}` : '' });
     const key = (x) => { const n = wsM(x.at); return x.t === 'Legg deg' && n < 300 ? n + 1440 : n; };

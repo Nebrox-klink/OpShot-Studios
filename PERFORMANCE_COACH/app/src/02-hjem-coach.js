@@ -940,6 +940,7 @@
       <div class="ws-src"><span class="pill${r.src.kind === 'standard' && !pm ? '' : ' ok'}">${esc(srcTxt)}</span>${r.hasNormal ? '' : `<span class="pill">${esc(first)} ${esc(tr('har ikke laget normal uke'))}</span>`}</div>
       <div class="ws-stats">${stat(`${fmt(r.avgSleep, 1)} ${esc(tr('t'))}`, `${tr('søvn, mål')} ${fmt(r.need.target, 1)}`, r.avgSleep < r.need.min)}
         ${stat(r.sessions, 'økter')}${stat(r.hard, 'harde')}${stat(r.days.filter((d) => d.load === 'hvile').length, 'hviledager')}</div>
+      ${prehabCardHtml(r, false)}
       <section class="card ws-board">${axis}${rows}<div class="ws-legend">${legend}</div>
         <p class="tiny muted ws-hint">${esc(tr('Trykk på en dag for å se hele dagen.'))} ${esc(tr(pm ? 'Øktene kommer fra planen.' : 'Uten plan viser uka appens forslag til utøveren.'))}</p></section>
       ${tips ? `<ul class="pat-list ws-tips">${tips}</ul>` : ''}</div>`;

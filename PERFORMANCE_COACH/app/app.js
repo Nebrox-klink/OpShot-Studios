@@ -111,6 +111,7 @@
     key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l2.5 2.5M14 9l2 2"/>',
     eyeoff: '<path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 8.5 4.2 9.5 6-.5.9-1.6 2.5-3.2 3.8M6.3 7.8C4.5 9 3.2 10.8 2.5 12c1 1.8 4.5 6 9.5 6 1.6 0 3-.4 4.3-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
     heart: '<path d="M12 20s-7.5-4.5-8.8-9.4C2.4 7.2 4.6 4.5 7.6 4.5c1.9 0 3.4 1 4.4 2.6 1-1.6 2.5-2.6 4.4-2.6 3 0 5.2 2.7 4.4 6.1C19.5 15.5 12 20 12 20z" fill="currentColor" stroke="none"/>',
+    shield: '<path d="M12 3.2l7 2.8v5.2c0 4.4-2.9 8.2-7 9.6-4.1-1.4-7-5.2-7-9.6V6z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/>',
   };
   // Lange lister (nylig brukt, retter, logg): viser de første tre, resten ligger bak «Vis flere».
   const moreRows = (rows, cls, n = 3) => rows.length <= n + 1 ? rows.join('')
@@ -176,7 +177,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '188'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '189'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -783,7 +784,27 @@
     return parts.join(' · ');
   }
 
+  // Forebygging fra kartleggingen (#36): ukestrukturen fordeler områdene (svake områder og tidligere skader) på
+  // planens økter, to økter per område. Bare for egen plan; treneren ser det i utøverens ukestruktur.
+  const PrehabMemo = { key: null, map: null };
+  function planPrehab(x) {
+    if (!x || x.kind !== 'trening' || x.done || Plan.athleteId || isFollower()) return null;
+    const focus = state.profile && state.profile.focus;
+    if (!focus) return null;
+    const mon = weekStartOf(x.date);
+    const wk = WeekPlans.get(mon);
+    if (!wk) return null;
+    const key = `${mon}|${wk.map((y) => y.id + (y.done ? 1 : 0) + y.date + (y.rpe || '')).join(',')}|${JSON.stringify(focus)}`;
+    if (PrehabMemo.key !== key) {
+      let map = {};
+      try { map = wsCompute(mon).prehabByPlan || {}; } catch (e) { map = {}; }
+      PrehabMemo.key = key; PrehabMemo.map = map;
+    }
+    return PrehabMemo.map[x.id] || null;
+  }
+  const prehabLine = (ph) => `${tr('Forebygging etterpå, 10 min')}: ${ph.map((f) => tr(f.name)).join(', ')}`;
   function planItemHtml(x) {
+    const ph = planPrehab(x);
     const canTick = Plan.canWrite && !isFollower();
     const k = PLAN_KINDS[x.kind] || PLAN_KINDS.notat;
     const drag = Plan.canWrite && Plan.mine(x) && !(isFollower() && !Plan.athleteId);
@@ -795,6 +816,7 @@
         <span class="ptext"><span class="t">${esc(x.title)}</span>
           ${x.missed ? `<span class="s pmiss">${esc(tr('Ikke fullført'))}</span>` : planMeta(x) ? `<span class="s">${esc(planMeta(x))}</span>` : ''}
           ${x.details ? `<span class="d">${esc(x.details)}</span>` : ''}
+          ${ph ? `<span class="s pph">${glyph('shield', 'inl')} ${esc(prehabLine(ph))}</span>` : ''}
           ${x.athleteNote ? `<span class="n">${glyph('chat', 'inl')} ${esc(x.athleteNote)}</span>` : ''}</span>
       </button></div>`;
   }
@@ -1519,6 +1541,9 @@
           <div style="font-size:20px;font-weight:700">${esc(x.title)}</div></div></div>
         ${planMeta(x) ? `<p class="muted small" style="margin:10px 0 0">${esc(planMeta(x))}</p>` : ''}
         ${x.details ? `<div class="pdesc">${esc(x.details)}</div>` : ''}
+        ${(() => { const ph = planPrehab(x); return ph ? `<div class="pph-box"><b>${glyph('shield', 'inl')} ${esc(tr('Forebygging etterpå, 10 min'))}</b>
+          <ul>${ph.map((f) => `<li><b>${esc(tr(f.name))}</b> <small>${esc(tr(PC.FOCUS_KIND[f.kind]))}</small><span>${esc(tr(f.short || f.tip))}</span></li>`).join('')}</ul>
+          <small class="muted">${esc(tr('Fra kartleggingen din. Hvert område får to økter i uka.'))}</small></div>` : ''; })()}
         ${Array.isArray(x.exercises) && x.exercises.length ? `<h3 style="margin:16px 0 8px">Øvelser</h3>${exRows(x.exercises, false).replace(/data-ex-view="/g, `data-plan-id="${esc(x.id)}" data-ex-view="`)}` : ''}
         ${x.missed ? `<p class="small pmiss" style="font-weight:600;margin-top:12px">✕ ${esc(tr('Ikke fullført'))}</p>` : x.done ? `<p class="small" style="color:var(--green);font-weight:600;margin-top:12px">✓ Gjort${x.doneAt ? ' ' + esc(new Date(x.doneAt).toLocaleDateString(LOC, { weekday: 'long', hour: '2-digit', minute: '2-digit' })) : ''}</p>` : ''}
       </div>
@@ -2551,6 +2576,7 @@
       <div class="ws-src"><span class="pill${r.src.kind === 'standard' && !pm ? '' : ' ok'}">${esc(srcTxt)}</span>${r.hasNormal ? '' : `<span class="pill">${esc(first)} ${esc(tr('har ikke laget normal uke'))}</span>`}</div>
       <div class="ws-stats">${stat(`${fmt(r.avgSleep, 1)} ${esc(tr('t'))}`, `${tr('søvn, mål')} ${fmt(r.need.target, 1)}`, r.avgSleep < r.need.min)}
         ${stat(r.sessions, 'økter')}${stat(r.hard, 'harde')}${stat(r.days.filter((d) => d.load === 'hvile').length, 'hviledager')}</div>
+      ${prehabCardHtml(r, false)}
       <section class="card ws-board">${axis}${rows}<div class="ws-legend">${legend}</div>
         <p class="tiny muted ws-hint">${esc(tr('Trykk på en dag for å se hele dagen.'))} ${esc(tr(pm ? 'Øktene kommer fra planen.' : 'Uten plan viser uka appens forslag til utøveren.'))}</p></section>
       ${tips ? `<ul class="pat-list ws-tips">${tips}</ul>` : ''}</div>`;
@@ -4400,6 +4426,23 @@
         <p class="small muted">${esc(tr('Prestasjon handler om mer enn trening. Hverdagsliv, forberedelser, konkurranse og restitusjon teller like mye.'))}</p>
         ${items}</section>`;
   }
+  // Forebygging denne uka (#36): områdene fra kartleggingen (tidligere skader og svake områder) og hvor mange økter
+  // som har dem. Målet er to økter per område. own = brukerens egen visning (kan endre områdene).
+  function prehabCardHtml(r, own) {
+    const L = (r.prehab || []).filter((f) => f.k !== 'hjerte');
+    if (!L.length) {
+      if (!own || isFollower()) return '';
+      return `<button type="button" class="card tap ws-ph ws-ph-cta" data-action="kart-fokus"><span class="ws-ph-ic" aria-hidden="true">${glyph('shield')}</span>
+        <span><b>${esc(tr('Har du hatt skader eller svake områder?'))}</b><small>${esc(tr('Velg dem, så legger uka inn 10 minutter forebygging på to økter per område.'))}</small></span><span class="chev">›</span></button>`;
+    }
+    const rows = L.map((f) => `<li class="${f.n >= 2 ? 'ok' : f.n ? 'half' : 'none'}"><span class="ws-ph-n" aria-label="${f.n} ${esc(tr('av'))} 2">${[0, 1].map((i) => `<i class="${i < f.n ? 'on' : ''}"></i>`).join('')}</span>
+      <span class="ws-ph-t"><b>${esc(tr(f.name))}</b><small>${esc(tr(PC.FOCUS_KIND[f.kind]))}</small></span></li>`).join('');
+    const miss = L.filter((f) => f.n < 2).length;
+    return `<section class="card ws-ph"><div class="ws-ph-h"><span class="ws-ph-ic" aria-hidden="true">${glyph('shield')}</span><b>${esc(tr('Forebygging denne uka'))}</b>
+      ${own && !isFollower() ? `<button type="button" class="linkbtn" data-action="kart-fokus">${esc(tr('Endre'))}</button>` : ''}</div>
+      <ul class="ws-ph-l">${rows}</ul>
+      <p class="tiny muted">${esc(tr(miss ? (r.mode === 'plan' ? 'For få økter i planen til to per område. Legg til en kort økt, eller gjør forebyggingen hjemme.' : 'For få økter til to per område denne uka.') : '10 minutter etter øktene. Trykk på en dag for å se hva du skal gjøre.'))}</p></section>`;
+  }
   function viewUkestruktur() {
     const mon = wsMonday();
     const cur = weekStartOf(today());
@@ -4450,6 +4493,7 @@
       ${evFocusHtml(r)}
       ${prec}
       ${stats}
+      ${prehabCardHtml(r, true)}
       <section class="card ws-board">${editBar}${axis}${rows}<div class="ws-legend">${legend}</div>
         <p class="tiny muted ws-hint">${esc(tr('Trykk på en dag for å se hele dagen og endre tidene.'))}</p></section>
       ${tips ? `<ul class="pat-list ws-tips">${tips}</ul>` : ''}
@@ -4472,7 +4516,8 @@
     ev.push({ at: d.wake, ic: 'sun', t: 'Stå opp', c: 'sleep' });
     for (const b of d.blocks) if (b.kind !== 'trening') ev.push({ at: b.from, to: b.to, ic: WS_IC[b.kind], t: b.title || PC.WS_KINDS[b.kind].label, c: 'k-' + b.kind });
     for (const x of d.items) ev.push({ at: x.from, to: x.to, ic: 'strength', t: x.title, c: 'k-trening', sub: x.plan ? `${tr(x.done ? 'Gjennomført' : 'Fra planen')} · ${tr(WS_LOAD[x.intensity])}${x.timed ? '' : ` · ${tr('uten fast tid')}`}`
-      : x.fixed && !x.own ? 'Fast trening' : `${WS_LOAD[x.intensity]}${x.rpe ? ` · RPE ${x.rpe}` : ''}`, more: x.details });
+      : x.fixed && !x.own ? 'Fast trening' : `${WS_LOAD[x.intensity]}${x.rpe ? ` · RPE ${x.rpe}` : ''}`,
+      more: x.plan && x.prehab ? [x.details, `${prehabLine(x.prehab)}. ${x.prehab.map((f) => `${tr(f.name)}: ${tr(f.short || f.tip)}`).join(' ')}`].filter(Boolean).join(' · ') : x.details });
     for (const m of d.meals) ev.push({ at: m.at, ic: 'food', t: m.label, c: 'meal' + (m.kind !== 'main' ? ' x' : '') });
     ev.push({ at: d.bed, ic: 'moon', t: 'Legg deg', c: 'sleep', sub: d.lateBy ? `${tr('Tidligere er bedre')}: ${d.bedGoal}` : '' });
     const key = (x) => { const n = wsM(x.at); return x.t === 'Legg deg' && n < 300 ? n + 1440 : n; };

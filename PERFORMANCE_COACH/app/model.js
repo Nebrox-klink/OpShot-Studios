@@ -2443,10 +2443,13 @@
     // Fokusområder fra kartleggingen: 10 minutter forebygging lagt på øktene, skader først, to områder per økt.
     // Ikke på konkurransedagen eller dagen før, og ikke i nedtrappingens siste uke.
     const kf = focusList(st ? st.profile && st.profile.focus : p.profileFocus);
+    // Med plan (S3) legges forebyggingen på planens økter som ikke er gjort (#36). Planens egen tekst endres ikke;
+    // forslaget står i x.prehab og i prehabByPlan (planId → områder), så Plan og ukestrukturen kan vise det.
     const prehab = [];
-    if (kf.length && !planMode) {
+    const prehabByPlan = {};
+    if (kf.length) {
       const slots = days.filter((d) => !d.comp && d.phase !== 'dagenfor' && !(d.phase === 'taper' && d.toNext <= 7))
-        .flatMap((d) => d.items.filter((x) => x.kind === 'trening' && !x.event).map((x) => ({ d, x })))
+        .flatMap((d) => d.items.filter((x) => x.kind === 'trening' && !x.event && (!planMode || (x.plan && !x.done))).map((x) => ({ d, x })))
         .sort((u, v) => (u.x.intensity === 'hard') - (v.x.intensity === 'hard') || u.d.i - v.d.i);
       const fx = kf.filter((f) => f.k !== 'hjerte');
       // Hvert område får minst to økter i uka når det er plass (styrke 2 ganger i uka er det som virker).
@@ -2463,10 +2466,11 @@
           used.get(sl.x).push(f);
         }
       }
+      // Rådene sier ofte «2 ganger i uka». Det står allerede i planen, så det tas bort her.
+      const short = (t) => t.replace(/,? ?(\d(–\d)? ganger|et par ganger) i uka/g, '').replace(/ ?\d+ minutter etter økta\./, '').replace(/ ?2 korte økter i uka holder\./, '').replace(/\.?$/, '.');
       for (const [x, fs] of used) {
-        x.prehab = fs.map((f) => ({ k: f.k, kind: f.kind, name: f.name, tip: f.tip }));
-        // Rådene sier ofte «2 ganger i uka». Det står allerede i planen, så det tas bort her.
-        const short = (t) => t.replace(/,? ?(\d(–\d)? ganger|et par ganger) i uka/g, '').replace(/ ?\d+ minutter etter økta\./, '').replace(/ ?2 korte økter i uka holder\./, '').replace(/\.?$/, '.');
+        x.prehab = fs.map((f) => ({ k: f.k, kind: f.kind, name: f.name, tip: f.tip, short: short(f.tip) }));
+        if (x.plan) { if (x.planId) prehabByPlan[x.planId] = x.prehab; continue; }
         // Delene skilles med « · », så hver del kan oversettes for seg.
         x.details = [x.details, 'Forebygging etterpå, 10 min.', ...fs.map((f) => `${f.name}: ${short(f.tip)}`)].filter(Boolean).join(' · ');
       }
@@ -2551,7 +2555,7 @@
     if (fit.level === 'topp') tips.push({ key: 'base', text: 'Topp grunnform. Nå er det små marginer som avgjør.', tip: 'Hold de rolige øktene rolige (rundt 80 % av tiden), full kvalitet på de harde, 8–10 timer søvn og karbohydrat rundt øktene. Avlastningsuke hver 3.–4. uke.' });
     else if (fit.level === 'god' && fit.top && fit.top.hits.length >= 3) tips.push({ key: 'base', text: 'Veldig god grunnform, nær toppnivå.', tip: `For å nå toppnivå: øk mengden gradvis, høyst 10 % i uka, og legg inn mer spesifikk kvalitet. Mangler mest: ${fit.top.missing.slice(0, 2).join(' · ')}.` });
     if (fit.level === 'lav' && !adv) tips.push({ key: 'base', text: 'Grunnformen din tilsier en rolig start.', tip: 'Én hard økt i uka de første ukene, så bygger du opp.' });
-    return { monday: mon, days, need, avgSleep, sessions: placed, hard: hard.size, recN, recH, own, goal, fitness: fit.level, fitnessTop: fit.top || null, weeksLogged, source: adv ? 'logg' : 'profil', tips, focus, prehab, phase, phaseAuto, deload, mode: planMode ? 'plan' : 'forslag', planned: planIn.length };
+    return { monday: mon, days, need, avgSleep, sessions: placed, hard: hard.size, recN, recH, own, goal, fitness: fit.level, fitnessTop: fit.top || null, weeksLogged, source: adv ? 'logg' : 'profil', tips, focus, prehab, prehabByPlan, phase, phaseAuto, deload, mode: planMode ? 'plan' : 'forslag', planned: planIn.length };
   }
 
   // ---------- Helhetlig vurdering ----------

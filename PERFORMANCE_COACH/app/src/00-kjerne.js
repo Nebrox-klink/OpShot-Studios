@@ -110,6 +110,7 @@
     key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l2.5 2.5M14 9l2 2"/>',
     eyeoff: '<path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 8.5 4.2 9.5 6-.5.9-1.6 2.5-3.2 3.8M6.3 7.8C4.5 9 3.2 10.8 2.5 12c1 1.8 4.5 6 9.5 6 1.6 0 3-.4 4.3-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
     heart: '<path d="M12 20s-7.5-4.5-8.8-9.4C2.4 7.2 4.6 4.5 7.6 4.5c1.9 0 3.4 1 4.4 2.6 1-1.6 2.5-2.6 4.4-2.6 3 0 5.2 2.7 4.4 6.1C19.5 15.5 12 20 12 20z" fill="currentColor" stroke="none"/>',
+    shield: '<path d="M12 3.2l7 2.8v5.2c0 4.4-2.9 8.2-7 9.6-4.1-1.4-7-5.2-7-9.6V6z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/>',
   };
   // Lange lister (nylig brukt, retter, logg): viser de første tre, resten ligger bak «Vis flere».
   const moreRows = (rows, cls, n = 3) => rows.length <= n + 1 ? rows.join('')
@@ -175,7 +176,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '188'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '189'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 

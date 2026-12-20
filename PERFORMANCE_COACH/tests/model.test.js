@@ -680,4 +680,27 @@ test('noe skjer: sykdom én gang, og planen får forslag (S5)', () => {
   assert.equal(PC.planConflicts(plan, st, t, { events: [] }).length, 0);
 });
 
+test('#36: forebygging fra kartleggingen legges på planens økter', () => {
+  const t = '2026-12-21';
+  const st = PC.makeDemo(t);
+  st.profile = Object.assign({}, st.profile, { focus: { inj: ['kne'], str: ['core'] } });
+  const plan = [
+    { id: 'a', kind: 'trening', date: '2026-12-21', rpe: 8, title: 'Intervaller' },
+    { id: 'b', kind: 'trening', date: '2026-12-23', rpe: 5, title: 'Styrke' },
+    { id: 'c', kind: 'trening', date: '2026-12-25', rpe: 3, title: 'Jogg', done: true }];
+  const r = PC.weekStructure(st, { today: t, monday: t, plan });
+  assert.equal(r.mode, 'plan');
+  assert.ok(!r.prehabByPlan.c, 'gjennomført økt får ikke forebygging');
+  assert.deepEqual(Object.keys(r.prehabByPlan).sort(), ['a', 'b']);
+  // To åpne økter: hvert område får begge, skaden først
+  assert.deepEqual(r.prehab.map((f) => [f.k, f.n]), [['kne', 2], ['core', 2]]);
+  // Planens egen tekst endres ikke
+  const it = r.days[0].items.find((x) => x.planId === 'a');
+  assert.equal(it.details, '');
+  assert.ok(r.prehabByPlan.a[0].short && !/ganger i uka/.test(r.prehabByPlan.a[0].short));
+  // Uten kartlegging: ingenting
+  st.profile.focus = null;
+  assert.deepEqual(PC.weekStructure(st, { today: t, monday: t, plan }).prehabByPlan, {});
+});
+
 console.log(`\n${passed} tester bestått`);
