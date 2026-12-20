@@ -314,6 +314,20 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
   «Syk»), ett klar med plan og regionsmesterskap (grønn, «Klar for trening», hendelsen som merke), barnesiden for
   begge, og «Vil du logge din egen trening?» som gir fem faner og intro.
 
+### 7.8 G4 Råtall: levert i v192
+
+- **Funn:** RPE-tallet sto på planpunkter, logget økt, siste økter, forslag til økter, ukestruktur og øvelser.
+  Belastningskortet på Hjem viste «RPE × minutter», to belastningssummer og forholdet 1,05, og fasemålet som
+  «mål 0,8–1,3». Logg-skjemaet viste belastningen som et tall.
+- **Ord først:** intensitet vises med de samme ordene som i skjemaet (Lett, Rolig, Hardt, Veldig hardt, Maks) via
+  `intWord`. Justeringer sier «Hardt → Lett». Belastningskortet sier hvordan uka er mot ditt vanlige nivå
+  («Som vanlig», «Litt mer enn vanlig» … «Mye mer enn vanlig»), med en setning om hva det betyr og en skala med
+  Mindre, Som vanlig og Mer. Fasemålet står i ord. Logg sier om økta er lettere, som eller tyngre enn en vanlig økt.
+- **Tall bak et trykk:** summene, forholdet og forklaringen av RPE ligger under «Se tallene». Skjemaene beholder
+  RPE-skalaen, og treneren ser fortsatt tallene.
+- **Testet i nettleseren:** Hjem, Plan, Logg og Oppfølging med demodata har ingen RPE, «×» eller belastningsforhold
+  i synlig tekst.
+
 ## 8. Sannferdig visning
 
 Appen skal skille mellom:
@@ -334,7 +348,7 @@ Funn i dag (demodata, Hjem):
 | **G1** (lukket i v182) | Ingen samlet dagsbeslutning. Dagsform, dagens råd, langsiktig råd og plan regnes hver for seg og kan motsi hverandre | Én funksjon gir dagens svar (følg, lettere, hvil) med én begrunnelse, og tar hensyn til plan, skade, sykdom, dagsform og belastning. Alle kort leser det samme svaret | R1, R5 | `model.js` (`readiness`, `recommendations`, `trainingAdvice`), 02 | – | Modelltest: aktiv skade + god dagsform gir aldri «HARD»; ingen plan gir aldri «som planlagt». Hjem viser ett svar |
 | **G2** (lukket i v184) | Plan og ukestruktur er to modeller av uka | Ukestrukturen viser planen når den finnes, normal uke ellers, og sier tydelig hvilket den viser. «Denne uka» på Oppfølging bruker samme kilde | R4 | `model.js` `weekStructure`, 01, 04 | – | Samme uke gir samme økter i Plan, Ukestruktur og Oppfølging (test) |
 | **G3** (lukket i v183) | Logg starter tomt selv når økta er planlagt | Logg foreslår dagens planlagte økt(er) først; ett trykk bekrefter, med tid og intensitet fra planen | R2 | 04 `viewOkter`, 01 | G2 | Planlagt økt registreres med to trykk; planpunktet krysses av |
-| **G4** | Råtall uten mening for vanlige brukere (RPE, belastning) | Ord først, tall bak et trykk; belastning sett mot brukerens eget normalnivå | R1, R4 | 01, 02, 04 | Ordlisten | Ingen rå RPE eller belastningstall på hovedflater |
+| **G4** (lukket i v192) | Råtall uten mening for vanlige brukere (RPE, belastning) | Ord først, tall bak et trykk; belastning sett mot brukerens eget normalnivå | R1, R4 | 01, 02, 04 | Ordlisten | Ingen rå RPE eller belastningstall på hovedflater |
 | **G5** | Hjem har 21 seksjoner og flere veier til det samme | Hjem svarer på «hva nå». Det andre flyttes til Oppfølging eller bak et trykk | R1 | 02 | G1 | Hjem er under tre skjermhøyder på iPhone med full data |
 | **G6** (lukket i v187) | Rolle- og abonnementsnavn blandes (Coach/Trener) | Ett navn per rolle, ett per plan. Besluttet: «Trener» | R6 | 06, server `tierOf` | – | Ordlisten er fulgt i all brukertekst (sjekkes med grep) |
 | **G7** | Matbilde kunne feile uten forklaring | Fremdrift, ærlig feil med kode, nytt forsøk | R3 | `server/ai.js` | – | **Lukket.** Rettet i v181, bekreftet i produksjon av brukeren 20. des. 2026 |

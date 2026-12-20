@@ -371,7 +371,7 @@
       const txt = $('#rpe-txt');
       if (txt) txt.textContent = `${sessDraft.rpe} · ${RPE_TEXT[sessDraft.rpe]}`;
       const lp = $('#load-prev');
-      if (lp) lp.textContent = Math.round(sessDraft.rpe * sessDraft.minutes);
+      if (lp) lp.textContent = sessLoadWord(Math.round(sessDraft.rpe * sessDraft.minutes));
     } else if (t.dataset.wizRange && wiz) {
       wiz.draft[t.dataset.wizRange] = Number(t.value);
       const out = $('#pain-out');

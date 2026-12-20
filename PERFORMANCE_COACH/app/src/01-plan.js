@@ -262,7 +262,7 @@
     if (x.kind === 'trening' && x.sessionType) parts.push(SESSION_TYPES[x.sessionType] || x.sessionType);
     if (x.minutes) parts.push(`${x.minutes} min`);
     else if (x.kind === 'trening' && PC.estimateMinutes(x.exercises)) parts.push(`ca. ${PC.estimateMinutes(x.exercises)} min`);
-    if (x.kind === 'trening' && x.rpe != null) parts.push(`RPE ${x.rpe}`);
+    if (x.kind === 'trening' && x.rpe != null) parts.push(intWord(x.rpe));
     if (exCount(x.exercises)) parts.push(`${exCount(x.exercises)} øvelser`);
     if (!Plan.local() && x.createdByRole === 'coach' && !(me && x.createdBy === me.id)) parts.push(`fra ${x.createdByName}`);
     return parts.join(' · ');
@@ -677,7 +677,7 @@
     const dishes = (state.dishes || []).slice(-8).reverse();
     const sessRow = (s) => {
       const name = s.title || tr(SESSION_TYPES[s.type] || s.type || 'Økt');
-      const meta = [shortDate(s.date), s.minutes ? `${s.minutes} min` : '', s.rpe != null ? `RPE ${s.rpe}` : ''].filter(Boolean).join(' · ');
+      const meta = [shortDate(s.date), s.minutes ? `${s.minutes} min` : '', s.rpe != null ? intWord(s.rpe) : ''].filter(Boolean).join(' · ');
       return `<button type="button" class="ph-row" data-action="plan-hist-add" data-id="s:${esc(s.id)}" data-date="${date}">
         ${kindIcon('trening', '', { kind: 'trening', sessionType: s.type })}<span class="ph-t"><b>${esc(name)}</b><small>${esc(meta)}</small></span><span class="ph-add" aria-hidden="true">+</span></button>`;
     };

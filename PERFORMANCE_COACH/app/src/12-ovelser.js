@@ -93,7 +93,7 @@
     else if (x.minutes) parts.push(`${x.minutes} min`);
     else if (x.sets || x.reps) parts.push(`${x.sets || 1} × ${x.reps || '–'}`);
     if (x.load) parts.push(x.load);
-    if (x.rpe != null && x.rpe !== '') parts.push(`RPE ${x.rpe}`);
+    if (x.rpe != null && x.rpe !== '') parts.push(intWord(x.rpe));
     if (!x.work && x.rest) parts.push(`${secTxt(x.rest)} pause`);
     if (x.tempo) parts.push(`tempo ${x.tempo}`);
     return parts.join(' · ');

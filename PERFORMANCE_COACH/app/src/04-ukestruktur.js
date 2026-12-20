@@ -192,7 +192,7 @@
     ev.push({ at: d.wake, ic: 'sun', t: 'Stå opp', c: 'sleep' });
     for (const b of d.blocks) if (b.kind !== 'trening') ev.push({ at: b.from, to: b.to, ic: WS_IC[b.kind], t: b.title || PC.WS_KINDS[b.kind].label, c: 'k-' + b.kind });
     for (const x of d.items) ev.push({ at: x.from, to: x.to, ic: 'strength', t: x.title, c: 'k-trening', sub: x.plan ? `${tr(x.done ? 'Gjennomført' : 'Fra planen')} · ${tr(WS_LOAD[x.intensity])}${x.timed ? '' : ` · ${tr('uten fast tid')}`}`
-      : x.fixed && !x.own ? 'Fast trening' : `${WS_LOAD[x.intensity]}${x.rpe ? ` · RPE ${x.rpe}` : ''}`,
+      : x.fixed && !x.own ? 'Fast trening' : tr(WS_LOAD[x.intensity]),
       more: x.plan && x.prehab ? [x.details, `${prehabLine(x.prehab)}. ${x.prehab.map((f) => `${tr(f.name)}: ${tr(f.short || f.tip)}`).join(' ')}`].filter(Boolean).join(' · ') : x.details });
     for (const m of d.meals) ev.push({ at: m.at, ic: 'food', t: m.label, c: 'meal' + (m.kind !== 'main' ? ' x' : '') });
     ev.push({ at: d.bed, ic: 'moon', t: 'Legg deg', c: 'sleep', sub: d.lateBy ? `${tr('Tidligere er bedre')}: ${d.bedGoal}` : '' });

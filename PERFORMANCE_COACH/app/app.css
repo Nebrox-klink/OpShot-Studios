@@ -4539,3 +4539,13 @@ button.pl-row { appearance: none; background: none; border-left: 0; border-right
 .pw-ev-ic .glyph { width: 18px; height: 18px; }
 .par-num { margin-top: 10px; }
 .par-num > summary { cursor: pointer; color: var(--accent); font-size: 14px; font-weight: 600; }
+
+/* G4: belastning i ord */
+.acwr-l { position: relative; }
+.acwr-l .c { position: absolute; left: 33.3%; transform: translateX(-50%); }
+.lc-say { margin: 8px 0 4px; font-size: 15px; line-height: 1.4; }
+.loadcard .pill.lw-gul { color: var(--yellow); }
+.loadcard .pill.lw-rod { color: var(--red); background: color-mix(in srgb, var(--red) 16%, transparent); }
+.loadcard .pill.lw-lo { color: #8ec5ff; }
+.loadcard .par-num .lc-nums { margin-top: 8px; }
+.ic-rpe b { font-size: 15px; }

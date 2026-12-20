@@ -2,6 +2,7 @@
 
 Les dette først i en ny økt. Nyeste øverst.
 
+- v192 G4 Råtall: intensitet som ord (Lett, Rolig, Hardt …) i stedet for RPE på plan, logg, siste økter, forslag, ukestruktur og øvelser. Belastningskortet på Hjem sier uka mot vanlig nivå i ord, tallene bak Se tallene. Logg sier om økta er lettere eller tyngre enn en vanlig økt.
 - Design: G7 matbilde er bekreftet å virke i produksjon og er lukket. Åpne gap: G4 (råtall på hovedflater) og G5 (Hjem for lang).
 - v191 Forelder: barnesiden viser Neste uke i stedet for Denne uka på søndager.
 - v190 S7 Forelder: eget valg ved registrering (Hjem og Mer, ingen oppstart), Hjem viser barna med status i dag og hvorfor, barnesiden med Denne uka og hendelser, tallene bak Se tallene, bytte til egen trening i Mer.

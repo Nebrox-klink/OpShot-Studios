@@ -661,7 +661,7 @@
       ${rows ? `<ul class="pat-list">${rows}</ul>` : `<p class="small muted">${esc(tr('Treningsuka di ser balansert ut. Fortsett slik.'))}</p>`}
       <h4 class="adv-h">${esc(tr('Foreslått uke'))}<small>${esc(tr(a.split.name))} · ${a.hardMax} ${esc(tr('harde dager'))}</small></h4>
       <div class="adv-week" role="group" aria-label="${esc(tr('Foreslått uke'))}">${days}</div>
-      ${sel ? `<div class="adv-sel"><b>${esc(tr(ADV_DAYS[sel.day]))}: ${esc(tr(sel.title))}</b>${sel.minutes ? ` <span class="muted">· ${sel.minutes} min · RPE ${sel.rpe}</span>` : ''}<p>${esc(tr(sel.details))}</p></div>`
+      ${sel ? `<div class="adv-sel"><b>${esc(tr(ADV_DAYS[sel.day]))}: ${esc(tr(sel.title))}</b>${sel.minutes ? ` <span class="muted">· ${sel.minutes} min · ${esc(intWord(sel.rpe))}</span>` : ''}<p>${esc(tr(sel.details))}</p></div>`
         : `<p class="tiny muted adv-tap">${esc(tr('Trykk på en dag for å se hva økta inneholder.'))}</p>`}
       <button type="button" class="btn block" data-action="adv-plan">${esc(tr('Legg inn neste uke i planen'))}</button>
       <details class="adv-ev"><summary>${esc(tr('Hva forskningen sier'))}</summary>
@@ -757,7 +757,7 @@
              <button type="button" class="btn small ghost" data-action="plan-log" data-id="${esc(x.id)}">${esc(tr('Juster'))}</button>`
           : `<button type="button" class="btn small" data-action="plan-log" data-id="${esc(x.id)}">${esc(tr('Logg økta'))}</button>`}</div></div>`)
       .concat(logged.map((s) => `<button type="button" class="pl-row pl-done" data-open-sheet="sess-edit" data-id="${esc(s.id)}">
-        <span class="pl-top">${head(s)}<span class="pl-tx"><b>${esc(s.title || tr(SESSION_TYPES[s.type] || s.type || 'Økt'))}</b><small>${esc(tr('Logget'))} · ${s.minutes} min · RPE ${s.rpe}</small></span><span class="te-tag">${esc(tr('Endre'))}</span></span></button>`));
+        <span class="pl-top">${head(s)}<span class="pl-tx"><b>${esc(s.title || tr(SESSION_TYPES[s.type] || s.type || 'Økt'))}</b><small>${esc(tr('Logget'))} · ${s.minutes} min${s.rpe != null ? ` · ${esc(intWord(s.rpe))}` : ''}</small></span><span class="te-tag">${esc(tr('Endre'))}</span></span></button>`));
     return `<section class="card pl-card"><div class="pl-h"><b>${esc(tr('Planlagt i dag'))}</b><small>${esc(tr(todo.length ? 'Trykk når økta er gjort' : 'Alt planlagt er logget'))}</small></div>${rows.join('')}</section>`;
   }
 
@@ -852,6 +852,15 @@
     } catch (e) { toast(tr('Klarte ikke å lese bildet'), true); }
   }
 
+  // G4: belastningen for økta målt mot en vanlig økt for brukeren (snitt siste 28 dager), ikke som tallet RPE × min.
+  function sessLoadWord(load) {
+    if (!load) return tr('Velg hvor tungt det var');
+    const from = PC.addDays(today(), -28);
+    const ls = (state.sessions || []).filter((s) => s.date >= from && s.minutes && s.rpe).map((s) => PC.sessionLoad(s));
+    if (ls.length < 3) return tr('Teller med i belastningen din');
+    const r = load / (ls.reduce((a, b) => a + b, 0) / ls.length);
+    return tr(r < 0.7 ? 'Lettere enn en vanlig økt for deg' : r <= 1.3 ? 'Som en vanlig økt for deg' : 'Tyngre enn en vanlig økt for deg');
+  }
   function sessAskHtml(load) {
     const name = SESSION_TYPES[sessDraft.type] ? tr(SESSION_TYPES[sessDraft.type]) : sessDraft.type;
     const dt = sessDraft.date || today();
@@ -864,7 +873,7 @@
           <h3>${esc(tr('Hvor tungt var det?'))} ${sessDraft.rpe ? `<span class="muted" id="rpe-txt">${sessDraft.rpe} · ${esc(tr(RPE_TEXT[sessDraft.rpe]))}</span>` : ''}</h3>
           <div class="rpe10">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button type="button" data-action="sess-rpe" data-id="${n}" aria-pressed="${sessDraft.rpe === n}" style="--h:${120 - n * 12}">${n}</button>`).join('')}</div>
           <div class="rpe-ends"><span>${esc(tr('Veldig lett'))}</span><span>${esc(tr('Maks'))}</span></div>
-          <div class="lg-load"><span>${esc(tr('Belastning'))}</span><b id="load-prev">${load}</b><small>RPE × min</small></div>
+          <div class="lg-load"><span>${esc(tr('Belastning'))}</span><b id="load-prev">${esc(sessLoadWord(load))}</b></div>
         </section>
         ${sessShareHtml()}
         <button class="btn block lg-save" type="submit">${esc(tr('Lagre økt'))}</button>

@@ -5,6 +5,8 @@
     [8, 'Veldig hardt', 'Bare noen få ord'], [10, 'Maks', 'Du kan ikke prate'],
   ];
   const rpeWord = (n) => (n == null ? '' : n <= 3 ? 'Lett' : n <= 5 ? 'Rolig' : n <= 7 ? 'Hardt' : n <= 9 ? 'Veldig hardt' : 'Maks');
+  // G4: intensitet som ord på hovedflatene. RPE-tallet står bare i skjemaene og bak et trykk.
+  const intWord = (n) => (n == null || n === '' ? '' : tr(rpeWord(Number(n))));
   const FAM = {
     squat: ['squat', 'squatBar', 'frontSquat', 'goblet', 'lunge', 'splitSquat', 'bulgarian', 'stepUp'],
     hinge: ['hinge', 'rdl', 'hipThrust', 'singleLegRdl', 'sumoDl', 'nordic'],
@@ -134,7 +136,7 @@
   function ideaCard(x, i) {
     const n = x.exercises.filter((e) => !e.sec).length;
     return `<button type="button" class="icard t-${esc(x.sessionType)}${Idea.pick === i ? ' on' : ''}${Idea.pick >= 0 && Idea.pick !== i ? ' off' : ''}" data-action="idea-pick" data-id="${i}" style="--d:${i * 90}ms">
-      <span class="ic-top"><span class="ic-rpe"><b>${x.rpe}</b><small>RPE</small></span><span class="ic-tag">${esc(tr(x.tag))}</span></span>
+      <span class="ic-top"><span class="ic-rpe"><b>${esc(intWord(x.rpe))}</b></span><span class="ic-tag">${esc(tr(x.tag))}</span></span>
       <span class="ic-art"><svg viewBox="0 0 24 24" aria-hidden="true">${TRAIN_ICONS[trainIconKey(x, sportOf().kind)]}</svg></span>
       <span class="ic-name">${esc(x.title)}</span>
       <span class="ic-type">${esc(tr(SESSION_TYPES[x.sessionType] || ''))}</span>

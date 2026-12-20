@@ -133,7 +133,7 @@
       <small>${esc(tr('Registrert'))} ${esc(day(ill.from))}. ${esc(tr(ill.kind === 'kropp' ? 'Hvil til du har vært feberfri et døgn.' : 'Bare rolig aktivitet til du er frisk.'))}</small></span>
       <button type="button" class="pill" data-action="ns-well">${esc(tr('Frisk igjen'))}</button></div>` : '';
     const rows = c.slice(0, 4).map((x) => `<div class="ns-row"><span class="ns-ic" aria-hidden="true">${glyph(NS_WHY[x.why] || 'alert')}</span>
-      <span><b>${esc(x.title)} · ${esc(day(x.date))}</b><small>${esc(nsText(x))}${x.fromRpe != null ? ` · RPE ${x.fromRpe} → ${x.rpe}` : ''}${x.minutes && x.fromMinutes && x.minutes < x.fromMinutes ? ` · ${x.fromMinutes} → ${x.minutes} min` : ''}</small></span></div>`).join('');
+      <span><b>${esc(x.title)} · ${esc(day(x.date))}</b><small>${esc(nsText(x))}${x.fromRpe != null && intWord(x.fromRpe) !== intWord(x.rpe) ? ` · ${intWord(x.fromRpe)} → ${intWord(x.rpe)}` : ''}${x.minutes && x.fromMinutes && x.minutes < x.fromMinutes ? ` · ${x.fromMinutes} → ${x.minutes} min` : ''}</small></span></div>`).join('');
     const plan = c.length ? `<div class="ns-plan"><div class="ns-h"><b>${c.length} ${esc(tr(c.length === 1 ? 'planlagt økt passer ikke nå' : 'planlagte økter passer ikke nå'))}</b></div>${rows}
       ${c.length > 4 ? `<p class="tiny muted">+${c.length - 4} ${esc(tr('til'))}</p>` : ''}
       <button type="button" class="btn block" data-action="ns-fix">${esc(tr(c.length === 1 ? 'Juster økta' : 'Juster øktene'))}</button></div>` : '';
@@ -363,7 +363,7 @@
     const thisWeek = !Plan.athleteId && Plan.loadedKey === Plan.key();
     const planned = thisWeek ? Plan.items.filter((x) => x.date === d && x.kind === 'trening' && !x.done && !used.has(x.id)) : [];
     const sRows = sess.map((s) => row(`data-open-sheet="sess-edit" data-id="${esc(s.id)}"`, TYPE_GLYPH[s.type] || 'spark', s.title || tr(SESSION_TYPES[s.type] || s.type || 'Økt'),
-      `${s.minutes} min · RPE ${s.rpe}${s.rpe != null ? ' · ' + tr(rpeWord(s.rpe)) : ''}`, ''))
+      `${s.minutes} min${s.rpe != null ? ' · ' + intWord(s.rpe) : ''}`, ''))
       .concat(planned.map((x) => row(`data-open-sheet="plan-item" data-id="${esc(x.id)}"`, 'calendar', x.title || tr('Økt'), planMeta(x) || tr('Ikke gjennomført ennå'), 'Planlagt')));
     const foods = (state.foods || []).filter((x) => x.date === d);
     const meals = Object.keys(PC.MEALS).filter((m) => foods.some((x) => x.meal === m));
@@ -400,6 +400,16 @@
   }
 
   // Ukebelastning, 12 uker: siste uke (kort sikt) mot snittet av de fire siste (lang sikt).
+  // G4: belastningen som ord, målt mot brukerens eget vanlige nivå (siste 7 dager mot snittet av 4 uker).
+  function loadWordOf(r) {
+    if (r == null) return { t: '', say: '', cls: 'na' };
+    if (r < 0.8) return { t: 'Mye mindre enn vanlig', say: 'Du har trent mye mindre enn vanlig den siste uka.', cls: 'lo' };
+    if (r < 0.95) return { t: 'Litt mindre enn vanlig', say: 'Du har trent litt mindre enn vanlig den siste uka.', cls: 'ok' };
+    if (r <= 1.1) return { t: 'Som vanlig', say: 'Du har trent omtrent som vanlig den siste uka.', cls: 'ok' };
+    if (r <= 1.3) return { t: 'Litt mer enn vanlig', say: 'Du har trent litt mer enn vanlig den siste uka. Det er greit.', cls: 'ok' };
+    if (r <= 1.5) return { t: 'Mer enn vanlig', say: 'Du har trent en del mer enn vanlig. Pass på søvn og hvile.', cls: 'gul' };
+    return { t: 'Mye mer enn vanlig', say: 'Treningen har økt for raskt. Ta en lettere uke for å unngå skade.', cls: 'rod' };
+  }
   function loadCard(S, anim) {
     const F = S.form; const W = 320, H = 120, P = 6;
     const max = Math.max(1, ...F.weeks, F.chronicWeek || 0);
@@ -414,24 +424,28 @@
     const ph = phaseNow();
     const st = phaseStatus(ph, ratio);
     return `<section class="card loadcard${anim}">
-      <div class="row" style="align-items:flex-start"><div><h3 style="margin:0">Belastning</h3><div class="muted small">12 uker · RPE × minutter</div></div>
-        <span class="pill">${esc(S.load.zone)}</span></div>
+      <div class="row" style="align-items:flex-start"><div><h3 style="margin:0">${esc(tr('Belastning'))}</h3><div class="muted small">${esc(tr('Siste 12 uker'))}</div></div>
+        ${ratio != null ? `<span class="pill lw-${loadWordOf(ratio).cls}">${esc(tr(loadWordOf(ratio).t))}</span>` : ''}</div>
+      ${ratio != null ? `<p class="lc-say"><b>${esc(tr(loadWordOf(ratio).say))}</b></p>` : ''}
       <svg class="loadbars" viewBox="0 0 ${W} ${H}" aria-hidden="true">
         <defs><linearGradient id="lbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2cc5c0"></stop><stop offset="1" stop-color="#2cc5c0" stop-opacity=".45"></stop></linearGradient></defs>
         ${bars}
         ${F.chronicWeek ? `<line class="chron" x1="${P}" x2="${W - P}" y1="${cy.toFixed(1)}" y2="${cy.toFixed(1)}"></line>` : ''}
         <line class="base" x1="${P}" x2="${W - P}" y1="${H - 14}" y2="${H - 14}"></line>
       </svg>
-      <div class="lc-nums">
-        <div><div class="l">Kort sikt · 7 dager</div><div class="v"><b data-count="${F.acute7}">${fmt(F.acute7, 0)}</b></div></div>
-        <div><div class="l">Lang sikt · snitt per uke</div><div class="v"><b data-count="${F.chronicWeek}">${fmt(F.chronicWeek, 0)}</b></div></div>
-      </div>
-      ${pos == null ? '<p class="muted small" style="margin:8px 0 0">Forholdet mellom kort og lang sikt vises etter tre uker med økter.</p>' : `<div class="acwr">
+      <p class="muted tiny" style="margin:4px 0 0">${esc(tr('Hver stolpe er en uke. Streken er det vanlige nivået ditt.'))}</p>
+      ${pos == null ? `<p class="muted small" style="margin:8px 0 0">${esc(tr('Sammenligningen med vanlig nivå vises etter tre uker med økter.'))}</p>` : `<div class="acwr">
         <div class="acwr-band"><i class="z1"></i><i class="z2"></i><i class="z3"></i><i class="z4"></i></div>
         ${ph ? `<div class="acwr-target" style="left:${((ph.acwr[0] - 0.5) / 1.5 * 100).toFixed(1)}%;width:${((ph.acwr[1] - ph.acwr[0]) / 1.5 * 100).toFixed(1)}%"></div>` : ''}
-        <div class="acwr-mark" style="--p:${pos.toFixed(1)}%"><span>${Number(ratio).toLocaleString(LOC, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
-        <div class="acwr-l"><span>0,5</span><span>Forhold kort/lang sikt</span><span>2,0</span></div></div>`}
-      ${ph ? `<button type="button" class="lc-phase ${st ? st.cls : ''}" data-go="mer" data-sub="plan"><span><b>${esc(tr('Fase'))}: ${esc(tr(ph.short))}</b> · ${esc(tr('mål'))} ${fmt(ph.acwr[0])}–${fmt(ph.acwr[1])}${st ? `<small>${esc(tr(st.cls === 'ok' ? 'Innenfor målet for fasen' : st.cls === 'hi' ? 'Over målet for fasen. Vurder en lettere uke.' : 'Under målet for fasen'))}</small>` : ''}</span><span class="chev">›</span></button>`
+        <div class="acwr-mark" style="--p:${pos.toFixed(1)}%"><span>${esc(tr('Nå'))}</span></div>
+        <div class="acwr-l"><span>${esc(tr('Mindre'))}</span><span class="c">${esc(tr('Som vanlig'))}</span><span>${esc(tr('Mer'))}</span></div></div>`}
+      <details class="par-num"><summary>${esc(tr('Se tallene'))}</summary>
+        <div class="lc-nums">
+          <div><div class="l">${esc(tr('Siste 7 dager'))}</div><div class="v"><b>${fmt(F.acute7, 0)}</b></div></div>
+          <div><div class="l">${esc(tr('Vanlig uke (snitt 4 uker)'))}</div><div class="v"><b>${fmt(F.chronicWeek, 0)}</b></div></div>
+        </div>
+        <p class="muted small" style="margin:6px 0 0">${ratio != null ? `${esc(tr('Belastningsforhold'))}: <b>${Number(ratio).toLocaleString(LOC, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b>. ` : ''}${esc(tr('Belastning er minutter ganger hvor hardt økta kjentes (RPE 1–10). Forholdet er siste 7 dager delt på en vanlig uke. Rundt 0,8–1,3 er passe.'))}</p></details>
+      ${ph ? `<button type="button" class="lc-phase ${st ? st.cls : ''}" data-go="mer" data-sub="plan"><span><b>${esc(tr('Fase'))}: ${esc(tr(ph.short))}</b> · ${esc(tr(PC.loadTargetShort(ph.acwr)))}${st ? `<small>${esc(tr(st.cls === 'ok' ? 'Innenfor målet for fasen' : st.cls === 'hi' ? 'Over målet for fasen. Vurder en lettere uke.' : 'Under målet for fasen'))}</small>` : ''}</span><span class="chev">›</span></button>`
         : `<button type="button" class="lc-phase" data-go="mer" data-sub="plan"><span><b>${esc(tr('Velg treningsfase'))}</b><small>${esc(tr('Da får du et belastningsmål som passer perioden du er i.'))}</small></span><span class="chev">›</span></button>`}
     </section>`;
   }
@@ -543,8 +557,8 @@
       const tag = s.hr ? 'button' : 'div';
       return `<${tag} class="sess ty-${esc(s.type)}${s.hr ? ' tap' : ''}"${s.hr ? ` type="button" data-open-sheet="hr" data-id="${esc(s.id)}"` : ''}><div class="sess-b" style="--h:${Math.round(20 + 80 * l / max)}%"></div>
         <div class="sess-t">${esc(SESSION_TYPES[s.type] || s.type)}</div>
-        <div class="sess-s">${esc(shortDate(s.date))} · ${esc(s.minutes)} min · RPE ${esc(s.rpe)}${s.feel ? ` · ${FEEL_FACE[s.feel]} ${s.feel}/5` : ''}${s.hr ? ` · ${glyph('heart', 'inl hr')} ${esc(s.hr.avg)}` : ''}</div>
-        <div class="sess-l">${fmt(l, 0)}</div></${tag}>`;
+        <div class="sess-s">${esc(shortDate(s.date))} · ${esc(s.minutes)} min${s.rpe != null ? ` · ${esc(intWord(s.rpe))}` : ''}${s.feel ? ` · ${FEEL_FACE[s.feel]} ${s.feel}/5` : ''}${s.hr ? ` · ${glyph('heart', 'inl hr')} ${esc(s.hr.avg)}` : ''}</div>
+        </${tag}>`;
     }).join('')}</div>`;
   }
 
@@ -689,7 +703,7 @@
     if (!l) return [];
     const out = [];
     if (l.change) out.push(`${l.change > 0 ? '+' : '−'}${Math.abs(l.change)} % belastning`);
-    if (l.maxRpe) out.push(`maks RPE ${l.maxRpe}`);
+    if (l.maxRpe) out.push(`${tr('maks intensitet')}: ${intWord(l.maxRpe).toLowerCase()}`);
     if (l.maxSessions != null) out.push(`maks ${l.maxSessions} ${l.maxSessions === 1 ? 'økt' : 'økter'} i uken`);
     if (l.restDays) out.push(`${l.restDays} ${l.restDays === 1 ? 'hviledag' : 'hviledager'}`);
     return out;
