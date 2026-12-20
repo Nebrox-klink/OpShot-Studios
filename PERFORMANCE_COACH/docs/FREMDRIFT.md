@@ -2,6 +2,7 @@
 
 Les dette først i en ny økt. Nyeste øverst.
 
+- v191 Forelder: barnesiden viser Neste uke i stedet for Denne uka på søndager.
 - v190 S7 Forelder: eget valg ved registrering (Hjem og Mer, ingen oppstart), Hjem viser barna med status i dag og hvorfor, barnesiden med Denne uka og hendelser, tallene bak Se tallene, bytte til egen trening i Mer.
 - v189 #36 Kartlegging i planleggingen: tidligere skader og svake områder fra kartleggingen gir 10 min forebygging også når uka følger planen (falt bort med S3). weekStructure gir prehabByPlan (planId → områder) uten å endre planens tekst; Plan viser «Forebygging etterpå» på økta og rådene i arket, Ukestruktur har kortet «Forebygging denne uka» (to økter per område) og rådene i dagsvisningen, treneren ser det samme. Uten valgte områder: kort som åpner valget. Nytt skjold-symbol.
 - v188 S6 godkjent: treneren ser utøverens ukestruktur («Plan | Ukestruktur» hos valgt utøver). Ny rute GET /api/athletes/:id/week?mon= regner weekStructure på serveren med utøverens normale uke, kalender og plan. Bare lesing; dagen åpnes med trykk.

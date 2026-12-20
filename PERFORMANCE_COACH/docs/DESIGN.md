@@ -308,7 +308,7 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
   Syk, Forkjølet, Mye vondt i dag, Hviledag, Trener rundt en skade, Roligere enn planlagt, Litt sliten, Ikke sjekket
   inn, Klar for trening, Fridag. Feltet heter `today` i listen, så det ikke krasjer med lenkens egen `status`.
 - **Barnesiden:** status og hvorfor øverst, så «Denne uka» (dagstripe med harde og rolige økter, antall, dager uten
-  planlagt økt, hendelser de neste 14 dagene), så belastning med ord. Tallene ligger bak «Se tallene». Innholdet i
+  planlagt økt, hendelser de neste 14 dagene; på søndager «Neste uke»), så belastning med ord. Tallene ligger bak «Se tallene». Innholdet i
   øktene, notater, vekt, syklus, meldinger og hva som er spist er fortsatt private.
 - **Testet i nettleseren:** forelder registrert som Forelder (ingen oppstart, to faner), ett barn syk med feber (rød,
   «Syk»), ett klar med plan og regionsmesterskap (grønn, «Klar for trening», hendelsen som merke), barnesiden for

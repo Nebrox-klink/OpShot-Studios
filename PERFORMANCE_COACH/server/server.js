@@ -406,14 +406,16 @@ function parentStatusOf(S, state, plans, today, last) {
 }
 function parentWeekOf(plans, today) {
   const d0 = new Date(today + 'T12:00:00');
-  const mon = PC.addDays(today, -((d0.getDay() + 6) % 7));
+  // Søndag: uka er nesten over, så forelderen ser uka som kommer.
+  const next = d0.getDay() === 0;
+  const mon = next ? PC.addDays(today, 1) : PC.addDays(today, -((d0.getDay() + 6) % 7));
   const days = [];
   for (let i = 0; i < 7; i++) {
     const d = PC.addDays(mon, i);
     const tr = plans.filter((x) => x.date === d && x.kind === 'trening');
     days.push({ date: d, n: tr.length, hard: tr.some((x) => Number(x.rpe) >= 7), done: tr.filter((x) => x.done && !x.missed).length });
   }
-  return { monday: mon, days, sessions: days.reduce((a, d) => a + d.n, 0), hard: days.filter((d) => d.hard).length, rest: days.filter((d) => !d.n).length };
+  return { monday: mon, next, days, sessions: days.reduce((a, d) => a + d.n, 0), hard: days.filter((d) => d.hard).length, rest: days.filter((d) => !d.n).length };
 }
 
 // Kartleggingen fra første innlogging, vurdert per område. Treneren ser vurderingen og enkeltsvarene som bør tas opp.

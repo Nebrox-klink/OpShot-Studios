@@ -178,7 +178,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '190'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '191'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -6140,8 +6140,8 @@
         const strip = v.week.days.map((d) => `<span class="pw-d${d.date === t ? ' now' : ''}${d.date < t ? ' past' : ''}"><small>${esc(new Date(d.date + 'T12:00:00').toLocaleDateString(LOC, { weekday: 'short' }).replace('.', ''))}</small>
           <i class="${d.n ? (d.hard ? 'hard' : 'on') : ''}${d.n && d.done >= d.n ? ' done' : ''}">${d.n > 1 ? d.n : ''}</i></span>`).join('');
         const ev = v.events || [];
-        return `<h2>${esc(tr('Denne uka'))}</h2><section class="card par-week"><div class="pw-strip">${strip}</div>
-          <p class="small" style="margin:10px 0 0">${v.week.sessions ? `${v.week.sessions} ${esc(tr(v.week.sessions === 1 ? 'økt i planen' : 'økter i planen'))}${v.week.hard ? `, ${v.week.hard} ${esc(tr(v.week.hard === 1 ? 'hard dag' : 'harde dager'))}` : ''}, ${v.week.rest} ${esc(tr(v.week.rest === 1 ? 'dag uten planlagt økt' : 'dager uten planlagt økt'))}.` : esc(tr('Ingen økter i planen denne uka.'))}</p>
+        return `<h2>${esc(tr(v.week.next ? 'Neste uke' : 'Denne uka'))}</h2><section class="card par-week"><div class="pw-strip">${strip}</div>
+          <p class="small" style="margin:10px 0 0">${v.week.sessions ? `${v.week.sessions} ${esc(tr(v.week.sessions === 1 ? 'økt i planen' : 'økter i planen'))}${v.week.hard ? `, ${v.week.hard} ${esc(tr(v.week.hard === 1 ? 'hard dag' : 'harde dager'))}` : ''}, ${v.week.rest} ${esc(tr(v.week.rest === 1 ? 'dag uten planlagt økt' : 'dager uten planlagt økt'))}.` : esc(tr(v.week.next ? 'Ingen økter i planen neste uke.' : 'Ingen økter i planen denne uka.'))}</p>
           ${v.week.sessions ? '' : '<!--'}<p class="muted tiny" style="margin:4px 0 0"><span class="par-key hard"></span> ${esc(tr('hard'))} <span class="par-key on"></span> ${esc(tr('rolig eller middels'))} <span class="par-key done"></span> ${esc(tr('gjennomført'))}</p>${v.week.sessions ? '' : '-->'}
           ${ev.length ? `<div class="list pw-ev">${ev.map((e) => `<div class="item"><span class="pw-ev-ic">${glyph(e.kind === 'reise' ? 'plane' : e.kind === 'hendelse' ? 'party' : 'star')}</span><div style="flex:1;min-width:0"><div class="t">${esc(evLabel(e))}</div><div class="s">${esc(evWhenTxt(e))}${e.end ? ` – ${esc(shortDate(e.end))}` : ''}</div></div></div>`).join('')}</div>` : ''}</section>`; })() : ''}
       ${v.food.low40 ? `<section class="card par-alert"><div class="par-h"><span class="par-ic warn">${glyph('food')}</span><div><b>${esc(tr('Har spist lite i dag'))}</b>
