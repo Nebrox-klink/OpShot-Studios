@@ -6,7 +6,7 @@ Styrende dokument for hvordan appen skal fungere for brukeren. Bygger på metode
 Prinsippet: koden viser hva appen gjør i dag. Dette dokumentet sier hva brukeren skal få til, og hvordan appen
 skal støtte det. Ingen av dem godtas ukritisk som fasit for den andre.
 
-Status: **utkast 1, 18. des. 2026.** S1–S6 (v182–v188) er godkjent. S7 er levert i v190 og venter på godkjenning. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
+Status: **utkast 1, 18. des. 2026.** S1–S7 (v182–v190) er godkjent. Bygger på en gjennomgang av v181 i iPhone-størrelse med demodata
 (fanene Hjem, Plan, Logg, Oppfølging og Mer). Ingenting her er godtatt før brukeren har sagt ja.
 
 ---
@@ -294,7 +294,7 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
 - **Testet i nettleseren (v188):** syk utøver uten normal uke: «Viser planen», merket om manglende normal uke,
   økta i dag som Rolig etter justeringen, og dagsvisningen åpnes.
 
-### 7.7 S7 Forelder: levert i v190, venter på godkjenning
+### 7.7 S7 Forelder: levert i v190, godkjent
 
 - **Funn før S7:** en forelder måtte registrere seg som utøver, gå gjennom oppstart og kartlegging, og finne
   barna under Mer → Foreldre. Barnesiden startet med dagsformtallet og belastningsforholdet, som en forelder ikke
