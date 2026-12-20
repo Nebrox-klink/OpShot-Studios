@@ -172,7 +172,7 @@ function questionsForDay(dayNumber) {
   const n = QUESTIONS.length;
   const cycleLen = Math.floor(n / per);
   const cycle = Math.floor(dayNumber / cycleLen);
-  const rnd = mulberry(3000 + cycle);
+  const rnd = mulberry(4300 + cycle);
   const order = QUESTIONS.map((_, i) => i);
   for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   const start = (dayNumber % cycleLen) * per;

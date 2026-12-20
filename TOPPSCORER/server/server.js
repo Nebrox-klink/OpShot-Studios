@@ -70,7 +70,7 @@ async function wikiLookup(q, text) {
   } catch (e) { /* prøv igjen senere */ }
   return null;
 }
-const EPOCH = '3'; // øk for å nullstille alle dager og poeng
+const EPOCH = '4'; // øk for å nullstille alle dager og poeng
 let state = { days: {} };
 try { state = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch (e) { /* ny start */ }
 if (state.epoch !== EPOCH) { state = { days: {}, epoch: EPOCH }; }
