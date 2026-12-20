@@ -174,7 +174,7 @@
       v.className = 'verdict' + (item.tier >= 5 ? ' top' : '') + (item.tier <= 2 ? ' bad' : '');
       v.innerHTML = '<b>' + (item.valid ? LABEL[item.tier] : (empty ? 'Tiden gikk ut' : 'Over mål!')) + '</b><span>+' + item.points + '</span>';
       v.hidden = false;
-      setTimeout(function () { showPanel(item, r, text); }, reduce ? 0 : 500);
+      FC.afterClip(function () { setTimeout(function () { showPanel(item, r, text); }, reduce ? 0 : 400); });
     }
     setTimeout(go, reduce ? 0 : 380); // la tastaturet gå ned først
   }

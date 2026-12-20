@@ -9,8 +9,8 @@
         { id: 't1b', hit: 2.3, note: 'Keeperen tipper ballen utenfor stolpen' }],
     2: [{ id: 't2', hit: 1.9, note: 'I vinkelen og ut igjen' }],
     3: [{ id: 't3', hit: 2.45, note: 'Muren hopper, ballen går over og inn' }],
-    4: [{ id: 't4', hit: 2.55, note: 'Keeperen strekker seg forgjeves' }],
-    5: [{ id: 't5', hit: 2.65, note: 'Skrudd inn i krysset' }],
+    4: [{ id: 't5', hit: 2.65, note: 'Keeperen strekker seg forgjeves' }],
+    5: [{ id: 't4', hit: 2.55, note: 'Skrudd inn i krysset' }],
     6: [{ id: 't6', hit: 2.5, note: 'Kameraet følger ballen helt inn i nettet' }]
   };
   var POSTER = BASE + 'poster.jpg';
@@ -101,11 +101,20 @@
     var p = v.play(); if (p && p.catch) p.catch(function () {});
     return v;
   }
+  // Kall fn når klippet som spilles er ferdig (eller straks hvis ingen spilles).
+  function afterClip(fn) {
+    var v = active;
+    if (!v || v.ended || v.paused || !wrap || wrap.hidden) { fn(); return; }
+    var done = false, t;
+    var go = function () { if (done) return; done = true; clearTimeout(t); v.removeEventListener('ended', go); fn(); };
+    v.addEventListener('ended', go);
+    t = setTimeout(go, Math.max(0, ((v.duration || 3.1) - v.currentTime) * 1000) + 1500);
+  }
   function setSound(on) {
     sound = !!on;
     try { localStorage.setItem('frispark.sound', sound ? '1' : '0'); } catch (e) {}
     if (active) active.muted = !sound;
   }
 
-  root.FrisparkClips = { CLIPS: CLIPS, mount: mount, idle: idle, play: play, intro: intro, setSound: setSound, sound: function () { return sound; } };
+  root.FrisparkClips = { CLIPS: CLIPS, mount: mount, idle: idle, play: play, intro: intro, afterClip: afterClip, setSound: setSound, sound: function () { return sound; } };
 })(window);
