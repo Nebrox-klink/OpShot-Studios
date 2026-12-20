@@ -5,7 +5,7 @@
     { at: 0, name: 'Grusbanen' }, { at: 100, name: 'Bydelsserien' }, { at: 250, name: 'Eliteserien' },
     { at: 450, name: 'Premier League' }, { at: 700, name: 'Champions League' }, { at: 1000, name: 'VM-finalen' }
   ];
-  var PIPC = ['', '#7A8A82', '#A5B1BD', '#6FCF97', '#2ECC71', '#F5C518', '#FFB000'];
+  var PIPC = ['', '#6f6a76', '#8a8590', '#4dabf7', '#51cf66', '#ffd43b', '#f26a2e'];
   var LABEL = ['', 'Redning!', 'Stang ut!', 'Mål!', 'Mål!', 'Mål!', 'Mål!'];
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (id) { return document.getElementById(id); };
@@ -29,57 +29,54 @@
   var G = {};
   function geom(W, H) {
     G = { W: W, H: H, gl: H * 0.44, gx0: W * 0.27, gx1: W * 0.73, gtop: H * 0.21, r0: Math.max(7, Math.min(W, H) * 0.034),
-      sx: W * 0.5, sy: H * 0.90, kx: W * 0.5, k: H * 0.125, st: H * 0.0021 };
+      sx: W * 0.5, sy: H * 0.915, kx: W * 0.5, k: H * 0.125, st: H * 0.0021 };
   }
   function lcg(seed) { var s = seed; return function () { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; }; }
-  function person(kit, shorts, skin, hair, back) {
-    return '<circle cx="0" cy="-92" r="8" fill="' + skin + '"/><path d="M-8-93a8 8 0 0 1 16 0z" fill="' + hair + '"/>' +
-      '<rect x="-12" y="-82" width="24" height="38" rx="7" fill="' + kit + '"/>' +
-      '<rect x="-17" y="-80" width="6" height="26" rx="3" fill="' + kit + '"/><rect x="11" y="-80" width="6" height="26" rx="3" fill="' + kit + '"/>' +
-      '<rect x="-12" y="-47" width="24" height="9" rx="3" fill="' + shorts + '"/>' +
-      '<rect x="-10" y="-40" width="8" height="40" rx="3" fill="' + skin + '"/>' +
-      '<rect x="2" y="-40" width="8" height="40" rx="3" fill="' + skin + '"/>' +
-      '<rect x="-10" y="-7" width="8" height="7" fill="#17231C"/><rect x="2" y="-7" width="8" height="7" fill="#17231C"/>';
+  function person(kit, shorts, skin, hair) {
+    return '<ellipse cx="0" cy="-92" rx="7.5" ry="8.5" fill="' + skin + '"/><path d="M-8-94a8 8 0 0 1 16 0c-3-3-12-3-16 0z" fill="' + hair + '"/>' +
+      '<path d="M-13-82q13-6 26 0l2 30h-30z" fill="' + kit + '"/>' +
+      '<path d="M-13-82l-6 26 4 1 7-19zM13-82l6 26-4 1-7-19z" fill="' + kit + '"/>' +
+      '<path d="M-14-52h28l1 9h-30z" fill="' + shorts + '"/>' +
+      '<path d="M-14-43h13l-1 43h-9zM1-43h13l-3 43h-9z" fill="' + skin + '"/>' +
+      '<path d="M-11-8h9v8h-12zM2-8h9l3 8H1z" fill="#0e0d10"/>';
   }
   function buildScene(W, H) {
     geom(W, H);
-    var r = lcg(7), s = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">';
-    s += '<defs><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A1226"/><stop offset="1" stop-color="#1B2748"/></linearGradient></defs>';
+    var r = lcg(11), s = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">';
+    s += '<defs><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0a0f"/><stop offset="1" stop-color="#1c1b24"/></linearGradient>' +
+      '<radialGradient id="gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="gp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>';
     s += '<rect width="' + W + '" height="' + H * 0.31 + '" fill="url(#gs)"/>';
-    var pal = ['#E5533D', '#F4F1E8', '#F5C518', '#3C6FD6', '#C9D3CD', '#2ECC71'];
-    for (var i = 0; i < 260; i++) s += '<circle cx="' + (r() * W).toFixed(0) + '" cy="' + (r() * H * 0.30).toFixed(0) + '" r="' + (1.4 + r() * 1.6).toFixed(1) + '" fill="' + pal[Math.floor(r() * pal.length)] + '" opacity="' + (0.55 + r() * 0.4).toFixed(2) + '"/>';
-    var adC = ['#F5C518', '#E5533D', '#F4F1E8', '#3C6FD6'];
-    for (var a = 0; a < 6; a++) s += '<rect x="' + (a * W / 6) + '" y="' + H * 0.30 + '" width="' + (W / 6 + 1) + '" height="' + H * 0.045 + '" fill="' + adC[a % 4] + '" opacity=".92"/>';
-    var y0 = H * 0.345, n = 10;
+    for (var i = 0; i < 420; i++) s += '<circle cx="' + (r() * W).toFixed(0) + '" cy="' + (4 + r() * H * 0.28).toFixed(0) + '" r="' + (0.7 + r() * 1.1).toFixed(1) + '" fill="' + (r() > .85 ? '#f26a2e' : '#f4f2f0') + '" opacity="' + (0.06 + r() * 0.2).toFixed(2) + '"/>';
+    s += '<ellipse cx="' + W * .12 + '" cy="' + H * .02 + '" rx="' + W * .22 + '" ry="' + H * .12 + '" fill="url(#gl)" opacity=".5"/><ellipse cx="' + W * .88 + '" cy="' + H * .02 + '" rx="' + W * .22 + '" ry="' + H * .12 + '" fill="url(#gl)" opacity=".5"/>';
+    s += '<rect y="' + H * 0.30 + '" width="' + W + '" height="' + H * 0.042 + '" fill="#17161a"/><rect y="' + H * 0.30 + '" width="' + W + '" height="2" fill="#f26a2e"/>';
+    var fs = Math.max(8, Math.min(H * 0.022, W * 0.03));
+    for (var a = 0; a < 3; a++) s += '<text x="' + (W * (a * .34 + .06)) + '" y="' + (H * 0.30 + H * 0.028) + '" fill="#f4f2f0" opacity=".7" font-family="Inter Tight,Inter,sans-serif" font-weight="800" font-size="' + fs.toFixed(1) + '" letter-spacing="1.5">TOPPSCORER</text>';
+    var y0 = H * 0.342, n = 10;
     for (var b = 0; b < n; b++) {
       var ya = y0 + (H - y0) * Math.pow(b / n, 1.5), yb = y0 + (H - y0) * Math.pow((b + 1) / n, 1.5);
-      s += '<rect x="0" y="' + ya.toFixed(1) + '" width="' + W + '" height="' + (yb - ya + 1).toFixed(1) + '" fill="' + (b % 2 ? '#2C7A42' : '#276F3B') + '"/>';
+      s += '<rect x="0" y="' + ya.toFixed(1) + '" width="' + W + '" height="' + (yb - ya + 1).toFixed(1) + '" fill="' + (b % 2 ? '#1c4a35' : '#184230') + '"/>';
     }
-    var L = '#F4F1E8';
-    s += '<g stroke="' + L + '" stroke-width="2" fill="none" opacity=".75"><path d="M0 ' + G.gl + 'H' + W + '"/><path d="M' + W * .2 + ' ' + G.gl + 'L' + W * .1 + ' ' + H * .62 + 'H' + W * .9 + 'L' + W * .8 + ' ' + G.gl + '"/><path d="M' + W * .04 + ' ' + G.gl + 'L-' + W * .1 + ' ' + H * .84 + 'M' + W * .96 + ' ' + G.gl + 'L' + W * 1.1 + ' ' + H * .84 + '"/></g>';
-    // mål med nett
-    s += '<g opacity=".28" stroke="#fff" stroke-width="1">';
-    for (var x = G.gx0; x <= G.gx1; x += W * 0.024) s += '<path d="M' + x.toFixed(1) + ' ' + G.gtop + 'V' + G.gl + '"/>';
-    for (var y = G.gtop; y <= G.gl; y += H * 0.03) s += '<path d="M' + G.gx0 + ' ' + y.toFixed(1) + 'H' + G.gx1 + '"/>';
-    s += '</g><rect id="netflash" x="' + G.gx0 + '" y="' + G.gtop + '" width="' + (G.gx1 - G.gx0) + '" height="' + (G.gl - G.gtop) + '" fill="#fff" opacity="0"/>';
-    s += '<path d="M' + G.gx0 + ' ' + G.gl + 'V' + G.gtop + 'H' + G.gx1 + 'V' + G.gl + '" stroke="#fff" stroke-width="4" fill="none" stroke-linejoin="round"/>';
-    // keeper
-    var kk = G.k / 100;
-    s += '<g id="keeper" transform="translate(' + G.kx + ' ' + (G.gl - 2) + ') scale(' + kk + ')"><g id="kbody">' + person('#F5C518', '#1B2748', '#E8B891', '#2B1B10') + '<rect x="-24" y="-82" width="10" height="6" rx="3" fill="#F5C518" transform="rotate(-25 -20 -80)"/><rect x="14" y="-82" width="10" height="6" rx="3" fill="#F5C518" transform="rotate(25 20 -80)"/></g></g>';
-    // mur
-    var wx = [.37, .46, .54, .63];
-    wx.forEach(function (f) { s += '<g transform="translate(' + (W * f) + ' ' + (H * .60) + ') scale(' + (H * .00085) + ')">' + person('#F4F1E8', '#F4F1E8', '#D9A07E', '#3A2A1C') + '</g>'; });
-    // skytter
-    s += '<g id="striker" transform="translate(' + (W * .40) + ' ' + (H * .965) + ') scale(' + (H * .0022) + ')">' +
-      '<rect x="-10" y="-40" width="8" height="40" rx="3" fill="#D9A07E"/><rect x="-10" y="-7" width="8" height="7" fill="#17231C"/>' +
-      '<g id="kickleg" transform="rotate(0 6 -42)"><rect x="2" y="-40" width="8" height="40" rx="3" fill="#D9A07E"/><rect x="2" y="-7" width="8" height="7" fill="#17231C"/></g>' +
-      '<rect x="-13" y="-48" width="26" height="10" rx="3" fill="#F4F1E8"/>' +
-      '<rect x="-14" y="-86" width="28" height="40" rx="8" fill="#E5533D"/><rect x="-14" y="-72" width="28" height="4" fill="#F4F1E8"/>' +
-      '<rect x="-20" y="-84" width="7" height="28" rx="3" fill="#E5533D"/><rect x="13" y="-84" width="7" height="28" rx="3" fill="#E5533D"/>' +
-      '<circle cx="0" cy="-95" r="9" fill="#D9A07E"/><path d="M-9-96a9 9 0 0 1 18 0z" fill="#2B1B10"/></g>';
+    s += '<rect y="' + y0 + '" width="' + W + '" height="' + (H - y0) + '" fill="url(#gp)"/>';
+    var L = '#f4f2f0';
+    s += '<g stroke="' + L + '" stroke-width="1.6" fill="none" opacity=".6"><path d="M0 ' + G.gl + 'H' + W + '"/><path d="M' + W * .2 + ' ' + G.gl + 'L' + W * .1 + ' ' + H * .64 + 'H' + W * .9 + 'L' + W * .8 + ' ' + G.gl + '"/><path d="M' + W * .04 + ' ' + G.gl + 'L-' + W * .1 + ' ' + H * .86 + 'M' + W * .96 + ' ' + G.gl + 'L' + W * 1.1 + ' ' + H * .86 + '"/><path d="M' + W * .36 + ' ' + H * .64 + 'Q' + W * .5 + ' ' + H * .73 + ' ' + W * .64 + ' ' + H * .64 + '"/></g>';
+    s += '<circle cx="' + W * .5 + '" cy="' + H * .535 + '" r="2.2" fill="' + L + '" opacity=".7"/>';
+    s += '<g opacity=".2" stroke="#fff" stroke-width=".8">';
+    for (var x = G.gx0; x <= G.gx1; x += W * 0.02) s += '<path d="M' + x.toFixed(1) + ' ' + G.gtop + 'V' + G.gl + '"/>';
+    for (var y = G.gtop; y <= G.gl; y += H * 0.025) s += '<path d="M' + G.gx0 + ' ' + y.toFixed(1) + 'H' + G.gx1 + '"/>';
+    s += '</g><rect id="netflash" x="' + G.gx0 + '" y="' + G.gtop + '" width="' + (G.gx1 - G.gx0) + '" height="' + (G.gl - G.gtop) + '" fill="#f26a2e" opacity="0"/>';
+    s += '<path d="M' + G.gx0 + ' ' + G.gl + 'V' + G.gtop + 'H' + G.gx1 + 'V' + G.gl + '" stroke="#f4f2f0" stroke-width="3.5" fill="none" stroke-linejoin="round"/>';
+    s += '<g id="keeper" transform="translate(' + G.kx + ' ' + (G.gl - 2) + ') scale(' + G.k / 100 + ')"><g id="kbody">' + person('#ffd43b', '#17161a', '#d9a07e', '#2a1d14') + '</g></g>';
+    [.35, .445, .555, .65].forEach(function (f) { s += '<g transform="translate(' + (W * f) + ' ' + (H * .70) + ') scale(' + (H * .00105) + ')">' + person('#cfcad4', '#2a2830', '#c99373', '#2a1d14') + '</g>'; });
+    s += '<g id="striker" transform="translate(' + (W * .40) + ' ' + (H * .975) + ') scale(' + (H * .0023) + ')">' +
+      '<path d="M-10-43h9l-1 43h-9z" fill="#c99373"/><path d="M-11-8h9v8h-12z" fill="#0e0d10"/>' +
+      '<g id="kickleg" transform="rotate(0 6 -42)"><path d="M1-43h9l1 43h-9z" fill="#c99373"/><path d="M1-8h9l3 8H0z" fill="#0e0d10"/></g>' +
+      '<path d="M-14-52h28l1 10h-30z" fill="#17161a"/>' +
+      '<path d="M-14-86q14-6 28 0l1 34h-30z" fill="#f26a2e"/><path d="M-14-86l-7 30 5 1 8-20zM14-86l7 30-5 1-8-20z" fill="#f26a2e"/>' +
+      '<ellipse cx="0" cy="-96" rx="8.5" ry="9.5" fill="#c99373"/><path d="M-9-98a9 9 0 0 1 18 0c-3-4-15-4-18 0z" fill="#2a1d14"/></g>';
     s += '<path id="trail" d="" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0"/>';
-    s += '<ellipse id="bshadow" cx="' + G.sx + '" cy="' + (G.sy + G.r0 * .9) + '" rx="' + G.r0 * .9 + '" ry="' + G.r0 * .3 + '" fill="#000" opacity=".3"/>';
-    s += '<g id="ball" transform="translate(' + G.sx + ' ' + G.sy + ')"><circle r="' + G.r0 + '" fill="#fff" stroke="#17231C" stroke-width="1.5"/><path d="M0-' + G.r0 * .45 + 'l' + G.r0 * .4 + ' ' + G.r0 * .3 + '-' + G.r0 * .15 + ' ' + G.r0 * .5 + 'h-' + G.r0 * .5 + 'l-' + G.r0 * .15 + '-' + G.r0 * .5 + 'z" fill="#17231C"/></g>';
+    s += '<ellipse id="bshadow" cx="' + G.sx + '" cy="' + (G.sy + G.r0 * .9) + '" rx="' + G.r0 * .9 + '" ry="' + G.r0 * .3 + '" fill="#000" opacity=".4"/>';
+    s += '<g id="ball" transform="translate(' + G.sx + ' ' + G.sy + ')"><circle r="' + G.r0 + '" fill="#f4f2f0"/><path d="M0-' + G.r0 * .5 + 'l' + G.r0 * .45 + ' ' + G.r0 * .33 + '-' + G.r0 * .17 + ' ' + G.r0 * .55 + 'h-' + G.r0 * .56 + 'l-' + G.r0 * .17 + '-' + G.r0 * .55 + 'z" fill="#17161a"/></g>';
     return s + '</svg>';
   }
   function drawStatic() {
@@ -113,8 +110,8 @@
       2: { T: P(.27, .30), C: P(.30, .52), dur: 1000, keeper: { dx: .10, rot: 62, dy: 0 }, after: { T: P(.13, .53), C: P(.18, .36), dur: 600 } },
       3: { T: P(.64, .35), C: P(.56, .46), dur: 1100, keeper: { dx: -.10, rot: -62, dy: 0 }, into: P(.65, .385) },
       4: { T: P(.315, .405), C: P(.42, .62), dur: 760, keeper: { dx: -.13, rot: -78, dy: .01 }, into: P(.31, .425) },
-      5: { T: P(.715, .225), C: P(.14, .50), dur: 1350, keeper: { dx: .15, rot: 68, dy: -.05 }, trail: '#F5C518', into: P(.72, .24) },
-      6: { T: P(.285, .225), C: P(.90, .50), dur: 1450, keeper: { dx: -.14, rot: -68, dy: -.05 }, trail: '#FFB000', rabona: true, into: P(.28, .24) }
+      5: { T: P(.715, .225), C: P(.14, .50), dur: 1350, keeper: { dx: .15, rot: 68, dy: -.05 }, trail: '#ffd43b', into: P(.72, .24) },
+      6: { T: P(.285, .225), C: P(.90, .50), dur: 1450, keeper: { dx: -.14, rot: -68, dy: -.05 }, trail: '#f26a2e', rabona: true, into: P(.28, .24) }
     }[tier];
     pl.S = S; return pl;
   }
@@ -125,7 +122,7 @@
     if (pl.trail) { trail.setAttribute('stroke', pl.trail); trail.setAttribute('opacity', '.8'); } else trail.setAttribute('opacity', '0');
     var sk = G.st;
     // skudd
-    run(260, function (t) { kick.setAttribute('transform', 'rotate(' + ((pl.rabona ? 55 : -38) * ease(t)) + ' 6 -42)'); if (pl.rabona) str.setAttribute('transform', 'translate(' + G.W * .40 + ' ' + G.H * .965 + ') scale(' + sk + ') rotate(' + (-10 * ease(t)) + ')'); }, function () {
+    run(260, function (t) { kick.setAttribute('transform', 'rotate(' + ((pl.rabona ? 55 : -38) * ease(t)) + ' 6 -42)'); if (pl.rabona) str.setAttribute('transform', 'translate(' + G.W * .40 + ' ' + G.H * .975 + ') scale(' + sk + ') rotate(' + (-10 * ease(t)) + ')'); }, function () {
       run(pl.dur, function (t) {
         var p = bez(pl.S, pl.C, pl.T, ease(t) * .35 + t * .65);
         var rr = G.r0 + (r1 - G.r0) * t;
@@ -167,7 +164,8 @@
       var rec = dayRec();
       answers = rec.answers; idx = answers.length;
       total = answers.reduce(function (s, a) { return s + a.points; }, 0);
-      $('introDay').textContent = 'Dag ' + d.day + '. Fem nye skudd i dag.';
+      $('introNo').textContent = d.day;
+      drawIntro();
       var t = '';
       d.tiers.forEach(function (x) { t += '<div class="trow"><span>' + x.name + '<small>' + x.shot + '</small></span><b>+' + x.points + '</b></div>'; });
       $('introTiers').innerHTML = t;
@@ -175,7 +173,9 @@
       else if (idx > 0) { $('intro').hidden = true; enterGame(); }
     }).catch(function () { $('introDay').textContent = 'Fikk ikke kontakt med serveren. Prøv igjen.'; });
   }
+  function drawIntro() { var el = $('introScene'); el.innerHTML = buildScene(Math.max(el.clientWidth, 300), Math.max(el.clientHeight, 500)); }
   function enterGame() {
+    $('introScene').innerHTML = '';
     ['hud', 'qcard', 'stage', 'dock'].forEach(function (id) { $(id).hidden = false; });
     lastW = 0; lastH = 0;
     drawStatic();

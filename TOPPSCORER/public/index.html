@@ -4,11 +4,10 @@
 <meta charset="utf-8">
 <title>Toppscorer: daglig fotballquiz</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Fem fotballspørsmål hver dag. Jo sjeldnere svar, jo bedre skudd og flere poeng.">
-<meta name="theme-color" content="#07130E">
+<meta name="description" content="Fem frispark hver dag. Jo sjeldnere svar, jo bedre skudd og flere poeng.">
+<meta name="theme-color" content="#0e0d10">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;600;700;800&display=swap">
+<link rel="preload" href="fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -23,7 +22,7 @@
     <h1 id="qtext"></h1>
     <p id="qhint"></p>
     <div class="timer"><div class="bar"><i id="bar"></i></div><span id="secs">25</span></div>
-    <p id="tmsg" class="tmsg">Klokka starter straks</p>
+    <p id="tmsg" class="tmsg">Klokka starter når du begynner å skrive</p>
   </section>
 
   <div id="stage" class="stage" hidden>
@@ -37,18 +36,18 @@
     <button id="go" type="submit" disabled>Skyt</button>
   </form>
 
-  <section id="intro" class="screen">
-    <div class="logo" aria-hidden="true"><svg viewBox="0 0 64 64" width="72" height="72"><circle cx="32" cy="32" r="28" fill="#F4F1E8" stroke="#F5C518" stroke-width="3"/><path d="M32 18l10 7-4 12H26l-4-12z" fill="#07130E"/><path d="M32 18V8M42 25l10-4M38 37l7 9M26 37l-7 9M22 25l-10-4" stroke="#07130E" stroke-width="3" fill="none"/></svg></div>
-    <h2>Toppscorer</h2>
-    <p class="lead" id="introDay">Daglig fotballquiz</p>
-    <ul class="rules">
-      <li>Fem spørsmål hver dag. Hvert svar er et skudd på mål.</li>
-      <li>Vanlige svar blir reddet eller treffer stangen. Sjeldne svar havner i krysset.</li>
-      <li>25 sekunder per skudd. Skriv ett svar.</li>
-    </ul>
-    <button id="start" class="primary">Spill</button>
-    <button id="howto" class="link">Se poengtrinnene</button>
-    <div id="introTiers" hidden></div>
+  <section id="intro" class="screen intro">
+    <div id="introScene" class="introScene" aria-hidden="true"></div>
+    <div class="introShade"></div>
+    <div class="introTop"><span class="tag">Dag <b id="introNo">1</b></span><span class="tag">Frispark, 22 meter</span></div>
+    <div class="introBottom">
+      <h2>Toppscorer</h2>
+      <p class="lead" id="introDay">Fem frispark. Hvert svar er et skudd på mål.</p>
+      <p class="sub">Vanlige svar blir reddet eller treffer stangen. Sjeldne svar havner i krysset.</p>
+      <button id="start" class="primary">Ta frisparket</button>
+      <button id="howto" class="link">Se poengtrinnene</button>
+      <div id="introTiers" hidden></div>
+    </div>
   </section>
 
   <section id="final" class="screen" hidden></section>
