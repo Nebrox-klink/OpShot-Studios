@@ -12,8 +12,10 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const REPORT_FILE = path.join(DATA_DIR, 'reports.jsonl');
 
+const EPOCH = '2'; // øk for å nullstille alle dager og poeng
 let state = { days: {} };
 try { state = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch (e) { /* ny start */ }
+if (state.epoch !== EPOCH) { state = { days: {}, epoch: EPOCH }; }
 let dirty = false;
 function save() {
   if (!dirty) return;
@@ -74,7 +76,7 @@ const server = http.createServer(async (req, res) => {
       const date = todayOslo();
       const day = dayNumber(date);
       const qs = game.questionsForDay(day).map((q) => ({ id: q.id, text: q.text, hint: q.hint }));
-      return send(res, 200, { date, day, questions: qs, tiers: game.TIERS });
+      return send(res, 200, { date, day, epoch: EPOCH, questions: qs, tiers: game.TIERS });
     }
     if (url.pathname === '/api/answer' && req.method === 'POST') {
       const b = await readBody(req);

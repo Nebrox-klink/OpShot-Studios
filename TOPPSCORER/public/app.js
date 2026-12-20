@@ -161,6 +161,7 @@
   function begin() {
     api('/api/daily').then(function (d) {
       daily = d;
+      if (store.epoch !== d.epoch) { store.days = {}; store.epoch = d.epoch; persist(); }
       var rec = dayRec();
       answers = rec.answers; idx = answers.length;
       total = answers.reduce(function (s, a) { return s + a.points; }, 0);
