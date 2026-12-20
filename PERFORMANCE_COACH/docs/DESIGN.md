@@ -328,7 +328,7 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
 - **Testet i nettleseren:** Hjem, Plan, Logg og Oppfølging med demodata har ingen RPE, «×» eller belastningsforhold
   i synlig tekst.
 
-### 7.9 G5 Hjem svarer på «hva nå»: levert i v193
+### 7.9 G5 Hjem svarer på «hva nå»: levert i v193, godkjent
 
 - **Funn:** Hjem var 4,9 skjermhøyder på iPhone med full data. Under dagens råd lå langsiktig råd, belastningskortet,
   dagsform over tid, helhetsvurderingen og siste økter, og dagens plan sto under helhetsvurderingen.
@@ -340,6 +340,15 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
 - **Målt i nettleseren (iPhone 13):** vanlig uke 2,5 skjermhøyder, uke med sykdom og to økter som må justeres
   2,9 (før: 4,9).
 - **Rettet samtidig:** `.card.tap` overstyrte flex-oppsettet på kortene fra S7 («Vil du logge din egen trening?»).
+
+### 7.10 Forkjølet er ikke syk: levert i v194
+
+- **Funn (under G5):** med forkjølelse sa kortet riktig «Forkjølet», mens dagens råd sa «krysset av for syk … feberfri
+  et døgn», og toppen sa «Du er registrert som syk» ved siden av «Veldig god · Grønn».
+- **Rettet:** `dayDecision` merker forkjølelse (`cold`). Toppen viser «Forkjølet · Gul» eller «Syk · Rød» i stedet for
+  dagsformnivået, rådet sier «Rolig i dag» med rolig aktivitet ved forkjølelse og «Hvil i dag» med feberfri et døgn
+  ved sykdom. Signal- og mønsterrådene følger samme skille.
+- **Testet i nettleseren:** begge tilfellene gir samme budskap i toppen, kortet og dagens råd.
 
 ## 8. Sannferdig visning
 

@@ -2,6 +2,7 @@
 
 Les dette først i en ny økt. Nyeste øverst.
 
+- v194 Forkjølet er ikke syk: toppen på Hjem viser Forkjølet/Gul eller Syk/Rød i stedet for dagsformnivået, og dagens råd skiller rolig aktivitet (forkjølet) fra feberfri et døgn (syk).
 - v193 G5 Hjem: ordnet etter hva nå (dagsform, noe skjer, dagens plan, dagens råd), langsiktig råd, belastning, trender, helhetsvurdering og siste økter flyttet til Oppfølging under Uka di og trendene, flere råd bak et trykk. Hjem 2,5–2,9 skjermhøyder (før 4,9). Rettet kortoppsett fra S7.
 - v192 G4 Råtall: intensitet som ord (Lett, Rolig, Hardt …) i stedet for RPE på plan, logg, siste økter, forslag, ukestruktur og øvelser. Belastningskortet på Hjem sier uka mot vanlig nivå i ord, tallene bak Se tallene. Logg sier om økta er lettere eller tyngre enn en vanlig økt.
 - Design: G7 matbilde er bekreftet å virke i produksjon og er lukket. Åpne gap: G4 (råtall på hovedflater) og G5 (Hjem for lang).

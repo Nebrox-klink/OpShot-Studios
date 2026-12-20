@@ -494,7 +494,7 @@
     const inj = (S.activeInjuries || []).map((i) => i.area).filter(Boolean);
     const reasons = [];
     let cap = 4, key = null;
-    if (flags.sick) { cap = flags.sickBody ? 0 : 1; key = 'hvil'; reasons.push({ k: 'syk', text: flags.ill ? 'Du er registrert som syk' : 'Du har krysset av for syk' }); }
+    if (flags.sick) { cap = flags.sickBody ? 0 : 1; key = 'hvil'; const cold = flags.ill && !flags.sickBody; reasons.push({ k: 'syk', cold, text: cold ? 'Du er forkjølet' : flags.ill ? 'Du er registrert som syk' : 'Du har krysset av for syk' }); }
     if (pain >= 7 || S.traffic === 'rød') { cap = 0; key = 'hvil'; reasons.push(pain >= 7 ? { k: 'smerte', text: `Mye vondt i dag (${pain}/10)`, t: 'Mye vondt i dag', v: `${pain}/10` } : { k: 'form', text: 'Kroppen trenger hvile i dag' }); }
     if (inj.length) { cap = Math.min(cap, 2); reasons.push({ k: 'skade', text: `Aktiv skade: ${inj.slice(0, 2).join(', ')}`, t: 'Aktiv skade', v: inj.slice(0, 2).join(', ') }); }
     if (pain >= 4 && pain < 7) { cap = Math.min(cap, 2); reasons.push({ k: 'smerte', text: `Noe vondt i dag (${pain}/10)`, t: 'Noe vondt i dag', v: `${pain}/10` }); }
@@ -609,7 +609,7 @@
   // Råd ut fra signalene, korte og konkrete.
   function signalTips(sg) {
     const f = sg.flags, out = [];
-    if (f.sick) out.push('Du har krysset av for syk denne uka. Ingen harde økter før du har vært feberfri et døgn. Rolig gange er nok.');
+    if (f.sick) out.push(f.ill && !f.sickBody ? 'Du er forkjølet. Bare rolig aktivitet til du er frisk, og ingen harde økter.' : f.sickBody ? 'Du er syk. Ingen trening før du har vært feberfri et døgn. Rolig gange er nok.' : 'Du har krysset av for syk denne uka. Ingen harde økter før du er frisk. Rolig gange er nok.');
     if (f.lowSleep) out.push(`Søvnen er lav${sg.sleep != null ? ` (snitt ${String(sg.sleep).replace('.', ',')} t)` : ''}. Legg deg 30 minutter tidligere i en uke, og unngå skjerm siste halvtimen.`);
     if (f.stressed) out.push('Mye stress siste uker. Velg rolige økter når stresset er høyt, og legg inn en kort pusteøvelse etter trening.');
     if (f.lowFeel) out.push(`Kroppen har føltes tung på øktene${sg.feel != null ? ` (snitt ${String(sg.feel).replace('.', ',')}/5)` : ''}. Ta en lettere økt eller en hviledag før neste harde.`);
@@ -839,7 +839,7 @@
     const n = pts <= 1.2 ? 1 : pts <= 2.6 ? 2 : pts <= 4 ? 3 : pts <= 5.5 ? 4 : 5;
     const status = n <= 2 ? 'ok' : n === 3 ? 'folg' : 'hoy';
     const tips = [];
-    if (sg.flags.sick) tips.push({ key: 'sick', text: 'Syk: ingen tunge økter.', tip: 'Vent til du har vært feberfri et døgn. Rolig gange holder.' });
+    if (sg.flags.sick) tips.push(sg.flags.ill && !sg.flags.sickBody ? { key: 'sick', text: 'Forkjølet: ingen tunge økter.', tip: 'Bare rolig aktivitet til du er frisk.' } : { key: 'sick', text: 'Syk: ingen tunge økter.', tip: 'Vent til du har vært feberfri et døgn. Rolig gange holder.' });
     if (sig.length && sinceHard != null && sinceHard <= 1 && !sg.flags.sick)
       tips.push({ key: 'today', text: 'I dag: rolig økt eller hvile.', tip: `Neste tunge økt tidligst ${addDays(lastHard, 2) <= t ? 'i morgen' : 'om to dager'}. Rolig kondisjon, mobilitet eller teknikk holder nervesystemet i gang uten å tappe det.` });
     if (hard7 > maxHard) tips.push({ key: 'many', text: `${hard7} CNS-tunge økter de siste 7 dagene.`, tip: `Hold det til ${maxHard} i uka: gjør én av dem om til rolig kondisjon eller teknikk, og legg de tunge der du er mest uthvilt.` });

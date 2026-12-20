@@ -201,7 +201,9 @@
     if (D.key === 'innsjekk') return { t: 'Sjekk inn for dagens råd', p: 'Ett minutt, så tilpasser appen dagen til deg.' };
     if (D.key === 'hvil') {
       if ((S.maxPain || 0) >= 7) return { t: 'Prioriter hvile', p: 'Du har mye vondt i dag. Hvil den vonde kroppsdelen, og snakk med trener eller fysio hvis det ikke går over.' };
-      if (D.reasons.some((x) => x.k === 'syk')) return { t: 'Hvil i dag', p: 'Du har krysset av for syk. Ingen harde økter før du har vært feberfri et døgn. Rolig gange er nok.' };
+      const syk = D.reasons.find((x) => x.k === 'syk');
+      if (syk && syk.cold) return { t: 'Rolig i dag', p: 'Du er forkjølet. Bare rolig aktivitet, som en gåtur eller lett sykling, til du er frisk. Ingen harde økter.' };
+      if (syk) return { t: 'Hvil i dag', p: 'Du er syk. Ingen trening før du har vært feberfri et døgn. Rolig gange er nok.' };
       const x = low(); return { t: x[0], p: x[1] };
     }
     if (D.key === 'lettere') {
@@ -285,7 +287,7 @@
   // Samme kapselstil som Oppfølging. Egne SVG-symboler, ingen emojier.
   const HH_LV = ['l0', 'l1', 'l2', 'l3', 'l4'];
   // Dagsformkortet: brukes både på utøverens Hjem og i trenerens utøverprofil, så de ser like ut.
-  function hhFormHtml(v, traffic, tipText, attr, anim, tag, zi) {
+  function hhFormHtml(v, traffic, tipText, attr, anim, tag, zi, lvlText) {
     const li = levelOf(v);
     const n = v == null ? 0 : Math.max(1, Math.min(10, Math.round(v / 10)));
     const segs = Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? 'on' : ''}" style="--i:${i}"></i>`).join('');
@@ -296,7 +298,7 @@
       <span class="hh-top"><span class="hh-lab">${esc(tr('Dagsform'))}</span>
         <span class="hh-ready">${z ? (zi != null && v != null && zi < levelOf(v) ? `${esc(tr('Anbefalt i dag'))}: <b>${esc(tr(z.act))}</b>` : `${esc(tr('Klar for'))} <b>${esc(tr(z.act))}</b> ${esc(tr('trening'))}`) : esc(tr(el === 'button' ? 'Sjekk inn' : 'Venter på innsjekk'))}${el === 'button' ? '<i aria-hidden="true">›</i>' : ''}</span></span>
       <span class="hh-mid"><b class="hh-num">${v == null ? '–' : `<span data-count="${v}">${v}</span>`}</b>
-        <span class="hh-lvl"><b>${esc(v == null ? tr('Ikke sjekket inn') : tr(LEVELS[li]))}<span class="hh-tr t-${esc(traffic || 'ukjent')}"><i></i>${esc(tr(TRAFFIC_TEXT[traffic] || TRAFFIC_TEXT.ukjent))}</span></b>
+        <span class="hh-lvl"><b>${esc(lvlText ? tr(lvlText) : v == null ? tr('Ikke sjekket inn') : tr(LEVELS[li]))}<span class="hh-tr t-${esc(traffic || 'ukjent')}"><i></i>${esc(tr(TRAFFIC_TEXT[traffic] || TRAFFIC_TEXT.ukjent))}</span></b>
           <small>${esc(tipText || '')}</small></span></span>
       <span class="hh-seg" aria-hidden="true">${segs}</span>
       <span class="hh-zones" aria-hidden="true">${ZONES.map((x) => `<span${z === x ? ' class="on"' : ''}>${esc(tr(x.act))}</span>`).join('')}</span>
@@ -311,7 +313,9 @@
   function homeHero(S, anim) {
     const F = S.form; const v = F.total; const D = dayDecisionOf(S); const tip = formTip(S, D);
     const tipLine = D.limited && D.reasons[0] && D.key !== 'innsjekk' ? `${tr(tip.t)}. ${reasonText(D.reasons[0])}.` : tip.t;
-    const form = hhFormHtml(v, S.traffic, tipLine, `data-open-sheet="form"`, anim, 'button', D.zone) + `
+    // Syk eller forkjølet går foran dagsformen i toppen, så den ikke sier «Veldig god · Grønn» samtidig.
+    const syk = D.reasons.find((x) => x.k === 'syk');
+    const form = hhFormHtml(v, syk ? (syk.cold ? 'gul' : 'rød') : S.traffic, tipLine, `data-open-sheet="form"`, anim, 'button', D.zone, syk ? (syk.cold ? 'Forkjølet' : 'Syk') : null) + `
       ${S.checkin ? '' : `<button class="btn block cta-pulse" data-action="wiz-start" style="margin:-2px 0 4px">${esc(tr('Start innsjekk'))}</button>`}`;
     // Mål og progresjon
     const goals = state.goals.filter((g) => !g.done);
