@@ -126,6 +126,13 @@ const server = http.createServer(async (req, res) => {
       const better = all.length > 1 ? Math.round((below / (all.length - 1)) * 100) : null;
       return send(res, 200, { total: mine, avg, players: all.length, better });
     }
+    if (url.pathname === '/api/reports' && req.method === 'GET') {
+      const tok = process.env.ADMIN_TOKEN;
+      if (!tok || url.searchParams.get('token') !== tok) return send(res, 403, { error: 'forbidden' });
+      let lines = [];
+      try { lines = fs.readFileSync(REPORT_FILE, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)); } catch (e) {}
+      return send(res, 200, { count: lines.length, reports: lines });
+    }
     if (url.pathname === '/api/report' && req.method === 'POST') {
       const b = await readBody(req);
       const line = JSON.stringify({ at: new Date().toISOString(), qid: String(b.qid || '').slice(0, 40), answer: String(b.answer || '').slice(0, 80) }) + '\n';
