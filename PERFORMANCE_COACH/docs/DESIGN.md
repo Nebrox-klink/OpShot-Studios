@@ -243,7 +243,7 @@ scenarioer (ny bruker uten data, vanlig uke, uke med skade eller konkurranse). S
     Havregryn fra Nylig brukt ga 60 g i Kveldsmat med to trykk.
   - Én økt logget og én planlagt: «Treningsdag: 2 økter», rundt økta for den planlagte.
   - Modelltest for tidene.
-- **Ikke med i S4:** matbildet (G7) venter fortsatt på bekreftelse i produksjon.
+- **Ikke med i S4:** matbildet (G7) ble bekreftet å virke i produksjon 20. des. 2026, og G7 er lukket.
 
 ### 7.5 S5 Noe skjer: levert i v186, godkjent
 
@@ -337,7 +337,7 @@ Funn i dag (demodata, Hjem):
 | **G4** | Råtall uten mening for vanlige brukere (RPE, belastning) | Ord først, tall bak et trykk; belastning sett mot brukerens eget normalnivå | R1, R4 | 01, 02, 04 | Ordlisten | Ingen rå RPE eller belastningstall på hovedflater |
 | **G5** | Hjem har 21 seksjoner og flere veier til det samme | Hjem svarer på «hva nå». Det andre flyttes til Oppfølging eller bak et trykk | R1 | 02 | G1 | Hjem er under tre skjermhøyder på iPhone med full data |
 | **G6** (lukket i v187) | Rolle- og abonnementsnavn blandes (Coach/Trener) | Ett navn per rolle, ett per plan. Besluttet: «Trener» | R6 | 06, server `tierOf` | – | Ordlisten er fulgt i all brukertekst (sjekkes med grep) |
-| **G7** | Matbilde kunne feile uten forklaring | Fremdrift, ærlig feil med kode, nytt forsøk | R3 | `server/ai.js` | – | **Delvis lukket i v181.** Lukkes når et ekte bilde er bekreftet å virke i produksjon |
+| **G7** | Matbilde kunne feile uten forklaring | Fremdrift, ærlig feil med kode, nytt forsøk | R3 | `server/ai.js` | – | **Lukket.** Rettet i v181, bekreftet i produksjon av brukeren 20. des. 2026 |
 
 ## 10. Visuell disiplin
 
