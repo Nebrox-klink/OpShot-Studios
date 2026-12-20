@@ -79,6 +79,7 @@
   function nextQuestion() {
     $('panel').hidden = true; $('verdict').hidden = true;
     if (idx >= 5) return finish();
+    $('qcard').hidden = false;
     var q = daily.questions[idx];
     busy = false; started = false;
     $('qn').textContent = 'Skudd ' + (idx + 1) + ' av 5';
@@ -176,7 +177,7 @@
       var rep = s.querySelector('#rep');
       if (rep) rep.onclick = function () { api('/api/report', { qid: item.qid, answer: text }); rep.textContent = 'Takk, vi ser på det'; rep.disabled = true; };
     }
-    s.hidden = false;
+    s.hidden = false; $('qcard').hidden = true;
     s.querySelector('#next').onclick = function () { idx++; nextQuestion(); };
   }
   function finish() {

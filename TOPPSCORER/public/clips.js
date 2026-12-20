@@ -36,7 +36,7 @@
     pool = {};
     Object.keys(CLIPS).forEach(function (t) {
       CLIPS[t].forEach(function (c) {
-        var v = video(BASE + c.id + '.mp4', { 'aria-hidden': 'true' });
+        var v = video(BASE + c.id + '.mp4', { 'aria-hidden': 'true', poster: POSTER });
         v.className = 'clip';
         wrap.appendChild(v); pool[c.id] = v;
       });
@@ -75,8 +75,10 @@
     }
     try { v.currentTime = 0; } catch (e) {}
     v.muted = !sound;
+    // Vis videoen med en gang (første bilde er likt startbildet). Safari spiller ikke av usynlige videoer.
+    show();
     var tick = function () {
-      if (v.currentTime > 0.02 && !started) { started = true; show(); }
+      if (v.currentTime > 0.02 && !started) started = true;
       if (v.currentTime >= c.hit || v.ended) return hit();
       raf = requestAnimationFrame(tick);
     };
@@ -89,15 +91,28 @@
     if (p && p.then) p.then(function () { raf = requestAnimationFrame(tick); }, onFail);
     else raf = requestAnimationFrame(tick);
     // Hvis klippet henger (treg linje), gi opp og bruk reserven.
-    guard = setTimeout(function () { if (!started) onFail(); else hit(); }, (c.hit + 4) * 1000);
+    guard = setTimeout(function () { if (!started) onFail(); else hit(); }, (c.hit + 3) * 1000);
   }
 
+  // Lås opp klippene mens spilleren trykker (iPhone krever et trykk i strømsparing og enkelte nettlesere).
+  var primed = {};
+  function prime() {
+    for (var id in pool) (function (id, v) {
+      if (primed[id] || v === active) return;
+      var p; try { p = v.play(); } catch (e) { return; }
+      if (p && p.then) p.then(function () { primed[id] = true; if (v !== active) { v.pause(); try { v.currentTime = 0; } catch (e) {} } }, function () {});
+    })(id, pool[id]);
+    if (introVideo && introVideo.paused && document.body.contains(introVideo)) { var q = introVideo.play(); if (q && q.catch) q.catch(function () {}); }
+  }
+  ['touchend', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, prime, true); });
+
   // Forsiden: introklippet går i løkke.
+  var introVideo = null;
   function intro(container) {
     container.innerHTML = '';
     var v = video(BASE + 'intro.mp4', { poster: POSTER, 'aria-hidden': 'true' });
     v.className = 'clip on'; v.loop = true; v.autoplay = true; v.setAttribute('autoplay', ''); v.setAttribute('loop', '');
-    container.appendChild(v);
+    container.appendChild(v); introVideo = v;
     var p = v.play(); if (p && p.catch) p.catch(function () {});
     return v;
   }
@@ -116,5 +131,5 @@
     if (active) active.muted = !sound;
   }
 
-  root.FrisparkClips = { CLIPS: CLIPS, mount: mount, idle: idle, play: play, intro: intro, afterClip: afterClip, setSound: setSound, sound: function () { return sound; } };
+  root.FrisparkClips = { CLIPS: CLIPS, mount: mount, idle: idle, play: play, intro: intro, afterClip: afterClip, prime: prime, setSound: setSound, sound: function () { return sound; } };
 })(window);

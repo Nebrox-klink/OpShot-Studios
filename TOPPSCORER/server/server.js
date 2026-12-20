@@ -8,7 +8,7 @@ const leagues = require('./leagues');
 const PORT = process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const PUBLIC = path.join(__dirname, '..', 'public');
-const START_DATE = '2026-12-20'; // dag 1
+const START_DATE = '2026-12-21'; // dag 1
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const REPORT_FILE = path.join(DATA_DIR, 'reports.jsonl');
@@ -70,7 +70,7 @@ async function wikiLookup(q, text) {
   } catch (e) { /* prøv igjen senere */ }
   return null;
 }
-const EPOCH = '4'; // øk for å nullstille alle dager og poeng
+const EPOCH = '5'; // øk for å nullstille alle dager og poeng
 let state = { days: {} };
 try { state = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch (e) { /* ny start */ }
 if (state.epoch !== EPOCH) { state = { days: {}, epoch: EPOCH }; }
