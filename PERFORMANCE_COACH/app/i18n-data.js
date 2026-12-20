@@ -5057,5 +5057,9 @@ window.PC_I18N_DATA = {
     ["Lettere enn en vanlig økt for deg","Easier than a usual session for you","Más suave que una sesión habitual para ti","Lakše od tvog uobičajenog treninga","Leichter als eine übliche Einheit für dich"],
     ["Som en vanlig økt for deg","Like a usual session for you","Como una sesión habitual para ti","Kao tvoj uobičajeni trening","Wie eine übliche Einheit für dich"],
     ["Tyngre enn en vanlig økt for deg","Harder than a usual session for you","Más dura que una sesión habitual para ti","Teže od tvog uobičajenog treninga","Härter als eine übliche Einheit für dich"],
+    ["Uka di og trendene","Your week and trends","Tu semana y tendencias","Tvoja sedmica i trendovi","Deine Woche und Trends"],
+    ["Belastning, trender og siste økter i Oppfølging.","Load, trends and recent sessions in Follow-up.","Carga, tendencias y últimas sesiones en Seguimiento.","Opterećenje, trendovi i zadnji treninzi u Praćenju.","Belastung, Trends und letzte Einheiten unter Betreuung."],
+    ["Ett råd til","One more tip","Un consejo más","Još jedan savjet","Ein weiterer Tipp"],
+    ["råd til","more tips","consejos más","savjeta više","weitere Tipps"],
   ]
 };

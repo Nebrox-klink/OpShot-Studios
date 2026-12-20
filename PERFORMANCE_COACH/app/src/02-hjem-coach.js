@@ -537,6 +537,12 @@
     return `<div class="advice">${recs.map((x, i) => `<div class="adv" style="--i:${i}"><span class="adv-i" aria-hidden="true">${icon(x)}</span><p>${esc(x)}</p></div>`).join('')}</div>`;
   }
 
+  // G5: Hjem viser det viktigste rådet. Resten ligger ett trykk unna.
+  function homeAdviceHtml(recs) {
+    if (recs.length <= 1) return adviceHtml(recs);
+    return `${adviceHtml(recs.slice(0, 1))}<details class="adv-more"><summary>${esc(recs.length - 1 === 1 ? tr('Ett råd til') : `${recs.length - 1} ${tr('råd til')}`)}</summary>${adviceHtml(recs.slice(1))}</details>`;
+  }
+
   // Langsiktig råd: de neste ukene og månedene, eget kort under dagens råd.
   const LONG_IC = { event: 'target', phase: 'trend', load: 'repeat', hverdag: 'moon', trening: 'strength', rest: 'sleep' };
   function longAdviceHtml() {
@@ -663,21 +669,29 @@
       ${parentHomeHtml()}
       ${homeHero(S, anim)}
       ${noeSkjerHtml()}
-      ${profileFocusHtml()}
-      ${energyCardHtml(true)}
-      ${topicTiles(S, true)}
-      ${connectCard()}
-      ${assessHtml()}
       ${todayPlanHtml()}
       <h2>Dagens råd</h2>
-      ${adviceHtml(dayRecs(S))}
-      ${longAdviceHtml()}
-      ${loadCard(S, anim)}
-      ${trendCard(S)}
-      <h2>Siste økter</h2>
-      ${recentStrip(sortDesc(state.sessions, 'date').slice(0, 6))}
+      ${homeAdviceHtml(dayRecs(S))}
+      ${energyCardHtml(true)}
+      ${topicTiles(S, true)}
+      ${profileFocusHtml()}
+      ${connectCard()}
+      <button type="button" class="card tap home-more" data-tab="innsjekk"><span class="fic" aria-hidden="true">${glyph('trend')}</span>
+        <span><b>${esc(tr('Uka di og trendene'))}</b><small>${esc(tr('Belastning, trender og siste økter i Oppfølging.'))}</small></span><span class="chev">›</span></button>
       ${socHomeHtml()}
       ${syncBar()}</div>`;
+  }
+
+  // G5: dybden fra Hjem, vist i Oppfølging. Hjem svarer på «hva nå».
+  function folgDepthHtml() {
+    const S = PC.computeState(state, today());
+    const recent = sortDesc(state.sessions, 'date').slice(0, 6);
+    return `<h2>${esc(tr('Uka di og trendene'))}</h2>
+      ${longAdviceHtml()}
+      ${loadCard(S, '')}
+      ${trendCard(S)}
+      ${assessHtml()}
+      ${recent.length ? `<h2>${esc(tr('Siste økter'))}</h2>${recentStrip(recent)}` : ''}`;
   }
 
   function syncBar() {

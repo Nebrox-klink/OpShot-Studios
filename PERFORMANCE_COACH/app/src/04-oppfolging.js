@@ -404,6 +404,7 @@
       ${checkin}
       ${coachSetCardHtml()}
       ${folgTrackHtml()}
+      ${folgDepthHtml()}
       ${patternsCardHtml()}
       ${healthCard()}
       ${profileCardHtml()}`;
