@@ -276,7 +276,7 @@
     answers = rec.answers; total = answers.reduce(function (s, a) { return s + a.points; }, 0);
     var lv = LEVELS[levelIndex(total)];
     var rows = '';
-    answers.forEach(function (a) { rows += '<div class="r"><span><b>' + esc(a.answer) + '</b><small>' + esc(a.shot || '') + '</small></span><em>' + (a.valid ? '+' + a.points : '0') + '</em></div>'; });
+    answers.forEach(function (a) { rows += '<div class="r"><span><b>' + esc(a.answer) + '</b><small>' + esc(a.valid ? a.tierName : (a.shot || '')) + '</small></span><em>' + (a.valid ? '+' + a.points : '0') + '</em></div>'; });
     var sub = 'Nivå: ' + lv.name + '.';
     if (f.avg != null && f.players > 1) sub += ' Snittet i dag er ' + f.avg + ' poeng' + (f.better != null ? ', og du slo ' + f.better + ' % av spillerne.' : '.');
     else sub += ' Du er blant de første som har spilt i dag.';

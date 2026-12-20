@@ -2,7 +2,7 @@
 
 Daglig fotballquiz. Fem spørsmål per dag, 25 sekunder på hvert. Skriv ett svar: jo færre andre som svarer det samme, jo flere poeng.
 
-Seks poengtrinn: Innkast (10), Corner (25), Frispark (50), Straffe (100), Kråkesparket (175), Saksespark (300).
+Seks poengtrinn: Reddet (10), Stang ut (25), Over muren (50), Lavt i hjørnet (100), Skru i krysset (175), Rabona i krysset (300).
 
 - `server/server.js`: Node-server uten eksterne pakker. Teller svar fra alle spillere og lagrer i `DATA_DIR/state.json`.
 - `server/questions.js`: fasiten. Hvert svar har en vekt som gir sjeldenhet fra første spiller. Ekte telling veier tyngre jo flere som spiller.

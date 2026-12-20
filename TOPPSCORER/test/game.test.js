@@ -21,8 +21,8 @@ test('seks trinn med stigende poeng', () => {
   assert.strictEqual(g.TIERS.length, 6);
   const pts = g.TIERS.map((t) => t.points);
   assert.deepStrictEqual(pts, [...pts].sort((a, b) => a - b));
-  assert.strictEqual(g.TIERS[0].name, 'Innkast');
-  assert.strictEqual(g.TIERS[5].name, 'Saksespark');
+  assert.strictEqual(g.TIERS[0].name, 'Reddet');
+  assert.strictEqual(g.TIERS[5].name, 'Rabona i krysset');
 });
 
 test('vanlig svar gir lavt trinn, nisjesvar gir høyt trinn', () => {
