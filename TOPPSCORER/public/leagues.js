@@ -47,6 +47,8 @@
     el.innerHTML = '<div class="lgwrap"><div class="lgtop"><button class="lgback" id="lgBack" aria-label="Tilbake"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h3>' + esc(title) + '</h3></div>' + body + '</div>';
     el.querySelector('#lgBack').onclick = back || close;
     el.scrollTop = 0;
+    var UI = window.FrisparkUI;
+    if (UI) { var w = el.querySelector('.lgwrap'); UI.stagger([].slice.call(w.children).concat([].slice.call(w.querySelectorAll('.trow,.tbl tr'))), { gap: 0.03, y: 8 }); }
   }
   function open() { el.hidden = false; showList(); }
   function close() { el.hidden = true; }

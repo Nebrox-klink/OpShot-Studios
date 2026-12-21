@@ -123,7 +123,7 @@ function serveStatic(req, res) {
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Ikke funnet'); }
     const ext = path.extname(file);
-    const head = { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': p.startsWith('/clips/') ? 'public, max-age=86400' : 'no-cache', 'Accept-Ranges': 'bytes' };
+    const head = { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': /^\/(vendor|scene)\//.test(p) ? 'public, max-age=31536000, immutable' : 'no-cache', 'Accept-Ranges': 'bytes' };
     // Videoer må støtte Range (Safari spiller ellers ikke av).
     const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
     if (m && (m[1] || m[2])) {

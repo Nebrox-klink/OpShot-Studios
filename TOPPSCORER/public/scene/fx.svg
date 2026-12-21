@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="trail-w" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#ffffff" stop-opacity=".55"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".35" stop-color="#ffe3a3" stop-opacity=".55"/><stop offset="1" stop-color="#f26a2e" stop-opacity="0"/></radialGradient>
+<radialGradient id="netglow"><stop offset="0" stop-color="#f26a2e" stop-opacity=".55"/><stop offset="1" stop-color="#f26a2e" stop-opacity="0"/></radialGradient>
+<symbol id="spark" viewBox="-10 -10 20 20" overflow="visible"><path d="M0-10L1.6-1.6 10 0 1.6 1.6 0 10-1.6 1.6-10 0-1.6-1.6Z" fill="#fff"/><circle r="2.4" fill="#ffd43b"/></symbol>
+<symbol id="ring" viewBox="-10 -10 20 20" overflow="visible"><circle r="8" fill="none" stroke="#fff" stroke-width="1.6"/></symbol>
+<symbol id="burst" viewBox="-10 -10 20 20" overflow="visible"><g stroke="#f26a2e" stroke-width="1.4" stroke-linecap="round"><path d="M0-4V-9M0 4V9M-4 0H-9M4 0H9M2.8-2.8L6.4-6.4M-2.8 2.8L-6.4 6.4M2.8 2.8L6.4 6.4M-2.8-2.8L-6.4-6.4"/></g></symbol>
+</defs>
+</svg>

@@ -6,7 +6,7 @@
     { at: 450, name: 'Premier League' }, { at: 700, name: 'Champions League' }, { at: 1000, name: 'VM-finalen' }
   ];
   var PIPC = ['', '#6f6a76', '#8a8590', '#4dabf7', '#51cf66', '#ffd43b', '#f26a2e'];
-  var LABEL = ['', 'Redning!', 'Stang ut!', 'Mål!', 'Mål!', 'Mål!', 'Perfekt!'];
+  var LABEL = ['', 'Redning!', 'Stang ut!', 'Mål!', 'Mål!', 'Mål!', 'Rabona!'];
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (id) { return document.getElementById(id); };
   var store = load();
@@ -25,24 +25,48 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function levelIndex(p) { var i = 0; for (var k = 0; k < LEVELS.length; k++) if (p >= LEVELS[k].at) i = k; return i; }
 
-  // ---------- Scene: videoklippene (clips.js) ----------
-  var FC = window.FrisparkClips;
-  function showIdle() { FC.idle(); }
-  function syncSnd() { var on = FC.sound(); $('snd').setAttribute('aria-pressed', on ? 'true' : 'false'); $('snd').setAttribute('aria-label', on ? 'Slå av lyd' : 'Slå på lyd'); }
-  $('snd').onclick = function () { FC.setSound(!FC.sound()); syncSnd(); };
-  // Uten video (animerte bilder) finnes ingen lyd.
-  FC.onMode(function (m) { $('snd').hidden = m === 'image'; });
-  syncSnd();
-  FC.mount($('clips'));
+  // ---------- Scene: GSAP-vektorscenen (scene.js), lastet via assets.js ----------
+  var A = window.FrisparkAssets, FS = window.FrisparkScene, UI = window.FrisparkUI;
+  var GROUPS = ['core', 'fx'];
+  // Last alt i bakgrunnen med en gang, før første runde.
+  A.load('core').catch(function () {}); A.load('fx').catch(function () {});
+  A.load('ui').then(function () { document.documentElement.classList.add('motion'); }, function () {});
+  var scene = null, introSc = null;
+  function skel(id, on) {
+    var el = $(id); if (!el) return;
+    el.hidden = !on;
+    if (on) {
+      var bar = el.querySelector('i'), upd = function () { var p = A.progress(); if (bar) bar.style.width = Math.round(100 * p.done / Math.max(1, p.total)) + '%'; };
+      upd(); A.onProgress(upd);
+    }
+  }
+  // Scenen lages først når grafikken er lastet (eller tidsgrensen nås: da spilles ren GSAP-bane).
+  function ensureScene(ms) {
+    if (scene && (scene._tick || !window.gsap)) return Promise.resolve(scene);
+    if (scene) { scene.destroy(); scene = null; }
+    if (!A.isReady(GROUPS)) skel('skel', true);
+    return A.ready(GROUPS, ms || 6000).then(function () {
+      skel('skel', false);
+      if (!scene) scene = FS.create($('scene'), { reduce: reduce });
+      return scene;
+    });
+  }
+  function showIdle() { if (scene) scene.idle(); else ensureScene(); }
 
-  // Varianten følger svaret, så samme svar gir samme klipp.
+  // Siden følger svaret, så samme svar gir samme skudd.
   function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-  function playShot(tier, cb, key) {
-    var h = hash(String(key || '') + ':' + tier);
-    var done = function () { if (cb) cb(); };
-    if (!tier) { done(); return; }
-    // Kan videoen ikke spilles, vises dommen over startbildet.
-    FC.play(tier, { key: h >>> 3, reduce: reduce }, done, done);
+  // onHit: dommen vises i treffet. onEnd: animasjonen er ferdig, panelet kan komme.
+  function playShot(tier, key, onHit, onEnd) {
+    var h = hash(String(key || '') + ':' + tier), hit = false, end = false;
+    var H = function () { if (!hit) { hit = true; if (onHit) onHit(); } };
+    var E = function () { H(); if (!end) { end = true; if (onEnd) onEnd(); } };
+    if (!tier) { H(); setTimeout(E, reduce ? 0 : 900); return; }
+    // Vent maks 2,5 s på grafikken. Uten GSAP vises bare dommen.
+    ensureScene(2500).then(function (sc) {
+      if (!window.gsap) { H(); setTimeout(E, reduce ? 0 : 900); return; }
+      sc.play(tier, { side: (h >>> 4) & 1 ? 1 : -1, onHit: H, onEnd: E });
+    });
+    setTimeout(E, 9000); // sikkerhetsnett: spillet henger aldri
   }
 
   // ---------- Spillflyt ----------
@@ -71,23 +95,34 @@
       else if (idx > 0) { $('intro').hidden = true; enterGame(); }
     }).catch(function () { $('introDay').textContent = 'Fikk ikke kontakt med serveren. Prøv igjen.'; });
   }
-  function drawIntro() { FC.intro($('introScene')); }
+  // Forsiden: demo-løkke når grafikken er klar, skjelett mens den lastes.
+  function drawIntro() {
+    if (introSc || $('intro').hidden) return;
+    if (!A.isReady(GROUPS)) skel('introSkel', true);
+    A.ready(GROUPS, 6000).then(function () {
+      skel('introSkel', false);
+      if (introSc || $('intro').hidden) return;
+      introSc = FS.create($('introSvg'), { reduce: reduce }); introSc.demo(true);
+      if (UI) UI.enter($('introSvg'), { y: 0, scale: 1.03 });
+    });
+  }
   function enterGame() {
-    $('introScene').innerHTML = '';
+    if (introSc) { introSc.destroy(); introSc = null; }
     ['hud', 'qcard', 'stage', 'dock'].forEach(function (id) { $(id).hidden = false; });
+    if (UI) { UI.enter($('hud'), { y: -10 }); UI.enter($('stage'), { delay: 0.06 }); }
     showIdle();
     nextQuestion();
   }
   function nextQuestion() {
     $('panel').hidden = true; $('verdict').hidden = true;
     if (idx >= 5) return finish();
-    $('qcard').hidden = false;
+    if ($('qcard').hidden && UI) UI.expand($('qcard')); else $('qcard').hidden = false;
     var q = daily.questions[idx];
     busy = false; started = false;
     $('qn').textContent = 'Skudd ' + (idx + 1) + ' av 5';
     $('qtext').textContent = q.text; $('qhint').textContent = q.hint;
     $('answer').value = ''; $('answer').disabled = false; $('go').disabled = true;
-    $('dock').hidden = false;
+    $('dock').hidden = false; if (UI) UI.enter($('dock'), { y: 12 });
     $('tmsg').textContent = 'Gjør deg klar. Klokka starter om 2 sekunder.'; $('tmsg').hidden = false;
     $('miss').hidden = true;
     $('bar').style.width = '100%'; $('bar').parentNode.classList.remove('low'); $('secs').textContent = QTIME;
@@ -152,9 +187,9 @@
     total += item.points;
     $('dock').hidden = true;
     var go = function () {
-      var delay = empty ? 0 : 0;
-      if (empty) { show(); return; }
-      playShot(item.tier, show, item.qid + '|' + item.answer);
+      playShot(empty ? 0 : item.tier, item.qid + '|' + item.answer, show, function () {
+        setTimeout(function () { showPanel(item, r, text); }, reduce ? 0 : 250);
+      });
     };
     function show() {
       setHud();
@@ -162,7 +197,7 @@
       v.className = 'verdict' + (item.tier >= 5 ? ' top' : '') + (item.tier <= 2 ? ' bad' : '');
       v.innerHTML = '<b>' + (item.valid ? LABEL[item.tier] : (empty ? 'Tiden gikk ut' : 'Over mål!')) + '</b><span>+' + item.points + '</span>';
       v.hidden = false;
-      FC.afterClip(function () { setTimeout(function () { showPanel(item, r, text); }, reduce ? 0 : 400); });
+      if (UI) UI.pop(v);
     }
     setTimeout(go, reduce ? 0 : 380); // la tastaturet gå ned først
   }
@@ -179,7 +214,10 @@
       var rep = s.querySelector('#rep');
       if (rep) rep.onclick = function () { api('/api/report', { qid: item.qid, answer: text }); rep.textContent = 'Takk, vi ser på det'; rep.disabled = true; };
     }
-    s.hidden = false; $('qcard').hidden = true;
+    s.style.setProperty('--c', PIPC[item.tier] || 'var(--line)');
+    s.hidden = false;
+    if (UI) { UI.collapse($('qcard')); UI.enter(s, { y: 26 }); UI.stagger(s.querySelectorAll('.row,.who,.others,.btn'), { delay: 0.05, gap: 0.035 }); UI.pips(s.querySelectorAll('.pips i')); }
+    else $('qcard').hidden = true;
     s.querySelector('#next').onclick = function () { idx++; nextQuestion(); };
   }
   function finish() {
@@ -200,6 +238,8 @@
     var fin = $('final');
     fin.innerHTML = '<p class="lead" style="margin-bottom:4px">Dag ' + daily.day + '</p><div class="big">' + total + '</div><div class="lead" style="margin-bottom:0">poeng</div><p class="fin-sub">' + sub + '</p><div class="res">' + rows + '</div><div class="final-btns"><button class="btn" id="share">Del resultatet</button><button class="btn sec" id="lgFinal" style="margin-top:8px">Ligaer og cuper</button></div><p class="note">Nye spørsmål i morgen.</p>';
     fin.hidden = false; $('intro').hidden = true;
+    if (introSc) { introSc.destroy(); introSc = null; }
+    if (UI) { UI.count(fin.querySelector('.big'), total); UI.stagger(fin.querySelectorAll('.res .r'), { delay: 0.25, gap: 0.06 }); UI.enter(fin.querySelector('.final-btns'), { delay: 0.5 }); }
     $('lgFinal').onclick = function () { window.TopLeagues.open(); };
     $('share').onclick = function () {
       var shots = answers.map(function (a) { return a.valid ? a.tierName : 'Bom'; }).join(', ');
@@ -210,7 +250,7 @@
   }
   $('start').onclick = function () { $('intro').hidden = true; enterGame(); };
   $('leaguesBtn').onclick = function () { window.TopLeagues.open(); };
-  $('howto').onclick = function () { var t = $('introTiers'); t.hidden = !t.hidden; };
-  window.Toppscorer = { play: function (t, cb, key) { showIdle(); playShot(t, cb, key); }, draw: showIdle };
+  $('howto').onclick = function () { var t = $('introTiers'); t.hidden = !t.hidden; if (!t.hidden && UI) UI.stagger(t.children, { gap: 0.04 }); };
+  window.Toppscorer = { play: function (t, cb, key) { showIdle(); playShot(t, key, cb); }, draw: showIdle };
   begin();
 })();
