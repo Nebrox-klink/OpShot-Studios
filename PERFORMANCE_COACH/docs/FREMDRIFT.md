@@ -2,6 +2,7 @@
 
 Les dette først i en ny økt. Nyeste øverst.
 
+- Render: `DATABASE_URL` (Neon, Frankfurt, branch production), `PC_ADMINS` og `KASSAL_API_KEY` er lagt inn av brukeren 21. des. 2026. Ikke bekreftet herfra (økta når ikke Render): sjekk /api/health (storage varig) og skann en Rema 1000-vare.
 - v201 Importerte øvelser: matching mot øvelsesbanken tåler lange navn (deler av navnet, parentes, «eller», bøyning): Heavy sled push → Sledeskyv, Rumenske markløft (RDL) → Rumensk markløft, Rear-foot-elevated split squat (Bulgarsk utfall) → Bulgarsk utfall, Nedtrekk eller Chins → Nedtrekk, Nordic hamstring curl → Nordic hamstring. Øvelser uten treff viser ikke lenger knebøy-animasjonen, men en kort tekst om at animasjon mangler.
 - v200 Tabell-PDF (testet med brukerens «Økt 1 – Akselerasjon»): rader som starter med kode (A1, B2) leses samlet, kategori tas bort, alternativer («eller …») og «per side» blir notat, pause og RPE leses, begrunnelsen hoppes over. PDF-leseren deler ikke lenger ord ved brede tegn («Rum enske» → «Rumenske»). Feiler AI-en på PDF, vises årsaken.
 - v199 PDF-import med tabeller: med AI sendes selve PDF-en til Claude (ser tabellene som de står). Uten AI henter den lokale leseren navnet fra linja over når doseringen står alene, fjerner koder (A1) og «reps per side», og økter uten øvelser (begrunnelse, hviledag) blir ikke egne økter. Strengere øvelsesmatching (tall som «3» ble før «3 × 10 min terskel»).
@@ -78,7 +79,6 @@ Les dette først i en ny økt. Nyeste øverst.
 - v131: illustrasjoner i halv fart med fram-og-tilbake-loop.
 
 ## Gjenstår for brukeren
-- Miljøvariabler i Render: `DATABASE_URL`, `PC_ADMINS`, `KASSAL_API_KEY`.
 - Laste opp .aab (Google Play) og TestFlight-bygg.
 - Opprette produkter i butikkene og entitlement i RevenueCat.
 
