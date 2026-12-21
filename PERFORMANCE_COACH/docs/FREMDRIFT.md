@@ -2,6 +2,7 @@
 
 Les dette først i en ny økt. Nyeste øverst.
 
+- v201 Importerte øvelser: matching mot øvelsesbanken tåler lange navn (deler av navnet, parentes, «eller», bøyning): Heavy sled push → Sledeskyv, Rumenske markløft (RDL) → Rumensk markløft, Rear-foot-elevated split squat (Bulgarsk utfall) → Bulgarsk utfall, Nedtrekk eller Chins → Nedtrekk, Nordic hamstring curl → Nordic hamstring. Øvelser uten treff viser ikke lenger knebøy-animasjonen, men en kort tekst om at animasjon mangler.
 - v200 Tabell-PDF (testet med brukerens «Økt 1 – Akselerasjon»): rader som starter med kode (A1, B2) leses samlet, kategori tas bort, alternativer («eller …») og «per side» blir notat, pause og RPE leses, begrunnelsen hoppes over. PDF-leseren deler ikke lenger ord ved brede tegn («Rum enske» → «Rumenske»). Feiler AI-en på PDF, vises årsaken.
 - v199 PDF-import med tabeller: med AI sendes selve PDF-en til Claude (ser tabellene som de står). Uten AI henter den lokale leseren navnet fra linja over når doseringen står alene, fjerner koder (A1) og «reps per side», og økter uten øvelser (begrunnelse, hviledag) blir ikke egne økter. Strengere øvelsesmatching (tall som «3» ble før «3 × 10 min terskel»).
 - v198 Program fra bilde hang: AI-lesingen bruker nå lav innsats og maks 80 s uten nytt forsøk ved tidsavbrudd (før opptil 200 s). Arket viser sekunder mens AI-en leser, har en Avbryt-knapp, og faller tilbake til tekstgjenkjenning på telefonen hvis AI-en ikke svarer.

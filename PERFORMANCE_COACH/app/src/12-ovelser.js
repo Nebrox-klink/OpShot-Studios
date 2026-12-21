@@ -293,17 +293,20 @@
   function exSheet(x) {
     const L = Ex.lib();
     const lid = Math.max(0, L ? L.langs.indexOf(LANG) : 0);
-    const anim = L ? L.anim(x.p, x.eq || null) : null;
+    const known = !!(x.p || x.ex), anim = L && known ? L.anim(x.p, x.eq || null) : null;
     const muscles = anim ? (anim.muscles || []).map((m) => L.muscles[m] ? L.muscles[m][lid] : m) : [];
-    const cues = L ? L.cues(x.p, LANG, x.ex) : [];
+    const cues = L && known ? L.cues(x.p, LANG, x.ex) : [];
     const own = String(x.cue || '').split('\n').map((c) => c.trim()).filter(Boolean);
     const int = x.work ? protocolChart(x) : '';
     const img = L && x.ex ? L.media(x.ex) : null;
     const cr = L ? L.mediaCredit : null;
     const stage = img ? `<div class="exillu">${exSprite(x.ex, Ex.name(x))}</div>
       <p class="exillu-cr">Illustrasjon: <a href="${esc(cr.url)}" target="_blank" rel="noopener">${esc(cr.name)}</a> av ${esc(cr.author)}, <a href="${esc(cr.licenseUrl)}" target="_blank" rel="noopener">${esc(cr.license)}</a>. Nedskalert.</p>` : null;
+    // Øvelser uten treff i banken (f.eks. importert fra et program) har ingen bevegelse å vise. Da viser vi ingen figur,
+    // i stedet for en knebøy som ikke stemmer.
+    const none = !img && !x.ex && !x.p;
     return `<div class="ex3d">
-      ${stage || `<div class="ex3d-stage"><canvas id="ex3d-c" aria-label="3D-animasjon av øvelsen"></canvas>
+      ${none ? `<div class="card exnone"><p class="muted small" style="margin:0">${esc(tr('Denne øvelsen finnes ikke i øvelsesbanken, så den har ingen animasjon.'))}</p></div>` : stage || `<div class="ex3d-stage"><canvas id="ex3d-c" aria-label="3D-animasjon av øvelsen"></canvas>
         <div class="ex3d-load" id="ex3d-load">Laster 3D…</div>
         <div class="ex3d-phase" id="ex3d-phase"></div><div class="ex3d-angle" id="ex3d-angle"></div>
         <div class="ex3d-cams" role="group" aria-label="Kameravinkel">

@@ -205,12 +205,35 @@
   const DAY_SHORT = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
   function progNextMonday() { return PC.addDays(weekStartOf(today()), 7); }
   const progTitle = (x, w) => x.title || `${Prog.p && Prog.p.title ? Prog.p.title : tr('Økt')} · ${tr('uke')} ${w}`;
+  // Finner øvelsen i banken også når navnet er langt: «Heavy sled push» → Sledeskyv, «Rumenske markløft (RDL) med stang»
+  // → Rumensk markløft, «Nedtrekk eller Chins» → Nedtrekk. Treffet må bestå av ord som står i navnet.
   function progMatch(ex) {
     const L = Ex.lib();
     if (!L || !ex.name || !/[a-zæøå]{3}/i.test(ex.name)) return ex;
     const f = (x) => String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-    const hit = (L.search(ex.name) || [])[0];
-    if (hit && hit.names.some((n) => f(n) === f(ex.name) || (f(ex.name).length >= 4 && f(n).startsWith(f(ex.name) + ' ')) || (f(n).length >= 4 && f(ex.name).startsWith(f(n) + ' ')))) return Object.assign({}, ex, { ex: hit.id, p: hit.p, eq: hit.eq || '' });
+    const toks = (x) => f(x).split(' ').filter((w) => w && !['med', 'og', 'the', 'and', 'with', 'ev', 'for'].includes(w)).map((w) => (w.length > 4 ? w.replace(/(?:er|e|s)$/, '') : w));
+    const paren = (ex.name.match(/\(([^)]+)\)/g) || []).map((p) => p.slice(1, -1));
+    const base = ex.name.replace(/\([^)]*\)/g, ' ');
+    const cands = [base].concat(paren, base.split(/\s+eller\s+|\s*\/\s*/i), String(ex.note || '').replace(/^.*?eller\s+/i, '').split(/\s*\/\s*/)).map((c) => c.trim()).filter((c) => /[a-zæøå]{3}/i.test(c));
+    let best = null, bestN = 0;
+    cands.forEach((c, ci) => {
+      const ct = toks(c); if (!ct.length) return;
+      const words = c.split(/\s+/);
+      const seen = new Set();
+      for (let a = 0; a < words.length; a++) for (let b = a + 1; b <= Math.min(words.length, a + 4); b++) {
+        for (const h of (L.search(words.slice(a, b).join(' ')) || []).slice(0, 6)) {
+          if (seen.has(h.id)) continue; seen.add(h.id);
+          for (const n of h.names) {
+            const ht = toks(n);
+            if (!ht.length || !ht.every((w) => ct.includes(w))) continue;
+            // Flere ord i treffet er bedre; navnet fra selve øvelsen (ikke alternativet) foretrekkes.
+            const score = ht.length * 10 - ci + (ht.length / ct.length) * 5;
+            if (score > bestN) { bestN = score; best = h; }
+          }
+        }
+      }
+    });
+    if (best) return Object.assign({}, ex, { ex: best.id, p: best.p, eq: best.eq || '' });
     return ex;
   }
   function progSheet() {
