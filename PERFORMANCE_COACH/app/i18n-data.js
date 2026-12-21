@@ -5085,5 +5085,6 @@ window.PC_I18N_DATA = {
     ["Fant ikke et treningsprogram i bildet. Prøv et skarpere bilde med hele programmet.","Couldn't find a training program in the image. Try a sharper photo showing the whole program.","No se encontró un programa de entrenamiento en la imagen. Prueba una foto más nítida con todo el programa.","Nije pronađen program treninga na slici. Probaj oštriju sliku s cijelim programom.","Kein Trainingsprogramm im Bild gefunden. Versuche ein schärferes Bild mit dem ganzen Programm."],
     ["Klarte ikke å lese bildet.","Couldn't read the image.","No se pudo leer la imagen.","Nije uspjelo čitanje slike.","Das Bild konnte nicht gelesen werden."],
     ["Importer program (PDF eller bilde)","Import program (PDF or image)","Importar programa (PDF o imagen)","Uvezi program (PDF ili slika)","Programm importieren (PDF oder Bild)"],
+    ["AI-en svarte ikke. Leser bildet på telefonen i stedet.","The AI didn't respond. Reading the image on your phone instead.","La IA no respondió. Leyendo la imagen en el teléfono.","AI nije odgovorio. Čitam sliku na telefonu.","Die KI hat nicht geantwortet. Das Bild wird stattdessen auf dem Handy gelesen."],
   ]
 };

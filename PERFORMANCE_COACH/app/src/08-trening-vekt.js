@@ -217,7 +217,7 @@
     const P = Prog.p;
     if (!P) return `<div class="pi">
       <p class="muted small" style="margin:0">${esc(tr('Velg en PDF, et skjermbilde eller ta bilde av programmet. Appen finner uker, dager og øvelser og legger dem i planen. Du ser alt før noe lagres.'))}</p>
-      ${Prog.busy ? `<div class="pi-drop pi-busy">${glyph('doc')}<b>${esc(Prog.msg || tr('Leser programmet …'))}</b><small>${esc(Prog.name)}</small></div>` : `
+      ${Prog.busy ? `<div class="pi-drop pi-busy">${glyph('doc')}<b>${esc(Prog.msg || tr('Leser programmet …'))}</b><small>${esc(Prog.name)}</small></div>${Prog.cancel ? `<button type="button" class="btn ghost pi-stop" data-action="prog-stop">${esc(tr('Avbryt'))}</button>` : ''}` : `
       <label class="pi-drop">${glyph('doc')}<b>${esc(tr('Velg PDF'))}</b><small>${esc(Prog.name || tr('eller en tekstfil'))}</small>
         <input type="file" accept="application/pdf,.pdf,text/plain,.txt" data-change="prog-file" hidden></label>
       <div class="pi-img">
@@ -286,25 +286,41 @@
   async function progImages(files) {
     const list = [...(files || [])].filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name)).slice(0, 8);
     if (!list.length) return;
-    const useAi = AI.level() !== 'none' && AI.ready();
+    let useAi = AI.level() !== 'none' && AI.ready();
     Prog.busy = true; Prog.err = ''; Prog.name = list.length === 1 ? list[0].name : `${list.length} ${tr('bilder')}`; Prog.msg = ''; progPaint();
-    const parts = []; let title = '';
+    // Avbryt: en lovnad som avvises når brukeren trykker, slik at ventingen stopper med en gang.
+    let stopped = false, stop;
+    const stopP = new Promise((ok, fail) => { stop = () => { stopped = true; fail(new Error('stopp')); }; });
+    stopP.catch(() => {});
+    Prog.cancel = stop;
+    const parts = []; let title = '', tick = null;
     try {
       for (let i = 0; i < list.length; i++) {
         if (useAi) {
-          Prog.msg = `${tr('AI leser programmet')}${list.length > 1 ? ` (${i + 1}/${list.length})` : ''} …`; progPaint();
-          const image = await imgToData(list[i], 1800, 2400000);
-          const r = await api('POST', '/api/ai/program-photo', { image, lang: LANG });
-          if (r.found) { if (!title && r.title) title = r.title; parts.push(r.lines.join('\n')); }
-        } else parts.push(await progOcr(list[i], i, list.length));
+          // Sekundteller, så det synes at appen jobber mens AI-en leser (kan ta et halvt til ett minutt).
+          const t0 = Date.now(), lbl = `${tr('AI leser programmet')}${list.length > 1 ? ` (${i + 1}/${list.length})` : ''}`;
+          const show = () => { Prog.msg = `${lbl} … ${Math.round((Date.now() - t0) / 1000)} s`; progPaint(); };
+          show(); tick = setInterval(show, 1000);
+          try {
+            const image = await Promise.race([imgToData(list[i], 1800, 2400000), stopP]);
+            const r = await Promise.race([api('POST', '/api/ai/program-photo', { image, lang: LANG }), stopP]);
+            if (r.found) { if (!title && r.title) title = r.title; parts.push(r.lines.join('\n')); }
+          } catch (e) {
+            if (stopped) throw e;
+            // AI-en svarte ikke (tidsavbrudd, overbelastet, kvote): les resten på telefonen i stedet.
+            useAi = false; toast(tr('AI-en svarte ikke. Leser bildet på telefonen i stedet.')); i--;
+          } finally { clearInterval(tick); tick = null; }
+        } else parts.push(await Promise.race([progOcr(list[i], i, list.length), stopP]));
       }
       const text = parts.join('\n').trim();
       if (!text) Prog.err = tr(useAi ? 'Fant ikke et treningsprogram i bildet. Prøv et skarpere bilde med hele programmet.' : 'Fant ingen tekst i bildet. Prøv et skarpere bilde, eller lim inn teksten.');
       else { await progRead((title ? title + '\n' : '') + text); if (Prog.p && title && !Prog.p.title) Prog.p.title = title; }
-    } catch (e) { Prog.err = tr('Klarte ikke å lese bildet.') + ' ' + ((e && e.message) || ''); }
-    Prog.busy = false; Prog.msg = ''; progPaint();
+    } catch (e) { if (!stopped) Prog.err = tr('Klarte ikke å lese bildet.') + ' ' + ((e && e.message) || ''); }
+    if (tick) clearInterval(tick);
+    Prog.busy = false; Prog.msg = ''; Prog.cancel = null; if (stopped) Prog.name = ''; progPaint();
   }
   async function progAction(action, id) {
+    if (action === 'prog-stop') { if (Prog.cancel) Prog.cancel(); return; }
     if (action === 'prog-start') Prog.start = id;
     else if (action === 'prog-day') { const i = Number(id); Prog.days = Prog.days.includes(i) ? Prog.days.filter((d) => d !== i) : Prog.days.concat(i); if (!Prog.days.length) Prog.days = [i]; }
     else if (action === 'prog-type') Prog.type = id;

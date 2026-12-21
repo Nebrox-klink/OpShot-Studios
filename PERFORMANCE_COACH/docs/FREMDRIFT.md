@@ -2,6 +2,7 @@
 
 Les dette først i en ny økt. Nyeste øverst.
 
+- v198 Program fra bilde hang: AI-lesingen bruker nå lav innsats og maks 80 s uten nytt forsøk ved tidsavbrudd (før opptil 200 s). Arket viser sekunder mens AI-en leser, har en Avbryt-knapp, og faller tilbake til tekstgjenkjenning på telefonen hvis AI-en ikke svarer.
 - v197 Importer program: i tillegg til PDF kan man ta bilde (ark, tavle, skjerm) eller velge ett eller flere skjermbilder. Med AI (Utøver og høyere) leser Claude programmet fra bildet (`/api/ai/program-photo`), ellers tekstgjenkjenning på telefonen. Resultatet går gjennom samme forhåndsvisning som PDF.
 - v196 Kreditering av BodyParts3D (CC BY-SA 2.1 Japan): linje under 3D-figuren (Mål og progresjon, og hos treneren) og eget avsnitt med kilde og endringer i Mer → Om modellen og kilder.
 - v195 Forelder: Mer viser ikke Profil og trening for en forelder uten egen trening.

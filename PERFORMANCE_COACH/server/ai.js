@@ -173,7 +173,7 @@ function createAi(options = {}) {
         }
         const timeout = e instanceof Anthropic.APIConnectionTimeoutError;
         const passing = timeout || e instanceof Anthropic.APIConnectionError || !st || st >= 500;
-        if (passing && attempt === 0) { if (timeout && body.output_config.effort === 'high') body.output_config.effort = 'medium'; continue; }
+        if (passing && attempt === 0 && !(timeout && opts.noTimeoutRetry)) { if (timeout && body.output_config.effort === 'high') body.output_config.effort = 'medium'; continue; }
         if (timeout) throw new AiError(504, 'AI-en brukte for lang tid. Prøv igjen.');
         if (passing) throw new AiError(503, `AI-tjenesten er overbelastet akkurat nå. Prøv igjen om litt (feil ${st || 'nett'}).`);
         throw new AiError(502, `AI-treneren svarer ikke akkurat nå (feil ${st}). Prøv igjen senere.`);
@@ -249,7 +249,7 @@ function createAi(options = {}) {
     const out = await call(PROGRAM_SYSTEM, null, [
       { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } },
       { type: 'text', text: `Språk for ord du legger til selv (som «Uke» og «Dag»): ${language}.` },
-    ], PROGRAM_SCHEMA, 8000, 'medium', { timeout: 100 * 1000 });
+    ], PROGRAM_SCHEMA, 8000, 'low', { timeout: 80 * 1000, noTimeoutRetry: true });
     const lines = (Array.isArray(out.lines) ? out.lines : []).map((l) => str(l, 200)).filter(Boolean).slice(0, 400);
     return { found: !!out.found && lines.length > 0, title: str(out.title, 80), lines };
   }
