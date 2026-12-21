@@ -315,6 +315,12 @@ test('programimport: uker, dager og øvelser fra tekst', () => {
   const tb = PC.parseProgram('Dag 1 Akselerasjon\nKode Kategori Øvelse Dosering &\nA1 Broad jump\n4 x 3-5\nA2 Skaterhopp\nReps per side 3 x 3-4\nB1 Hang clean 4 x 5-6\nBegrunnelse\nDag 2 i malen er hvile.');
   assert.equal(tb.sessions, 1, 'begrunnelsen blir ikke en egen økt');
   assert.deepEqual(tb.weeks[0].sessions[0].exercises.map((e) => e.name + ' ' + e.sets + 'x' + e.reps), ['Broad jump 4x3-5', 'Skaterhopp 3x3-4', 'Hang clean 4x5-6']);
+  // Ekte tabell-PDF (kode, kategori, øvelse, dosering, begrunnelse i hver sin kolonne, brutt over flere linjer).
+  const rows = PC.parseProgram('Økt 1: Akselerasjon og bakside\nlår\nKode Kategori Øvelse\nDosering &\npause\nA1 Horisontal kraft Heavy sled push eller\nBroad jump / Bounds\n3–4 × 3–5 reps\neller 10–15 m\nPause: 90–120\nsek\nBygger horisontal kraftvektor.\nB1 Heng (proksimal\nbakside lår &\nsete)\nRumenske markløft\n(RDL) med stang eller\nmanualer\n3–4 × 5–6 reps\nRPE 7–8\nHøy mekanisk spenning.\nC1 Utfall / splittbøy Bulgarsk utfall\n3 × 5–6 reps per\nbein\nUnilateral kraftutvikling.\nØkt 1 Page 1 of 2');
+  assert.equal(rows.sessions, 1);
+  assert.equal(rows.weeks[0].sessions[0].title, 'Akselerasjon og bakside lår');
+  assert.deepEqual(rows.weeks[0].sessions[0].exercises.map((e) => [e.name, e.sets + 'x' + e.reps, e.load, e.rest]),
+    [['Heavy sled push', '4x3-5', '', 90], ['Rumenske markløft (RDL) med stang', '4x5-6', 'RPE 7–8', null], ['Bulgarsk utfall', '3x5-6', '', null]]);
 });
 
 test('signaler: alle svar samles og påvirker form, råd og ernæring', () => {

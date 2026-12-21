@@ -292,7 +292,7 @@
             if (Prog.p && r.title && !Prog.p.title) Prog.p.title = r.title;
             if (Prog.p) return;
           }
-        } catch (e) { if (st.stopped) return; }
+        } catch (e) { if (st.stopped) return; toast(`${tr('AI-en svarte ikke. Leser fila på telefonen i stedet.')} ${(e && e.message) || ''}`.trim()); }
         Prog.msg = tr('Leser programmet …'); progPaint();
       }
       const buf = await file.arrayBuffer();

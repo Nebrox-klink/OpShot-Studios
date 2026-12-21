@@ -132,7 +132,10 @@
       return [r, i];
     };
     // Avstand som betyr nytt ord: lengre enn teksten som er skrevet siden forrige flytting, pluss et mellomrom.
-    const gapAt = (n, em) => (n <= 2 ? n * em * 0.62 + em * 0.35 : n * em * 0.52 + em * 0.18);
+    // Bredden på teksten siden forrige posisjonering, i em. Brede tegn (m, w, store bokstaver) teller mer,
+    // ellers blir «Rumenske» til «Rum enske» når PDF-en plasserer hvert stykke for seg.
+    const glyphW = (t) => { let w = 0; for (const ch of t) w += /[mwMW]/.test(ch) ? 0.86 : /[A-ZÆØÅ]/.test(ch) ? 0.68 : /[iljtfrI.,:;'!|]/.test(ch) ? 0.3 : ch === ' ' ? 0.28 : 0.54; return w; };
+    const gapAt = (w, em) => w * em + em * (w < 1.2 ? 0.35 : 0.2);
     const stack = [];
     const nl = () => { if (out && !out.endsWith('\n')) out += '\n'; };
     let i = 0;
@@ -159,10 +162,10 @@
       const nums = () => stack.filter((x) => x.v != null && !isNaN(x.v)).map((x) => Number(x.v));
       switch (tok) {
         case 'Tf': { const nm = (stack.find((x) => x.v && x.v[0] === '/') || {}).v; cm = nm ? fonts[nm.slice(1)] || null : null; const n = nums(); if (n.length) fs = n[n.length - 1] || 1; break; }
-        case 'Tj': case "'": case '"': { if (tok !== 'Tj') nl(); const x = stack.filter((y) => y.s != null).pop(); if (x) { const t = decode(x.s); out += t; since += t.length; } break; }
+        case 'Tj': case "'": case '"': { if (tok !== 'Tj') nl(); const x = stack.filter((y) => y.s != null).pop(); if (x) { const t = decode(x.s); out += t; since += glyphW(t); } break; }
         case 'TJ': {
           const x = stack.filter((y) => y.list).pop();
-          if (x) x.list.forEach((it) => { if (it.s != null) { const t = decode(it.s); out += t; since += t.length; } else if (it.v != null && Number(it.v) < -200 && !out.endsWith(' ')) out += ' '; });
+          if (x) x.list.forEach((it) => { if (it.s != null) { const t = decode(it.s); out += t; since += glyphW(t); } else if (it.v != null && Number(it.v) < -200 && !out.endsWith(' ')) out += ' '; });
           break;
         }
         case 'Td': case 'TD': {

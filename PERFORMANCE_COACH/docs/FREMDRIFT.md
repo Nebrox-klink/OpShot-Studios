@@ -2,6 +2,7 @@
 
 Les dette først i en ny økt. Nyeste øverst.
 
+- v200 Tabell-PDF (testet med brukerens «Økt 1 – Akselerasjon»): rader som starter med kode (A1, B2) leses samlet, kategori tas bort, alternativer («eller …») og «per side» blir notat, pause og RPE leses, begrunnelsen hoppes over. PDF-leseren deler ikke lenger ord ved brede tegn («Rum enske» → «Rumenske»). Feiler AI-en på PDF, vises årsaken.
 - v199 PDF-import med tabeller: med AI sendes selve PDF-en til Claude (ser tabellene som de står). Uten AI henter den lokale leseren navnet fra linja over når doseringen står alene, fjerner koder (A1) og «reps per side», og økter uten øvelser (begrunnelse, hviledag) blir ikke egne økter. Strengere øvelsesmatching (tall som «3» ble før «3 × 10 min terskel»).
 - v198 Program fra bilde hang: AI-lesingen bruker nå lav innsats og maks 80 s uten nytt forsøk ved tidsavbrudd (før opptil 200 s). Arket viser sekunder mens AI-en leser, har en Avbryt-knapp, og faller tilbake til tekstgjenkjenning på telefonen hvis AI-en ikke svarer.
 - v197 Importer program: i tillegg til PDF kan man ta bilde (ark, tavle, skjerm) eller velge ett eller flere skjermbilder. Med AI (Utøver og høyere) leser Claude programmet fra bildet (`/api/ai/program-photo`), ellers tekstgjenkjenning på telefonen. Resultatet går gjennom samme forhåndsvisning som PDF.

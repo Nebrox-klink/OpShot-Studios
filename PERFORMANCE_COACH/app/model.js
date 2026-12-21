@@ -2980,9 +2980,9 @@
       out.reps = sr[2].replace(/\s+/g, '').replace('–', '-').replace(/(sek|sec|s)$/i, ' s').replace(/min$/i, ' min').replace(/^maks$/i, 'max');
       out.name = l.slice(0, sr.index).replace(/[\s:,\-–—]+$/, '').trim();
       const after = l.slice(sr.index + sr[0].length);
-      const ld = after.match(/@\s*(\d+\s*%|\d+(?:[.,]\d+)?\s*kg|rpe\s*\d+)|(\d+(?:[.,]\d+)?\s*kg)|(\d{2,3}\s*%)/i);
-      if (ld) out.load = (ld[1] || ld[2] || ld[3]).replace(/\s+/g, ' ').trim();
-      const rs = after.match(/(?:pause|hvile|rest)\s*(\d+)\s*(s|sek|sec|min)?/i);
+      const ld = after.match(/@\s*(\d+\s*%|\d+(?:[.,]\d+)?\s*kg|rpe\s*\d+)|(\d+(?:[.,]\d+)?\s*kg)|(\d{2,3}\s*%)|\b(rpe\s*\d+(?:\s*[–-]\s*\d+)?)/i);
+      if (ld) out.load = (ld[1] || ld[2] || ld[3] || ld[4]).replace(/\s+/g, ' ').trim();
+      const rs = after.match(/(?:pause|hvile|rest)\s*:?\s*(\d+)(?:\s*[–-]\s*\d+)?\s*(s|sek|sec|min)?/i);
       if (rs) out.rest = Number(rs[1]) * (/min/i.test(rs[2] || '') ? 60 : 1);
       const extra = after.replace(ld ? ld[0] : '', '').replace(rs ? rs[0] : '', '').replace(/^[\s,;.\-–—]+|[\s,;.]+$/g, '');
       if (!out.name && extra && /[a-zæøå]{3}/i.test(extra)) { out.name = extra.charAt(0).toUpperCase() + extra.slice(1, 60); }
@@ -3002,13 +3002,57 @@
   // eller rester av kolonneoverskrifter («Reps per side 3x6»). Slike navn er ikke øvelser.
   const PROG_JUNK = /^(?:(?:reps?|repetisjoner|per|side|sider|bein|arm|sett|sets?|runder|dosering|kode|kategori|øvelse|exercise|og|&|x|[a-z]?\d+[a-z]?)\s*)*$/i;
   const progClean = (n) => String(n || '').replace(/^[a-z]\d{1,2}[.)]?\s+/i, '').replace(/\s+(?:reps?\s+)?per\s+(?:side|bein|arm)$/i, '').trim();
+  // Tabellrader med kode først («A1 Horisontal kraft Heavy sled push … 3–4 × 3–5 reps … Pause: 90 sek … begrunnelse»).
+  // Kolonnene havner på hver sin linje i PDF-teksten, så hele raden leses samlet: kategori, øvelse, dosering, begrunnelse.
+  const ROW_CODE = /^([A-H]\d{1,2})[.)]?\s+(\S.*)$/;
+  const ROW_END = /\b(?:page|side)\s+\d+\s+(?:of|av)\s+\d+\b/i;
+  const ROW_CAT = /^(?:(?:horisontal|vertikal|lateral|rotasjonell|unilateral|bilateral|distal|proksimal|knedominant|hoftedominant|eksplosiv|\/|&|og)\s*)*(?:kraft|press|drag|trekk|heng(?:\s*\([^)]*\))?|utfall\s*\/\s*splittbøy|splittbøy|hamstring|kjerne|core|stabilitet)(?=\s|$)\s*/i;
+  const ROW_DOSE = /^(?:(?:reps?|sett)\s+(?:per\s+\w+\s+)?)?\d{1,2}(?:\s*[–-]\s*\d{1,2})?\s*(?:x|×)\s*\d/i;
+  function progRow(block) {
+    const di = block.findIndex((l, i) => i > 0 && ROW_DOSE.test(l)) ;
+    const first = block[0].replace(ROW_CODE, '$2');
+    const sameLine = di < 0 ? first.match(/(\d{1,2}(?:\s*[–-]\s*\d{1,2})?\s*(?:x|×)\s*\d.*)$/i) : null;
+    if (di < 0 && !sameLine) return null;
+    let name = (di < 0 ? first.slice(0, sameLine.index) : [first].concat(block.slice(1, di)).join(' ')).replace(/\s+/g, ' ').trim();
+    const rest = di < 0 ? [sameLine[1]].concat(block.slice(1)) : block.slice(di);
+    // Doseringen: første linje og fortsettelser som starter med liten bokstav eller er pause/RPE. Resten er begrunnelse.
+    const dose = [rest[0]];
+    let k = 1;
+    while (k < rest.length && (/^[a-zæøå(]/.test(rest[k]) || /^(?:pause|hvile|rpe|tempo)\b/i.test(rest[k]))) dose.push(rest[k++]);
+    name = name.replace(ROW_CAT, '').trim() || name;
+    let alt = '';
+    const el = name.match(/^(\S+\s+\S+.*?)\s+eller\s+(.+)$/i);
+    if (el && el[1].split(' ').length >= 2 && !/\(/.test(el[1]) === !/\)/.test(el[1])) { alt = el[2]; name = el[1]; }
+    const ex = progExercise('X ' + dose.join(' '));
+    if (!ex || !/[a-zæøå]{3}/i.test(name)) return null;
+    ex.name = name.slice(0, 80);
+    const per = dose.join(' ').match(/per\s+(side|bein|arm)/i);
+    ex.note = [per ? 'per ' + per[1].toLowerCase() : '', alt ? 'eller ' + alt : ''].filter(Boolean).join(' · ').slice(0, 120);
+    return ex;
+  }
   function parseProgram(text) {
-    const lines = String(text || '').split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    let lines = String(text || '').split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const rowMode = lines.filter((l) => ROW_CODE.test(l)).length >= 2;
     const weeks = [];
     let wk = null, ses = null;
     const intro = [];
     const newWeek = (n) => { wk = { n, sessions: [] }; weeks.push(wk); ses = null; };
-    for (const line of lines) {
+    for (let li = 0; li < lines.length; li++) {
+      const line = lines[li];
+      if (rowMode && ROW_CODE.test(line)) {
+        const block = [line];
+        while (li + 1 < lines.length && !ROW_CODE.test(lines[li + 1]) && !ROW_END.test(lines[li + 1]) && !/^(?:uke|week)\s*\d/i.test(lines[li + 1]) && !progDay(lines[li + 1])) block.push(lines[++li]);
+        const ex = progRow(block);
+        if (ex) {
+          if (!wk) newWeek(1);
+          if (!ses) { ses = { day: null, key: String(wk.sessions.length + 1), title: '', exercises: [], notes: [] }; wk.sessions.push(ses); }
+          ses.exercises.push(ex);
+          continue;
+        }
+      }
+      if (rowMode && (ROW_END.test(line) || /^(?:(?:kode|kategori|øvelser?|dosering|pause|begrunnelse|kommentar|notater|&|og|[a-zæøå]*spesi\S*)\s*)+$/i.test(line))) continue;
+      // Tittelen brutt over to linjer («… og bakside» / «lår»): korte ord med liten bokstav hører til tittelen.
+      if (ses && ses.title && !ses.exercises.length && !ses.notes.length && /^[a-zæøå][a-zæøå\s]{0,20}$/.test(line)) { ses.title += ' ' + line; continue; }
       const w = line.match(/^(?:uke|week|veke)\s*(\d{1,2})\b(.*)$/i);
       if (w && line.length < 60) {
         const d = progDay(w[2].replace(/^[\s:\-–—]+/, ''));

@@ -5086,5 +5086,6 @@ window.PC_I18N_DATA = {
     ["Klarte ikke å lese bildet.","Couldn't read the image.","No se pudo leer la imagen.","Nije uspjelo čitanje slike.","Das Bild konnte nicht gelesen werden."],
     ["Importer program (PDF eller bilde)","Import program (PDF or image)","Importar programa (PDF o imagen)","Uvezi program (PDF ili slika)","Programm importieren (PDF oder Bild)"],
     ["AI-en svarte ikke. Leser bildet på telefonen i stedet.","The AI didn't respond. Reading the image on your phone instead.","La IA no respondió. Leyendo la imagen en el teléfono.","AI nije odgovorio. Čitam sliku na telefonu.","Die KI hat nicht geantwortet. Das Bild wird stattdessen auf dem Handy gelesen."],
+    ["AI-en svarte ikke. Leser fila på telefonen i stedet.","The AI didn't respond. Reading the file on your phone instead.","La IA no respondió. Leyendo el archivo en el teléfono.","AI nije odgovorio. Čitam datoteku na telefonu.","Die KI hat nicht geantwortet. Die Datei wird stattdessen auf dem Handy gelesen."],
   ]
 };
