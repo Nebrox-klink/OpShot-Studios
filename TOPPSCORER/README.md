@@ -15,4 +15,5 @@ Seks poengtrinn: Reddet (10), Stang ut (25), Over muren (50), Lavt i hjørnet (1
 - `public/scene/`: stadion og effekter som SVG.
 - `public/preview.html`: testside for utviklere. Spill alle seks utfall på begge sider, i sakte film, og simuler tregt nett (2,5 s per fil, eller 9 s per fil for å teste tidsgrensen). `?slow=2500` på en hvilken som helst side gir samme forsinkelse.
 - `npm test` kjører testene, `npm start` starter serveren på port 3000.
+- Sluttskjermen viser dagens rangering fra 1. til sist (`/api/ranking`), uten navn: bare plass, sum og trinnene per skudd.
 - Meldte svar («Dette burde telle») havner i `DATA_DIR/reports.jsonl`.

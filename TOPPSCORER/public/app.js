@@ -226,6 +226,42 @@
       var rec = dayRec(); rec.finished = true; rec.result = f; persist(); showFinal();
     }).catch(function () { var rec = dayRec(); rec.finished = true; rec.result = { total: total, avg: null, better: null }; persist(); showFinal(); });
   }
+  // ---------- Rangering: alle dagens spillere fra 1. til sist ----------
+  function loadRanking(anim) {
+    api('/api/ranking?playerId=' + encodeURIComponent(store.playerId)).then(function (r) { drawRanking(r, anim); }).catch(function () {
+      var l = $('rlist'); if (l) l.innerHTML = '<li class="rr empty">Fikk ikke hentet rangeringen.</li>';
+    });
+  }
+  // Mange spillere: topp 10, de rundt deg og den siste. Hull markeres med en egen rad.
+  function rankRows(rows) {
+    if (rows.length <= 25) return rows;
+    var mi = -1; rows.forEach(function (r, i) { if (r.me) mi = i; });
+    var keep = {}, i;
+    for (i = 0; i < 10; i++) keep[i] = 1;
+    if (mi >= 0) for (i = mi - 2; i <= mi + 2; i++) if (i >= 0 && i < rows.length) keep[i] = 1;
+    keep[rows.length - 1] = 1;
+    var out = [], last = -1;
+    rows.forEach(function (r, i) { if (!keep[i]) return; if (i > last + 1) out.push({ gap: i - last - 1 }); out.push(r); last = i; });
+    return out;
+  }
+  function drawRanking(rk, anim) {
+    var l = $('rlist'); if (!l || !rk) return;
+    var rec = dayRec(); rec.rank = { me: rk.me, players: rk.players }; persist();
+    var my = $('myrank');
+    if (rk.me) { my.innerHTML = '<span>Plass</span><b>' + rk.me + '.</b><span>av ' + rk.players + '</span>'; my.hidden = false; }
+    if (!rk.rows.length) { l.innerHTML = '<li class="rr empty">Ingen har levert ennå.</li>'; return; }
+    var last = rk.rows[rk.rows.length - 1].rank;
+    l.innerHTML = rankRows(rk.rows).map(function (r) {
+      if (r.gap) return '<li class="rr gap"><span>' + r.gap + ' spiller' + (r.gap === 1 ? '' : 'e') + '</span></li>';
+      var pips = r.tiers.map(function (t) { return '<i style="--c:' + (PIPC[t] || 'var(--red)') + '"' + (t ? '' : ' class="x"') + '></i>'; }).join('');
+      var cls = 'rr' + (r.me ? ' me' : '') + (r.rank <= 3 ? ' p' + r.rank : '') + (r.rank === last && rk.players > 3 ? ' last' : '');
+      return '<li class="' + cls + '"><span class="rk">' + r.rank + '.</span><span class="rn">' + (r.me ? 'Du' : 'Spiller') + '<span class="rp">' + pips + '</span></span><em>' + r.total + '</em></li>';
+    }).join('');
+    var me = l.querySelector('.me');
+    if (anim && UI) UI.stagger(l.children, { delay: 0.35, gap: 0.035 });
+    if (me && me.scrollIntoView && l.scrollHeight > l.clientHeight) l.scrollTop = me.offsetTop - l.clientHeight / 2;
+    if (anim && UI && my && !my.hidden) UI.pop(my);
+  }
   function showFinal() {
     var rec = dayRec(); var f = rec.result || { total: 0 };
     answers = rec.answers; total = answers.reduce(function (s, a) { return s + a.points; }, 0);
@@ -233,17 +269,20 @@
     var rows = '';
     answers.forEach(function (a) { rows += '<div class="r"><span><b>' + esc(a.answer) + '</b><small>' + esc(a.valid ? a.tierName : (a.shot || '')) + '</small></span><em>' + (a.valid ? '+' + a.points : '0') + '</em></div>'; });
     var sub = 'Nivå: ' + lv.name + '.';
-    if (f.avg != null && f.players > 1) sub += ' Snittet i dag er ' + f.avg + ' poeng' + (f.better != null ? ', og du slo ' + f.better + ' % av spillerne.' : '.');
+    if (f.avg != null && f.players > 1) sub += ' Snittet i dag er ' + f.avg + ' poeng.';
     else sub += ' Du er blant de første som har spilt i dag.';
     var fin = $('final');
-    fin.innerHTML = '<p class="lead" style="margin-bottom:4px">Dag ' + daily.day + '</p><div class="big">' + total + '</div><div class="lead" style="margin-bottom:0">poeng</div><p class="fin-sub">' + sub + '</p><div class="res">' + rows + '</div><div class="final-btns"><button class="btn" id="share">Del resultatet</button><button class="btn sec" id="lgFinal" style="margin-top:8px">Ligaer og cuper</button></div><p class="note">Nye spørsmål i morgen.</p>';
+    fin.innerHTML = '<p class="lead" style="margin-bottom:4px">Dag ' + daily.day + '</p><div class="big">' + total + '</div><div class="lead" style="margin-bottom:0">poeng</div><div class="myrank" id="myrank" hidden></div><p class="fin-sub">' + sub + '</p><section class="rank" id="rank"><div class="rank-head"><h4>Dagens rangering</h4><button type="button" class="rank-up" id="rankUp">Oppdater</button></div><ol class="rlist" id="rlist"><li class="rr empty">Henter rangeringen …</li></ol></section><h4 class="res-h">Dine skudd</h4><div class="res">' + rows + '</div><div class="final-btns"><button class="btn" id="share">Del resultatet</button><button class="btn sec" id="lgFinal" style="margin-top:8px">Ligaer og cuper</button></div><p class="note">Nye spørsmål i morgen.</p>';
     fin.hidden = false; $('intro').hidden = true;
     if (introSc) { introSc.destroy(); introSc = null; }
     if (UI) { UI.count(fin.querySelector('.big'), total); UI.stagger(fin.querySelectorAll('.res .r'), { delay: 0.25, gap: 0.06 }); UI.enter(fin.querySelector('.final-btns'), { delay: 0.5 }); }
     $('lgFinal').onclick = function () { window.TopLeagues.open(); };
+    if (f.ranking) drawRanking(f.ranking, true); else loadRanking(true);
+    $('rankUp').onclick = function () { loadRanking(false); };
     $('share').onclick = function () {
       var shots = answers.map(function (a) { return a.valid ? a.tierName : 'Bom'; }).join(', ');
-      var txt = 'Frispark dag ' + daily.day + ': ' + total + ' poeng (' + lv.name + ')\n' + shots + '\n' + location.origin;
+      var rk = rec.rank ? ' Plass ' + rec.rank.me + ' av ' + rec.rank.players + '.' : '';
+      var txt = 'Frispark dag ' + daily.day + ': ' + total + ' poeng (' + lv.name + ').' + rk + '\n' + shots + '\n' + location.origin;
       if (navigator.share) navigator.share({ text: txt }).catch(function () {});
       else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { $('share').textContent = 'Kopiert'; });
     };

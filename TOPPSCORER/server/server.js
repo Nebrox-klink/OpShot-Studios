@@ -70,7 +70,7 @@ async function wikiLookup(q, text) {
   } catch (e) { /* prøv igjen senere */ }
   return null;
 }
-const EPOCH = '5'; // øk for å nullstille alle dager og poeng
+const EPOCH = '6'; // øk for å nullstille alle dager og poeng
 let state = { days: {} };
 try { state = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch (e) { /* ny start */ }
 if (state.epoch !== EPOCH) { state = { days: {}, epoch: EPOCH }; }
@@ -99,6 +99,26 @@ function dayState(date) {
   const keys = Object.keys(state.days).sort();
   while (keys.length > 14) delete state.days[keys.shift()];
   return state.days[date];
+}
+
+// Dagens rangering, fra 1. til sist. Lik sum gir lik plass; den som ble ferdig først står først.
+// Ingen navn eller id-er sendes ut: bare plass, sum og trinnene per skudd, og hvilken rad som er din.
+function ranking(date, pid) {
+  const ds = dayState(date);
+  const qs = game.questionsForDay(dayNumber(date));
+  const rows = Object.keys(ds.finished).map((id, i) => ({
+    id, i, total: ds.finished[id],
+    tiers: qs.map((q) => { const s = ds.seen[id + ':' + q.id]; return s && s.valid ? s.tier : 0; })
+  }));
+  rows.sort((a, b) => b.total - a.total || a.i - b.i);
+  let rank = 0, prev = null, me = null;
+  const out = rows.map((r, k) => {
+    if (r.total !== prev) { rank = k + 1; prev = r.total; }
+    const row = { rank, total: r.total, tiers: r.tiers };
+    if (r.id === pid) { row.me = true; me = rank; }
+    return row;
+  });
+  return { players: out.length, me, rows: out.slice(0, 500) };
 }
 
 function send(res, code, obj) {
@@ -200,7 +220,10 @@ const server = http.createServer(async (req, res) => {
       const avg = Math.round(all.reduce((s, v) => s + v, 0) / all.length);
       const below = all.filter((v) => v < mine).length;
       const better = all.length > 1 ? Math.round((below / (all.length - 1)) * 100) : null;
-      return send(res, 200, { total: mine, avg, players: all.length, better });
+      return send(res, 200, { total: mine, avg, players: all.length, better, ranking: ranking(date, pid) });
+    }
+    if (url.pathname === '/api/ranking' && req.method === 'GET') {
+      return send(res, 200, ranking(todayOslo(), String(url.searchParams.get('playerId') || '').slice(0, 64)));
     }
     if (url.pathname === '/api/leagues/meta') return send(res, 200, { countries: leagues.COUNTRIES, cupDays: leagues.CUP_DAYS, seasonLength: leagues.SEASON_LEN });
     if (url.pathname === '/api/leagues' && req.method === 'GET') {
