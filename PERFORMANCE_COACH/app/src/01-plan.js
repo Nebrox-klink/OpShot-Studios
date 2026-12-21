@@ -433,7 +433,7 @@
         ${st.total ? `<button class="setting" data-open-sheet="tpl-save" data-id="uke"><span>Lagre uken som mal</span><span>›</span></button>` : ''}
         <button class="setting" data-open-sheet="tpl-save" data-id="maned"><span>Lagre fire uker som mal</span><span>›</span></button>
         <button class="setting" data-open-sheet="tpl-list"><span>Bruk en mal</span><span>›</span></button>
-        <button class="setting" data-open-sheet="prog-import"><span>Importer program fra PDF</span><span>›</span></button>
+        <button class="setting" data-open-sheet="prog-import"><span>Importer program (PDF eller bilde)</span><span>›</span></button>
         ${st.total ? `<button class="setting" data-action="plan-copy" data-id="1"><span>Kopier uken til neste uke</span><span>›</span></button>
         <button class="setting" data-action="plan-copy" data-id="4"><span>Gjenta uken de neste 4 ukene</span><span>›</span></button>`
           : `<button class="setting" data-action="plan-copy-prev"><span>Hent fra forrige uke</span><span>›</span></button>`}

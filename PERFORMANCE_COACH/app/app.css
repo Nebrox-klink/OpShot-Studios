@@ -4563,3 +4563,12 @@ button.pl-row { appearance: none; background: none; border-left: 0; border-right
 /* Kreditering av 3D-modellen (BodyParts3D, CC BY-SA 2.1 JP) */
 .an-credit { margin: 8px 0 0; font-size: 11px; line-height: 1.4; color: var(--muted); text-align: center; }
 .an-credit a { color: inherit; text-decoration: underline; }
+
+/* Program fra bilde eller skjermbilde */
+.pi-img { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pi-drop.pi-sm { padding: 16px 8px; }
+.pi-drop.pi-sm .glyph { width: 26px; height: 26px; }
+.pi-drop.pi-sm b { font-size: 15px; }
+.pi-busy { cursor: default; border-style: solid; }
+.pi-busy .glyph { animation: piPulse 1.4s ease-in-out infinite; }
+@keyframes piPulse { 50% { opacity: .35; } }

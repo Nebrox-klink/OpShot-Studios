@@ -2,6 +2,7 @@
 
 Les dette først i en ny økt. Nyeste øverst.
 
+- v197 Importer program: i tillegg til PDF kan man ta bilde (ark, tavle, skjerm) eller velge ett eller flere skjermbilder. Med AI (Utøver og høyere) leser Claude programmet fra bildet (`/api/ai/program-photo`), ellers tekstgjenkjenning på telefonen. Resultatet går gjennom samme forhåndsvisning som PDF.
 - v196 Kreditering av BodyParts3D (CC BY-SA 2.1 Japan): linje under 3D-figuren (Mål og progresjon, og hos treneren) og eget avsnitt med kilde og endringer i Mer → Om modellen og kilder.
 - v195 Forelder: Mer viser ikke Profil og trening for en forelder uten egen trening.
 - v194 Forkjølet er ikke syk: toppen på Hjem viser Forkjølet/Gul eller Syk/Rød i stedet for dagsformnivået, og dagens råd skiller rolig aktivitet (forkjølet) fra feberfri et døgn (syk).

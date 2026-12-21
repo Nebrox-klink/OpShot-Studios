@@ -956,6 +956,16 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       return send(res, 200, await aiRun(() => ai.ask({ q: b.q, scope, summary: b.summary && typeof b.summary === 'object' ? b.summary : null, catalog: b.catalog, lang: String(b.lang || 'no') })));
     }
 
+    // Bilde av et treningsprogram (skjermbilde eller foto) → tekstlinjer klienten leser som et program. Utøver og høyere.
+    if (p === '/api/ai/program-photo' && m === 'POST') {
+      const u = requireUser(req);
+      if (aiLevel(u) === 'none') return send(res, 402, { error: 'Å lese program fra bilde med AI er med i Utøver og høyere.', code: 'upgrade_required' });
+      const b = await readBody(req);
+      if (typeof b.image !== 'string' || !b.image.startsWith('data:image/')) throw new HttpError(400, 'Mangler bilde');
+      aiQuota(u, 'photo');
+      return send(res, 200, await aiRun(() => ai.programPhoto({ image: b.image, lang: String(b.lang || 'no') })));
+    }
+
     // Bilde av maten eller av en ingrediensliste → ingredienser med matvare og gram. Pro og Coaching.
     if (p === '/api/ai/food-photo' && m === 'POST') {
       const u = requireUser(req);

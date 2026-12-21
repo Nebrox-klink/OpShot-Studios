@@ -216,9 +216,16 @@
   function progSheet() {
     const P = Prog.p;
     if (!P) return `<div class="pi">
-      <p class="muted small" style="margin:0">${esc(tr('Velg en PDF med treningsprogrammet. Appen finner uker, dager og øvelser og legger dem i planen. Du ser alt før noe lagres.'))}</p>
-      <label class="pi-drop">${glyph('doc')}<b>${esc(tr(Prog.busy ? 'Leser programmet …' : 'Velg PDF'))}</b><small>${esc(Prog.name || tr('eller en tekstfil'))}</small>
+      <p class="muted small" style="margin:0">${esc(tr('Velg en PDF, et skjermbilde eller ta bilde av programmet. Appen finner uker, dager og øvelser og legger dem i planen. Du ser alt før noe lagres.'))}</p>
+      ${Prog.busy ? `<div class="pi-drop pi-busy">${glyph('doc')}<b>${esc(Prog.msg || tr('Leser programmet …'))}</b><small>${esc(Prog.name)}</small></div>` : `
+      <label class="pi-drop">${glyph('doc')}<b>${esc(tr('Velg PDF'))}</b><small>${esc(Prog.name || tr('eller en tekstfil'))}</small>
         <input type="file" accept="application/pdf,.pdf,text/plain,.txt" data-change="prog-file" hidden></label>
+      <div class="pi-img">
+        <label class="pi-drop pi-sm">${glyph('camera')}<b>${esc(tr('Ta bilde'))}</b><small>${esc(tr('Ark, tavle eller skjerm'))}</small>
+          <input type="file" accept="image/*" capture="environment" data-change="prog-img" hidden></label>
+        <label class="pi-drop pi-sm">${glyph('image')}<b>${esc(tr('Skjermbilde'))}</b><small>${esc(tr('Ett eller flere bilder'))}</small>
+          <input type="file" accept="image/*" multiple data-change="prog-img" hidden></label>
+      </div>`}
       ${Prog.err ? `<p class="vp-warn">${glyph('alert', 'inl')} ${esc(Prog.err)}</p>` : ''}
       <details class="vk-more"><summary>${esc(tr('Lim inn teksten i stedet'))}<span class="chev" aria-hidden="true">›</span></summary>
         <textarea id="pi-text" rows="7" placeholder="${esc(tr('Uke 1\nMandag\nKnebøy 4x6 @ 75%\nBenkpress 3x8\n…'))}"></textarea>
@@ -264,6 +271,38 @@
       else await progRead(text);
     } catch (e) { Prog.err = tr('Klarte ikke å lese fila.') + ' ' + ((e && e.message) || ''); }
     Prog.busy = false; progPaint();
+  }
+  // Bilder av programmet: AI skriver av programmet når det er med i abonnementet, ellers tekstgjenkjenning
+  // på telefonen. Flere skjermbilder leses i rekkefølge og settes sammen til ett program.
+  async function progOcr(file, i, n) {
+    if (!window.Tesseract) {
+      await new Promise((ok, fail) => { const sc = document.createElement('script'); sc.src = 'vendor/ocr/tesseract.min.js'; sc.onload = ok; sc.onerror = () => fail(new Error(tr('Fikk ikke lastet tekstgjenkjenningen'))); document.head.appendChild(sc); });
+    }
+    const base = new URL('vendor/ocr/', location.href).href;
+    const worker = await window.Tesseract.createWorker('nor', 1, { workerPath: base + 'worker.min.js', corePath: base, langPath: base, workerBlobURL: false,
+      logger: (m) => { if (m.status === 'recognizing text') { Prog.msg = `${tr('Leser teksten')}${n > 1 ? ` (${i + 1}/${n})` : ''} ${Math.round((m.progress || 0) * 100)} %`; progPaint(); } } });
+    try { const { data } = await worker.recognize(file); return String(data.text || ''); } finally { await worker.terminate(); }
+  }
+  async function progImages(files) {
+    const list = [...(files || [])].filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name)).slice(0, 8);
+    if (!list.length) return;
+    const useAi = AI.level() !== 'none' && AI.ready();
+    Prog.busy = true; Prog.err = ''; Prog.name = list.length === 1 ? list[0].name : `${list.length} ${tr('bilder')}`; Prog.msg = ''; progPaint();
+    const parts = []; let title = '';
+    try {
+      for (let i = 0; i < list.length; i++) {
+        if (useAi) {
+          Prog.msg = `${tr('AI leser programmet')}${list.length > 1 ? ` (${i + 1}/${list.length})` : ''} …`; progPaint();
+          const image = await imgToData(list[i], 1800, 2400000);
+          const r = await api('POST', '/api/ai/program-photo', { image, lang: LANG });
+          if (r.found) { if (!title && r.title) title = r.title; parts.push(r.lines.join('\n')); }
+        } else parts.push(await progOcr(list[i], i, list.length));
+      }
+      const text = parts.join('\n').trim();
+      if (!text) Prog.err = tr(useAi ? 'Fant ikke et treningsprogram i bildet. Prøv et skarpere bilde med hele programmet.' : 'Fant ingen tekst i bildet. Prøv et skarpere bilde, eller lim inn teksten.');
+      else { await progRead((title ? title + '\n' : '') + text); if (Prog.p && title && !Prog.p.title) Prog.p.title = title; }
+    } catch (e) { Prog.err = tr('Klarte ikke å lese bildet.') + ' ' + ((e && e.message) || ''); }
+    Prog.busy = false; Prog.msg = ''; progPaint();
   }
   async function progAction(action, id) {
     if (action === 'prog-start') Prog.start = id;

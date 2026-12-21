@@ -177,6 +177,15 @@ async function run() {
     assert.equal((await call('POST', '/api/ai/food-photo', { image: 'data:text/html;base64,AAAA' }, admin.token)).status, 400);
     assert.equal((await call('POST', '/api/ai/food-photo', { image: img }, free.token)).status, 402, 'gratis har ikke matbilde');
 
+    // Program fra bilde: linjene renses, og gratis får 402.
+    reply = { found: true, title: 'Styrke', lines: ['Uke 1', ' Mandag ', 'Knebøy 4x6 @ 75%', ''] };
+    const pg = await call('POST', '/api/ai/program-photo', { image: img }, pro.token);
+    assert.equal(pg.status, 200);
+    assert.deepEqual(pg.data.lines, ['Uke 1', 'Mandag', 'Knebøy 4x6 @ 75%']);
+    assert.equal(sent[sent.length - 1].messages[0].content[0].type, 'image');
+    assert.equal((await call('POST', '/api/ai/program-photo', { image: img }, free.token)).status, 402, 'gratis har ikke programbilde');
+    assert.equal((await call('POST', '/api/ai/program-photo', { image: 'data:text/html;base64,AAAA' }, pro.token)).status, 400);
+
     // Daglig grense
     let last;
     for (let i = 0; i < 26; i++) last = await call('POST', '/api/ai/insight', { summary: A.summary }, admin.token); // moderator har dobbel grense (24)

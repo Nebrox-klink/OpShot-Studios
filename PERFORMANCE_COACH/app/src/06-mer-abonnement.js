@@ -499,6 +499,7 @@
     const t = e.target;
     if (!t || !t.matches) return;
     if (t.matches('input[data-change="prog-file"]')) { progFile(t.files && t.files[0]); return; }
+    if (t.matches('input[data-change="prog-img"]')) { progImages(t.files); t.value = ''; return; }
     if (t.matches('input[data-change="sess-photo"]')) { sessPhoto(t.files && t.files[0]); return; }
     if (t.matches('input[data-all-to]')) { t.form.querySelectorAll('input[name="to"]').forEach((x) => { x.checked = t.checked; }); return; }
     if (t.matches('input[name="to"]') && t.form) { const all = t.form.querySelector('[data-all-to]'); if (all) all.checked = [...t.form.querySelectorAll('input[name="to"]')].every((x) => x.checked); return; }

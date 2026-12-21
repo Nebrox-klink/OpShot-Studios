@@ -103,6 +103,28 @@ const PHOTO_SCHEMA = {
   },
 };
 
+// Bilde av et treningsprogram (skjermbilde, foto av ark eller tavle) → programmet som linjer i formatet
+// programleseren i appen forstår (PC.parseProgram). AI-en skriver av, den lager ikke et nytt program.
+const PROGRAM_SYSTEM = `Du leser treningsprogram fra bilder: skjermbilder, bilder av ark, tavler eller håndskrift.
+Skriv av programmet som rene tekstlinjer, én ting per linje, i denne formen:
+- Uke: «Uke 1» (bare hvis programmet har uker).
+- Dag eller økt: ukedag («Mandag») eller «Dag 1», «Økt A». Navnet på økta kan stå etter, som «Dag 1 Overkropp».
+- Øvelse: navn, så sett x repetisjoner, så eventuell belastning og pause: «Knebøy 4x6 @ 75% pause 2 min», «Planke 3x30s», «Løping 30 min», «Intervaller 4x4 min».
+- Annen tekst (oppvarming, kommentarer) som egne korte linjer.
+Regler:
+- Skriv av det som står. Ikke legg til øvelser, sett eller vekter som ikke står i bildet, og ikke oversett øvelsesnavn.
+- Er tabellen delt i kolonner (sett, reps, kg), slå dem sammen til én linje per øvelse.
+- Står samme øvelse i flere uker, skriv den under hver uke.
+- found: false og lines tom når bildet ikke viser et treningsprogram eller en treningsøkt.
+- title: programmets navn hvis det står, ellers tomt.`;
+
+const PROGRAM_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['found', 'title', 'lines'],
+  properties: { found: { type: 'boolean' }, title: { type: 'string' }, lines: { type: 'array', items: { type: 'string' } } },
+};
+
 class AiError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
@@ -218,7 +240,21 @@ function createAi(options = {}) {
     return { kind, title: str(out.title, 60), servings: sv >= 1 && sv <= 50 ? sv : 1, items, totalKcal: num(out.totalKcal, 0, 10000), margin };
   }
 
-  return { configured: () => !!client, insight, ask, photo, model };
+  // Bilde av et treningsprogram → linjer programleseren forstår. image: data-URL (jpeg/png/webp).
+  async function programPhoto({ image, lang }) {
+    const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(image || ''));
+    if (!m) throw new AiError(400, 'Ugyldig bilde');
+    if (m[2].length > 3.5 * 1024 * 1024) throw new AiError(413, 'Bildet er for stort');
+    const language = LANGS[lang] || LANGS.no;
+    const out = await call(PROGRAM_SYSTEM, null, [
+      { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } },
+      { type: 'text', text: `Språk for ord du legger til selv (som «Uke» og «Dag»): ${language}.` },
+    ], PROGRAM_SCHEMA, 8000, 'medium', { timeout: 100 * 1000 });
+    const lines = (Array.isArray(out.lines) ? out.lines : []).map((l) => str(l, 200)).filter(Boolean).slice(0, 400);
+    return { found: !!out.found && lines.length > 0, title: str(out.title, 80), lines };
+  }
+
+  return { configured: () => !!client, insight, ask, photo, programPhoto, model };
 }
 
 module.exports = { createAi, AiError, MARKER_KEYS };
