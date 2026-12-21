@@ -2987,8 +2987,7 @@
       const extra = after.replace(ld ? ld[0] : '', '').replace(rs ? rs[0] : '', '').replace(/^[\s,;.\-–—]+|[\s,;.]+$/g, '');
       if (!out.name && extra && /[a-zæøå]{3}/i.test(extra)) { out.name = extra.charAt(0).toUpperCase() + extra.slice(1, 60); }
       else if (extra) out.note = extra.slice(0, 80);
-      if (!out.name) return null;
-      return out;
+      return out; // uten navn: parseProgram henter navnet fra linja over
     }
     if (mins && l.length <= 60) {
       out.minutes = Number(mins[1]);
@@ -2999,6 +2998,10 @@
     if (iv) { out.name = (iv[0]).trim(); return out; }
     return null;
   }
+  // Tabeller i PDF-er gir ofte navnet på én linje og doseringen på neste («Broad jump» / «4 x 3-5»),
+  // eller rester av kolonneoverskrifter («Reps per side 3x6»). Slike navn er ikke øvelser.
+  const PROG_JUNK = /^(?:(?:reps?|repetisjoner|per|side|sider|bein|arm|sett|sets?|runder|dosering|kode|kategori|øvelse|exercise|og|&|x|[a-z]?\d+[a-z]?)\s*)*$/i;
+  const progClean = (n) => String(n || '').replace(/^[a-z]\d{1,2}[.)]?\s+/i, '').replace(/\s+(?:reps?\s+)?per\s+(?:side|bein|arm)$/i, '').trim();
   function parseProgram(text) {
     const lines = String(text || '').split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
     const weeks = [];
@@ -3022,6 +3025,14 @@
       }
       const ex = progExercise(line);
       if (ex) {
+        if (PROG_JUNK.test(ex.name)) {
+          // Navnet sto på linja over: hent den tilbake fra notatene.
+          const prev = ses && ses.notes.length ? ses.notes[ses.notes.length - 1] : (!ses && intro.length ? intro[intro.length - 1] : '');
+          const name = progClean(prev);
+          if (!name || name.length > 60 || !/[a-zæøå]{3}/i.test(name)) { if (ses && ses.notes.length < 6) ses.notes.push(line.slice(0, 200)); continue; }
+          if (ses) ses.notes.pop(); else intro.pop();
+          ex.name = name;
+        } else ex.name = progClean(ex.name) || ex.name;
         if (!wk) newWeek(1);
         if (!ses) { ses = { day: null, key: String(wk.sessions.length + 1), title: '', exercises: [], notes: [] }; wk.sessions.push(ses); }
         ses.exercises.push(ex);
@@ -3029,7 +3040,15 @@
       }
       if (ses) { if (ses.notes.length < 6) ses.notes.push(line.slice(0, 200)); } else if (intro.length < 8) intro.push(line.slice(0, 200));
     }
-    for (const w of weeks) w.sessions = w.sessions.filter((x) => x.exercises.length || x.notes.length);
+    // Økter uten øvelser (begrunnelse, forklaring, hviledager) blir ikke egne økter: teksten følger økta før.
+    for (const w of weeks) {
+      const keep = [];
+      for (const x of w.sessions) {
+        if (x.exercises.length) keep.push(x);
+        else if (keep.length) { const prev = keep[keep.length - 1]; for (const n of [x.title, ...x.notes].filter(Boolean)) if (prev.notes.length < 6) prev.notes.push(n); }
+      }
+      w.sessions = keep;
+    }
     const all = weeks.filter((w) => w.sessions.length);
     return { title: intro[0] || '', intro: intro.slice(1).join(' '), weeks: all, sessions: all.reduce((a, w) => a + w.sessions.length, 0) };
   }

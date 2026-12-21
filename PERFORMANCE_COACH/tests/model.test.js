@@ -311,6 +311,10 @@ test('programimport: uker, dager og øvelser fra tekst', () => {
   const s = PC.scheduleProgram(p, '2026-12-14', [1, 3]);
   assert.deepEqual(s.map((x) => x.date), ['2026-12-14', '2026-12-16', '2026-12-22', '2026-12-24']);
   assert.equal(PC.parseProgram('').sessions, 0);
+  // Tabell fra PDF: navn og dosering på hver sin linje, overskriftsrester, og en begrunnelse som ikke er en økt.
+  const tb = PC.parseProgram('Dag 1 Akselerasjon\nKode Kategori Øvelse Dosering &\nA1 Broad jump\n4 x 3-5\nA2 Skaterhopp\nReps per side 3 x 3-4\nB1 Hang clean 4 x 5-6\nBegrunnelse\nDag 2 i malen er hvile.');
+  assert.equal(tb.sessions, 1, 'begrunnelsen blir ikke en egen økt');
+  assert.deepEqual(tb.weeks[0].sessions[0].exercises.map((e) => e.name + ' ' + e.sets + 'x' + e.reps), ['Broad jump 4x3-5', 'Skaterhopp 3x3-4', 'Hang clean 4x5-6']);
 });
 
 test('signaler: alle svar samles og påvirker form, råd og ernæring', () => {

@@ -961,7 +961,7 @@ main{max-width:340px;padding:28px;text-align:center}h1{font-size:22px}a{display:
       const u = requireUser(req);
       if (aiLevel(u) === 'none') return send(res, 402, { error: 'Å lese program fra bilde med AI er med i Utøver og høyere.', code: 'upgrade_required' });
       const b = await readBody(req);
-      if (typeof b.image !== 'string' || !b.image.startsWith('data:image/')) throw new HttpError(400, 'Mangler bilde');
+      if (typeof b.image !== 'string' || !/^data:(image\/|application\/pdf)/.test(b.image)) throw new HttpError(400, 'Mangler bilde');
       aiQuota(u, 'photo');
       return send(res, 200, await aiRun(() => ai.programPhoto({ image: b.image, lang: String(b.lang || 'no') })));
     }

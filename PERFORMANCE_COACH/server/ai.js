@@ -105,7 +105,7 @@ const PHOTO_SCHEMA = {
 
 // Bilde av et treningsprogram (skjermbilde, foto av ark eller tavle) → programmet som linjer i formatet
 // programleseren i appen forstår (PC.parseProgram). AI-en skriver av, den lager ikke et nytt program.
-const PROGRAM_SYSTEM = `Du leser treningsprogram fra bilder: skjermbilder, bilder av ark, tavler eller håndskrift.
+const PROGRAM_SYSTEM = `Du leser treningsprogram fra PDF-er og bilder: dokumenter, skjermbilder, bilder av ark, tavler eller håndskrift.
 Skriv av programmet som rene tekstlinjer, én ting per linje, i denne formen:
 - Uke: «Uke 1» (bare hvis programmet har uker).
 - Dag eller økt: ukedag («Mandag») eller «Dag 1», «Økt A». Navnet på økta kan stå etter, som «Dag 1 Overkropp».
@@ -114,8 +114,11 @@ Skriv av programmet som rene tekstlinjer, én ting per linje, i denne formen:
 Regler:
 - Skriv av det som står. Ikke legg til øvelser, sett eller vekter som ikke står i bildet, og ikke oversett øvelsesnavn.
 - Er tabellen delt i kolonner (sett, reps, kg), slå dem sammen til én linje per øvelse.
+- Bruk øvelsens navn fra øvelseskolonnen, ikke koder (A1, B2) eller kategorier. «per side» eller «per bein» settes etter repetisjonene: «Utfall 3x6-8 per side».
+- Begrunnelse, forklaring, bakgrunn og kilder er ikke en dag eller økt. Utelat dem, eller ta med høyst én kort kommentarlinje under økta de hører til.
+- Er det bare én økt uten ukedag, start med «Dag 1» og øktas navn.
 - Står samme øvelse i flere uker, skriv den under hver uke.
-- found: false og lines tom når bildet ikke viser et treningsprogram eller en treningsøkt.
+- found: false og lines tom når innholdet ikke viser et treningsprogram eller en treningsøkt.
 - title: programmets navn hvis det står, ellers tomt.`;
 
 const PROGRAM_SCHEMA = {
@@ -242,12 +245,15 @@ function createAi(options = {}) {
 
   // Bilde av et treningsprogram → linjer programleseren forstår. image: data-URL (jpeg/png/webp).
   async function programPhoto({ image, lang }) {
-    const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(image || ''));
+    // Bilde eller PDF. PDF sendes som dokument, slik at Claude ser tabellene slik de står.
+    const m = /^data:(image\/(?:jpeg|png|webp)|application\/pdf);base64,([A-Za-z0-9+/=]+)$/.exec(String(image || ''));
     if (!m) throw new AiError(400, 'Ugyldig bilde');
-    if (m[2].length > 3.5 * 1024 * 1024) throw new AiError(413, 'Bildet er for stort');
+    if (m[2].length > 3.5 * 1024 * 1024) throw new AiError(413, 'Fila er for stor');
     const language = LANGS[lang] || LANGS.no;
+    const block = m[1] === 'application/pdf' ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: m[2] } }
+      : { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } };
     const out = await call(PROGRAM_SYSTEM, null, [
-      { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } },
+      block,
       { type: 'text', text: `Språk for ord du legger til selv (som «Uke» og «Dag»): ${language}.` },
     ], PROGRAM_SCHEMA, 8000, 'low', { timeout: 80 * 1000, noTimeoutRetry: true });
     const lines = (Array.isArray(out.lines) ? out.lines : []).map((l) => str(l, 200)).filter(Boolean).slice(0, 400);

@@ -178,7 +178,7 @@
   let syncTimer = null;
   let pendingTimer = null;
   let afterSubmit = null;
-  const APP_VERSION = '198'; // samme tall som VERSION i sw.js
+  const APP_VERSION = '199'; // samme tall som VERSION i sw.js
 
   // ---------- Hjelpere ----------
 
@@ -7411,10 +7411,10 @@
   const progTitle = (x, w) => x.title || `${Prog.p && Prog.p.title ? Prog.p.title : tr('Økt')} · ${tr('uke')} ${w}`;
   function progMatch(ex) {
     const L = Ex.lib();
-    if (!L || !ex.name) return ex;
+    if (!L || !ex.name || !/[a-zæøå]{3}/i.test(ex.name)) return ex;
     const f = (x) => String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
     const hit = (L.search(ex.name) || [])[0];
-    if (hit && hit.names.some((n) => f(n) === f(ex.name) || f(n).startsWith(f(ex.name) + ' ') || f(ex.name).startsWith(f(n)))) return Object.assign({}, ex, { ex: hit.id, p: hit.p, eq: hit.eq || '' });
+    if (hit && hit.names.some((n) => f(n) === f(ex.name) || (f(ex.name).length >= 4 && f(n).startsWith(f(ex.name) + ' ')) || (f(n).length >= 4 && f(ex.name).startsWith(f(n) + ' ')))) return Object.assign({}, ex, { ex: hit.id, p: hit.p, eq: hit.eq || '' });
     return ex;
   }
   function progSheet() {
@@ -7463,18 +7463,50 @@
     Prog.p = p; Prog.err = '';
     if (!Prog.start) Prog.start = progNextMonday();
   }
+  // Avbryt: en lovnad som avvises når brukeren trykker, slik at ventingen stopper med en gang.
+  function progStopper() {
+    const st = { stopped: false };
+    st.p = new Promise((ok, fail) => { Prog.cancel = () => { st.stopped = true; fail(new Error('stopp')); }; });
+    st.p.catch(() => {});
+    return st;
+  }
+  // Ett AI-kall med sekundteller, så det synes at appen jobber (kan ta et halvt til ett minutt).
+  async function progAi(getData, lbl, st) {
+    const t0 = Date.now();
+    const show = () => { Prog.msg = `${lbl} … ${Math.round((Date.now() - t0) / 1000)} s`; progPaint(); };
+    show(); const tick = setInterval(show, 1000);
+    try {
+      const image = await Promise.race([getData(), st.p]);
+      return await Promise.race([api('POST', '/api/ai/program-photo', { image, lang: LANG }), st.p]);
+    } finally { clearInterval(tick); }
+  }
+  const fileData = (file) => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fail; r.readAsDataURL(file); });
   async function progFile(file) {
     if (!file) return;
-    Prog.busy = true; Prog.err = ''; Prog.name = file.name; progPaint();
+    const pdf = /pdf/i.test(file.type) || /\.pdf$/i.test(file.name);
+    Prog.busy = true; Prog.err = ''; Prog.name = file.name; Prog.msg = ''; progPaint();
+    const st = progStopper();
     try {
+      // PDF med AI: Claude ser tabellene slik de står i dokumentet. Lokal tekstlesing blander kolonnene.
+      if (pdf && AI.level() !== 'none' && AI.ready() && file.size <= 2.5e6) {
+        try {
+          const r = await progAi(() => fileData(file).then((d) => d.replace(/^data:[^;]*;/, 'data:application/pdf;')), tr('AI leser programmet'), st);
+          if (r.found) {
+            await progRead((r.title ? r.title + '\n' : '') + r.lines.join('\n'));
+            if (Prog.p && r.title && !Prog.p.title) Prog.p.title = r.title;
+            if (Prog.p) return;
+          }
+        } catch (e) { if (st.stopped) return; }
+        Prog.msg = tr('Leser programmet …'); progPaint();
+      }
       const buf = await file.arrayBuffer();
       let text;
-      if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name)) { await loadScript('pdf.js'); text = await window.PCPdf.text(buf); }
+      if (pdf) { await loadScript('pdf.js'); text = await window.PCPdf.text(buf); }
       else text = new TextDecoder().decode(buf);
       if (!text.trim()) Prog.err = tr('Fant ingen tekst i fila. Er den skannet? Lim inn teksten i stedet.');
       else await progRead(text);
-    } catch (e) { Prog.err = tr('Klarte ikke å lese fila.') + ' ' + ((e && e.message) || ''); }
-    Prog.busy = false; progPaint();
+    } catch (e) { if (!st.stopped) Prog.err = tr('Klarte ikke å lese fila.') + ' ' + ((e && e.message) || ''); }
+    finally { Prog.busy = false; Prog.msg = ''; Prog.cancel = null; if (st.stopped) Prog.name = ''; progPaint(); }
   }
   // Bilder av programmet: AI skriver av programmet når det er med i abonnementet, ellers tekstgjenkjenning
   // på telefonen. Flere skjermbilder leses i rekkefølge og settes sammen til ett program.
@@ -7492,36 +7524,26 @@
     if (!list.length) return;
     let useAi = AI.level() !== 'none' && AI.ready();
     Prog.busy = true; Prog.err = ''; Prog.name = list.length === 1 ? list[0].name : `${list.length} ${tr('bilder')}`; Prog.msg = ''; progPaint();
-    // Avbryt: en lovnad som avvises når brukeren trykker, slik at ventingen stopper med en gang.
-    let stopped = false, stop;
-    const stopP = new Promise((ok, fail) => { stop = () => { stopped = true; fail(new Error('stopp')); }; });
-    stopP.catch(() => {});
-    Prog.cancel = stop;
-    const parts = []; let title = '', tick = null;
+    const st = progStopper();
+    const parts = []; let title = '';
     try {
       for (let i = 0; i < list.length; i++) {
         if (useAi) {
-          // Sekundteller, så det synes at appen jobber mens AI-en leser (kan ta et halvt til ett minutt).
-          const t0 = Date.now(), lbl = `${tr('AI leser programmet')}${list.length > 1 ? ` (${i + 1}/${list.length})` : ''}`;
-          const show = () => { Prog.msg = `${lbl} … ${Math.round((Date.now() - t0) / 1000)} s`; progPaint(); };
-          show(); tick = setInterval(show, 1000);
           try {
-            const image = await Promise.race([imgToData(list[i], 1800, 2400000), stopP]);
-            const r = await Promise.race([api('POST', '/api/ai/program-photo', { image, lang: LANG }), stopP]);
+            const r = await progAi(() => imgToData(list[i], 1800, 2400000), `${tr('AI leser programmet')}${list.length > 1 ? ` (${i + 1}/${list.length})` : ''}`, st);
             if (r.found) { if (!title && r.title) title = r.title; parts.push(r.lines.join('\n')); }
           } catch (e) {
-            if (stopped) throw e;
+            if (st.stopped) throw e;
             // AI-en svarte ikke (tidsavbrudd, overbelastet, kvote): les resten på telefonen i stedet.
             useAi = false; toast(tr('AI-en svarte ikke. Leser bildet på telefonen i stedet.')); i--;
-          } finally { clearInterval(tick); tick = null; }
-        } else parts.push(await Promise.race([progOcr(list[i], i, list.length), stopP]));
+          }
+        } else parts.push(await Promise.race([progOcr(list[i], i, list.length), st.p]));
       }
       const text = parts.join('\n').trim();
       if (!text) Prog.err = tr(useAi ? 'Fant ikke et treningsprogram i bildet. Prøv et skarpere bilde med hele programmet.' : 'Fant ingen tekst i bildet. Prøv et skarpere bilde, eller lim inn teksten.');
       else { await progRead((title ? title + '\n' : '') + text); if (Prog.p && title && !Prog.p.title) Prog.p.title = title; }
-    } catch (e) { if (!stopped) Prog.err = tr('Klarte ikke å lese bildet.') + ' ' + ((e && e.message) || ''); }
-    if (tick) clearInterval(tick);
-    Prog.busy = false; Prog.msg = ''; Prog.cancel = null; if (stopped) Prog.name = ''; progPaint();
+    } catch (e) { if (!st.stopped) Prog.err = tr('Klarte ikke å lese bildet.') + ' ' + ((e && e.message) || ''); }
+    Prog.busy = false; Prog.msg = ''; Prog.cancel = null; if (st.stopped) Prog.name = ''; progPaint();
   }
   async function progAction(action, id) {
     if (action === 'prog-stop') { if (Prog.cancel) Prog.cancel(); return; }

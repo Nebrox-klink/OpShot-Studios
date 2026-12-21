@@ -183,6 +183,8 @@ async function run() {
     assert.equal(pg.status, 200);
     assert.deepEqual(pg.data.lines, ['Uke 1', 'Mandag', 'Knebøy 4x6 @ 75%']);
     assert.equal(sent[sent.length - 1].messages[0].content[0].type, 'image');
+    await call('POST', '/api/ai/program-photo', { image: 'data:application/pdf;base64,' + 'A'.repeat(400) }, pro.token);
+    assert.equal(sent[sent.length - 1].messages[0].content[0].type, 'document', 'PDF sendes som dokument');
     assert.equal((await call('POST', '/api/ai/program-photo', { image: img }, free.token)).status, 402, 'gratis har ikke programbilde');
     assert.equal((await call('POST', '/api/ai/program-photo', { image: 'data:text/html;base64,AAAA' }, pro.token)).status, 400);
 
