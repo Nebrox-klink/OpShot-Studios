@@ -1,0 +1,49 @@
+{
+ "_doc": "Narrator style for The Black Book Tales scripts: told like an old legend (fairy-tale and mysterious), never at the cost of facts or the TTS rules in narration_rules.json. Checked by script_check.py.",
+ "voice": {
+  "_doc": "The guidance a script writer (human or Claude) follows. script_check.py enforces only the measurable parts.",
+  "do": [
+   "Tell it like a legend handed down: 'On a Sunday afternoon', 'some three hundred years ago', 'in the days when'.",
+   "Mark hearsay as hearsay: 'it was said', 'it is said', 'it was rumored', 'the legend tells'. Use these where the source itself reports belief or rumour (e.g. Norwegian 'skal', 'sies', 'fortelles'), not to make a fact sound uncertain.",
+   "Hint, then name: 'and other things, darker things.' Let one detail open a door; do not explain the shadow.",
+   "Prefer one long, flowing sentence joined with commas or colons over a row of short fragments. Commas give the TTS short beats without stopping it.",
+   "Keep it readable aloud: plain modern words with a little old colour ('save one girl', 'what was afoot', 'as fate would have it'), never mock-archaic."
+  ],
+  "dont": [
+   "Add events, dates, names, places, numbers or claims that are not in the source, the fact ledger, or the previous approved script.",
+   "Drop a name, place or number the previous version had (facts must survive a rewrite).",
+   "Use parody or cliche language (see 'cliches').",
+   "Put more than one hearsay marker in a line, or use one on a line that states a verified fact.",
+   "Use whisper, hush or 'quiet' delivery tags, stage directions, or extra [pause] tags and ellipses to make it 'mysterious': the mood comes from the words. Limits are in narration_rules.json."
+  ]
+ },
+ "flat_patterns": {
+  "_doc": "Flat, everyday phrasings with the legend-style alternative. A hit is a warning with a suggestion, not a failure: some are right in context.",
+  "patterns": [
+   {"re": "\\b[Oo]ne (Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|morning|afternoon|evening|night|day)( (morning|afternoon|evening|night))?\\b", "suggest": "On a {0}"},
+   {"re": "\\b(people|they|everyone|folks) said\\b", "suggest": "it was said / it was rumored"},
+   {"re": "\\band other things\\b(?!,\\s*darker)", "suggest": "and other things, darker things"},
+   {"re": "\\bNo one knows exactly how\\b", "suggest": "How it came to pass, no one knows"},
+   {"re": "\\bIt turned out\\b", "suggest": "And it turned out that"}
+  ]
+ },
+ "hearsay_markers": ["it was said", "it is said", "it was rumored", "it was rumoured", "it is rumored", "it is rumoured", "the legend tells", "the legend says", "legend has it", "they say", "people say", "so it is told", "it was told"],
+ "max_hearsay_per_line": 1,
+ "cliches": ["little did (he|she|they|we) know", "once upon a time", "dark and stormy", "shivers? down", "spine[- ]chilling", "blood ran cold", "unspeakable", "ancient evil", "eldritch", "forevermore", "nevermore", "\\blo,", "\\bbehold\\b", "\\bverily\\b", "'twas", "\\bthou\\b", "\\bthee\\b", "\\bthy\\b", "\\bhither\\b", "\\bmayhap\\b", "\\bmethinks\\b", "dark forces", "stuff of nightmares", "evil incarnate", "pure evil", "hell itself", "in a world where"],
+ "facts": {
+  "_doc": "Entities = capitalised words (names, places, days), digits and number words. A line may not lose an entity the previous version of that line had, and the script may not bring in an entity found in none of the allowed texts (previous script, source transcription, fact ledger).",
+  "number_words": ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety", "hundred", "hundreds", "thousand", "thousands", "twice", "first", "second", "third"],
+  "not_entities": ["I", "A", "An", "The", "And", "But", "So", "Then", "For", "In", "On", "At", "It", "He", "She", "They", "We", "You", "No", "One", "Once", "When", "If", "Because", "Maybe", "Perhaps", "How", "What", "Why", "Every", "Everyone", "Near", "Ahead", "Somewhere", "Today", "Its", "His", "Her", "Their", "That", "This", "There", "Those", "These", "Late", "As", "Go", "Steer", "Don't", "Subscribe", "Words", "Even", "Still", "Only"]
+ },
+ "length": {
+  "_doc": "A restyle must keep the film's timing: the total may move by at most total_change_max (share of words), one line by at most line_change_max before it is flagged. Voice runs about words_per_s.",
+  "total_change_max": 0.10,
+  "line_change_max": 0.30,
+  "words_per_s": 2.6
+ },
+ "captions": {
+  "_doc": "Subtitle rules used by THE_GLASS make_subtitles.py (max 42 chars per line, 2 lines, cue <= 7 s). A sentence longer than one cue must have a comma, colon, semicolon or dash where it can be split into cue-sized parts.",
+  "max_cue_chars": 84,
+  "max_cue_s": 7.0
+ }
+}

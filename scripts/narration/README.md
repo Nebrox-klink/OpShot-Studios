@@ -107,3 +107,29 @@ The tests cover:
 - splitting a synthetic take and real ElevenLabs word timings (the cut must land in silence);
 - the preview gap rules;
 - the whisper detector against The Midnight Mass v003 (hushed lines must fail, normal lines pass).
+
+# Script style: legend voice (fairy-tale and mysterious), facts kept
+
+**What exists:** the scripts are hand-written Markdown in each project's `01_SCRIPT/` (for example `DEVIL_IN_THE_STRAIT/01_SCRIPT/DS_script_v001.md`). They are written in English from Norwegian sources (`sources/`), with a fact ledger beside them (`*_fact_ledger_v001.md`). There is no LLM prompt, template or rewrite code for scripts in the repo; checked with grep. The voice prompts were copied from the script by hand: line text with ✍ and `*(notes)*` removed, joined with newlines.
+
+**Now:**
+- `script_style.json` holds the style rules: the do/don't guidance for whoever writes the script, flat phrasings with legend-style suggestions, hearsay markers (at most 1 per line), banned cliché and parody phrases, the fact rules, the length budget and the caption limits.
+- `script_check.py check NEW.md --base OLD.md --allow SOURCE LEDGER` gates a script before voicing. Run without arguments for the full list of checks. It looks at:
+  - format: ids, voices and scenes unchanged;
+  - facts: no new names, places or numbers, and none lost;
+  - TTS: no whisper tags, and the lines pass `tts_prep` lint without anything being dropped;
+  - style, length (±10 % words) and captions (each sentence fits an 84-char cue, or can be split at punctuation).
+- `script_check.py lines NEW.md LINES.json` writes the lines file for `tts_prep.py build`, so the TTS text always comes from the checked script.
+
+Style examples, from `DS_script_v001.md` → `DS_script_v002.md`:
+
+| Before | After |
+|---|---|
+| One Sunday afternoon, about three hundred years ago | On a Sunday afternoon, some three hundred years ago |
+| And people said that some of those priests owned a book | And it was said that some of those priests kept a book |
+| It held prayers for healing... and other things. | It held prayers on healing... and other things, darker things. |
+| No one knows exactly how it happened. | How it came to pass, no one knows. (source: "Hvorledes det nu gik eller ikke") |
+| and it so happened, that she opened it | and as fate would have it, she opened the book (source: "det traf sig just saa") |
+| he understood. | he understood what was afoot. (source: "hvad der var paafærde") |
+
+Limit: a new name is caught only if it is capitalised somewhere other than the start of a sentence. A human still reads every changed line against the source.

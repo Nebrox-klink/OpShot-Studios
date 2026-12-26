@@ -1,0 +1,416 @@
+{
+ "rules": "../../../scripts/narration/narration_rules.json",
+ "chunks": [
+  {
+   "chunk": "C01",
+   "voice": "narrator",
+   "voice_class": "narrator",
+   "scene": "cold_open",
+   "lines": [
+    "N00"
+   ],
+   "text": "On a Sunday afternoon, some three hundred years ago, a small boat was rowing home from church along the coast of Sunnmøre, in western Norway. Ahead of it lay a narrow strait, and the water there was boiling white. The spray climbed the mountainsides, as high as the mountains themselves. The men at the oars wanted to turn back, but there was no other way home. And every man in that boat knew what was standing in the water. [pause] It had all begun that same morning... with a girl, and a book.",
+   "line_texts": {
+    "N00": "On a Sunday afternoon, some three hundred years ago, a small boat was rowing home from church along the coast of Sunnmøre, in western Norway. Ahead of it lay a narrow strait, and the water there was boiling white. The spray climbed the mountainsides, as high as the mountains themselves. The men at the oars wanted to turn back, but there was no other way home. And every man in that boat knew what was standing in the water. [pause] It had all begun that same morning... with a girl, and a book."
+   },
+   "voice_settings": {
+    "stability": 0.7,
+    "similarity": 0.85
+   },
+   "chunk_changes": {
+    "removed_pauses": 0,
+    "replaced_ellipses": 0
+   }
+  },
+  {
+   "chunk": "C02",
+   "voice": "narrator",
+   "voice_class": "narrator",
+   "scene": "chapter_1",
+   "lines": [
+    "N01",
+    "N02"
+   ],
+   "text": "In those days, Sunnmøre was home to many learned priests. And it was said that some of those priests kept a book, one that no one else was ever meant to open. A black book. It held prayers on healing... and other things, darker things. Words to call upon the dead. Words to call upon the Devil. The old folk had one rule about that book. [pause] Don't touch it. Near the farm called Strømmen, there is a narrow sound between the mountains. People call it Strømmene: the currents. When the tide turns, the sea pours through it like a waterfall. And in the days when Peder Strøm was the priest of Borgund... the Black Book was there, on that farm, by that water.",
+   "line_texts": {
+    "N01": "In those days, Sunnmøre was home to many learned priests. And it was said that some of those priests kept a book, one that no one else was ever meant to open. A black book. It held prayers on healing... and other things, darker things. Words to call upon the dead. Words to call upon the Devil. The old folk had one rule about that book. [pause] Don't touch it.",
+    "N02": "Near the farm called Strømmen, there is a narrow sound between the mountains. People call it Strømmene: the currents. When the tide turns, the sea pours through it like a waterfall. And in the days when Peder Strøm was the priest of Borgund... the Black Book was there, on that farm, by that water."
+   },
+   "voice_settings": {
+    "stability": 0.7,
+    "similarity": 0.85
+   },
+   "chunk_changes": {
+    "removed_pauses": 0,
+    "replaced_ellipses": 0
+   }
+  },
+  {
+   "chunk": "C03",
+   "voice": "narrator",
+   "voice_class": "narrator",
+   "scene": "chapter_2",
+   "lines": [
+    "N03",
+    "N04"
+   ],
+   "text": "That Sunday, the priest was to preach in Skodje church, across the water. Everyone on the farm went along, every last one of them, save one girl, who was to stay at home. [pause] She watched the boats until they were small upon the water. Then the farm fell still. She went about her work: the fire, the water, the floor. Somewhere far off, the church bells began to ring. Then they stopped. And a deep silence settled over the farm. No one would be home for hours.",
+   "line_texts": {
+    "N03": "That Sunday, the priest was to preach in Skodje church, across the water. Everyone on the farm went along, every last one of them, save one girl, who was to stay at home. [pause] She watched the boats until they were small upon the water. Then the farm fell still.",
+    "N04": "She went about her work: the fire, the water, the floor. Somewhere far off, the church bells began to ring. Then they stopped. And a deep silence settled over the farm. No one would be home for hours."
+   },
+   "voice_settings": {
+    "stability": 0.7,
+    "similarity": 0.85
+   },
+   "chunk_changes": {
+    "removed_pauses": 0,
+    "replaced_ellipses": 0
+   }
+  },
+  {
+   "chunk": "C04",
+   "voice": "narrator",
+   "voice_class": "narrator",
+   "scene": "chapter_3",
+   "lines": [
+    "N05",
+    "N06"
+   ],
+   "text": "How it came to pass, no one knows. Perhaps it lay where it should not have been. Perhaps she went looking. But somehow, the girl came upon the Black Book. It was heavier than she had thought, and its cover was cold to the touch. She opened it. Its pages were filled with writing she could barely read: circles, signs, names. She turned them, one by one, and as fate would have it, she opened the book at one particular place. [pause] The page that tells how to set the Devil free. She read it, perhaps only to herself.",
+   "line_texts": {
+    "N05": "How it came to pass, no one knows. Perhaps it lay where it should not have been. Perhaps she went looking. But somehow, the girl came upon the Black Book. It was heavier than she had thought, and its cover was cold to the touch. She opened it.",
+    "N06": "Its pages were filled with writing she could barely read: circles, signs, names. She turned them, one by one, and as fate would have it, she opened the book at one particular place. [pause] The page that tells how to set the Devil free. She read it, perhaps only to herself."
+   },
+   "voice_settings": {
+    "stability": 0.7,
+    "similarity": 0.85
+   },
+   "chunk_changes": {
+    "removed_pauses": 0,
+    "replaced_ellipses": 0
+   }
+  },
+  {
+   "chunk": "C05",
+   "voice": "narrator",
+   "voice_class": "narrator",
+   "scene": "chapter_4",
+   "lines": [
+    "N07"
+   ],
+   "text": "She had scarcely finished... when she was no longer alone. In Norway, he was known as Old Erik. He came without fire, without smoke, without a scream. He was simply there, standing in the room. And he asked her a single question.",
+   "line_texts": {
+    "N07": "She had scarcely finished... when she was no longer alone. In Norway, he was known as Old Erik. He came without fire, without smoke, without a scream. He was simply there, standing in the room. And he asked her a single question."
+   },
+   "voice_settings": {
+    "stability": 0.7,
+    "similarity": 0.85
+   },
+   "chunk_changes": {
+    "removed_pauses": 0,
+    "replaced_ellipses": 0
+   }
+  },
+  {
+   "chunk": "C06",
+   "voice": "devil",
+   "voice_class": "character",
+   "scene": "chapter_4",
+   "lines": [
+    "E01"
+   ],
+   "text": "[calm, polite, eager] What work is there for me?",
+   "line_texts": {
+    "E01": "[calm, polite, eager] What work is there for me?"
+   },
+   "voice_settings": {
+    "stability": 0.55,
+    "similarity": 0.85
+   },
+   "chunk_changes": {
+    "removed_pauses": 0,
+    "replaced_ellipses": 0
+   }
+  },
+  {
+   "chunk": "C07",
+   "voice": "narrator",
+   "voice_class": "narrator",
+   "scene": "chapter_4",
+   "lines": [
+    "N08"
+   ],
+   "text": "For that, it is said, is his nature. The moment someone sets him free, he wants work, and he wants it at once. And whoever freed him must give it to him. [pause] But it cannot be just any task. It has to be something big enough to keep him busy... until someone comes who knows how to bind him again.",
+   "line_texts": {
+    "N08": "For that, it is said, is his nature. The moment someone sets him free, he wants work, and he wants it at once. And whoever freed him must give it to him. [pause] But it cannot be just any task. It has to be something big enough to keep him busy... until someone comes who knows how to bind him again."
+   },
+   "voice_settings": {
+    "stability": 0.7,
+    "similarity": 0.85
+   },
+   "chunk_changes": {
+    "removed_pauses": 0,
+    "replaced_ellipses": 0
+   }
+  },
+  {
+   "chunk": "C08",
+   "voice": "narrator",
+   "voice_class": "narrator",
+   "scene": "chapter_5",
+   "lines": [
+    "N09"
+   ],
+   "text": "The girl did not scream, and she did not run. The legend tells that she was clever, and that she knew how the Devil had to be handled. She thought of the one thing beyond the door that never, ever ends. [pause] The sea.",
+   "line_texts": {
+    "N09": "The girl did not scream, and she did not run. The legend tells that she was clever, and that she knew how the Devil had to be handled. She thought of the one thing beyond the door that never, ever ends. [pause] The sea."
+   },
+   "voice_settings": {
+    "stability": 0.7,
+    "similarity": 0.85
+   },
+   "chunk_changes": {
+    "removed_pauses": 0,
+    "replaced_ellipses": 0
+   }
+  },
+  {
+   "chunk": "C09",
+   "voice": "girl",
+   "voice_class": "character",
+   "scene": "chapter_5",
+   "lines": [
+    "G01"
+   ],
+   "text": "[steady, a little shaky] Go down to the strait... and bail it dry.",
+   "line_texts": {
+    "G01": "[steady, a little shaky] Go down to the strait... and bail it dry."
+   },
+   "voice_settings": {
+    "stability": 0.55,
+    "similarity": 0.85
+   },
+   "chunk_changes": {
+    "removed_pauses": 0,
+    "replaced_ellipses": 0
+   }
+  },
+  {
+   "chunk": "C10",
+   "voice": "narrator",
+   "voice_class": "narrator",
+   "scene": "chapter_5",
+   "lines": [
+    "N10"
+   ],
+   "text": "And so Old Erik went. He went down to Strømmene, stepped into the water, and began to bail. One scoop, then another, then faster. And it turned out that he had great strength. Once he really got going... the spray stood as high as the mountains. The whole strait roared white. And still the sea poured in from the fjord, as fast as he could throw it out.",
+   "line_texts": {
+    "N10": "And so Old Erik went. He went down to Strømmene, stepped into the water, and began to bail. One scoop, then another, then faster. And it turned out that he had great strength. Once he really got going... the spray stood as high as the mountains. The whole strait roared white. And still the sea poured in from the fjord, as fast as he could throw it out."
+   },
+   "voice_settings": {
+    "stability": 0.7,
+    "similarity": 0.85
+   },
+   "chunk_changes": {
+    "removed_pauses": 0,
+    "replaced_ellipses": 0
+   }
+  },
+  {
+   "chunk": "C11",
+   "voice": "narrator",
+   "voice_class": "narrator",
+   "scene": "chapter_6",
+   "lines": [
+    "N11",
+    "N12",
+    "N13"
+   ],
+   "text": "As the afternoon wore on, the priest came rowing home from church. When the boat came as far as Strømmene... he understood what was afoot. And so did the men at the oars. They wanted to turn back, but there was no other way home. They had to go through. So the priest gave an order. [pause] Steer as close to him as you can. The oarsmen pulled straight into the spray. Old Erik stood in the middle of the sound, thrashing at the water as hard as he could. The boat came closer, and closer.",
+   "line_texts": {
+    "N11": "As the afternoon wore on, the priest came rowing home from church. When the boat came as far as Strømmene... he understood what was afoot. And so did the men at the oars.",
+    "N12": "They wanted to turn back, but there was no other way home. They had to go through. So the priest gave an order. [pause] Steer as close to him as you can.",
+    "N13": "The oarsmen pulled straight into the spray. Old Erik stood in the middle of the sound, thrashing at the water as hard as he could. The boat came closer, and closer."
+   },
+   "voice_settings": {
+    "stability": 0.7,
+    "similarity": 0.85
+   },
+   "chunk_changes": {
+    "removed_pauses": 0,
+    "replaced_ellipses": 0
+   }
+  },
+  {
+   "chunk": "C12",
+   "voice": "narrator",
+   "voice_class": "narrator",
+   "scene": "chapter_7",
+   "lines": [
+    "N14"
+   ],
+   "text": "Then the priest rose to his feet in the boat, and began to bind the Devil. [pause] How it was done, no one could say. No one in that boat ever told. But one thing is certain: he was bound.",
+   "line_texts": {
+    "N14": "Then the priest rose to his feet in the boat, and began to bind the Devil. [pause] How it was done, no one could say. No one in that boat ever told. But one thing is certain: he was bound."
+   },
+   "voice_settings": {
+    "stability": 0.7,
+    "similarity": 0.85
+   },
+   "chunk_changes": {
+    "removed_pauses": 0,
+    "replaced_ellipses": 0
+   }
+  },
+  {
+   "chunk": "C13",
+   "voice": "narrator",
+   "voice_class": "narrator",
+   "scene": "ending",
+   "lines": [
+    "N15",
+    "N16",
+    "N17"
+   ],
+   "text": "For Old Erik has never been seen there since. [pause] At least... not in those parts. Today, the tide still pours through Strømmene, twice a day, like a waterfall. This legend was written down in a book of Norwegian legends in 1888. It is one of many tales, told all over Norway, about the very same mistake: someone who opened the Black Book, and could not close what came out. So if you ever find an old black book... don't read it alone. And if you already have, make sure you have a very, very big job ready. Subscribe to The Black Book Tales, for more dark legends, animated.",
+   "line_texts": {
+    "N15": "For Old Erik has never been seen there since. [pause] At least... not in those parts.",
+    "N16": "Today, the tide still pours through Strømmene, twice a day, like a waterfall. This legend was written down in a book of Norwegian legends in 1888. It is one of many tales, told all over Norway, about the very same mistake: someone who opened the Black Book, and could not close what came out. So if you ever find an old black book... don't read it alone. And if you already have, make sure you have a very, very big job ready.",
+    "N17": "Subscribe to The Black Book Tales, for more dark legends, animated."
+   },
+   "voice_settings": {
+    "stability": 0.7,
+    "similarity": 0.85
+   },
+   "chunk_changes": {
+    "removed_pauses": 0,
+    "replaced_ellipses": 0
+   }
+  }
+ ],
+ "report": {
+  "N00": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": [
+    "[pause]"
+   ]
+  },
+  "N01": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": [
+    "[pause]"
+   ]
+  },
+  "N02": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": []
+  },
+  "N03": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": [
+    "[pause]"
+   ]
+  },
+  "N04": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": []
+  },
+  "N05": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": []
+  },
+  "N06": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": [
+    "[pause]"
+   ]
+  },
+  "N07": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": []
+  },
+  "E01": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": [
+    "[calm, polite, eager]"
+   ]
+  },
+  "N08": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": [
+    "[pause]"
+   ]
+  },
+  "N09": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": [
+    "[pause]"
+   ]
+  },
+  "G01": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": [
+    "[steady, a little shaky]"
+   ]
+  },
+  "N10": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": []
+  },
+  "N11": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": []
+  },
+  "N12": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": [
+    "[pause]"
+   ]
+  },
+  "N13": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": []
+  },
+  "N14": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": [
+    "[pause]"
+   ]
+  },
+  "N15": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": [
+    "[pause]"
+   ]
+  },
+  "N16": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": []
+  },
+  "N17": {
+   "removed_tags": [],
+   "removed_directions": [],
+   "kept_tags": []
+  }
+ }
+}

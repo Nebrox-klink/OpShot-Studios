@@ -3,4 +3,5 @@ max-line-length = 120
 # the tools add their own folder to sys.path before importing each other
 per-file-ignores =
     split_chunks.py: E402
+    script_check.py: E402
     tests/*.py: E402

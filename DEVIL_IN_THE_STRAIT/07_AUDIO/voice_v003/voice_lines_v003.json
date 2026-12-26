@@ -1,0 +1,122 @@
+[
+ {
+  "id": "N00",
+  "voice": "narrator",
+  "scene": "cold_open",
+  "text": "On a Sunday afternoon, some three hundred years ago, a small boat was rowing home from church along the coast of Sunnmøre, in western Norway. Ahead of it lay a narrow strait, and the water there was boiling white. The spray climbed the mountainsides, as high as the mountains themselves. The men at the oars wanted to turn back, but there was no other way home. And every man in that boat knew what was standing in the water. [pause] It had all begun that same morning... with a girl, and a book."
+ },
+ {
+  "id": "N01",
+  "voice": "narrator",
+  "scene": "chapter_1",
+  "text": "In those days, Sunnmøre was home to many learned priests. And it was said that some of those priests kept a book, one that no one else was ever meant to open. A black book. It held prayers on healing... and other things, darker things. Words to call upon the dead. Words to call upon the Devil. The old folk had one rule about that book. [pause] Don't touch it."
+ },
+ {
+  "id": "N02",
+  "voice": "narrator",
+  "scene": "chapter_1",
+  "text": "Near the farm called Strømmen, there is a narrow sound between the mountains. People call it Strømmene: the currents. When the tide turns, the sea pours through it like a waterfall. And in the days when Peder Strøm was the priest of Borgund... the Black Book was there, on that farm, by that water."
+ },
+ {
+  "id": "N03",
+  "voice": "narrator",
+  "scene": "chapter_2",
+  "text": "That Sunday, the priest was to preach in Skodje church, across the water. Everyone on the farm went along, every last one of them, save one girl, who was to stay at home. [pause] She watched the boats until they were small upon the water. Then the farm fell still."
+ },
+ {
+  "id": "N04",
+  "voice": "narrator",
+  "scene": "chapter_2",
+  "text": "She went about her work: the fire, the water, the floor. Somewhere far off, the church bells began to ring. Then they stopped. And a deep silence settled over the farm. No one would be home for hours."
+ },
+ {
+  "id": "N05",
+  "voice": "narrator",
+  "scene": "chapter_3",
+  "text": "How it came to pass, no one knows. Perhaps it lay where it should not have been. Perhaps she went looking. But somehow, the girl came upon the Black Book. It was heavier than she had thought, and its cover was cold to the touch. She opened it."
+ },
+ {
+  "id": "N06",
+  "voice": "narrator",
+  "scene": "chapter_3",
+  "text": "Its pages were filled with writing she could barely read: circles, signs, names. She turned them, one by one, and as fate would have it, she opened the book at one particular place. [pause] The page that tells how to set the Devil free. She read it, perhaps only to herself."
+ },
+ {
+  "id": "N07",
+  "voice": "narrator",
+  "scene": "chapter_4",
+  "text": "She had scarcely finished... when she was no longer alone. In Norway, he was known as Old Erik. He came without fire, without smoke, without a scream. He was simply there, standing in the room. And he asked her a single question."
+ },
+ {
+  "id": "E01",
+  "voice": "devil",
+  "scene": "chapter_4",
+  "text": "[calm, polite, eager] What work is there for me?"
+ },
+ {
+  "id": "N08",
+  "voice": "narrator",
+  "scene": "chapter_4",
+  "text": "For that, it is said, is his nature. The moment someone sets him free, he wants work, and he wants it at once. And whoever freed him must give it to him. [pause] But it cannot be just any task. It has to be something big enough to keep him busy... until someone comes who knows how to bind him again."
+ },
+ {
+  "id": "N09",
+  "voice": "narrator",
+  "scene": "chapter_5",
+  "text": "The girl did not scream, and she did not run. The legend tells that she was clever, and that she knew how the Devil had to be handled. She thought of the one thing beyond the door that never, ever ends. [pause] The sea."
+ },
+ {
+  "id": "G01",
+  "voice": "girl",
+  "scene": "chapter_5",
+  "text": "[steady, a little shaky] Go down to the strait... and bail it dry."
+ },
+ {
+  "id": "N10",
+  "voice": "narrator",
+  "scene": "chapter_5",
+  "text": "And so Old Erik went. He went down to Strømmene, stepped into the water, and began to bail. One scoop, then another, then faster. And it turned out that he had great strength. Once he really got going... the spray stood as high as the mountains. The whole strait roared white. And still the sea poured in from the fjord, as fast as he could throw it out."
+ },
+ {
+  "id": "N11",
+  "voice": "narrator",
+  "scene": "chapter_6",
+  "text": "As the afternoon wore on, the priest came rowing home from church. When the boat came as far as Strømmene... he understood what was afoot. And so did the men at the oars."
+ },
+ {
+  "id": "N12",
+  "voice": "narrator",
+  "scene": "chapter_6",
+  "text": "They wanted to turn back, but there was no other way home. They had to go through. So the priest gave an order. [pause] Steer as close to him as you can."
+ },
+ {
+  "id": "N13",
+  "voice": "narrator",
+  "scene": "chapter_6",
+  "text": "The oarsmen pulled straight into the spray. Old Erik stood in the middle of the sound, thrashing at the water as hard as he could. The boat came closer, and closer."
+ },
+ {
+  "id": "N14",
+  "voice": "narrator",
+  "scene": "chapter_7",
+  "text": "Then the priest rose to his feet in the boat, and began to bind the Devil. [pause] How it was done, no one could say. No one in that boat ever told. But one thing is certain: he was bound."
+ },
+ {
+  "id": "N15",
+  "voice": "narrator",
+  "scene": "ending",
+  "text": "For Old Erik has never been seen there since. [pause] At least... not in those parts."
+ },
+ {
+  "id": "N16",
+  "voice": "narrator",
+  "scene": "ending",
+  "text": "Today, the tide still pours through Strømmene, twice a day, like a waterfall. This legend was written down in a book of Norwegian legends in 1888. It is one of many tales, told all over Norway, about the very same mistake: someone who opened the Black Book, and could not close what came out. So if you ever find an old black book... don't read it alone. And if you already have, make sure you have a very, very big job ready."
+ },
+ {
+  "id": "N17",
+  "voice": "narrator",
+  "scene": "ending",
+  "text": "Subscribe to The Black Book Tales, for more dark legends, animated."
+ }
+]
