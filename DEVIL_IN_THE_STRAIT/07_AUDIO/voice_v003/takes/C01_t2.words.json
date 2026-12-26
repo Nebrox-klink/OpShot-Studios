@@ -1,0 +1,570 @@
+{
+ "generation_id": "lO2k70MFDG3MEBre3iCo",
+ "duration_secs": 34,
+ "voice": {
+  "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+  "name": "George - Warm, Captivating Storyteller",
+  "orb_url": "https://elevenlabsusercontent.com/database/premade_voice/JBFqnCBsd6RMkjVDRZzb/orb/thumbnail_64.webp?Expires=1798862400&KeyName=assets-cdn-key-1&Signature=MTOa2YqGmHPI8dF6RKHhFlGDmt0="
+ },
+ "prompt": "On a Sunday afternoon, some three hundred years ago, a small boat was rowing home from church along the coast of Sunnmøre, in western Norway. Ahead of it lay a narrow strait, and the water there was boiling white. The spray climbed the mountainsides, as high as the mountains themselves. The men at the oars wanted to turn back, but there was no other way home. And every man in that boat knew what was standing in the water. [pause] It had all begun that same morning... with a girl, and a book.",
+ "words": [
+  {
+   "text": "On",
+   "type": "word",
+   "start": 0,
+   "end": 0.16
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 0.2,
+   "end": 0.24
+  },
+  {
+   "text": "Sunday",
+   "type": "word",
+   "start": 0.32,
+   "end": 0.64
+  },
+  {
+   "text": "afternoon,",
+   "type": "word",
+   "start": 0.8,
+   "end": 1.6
+  },
+  {
+   "text": "some",
+   "type": "word",
+   "start": 1.68,
+   "end": 1.92
+  },
+  {
+   "text": "three",
+   "type": "word",
+   "start": 2,
+   "end": 2.24
+  },
+  {
+   "text": "hundred",
+   "type": "word",
+   "start": 2.32,
+   "end": 2.56
+  },
+  {
+   "text": "years",
+   "type": "word",
+   "start": 2.64,
+   "end": 2.88
+  },
+  {
+   "text": "ago,",
+   "type": "word",
+   "start": 3.04,
+   "end": 3.52
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 3.6,
+   "end": 3.68
+  },
+  {
+   "text": "small",
+   "type": "word",
+   "start": 3.76,
+   "end": 4
+  },
+  {
+   "text": "boat",
+   "type": "word",
+   "start": 4.08,
+   "end": 4.4
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 4.48,
+   "end": 4.64
+  },
+  {
+   "text": "rowing",
+   "type": "word",
+   "start": 4.8,
+   "end": 4.96
+  },
+  {
+   "text": "home",
+   "type": "word",
+   "start": 5.04,
+   "end": 5.28
+  },
+  {
+   "text": "from",
+   "type": "word",
+   "start": 5.4,
+   "end": 5.52
+  },
+  {
+   "text": "church",
+   "type": "word",
+   "start": 5.76,
+   "end": 6
+  },
+  {
+   "text": "along",
+   "type": "word",
+   "start": 6.08,
+   "end": 6.32
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 6.4,
+   "end": 6.48
+  },
+  {
+   "text": "coast",
+   "type": "word",
+   "start": 6.52,
+   "end": 6.8
+  },
+  {
+   "text": "of",
+   "type": "word",
+   "start": 6.84,
+   "end": 6.88
+  },
+  {
+   "text": "Sunnmøre,",
+   "type": "word",
+   "start": 7.04,
+   "end": 7.76
+  },
+  {
+   "text": "in",
+   "type": "word",
+   "start": 7.84,
+   "end": 7.92
+  },
+  {
+   "text": "western",
+   "type": "word",
+   "start": 8,
+   "end": 8.32
+  },
+  {
+   "text": "Norway.",
+   "type": "word",
+   "start": 8.4,
+   "end": 9.24
+  },
+  {
+   "text": "Ahead",
+   "type": "word",
+   "start": 9.6,
+   "end": 9.84
+  },
+  {
+   "text": "of",
+   "type": "word",
+   "start": 9.92,
+   "end": 10
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 10.12,
+   "end": 10.24
+  },
+  {
+   "text": "lay",
+   "type": "word",
+   "start": 10.32,
+   "end": 10.48
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 10.52,
+   "end": 10.56
+  },
+  {
+   "text": "narrow",
+   "type": "word",
+   "start": 10.64,
+   "end": 10.96
+  },
+  {
+   "text": "strait,",
+   "type": "word",
+   "start": 11.12,
+   "end": 11.84
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 11.92,
+   "end": 12
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 12.04,
+   "end": 12.08
+  },
+  {
+   "text": "water",
+   "type": "word",
+   "start": 12.16,
+   "end": 12.48
+  },
+  {
+   "text": "there",
+   "type": "word",
+   "start": 12.6,
+   "end": 12.72
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 12.8,
+   "end": 13.04
+  },
+  {
+   "text": "boiling",
+   "type": "word",
+   "start": 13.12,
+   "end": 13.44
+  },
+  {
+   "text": "white.",
+   "type": "word",
+   "start": 13.6,
+   "end": 14.24
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 14.56,
+   "end": 14.72
+  },
+  {
+   "text": "spray",
+   "type": "word",
+   "start": 14.84,
+   "end": 15.2
+  },
+  {
+   "text": "climbed",
+   "type": "word",
+   "start": 15.28,
+   "end": 15.68
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 15.76,
+   "end": 15.8
+  },
+  {
+   "text": "mountainsides,",
+   "type": "word",
+   "start": 15.84,
+   "end": 16.88
+  },
+  {
+   "text": "as",
+   "type": "word",
+   "start": 16.96,
+   "end": 17.04
+  },
+  {
+   "text": "high",
+   "type": "word",
+   "start": 17.12,
+   "end": 17.36
+  },
+  {
+   "text": "as",
+   "type": "word",
+   "start": 17.44,
+   "end": 17.52
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 17.56,
+   "end": 17.6
+  },
+  {
+   "text": "mountains",
+   "type": "word",
+   "start": 17.68,
+   "end": 18.16
+  },
+  {
+   "text": "themselves.",
+   "type": "word",
+   "start": 18.2,
+   "end": 18.96
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 19.6,
+   "end": 19.68
+  },
+  {
+   "text": "men",
+   "type": "word",
+   "start": 19.76,
+   "end": 19.92
+  },
+  {
+   "text": "at",
+   "type": "word",
+   "start": 19.96,
+   "end": 20
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 20.08,
+   "end": 20.16
+  },
+  {
+   "text": "oars",
+   "type": "word",
+   "start": 20.24,
+   "end": 20.56
+  },
+  {
+   "text": "wanted",
+   "type": "word",
+   "start": 20.72,
+   "end": 20.88
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 20.96,
+   "end": 21.04
+  },
+  {
+   "text": "turn",
+   "type": "word",
+   "start": 21.12,
+   "end": 21.36
+  },
+  {
+   "text": "back,",
+   "type": "word",
+   "start": 21.52,
+   "end": 22.08
+  },
+  {
+   "text": "but",
+   "type": "word",
+   "start": 22.12,
+   "end": 22.16
+  },
+  {
+   "text": "there",
+   "type": "word",
+   "start": 22.24,
+   "end": 22.32
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 22.4,
+   "end": 22.48
+  },
+  {
+   "text": "no",
+   "type": "word",
+   "start": 22.64,
+   "end": 22.72
+  },
+  {
+   "text": "other",
+   "type": "word",
+   "start": 22.8,
+   "end": 22.96
+  },
+  {
+   "text": "way",
+   "type": "word",
+   "start": 23.04,
+   "end": 23.2
+  },
+  {
+   "text": "home.",
+   "type": "word",
+   "start": 23.28,
+   "end": 23.68
+  },
+  {
+   "text": "And",
+   "type": "word",
+   "start": 24.24,
+   "end": 24.4
+  },
+  {
+   "text": "every",
+   "type": "word",
+   "start": 24.48,
+   "end": 24.8
+  },
+  {
+   "text": "man",
+   "type": "word",
+   "start": 24.88,
+   "end": 25.04
+  },
+  {
+   "text": "in",
+   "type": "word",
+   "start": 25.12,
+   "end": 25.2
+  },
+  {
+   "text": "that",
+   "type": "word",
+   "start": 25.28,
+   "end": 25.36
+  },
+  {
+   "text": "boat",
+   "type": "word",
+   "start": 25.44,
+   "end": 25.76
+  },
+  {
+   "text": "knew",
+   "type": "word",
+   "start": 26,
+   "end": 26.32
+  },
+  {
+   "text": "what",
+   "type": "word",
+   "start": 26.4,
+   "end": 26.48
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 26.56,
+   "end": 26.64
+  },
+  {
+   "text": "standing",
+   "type": "word",
+   "start": 26.72,
+   "end": 27.12
+  },
+  {
+   "text": "in",
+   "type": "word",
+   "start": 27.16,
+   "end": 27.2
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 27.28,
+   "end": 27.32
+  },
+  {
+   "text": "water.",
+   "type": "word",
+   "start": 27.36,
+   "end": 27.84
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 28.12,
+   "end": 28.96
+  },
+  {
+   "text": "It",
+   "type": "word",
+   "start": 29.36,
+   "end": 29.44
+  },
+  {
+   "text": "had",
+   "type": "word",
+   "start": 29.52,
+   "end": 29.68
+  },
+  {
+   "text": "all",
+   "type": "word",
+   "start": 29.76,
+   "end": 29.84
+  },
+  {
+   "text": "begun",
+   "type": "word",
+   "start": 29.92,
+   "end": 30.32
+  },
+  {
+   "text": "that",
+   "type": "word",
+   "start": 30.44,
+   "end": 30.56
+  },
+  {
+   "text": "same",
+   "type": "word",
+   "start": 30.64,
+   "end": 30.88
+  },
+  {
+   "text": "morning...",
+   "type": "word",
+   "start": 30.96,
+   "end": 32
+  },
+  {
+   "text": "with",
+   "type": "word",
+   "start": 32.08,
+   "end": 32.16
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 32.2,
+   "end": 32.24
+  },
+  {
+   "text": "girl,",
+   "type": "word",
+   "start": 32.32,
+   "end": 33.12
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 33.2,
+   "end": 33.28
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 33.36,
+   "end": 33.4
+  },
+  {
+   "text": "book.",
+   "type": "word",
+   "start": 33.44,
+   "end": 34.08
+  }
+ ]
+}

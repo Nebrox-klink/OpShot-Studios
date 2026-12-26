@@ -1,0 +1,666 @@
+{
+ "generation_id": "791pRG90DJSqfQTmhCx3",
+ "duration_secs": 42.96,
+ "voice": {
+  "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+  "name": "George - Warm, Captivating Storyteller",
+  "orb_url": "https://elevenlabsusercontent.com/database/premade_voice/JBFqnCBsd6RMkjVDRZzb/orb/thumbnail_64.webp?Expires=1798862400&KeyName=assets-cdn-key-1&Signature=MTOa2YqGmHPI8dF6RKHhFlGDmt0="
+ },
+ "prompt": "For Old Erik has never been seen there since. [pause] At least... not in those parts. Today, the tide still pours through Strømmene, twice a day, like a waterfall. This legend was written down in a book of Norwegian legends in 1888. It is one of many tales, told all over Norway, about the very same mistake: someone who opened the Black Book, and could not close what came out. So if you ever find an old black book... don't read it alone. And if you already have, make sure you have a very, very big job ready. Subscribe to The Black Book Tales, for more dark legends, animated.",
+ "words": [
+  {
+   "text": "For",
+   "type": "word",
+   "start": 0,
+   "end": 0.24
+  },
+  {
+   "text": "Old",
+   "type": "word",
+   "start": 0.32,
+   "end": 0.48
+  },
+  {
+   "text": "Erik",
+   "type": "word",
+   "start": 0.64,
+   "end": 0.96
+  },
+  {
+   "text": "has",
+   "type": "word",
+   "start": 1.12,
+   "end": 1.28
+  },
+  {
+   "text": "never",
+   "type": "word",
+   "start": 1.44,
+   "end": 1.6
+  },
+  {
+   "text": "been",
+   "type": "word",
+   "start": 1.68,
+   "end": 1.84
+  },
+  {
+   "text": "seen",
+   "type": "word",
+   "start": 1.92,
+   "end": 2.16
+  },
+  {
+   "text": "there",
+   "type": "word",
+   "start": 2.24,
+   "end": 2.48
+  },
+  {
+   "text": "since.",
+   "type": "word",
+   "start": 2.72,
+   "end": 3.04
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 3.08,
+   "end": 3.76
+  },
+  {
+   "text": "At",
+   "type": "word",
+   "start": 3.84,
+   "end": 3.92
+  },
+  {
+   "text": "least...",
+   "type": "word",
+   "start": 4,
+   "end": 4.88
+  },
+  {
+   "text": "not",
+   "type": "word",
+   "start": 4.96,
+   "end": 5.04
+  },
+  {
+   "text": "in",
+   "type": "word",
+   "start": 5.12,
+   "end": 5.2
+  },
+  {
+   "text": "those",
+   "type": "word",
+   "start": 5.32,
+   "end": 5.44
+  },
+  {
+   "text": "parts.",
+   "type": "word",
+   "start": 5.52,
+   "end": 6.24
+  },
+  {
+   "text": "Today,",
+   "type": "word",
+   "start": 6.56,
+   "end": 7.28
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 7.36,
+   "end": 7.44
+  },
+  {
+   "text": "tide",
+   "type": "word",
+   "start": 7.48,
+   "end": 7.76
+  },
+  {
+   "text": "still",
+   "type": "word",
+   "start": 7.92,
+   "end": 8.16
+  },
+  {
+   "text": "pours",
+   "type": "word",
+   "start": 8.24,
+   "end": 8.64
+  },
+  {
+   "text": "through",
+   "type": "word",
+   "start": 8.76,
+   "end": 8.88
+  },
+  {
+   "text": "Strømmene,",
+   "type": "word",
+   "start": 8.96,
+   "end": 9.76
+  },
+  {
+   "text": "twice",
+   "type": "word",
+   "start": 9.84,
+   "end": 10.08
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 10.16,
+   "end": 10.2
+  },
+  {
+   "text": "day,",
+   "type": "word",
+   "start": 10.24,
+   "end": 10.8
+  },
+  {
+   "text": "like",
+   "type": "word",
+   "start": 10.88,
+   "end": 10.96
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 11,
+   "end": 11.04
+  },
+  {
+   "text": "waterfall.",
+   "type": "word",
+   "start": 11.12,
+   "end": 12.28
+  },
+  {
+   "text": "This",
+   "type": "word",
+   "start": 12.8,
+   "end": 13.04
+  },
+  {
+   "text": "legend",
+   "type": "word",
+   "start": 13.12,
+   "end": 13.44
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 13.52,
+   "end": 13.6
+  },
+  {
+   "text": "written",
+   "type": "word",
+   "start": 13.68,
+   "end": 13.92
+  },
+  {
+   "text": "down",
+   "type": "word",
+   "start": 14,
+   "end": 14.24
+  },
+  {
+   "text": "in",
+   "type": "word",
+   "start": 14.28,
+   "end": 14.32
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 14.4,
+   "end": 14.48
+  },
+  {
+   "text": "book",
+   "type": "word",
+   "start": 14.56,
+   "end": 14.64
+  },
+  {
+   "text": "of",
+   "type": "word",
+   "start": 14.72,
+   "end": 14.8
+  },
+  {
+   "text": "Norwegian",
+   "type": "word",
+   "start": 14.88,
+   "end": 15.36
+  },
+  {
+   "text": "legends",
+   "type": "word",
+   "start": 15.44,
+   "end": 15.92
+  },
+  {
+   "text": "in",
+   "type": "word",
+   "start": 16,
+   "end": 16.08
+  },
+  {
+   "text": "1888.",
+   "type": "word",
+   "start": 16.16,
+   "end": 17.68
+  },
+  {
+   "text": "It",
+   "type": "word",
+   "start": 17.76,
+   "end": 17.84
+  },
+  {
+   "text": "is",
+   "type": "word",
+   "start": 17.92,
+   "end": 18
+  },
+  {
+   "text": "one",
+   "type": "word",
+   "start": 18.04,
+   "end": 18.08
+  },
+  {
+   "text": "of",
+   "type": "word",
+   "start": 18.16,
+   "end": 18.24
+  },
+  {
+   "text": "many",
+   "type": "word",
+   "start": 18.32,
+   "end": 18.56
+  },
+  {
+   "text": "tales,",
+   "type": "word",
+   "start": 18.64,
+   "end": 19.28
+  },
+  {
+   "text": "told",
+   "type": "word",
+   "start": 19.32,
+   "end": 19.6
+  },
+  {
+   "text": "all",
+   "type": "word",
+   "start": 19.68,
+   "end": 19.92
+  },
+  {
+   "text": "over",
+   "type": "word",
+   "start": 20.04,
+   "end": 20.16
+  },
+  {
+   "text": "Norway,",
+   "type": "word",
+   "start": 20.24,
+   "end": 20.88
+  },
+  {
+   "text": "about",
+   "type": "word",
+   "start": 21,
+   "end": 21.12
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 21.2,
+   "end": 21.28
+  },
+  {
+   "text": "very",
+   "type": "word",
+   "start": 21.36,
+   "end": 21.6
+  },
+  {
+   "text": "same",
+   "type": "word",
+   "start": 21.76,
+   "end": 21.92
+  },
+  {
+   "text": "mistake:",
+   "type": "word",
+   "start": 22,
+   "end": 23.12
+  },
+  {
+   "text": "someone",
+   "type": "word",
+   "start": 23.2,
+   "end": 23.52
+  },
+  {
+   "text": "who",
+   "type": "word",
+   "start": 23.64,
+   "end": 23.76
+  },
+  {
+   "text": "opened",
+   "type": "word",
+   "start": 23.84,
+   "end": 24.16
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 24.2,
+   "end": 24.24
+  },
+  {
+   "text": "Black",
+   "type": "word",
+   "start": 24.36,
+   "end": 24.48
+  },
+  {
+   "text": "Book,",
+   "type": "word",
+   "start": 24.56,
+   "end": 25.2
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 25.28,
+   "end": 25.36
+  },
+  {
+   "text": "could",
+   "type": "word",
+   "start": 25.44,
+   "end": 25.52
+  },
+  {
+   "text": "not",
+   "type": "word",
+   "start": 25.6,
+   "end": 25.76
+  },
+  {
+   "text": "close",
+   "type": "word",
+   "start": 25.84,
+   "end": 26.24
+  },
+  {
+   "text": "what",
+   "type": "word",
+   "start": 26.32,
+   "end": 26.4
+  },
+  {
+   "text": "came",
+   "type": "word",
+   "start": 26.48,
+   "end": 26.72
+  },
+  {
+   "text": "out.",
+   "type": "word",
+   "start": 26.8,
+   "end": 27.48
+  },
+  {
+   "text": "So",
+   "type": "word",
+   "start": 27.92,
+   "end": 28.16
+  },
+  {
+   "text": "if",
+   "type": "word",
+   "start": 28.32,
+   "end": 28.4
+  },
+  {
+   "text": "you",
+   "type": "word",
+   "start": 28.48,
+   "end": 28.64
+  },
+  {
+   "text": "ever",
+   "type": "word",
+   "start": 28.76,
+   "end": 28.88
+  },
+  {
+   "text": "find",
+   "type": "word",
+   "start": 28.96,
+   "end": 29.28
+  },
+  {
+   "text": "an",
+   "type": "word",
+   "start": 29.36,
+   "end": 29.44
+  },
+  {
+   "text": "old",
+   "type": "word",
+   "start": 29.52,
+   "end": 29.76
+  },
+  {
+   "text": "black",
+   "type": "word",
+   "start": 29.84,
+   "end": 30.08
+  },
+  {
+   "text": "book...",
+   "type": "word",
+   "start": 30.16,
+   "end": 31.12
+  },
+  {
+   "text": "don't",
+   "type": "word",
+   "start": 31.2,
+   "end": 31.44
+  },
+  {
+   "text": "read",
+   "type": "word",
+   "start": 31.52,
+   "end": 31.6
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 31.68,
+   "end": 31.76
+  },
+  {
+   "text": "alone.",
+   "type": "word",
+   "start": 32,
+   "end": 32.32
+  },
+  {
+   "text": "And",
+   "type": "word",
+   "start": 32.88,
+   "end": 33.04
+  },
+  {
+   "text": "if",
+   "type": "word",
+   "start": 33.08,
+   "end": 33.12
+  },
+  {
+   "text": "you",
+   "type": "word",
+   "start": 33.2,
+   "end": 33.28
+  },
+  {
+   "text": "already",
+   "type": "word",
+   "start": 33.36,
+   "end": 33.68
+  },
+  {
+   "text": "have,",
+   "type": "word",
+   "start": 33.76,
+   "end": 34.48
+  },
+  {
+   "text": "make",
+   "type": "word",
+   "start": 34.56,
+   "end": 34.72
+  },
+  {
+   "text": "sure",
+   "type": "word",
+   "start": 34.8,
+   "end": 35.04
+  },
+  {
+   "text": "you",
+   "type": "word",
+   "start": 35.12,
+   "end": 35.2
+  },
+  {
+   "text": "have",
+   "type": "word",
+   "start": 35.28,
+   "end": 35.36
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 35.44,
+   "end": 35.52
+  },
+  {
+   "text": "very,",
+   "type": "word",
+   "start": 35.6,
+   "end": 36.24
+  },
+  {
+   "text": "very",
+   "type": "word",
+   "start": 36.4,
+   "end": 36.56
+  },
+  {
+   "text": "big",
+   "type": "word",
+   "start": 36.72,
+   "end": 36.88
+  },
+  {
+   "text": "job",
+   "type": "word",
+   "start": 36.96,
+   "end": 37.2
+  },
+  {
+   "text": "ready.",
+   "type": "word",
+   "start": 37.28,
+   "end": 37.6
+  },
+  {
+   "text": "Subscribe",
+   "type": "word",
+   "start": 38.48,
+   "end": 39.04
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 39.12,
+   "end": 39.2
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 39.24,
+   "end": 39.28
+  },
+  {
+   "text": "Black",
+   "type": "word",
+   "start": 39.36,
+   "end": 39.6
+  },
+  {
+   "text": "Book",
+   "type": "word",
+   "start": 39.68,
+   "end": 39.84
+  },
+  {
+   "text": "Tales,",
+   "type": "word",
+   "start": 39.92,
+   "end": 40.48
+  },
+  {
+   "text": "for",
+   "type": "word",
+   "start": 40.56,
+   "end": 40.64
+  },
+  {
+   "text": "more",
+   "type": "word",
+   "start": 40.72,
+   "end": 40.96
+  },
+  {
+   "text": "dark",
+   "type": "word",
+   "start": 41.04,
+   "end": 41.36
+  },
+  {
+   "text": "legends,",
+   "type": "word",
+   "start": 41.44,
+   "end": 42.08
+  },
+  {
+   "text": "animated.",
+   "type": "word",
+   "start": 42.4,
+   "end": 43.04
+  }
+ ]
+}

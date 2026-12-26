@@ -1,0 +1,252 @@
+{
+ "generation_id": "fm9h7xd9mB2bwGxV4nTP",
+ "duration_secs": 13.52,
+ "voice": {
+  "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+  "name": "George - Warm, Captivating Storyteller",
+  "orb_url": "https://elevenlabsusercontent.com/database/premade_voice/JBFqnCBsd6RMkjVDRZzb/orb/thumbnail_64.webp?Expires=1798862400&KeyName=assets-cdn-key-1&Signature=MTOa2YqGmHPI8dF6RKHhFlGDmt0="
+ },
+ "prompt": "Then the priest rose to his feet in the boat, and began to bind the Devil. [pause] How it was done, no one could say. No one in that boat ever told. But one thing is certain: he was bound.",
+ "words": [
+  {
+   "text": "Then",
+   "type": "word",
+   "start": 0,
+   "end": 0.24
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 0.32,
+   "end": 0.4
+  },
+  {
+   "text": "priest",
+   "type": "word",
+   "start": 0.48,
+   "end": 0.8
+  },
+  {
+   "text": "rose",
+   "type": "word",
+   "start": 0.96,
+   "end": 1.28
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 1.32,
+   "end": 1.36
+  },
+  {
+   "text": "his",
+   "type": "word",
+   "start": 1.44,
+   "end": 1.52
+  },
+  {
+   "text": "feet",
+   "type": "word",
+   "start": 1.68,
+   "end": 1.84
+  },
+  {
+   "text": "in",
+   "type": "word",
+   "start": 1.92,
+   "end": 2
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 2.04,
+   "end": 2.08
+  },
+  {
+   "text": "boat,",
+   "type": "word",
+   "start": 2.16,
+   "end": 2.64
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 2.72,
+   "end": 2.8
+  },
+  {
+   "text": "began",
+   "type": "word",
+   "start": 2.88,
+   "end": 3.2
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 3.28,
+   "end": 3.44
+  },
+  {
+   "text": "bind",
+   "type": "word",
+   "start": 3.64,
+   "end": 3.84
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 3.92,
+   "end": 4
+  },
+  {
+   "text": "Devil.",
+   "type": "word",
+   "start": 4.08,
+   "end": 4.427
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 4.453,
+   "end": 5.44
+  },
+  {
+   "text": "How",
+   "type": "word",
+   "start": 5.52,
+   "end": 5.68
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 5.76,
+   "end": 5.84
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 5.92,
+   "end": 6
+  },
+  {
+   "text": "done,",
+   "type": "word",
+   "start": 6.08,
+   "end": 6.56
+  },
+  {
+   "text": "no",
+   "type": "word",
+   "start": 6.64,
+   "end": 6.8
+  },
+  {
+   "text": "one",
+   "type": "word",
+   "start": 6.88,
+   "end": 6.96
+  },
+  {
+   "text": "could",
+   "type": "word",
+   "start": 7.04,
+   "end": 7.2
+  },
+  {
+   "text": "say.",
+   "type": "word",
+   "start": 7.28,
+   "end": 7.92
+  },
+  {
+   "text": "No",
+   "type": "word",
+   "start": 8.24,
+   "end": 8.4
+  },
+  {
+   "text": "one",
+   "type": "word",
+   "start": 8.48,
+   "end": 8.56
+  },
+  {
+   "text": "in",
+   "type": "word",
+   "start": 8.6,
+   "end": 8.64
+  },
+  {
+   "text": "that",
+   "type": "word",
+   "start": 8.72,
+   "end": 8.88
+  },
+  {
+   "text": "boat",
+   "type": "word",
+   "start": 8.96,
+   "end": 9.28
+  },
+  {
+   "text": "ever",
+   "type": "word",
+   "start": 9.4,
+   "end": 9.52
+  },
+  {
+   "text": "told.",
+   "type": "word",
+   "start": 9.6,
+   "end": 10.56
+  },
+  {
+   "text": "But",
+   "type": "word",
+   "start": 10.64,
+   "end": 10.72
+  },
+  {
+   "text": "one",
+   "type": "word",
+   "start": 10.8,
+   "end": 10.96
+  },
+  {
+   "text": "thing",
+   "type": "word",
+   "start": 11.04,
+   "end": 11.2
+  },
+  {
+   "text": "is",
+   "type": "word",
+   "start": 11.28,
+   "end": 11.36
+  },
+  {
+   "text": "certain:",
+   "type": "word",
+   "start": 11.4,
+   "end": 12.32
+  },
+  {
+   "text": "he",
+   "type": "word",
+   "start": 12.4,
+   "end": 12.56
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 12.68,
+   "end": 12.8
+  },
+  {
+   "text": "bound.",
+   "type": "word",
+   "start": 13.04,
+   "end": 13.6
+  }
+ ]
+}

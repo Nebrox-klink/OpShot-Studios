@@ -1,0 +1,378 @@
+{
+ "generation_id": "pnTcBkRGk0WOKgUBXuXI",
+ "duration_secs": 20,
+ "voice": {
+  "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+  "name": "George - Warm, Captivating Storyteller",
+  "orb_url": "https://elevenlabsusercontent.com/database/premade_voice/JBFqnCBsd6RMkjVDRZzb/orb/thumbnail_64.webp?Expires=1798862400&KeyName=assets-cdn-key-1&Signature=MTOa2YqGmHPI8dF6RKHhFlGDmt0="
+ },
+ "prompt": "For that, it is said, is his nature. The moment someone sets him free, he wants work, and he wants it at once. And whoever freed him must give it to him. [pause] But it cannot be just any task. It has to be something big enough to keep him busy... until someone comes who knows how to bind him again.",
+ "words": [
+  {
+   "text": "For",
+   "type": "word",
+   "start": 0,
+   "end": 0.24
+  },
+  {
+   "text": "that,",
+   "type": "word",
+   "start": 0.44,
+   "end": 0.72
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 0.8,
+   "end": 0.88
+  },
+  {
+   "text": "is",
+   "type": "word",
+   "start": 0.96,
+   "end": 1.04
+  },
+  {
+   "text": "said,",
+   "type": "word",
+   "start": 1.12,
+   "end": 1.6
+  },
+  {
+   "text": "is",
+   "type": "word",
+   "start": 1.68,
+   "end": 1.76
+  },
+  {
+   "text": "his",
+   "type": "word",
+   "start": 1.84,
+   "end": 1.92
+  },
+  {
+   "text": "nature.",
+   "type": "word",
+   "start": 2,
+   "end": 2.76
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 3.04,
+   "end": 3.2
+  },
+  {
+   "text": "moment",
+   "type": "word",
+   "start": 3.36,
+   "end": 3.52
+  },
+  {
+   "text": "someone",
+   "type": "word",
+   "start": 3.6,
+   "end": 3.92
+  },
+  {
+   "text": "sets",
+   "type": "word",
+   "start": 4,
+   "end": 4.24
+  },
+  {
+   "text": "him",
+   "type": "word",
+   "start": 4.36,
+   "end": 4.48
+  },
+  {
+   "text": "free,",
+   "type": "word",
+   "start": 4.64,
+   "end": 5.04
+  },
+  {
+   "text": "he",
+   "type": "word",
+   "start": 5.12,
+   "end": 5.2
+  },
+  {
+   "text": "wants",
+   "type": "word",
+   "start": 5.28,
+   "end": 5.44
+  },
+  {
+   "text": "work,",
+   "type": "word",
+   "start": 5.52,
+   "end": 6.16
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 6.2,
+   "end": 6.24
+  },
+  {
+   "text": "he",
+   "type": "word",
+   "start": 6.32,
+   "end": 6.4
+  },
+  {
+   "text": "wants",
+   "type": "word",
+   "start": 6.48,
+   "end": 6.64
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 6.72,
+   "end": 6.88
+  },
+  {
+   "text": "at",
+   "type": "word",
+   "start": 6.96,
+   "end": 7.04
+  },
+  {
+   "text": "once.",
+   "type": "word",
+   "start": 7.12,
+   "end": 8
+  },
+  {
+   "text": "And",
+   "type": "word",
+   "start": 8.04,
+   "end": 8.08
+  },
+  {
+   "text": "whoever",
+   "type": "word",
+   "start": 8.16,
+   "end": 8.48
+  },
+  {
+   "text": "freed",
+   "type": "word",
+   "start": 8.56,
+   "end": 8.8
+  },
+  {
+   "text": "him",
+   "type": "word",
+   "start": 9,
+   "end": 9.2
+  },
+  {
+   "text": "must",
+   "type": "word",
+   "start": 9.28,
+   "end": 9.52
+  },
+  {
+   "text": "give",
+   "type": "word",
+   "start": 9.6,
+   "end": 9.76
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 9.8,
+   "end": 9.84
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 9.92,
+   "end": 10
+  },
+  {
+   "text": "him.",
+   "type": "word",
+   "start": 10.08,
+   "end": 10.32
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 10.36,
+   "end": 11.44
+  },
+  {
+   "text": "But",
+   "type": "word",
+   "start": 11.48,
+   "end": 11.52
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 11.6,
+   "end": 11.68
+  },
+  {
+   "text": "cannot",
+   "type": "word",
+   "start": 11.76,
+   "end": 12
+  },
+  {
+   "text": "be",
+   "type": "word",
+   "start": 12.04,
+   "end": 12.08
+  },
+  {
+   "text": "just",
+   "type": "word",
+   "start": 12.24,
+   "end": 12.4
+  },
+  {
+   "text": "any",
+   "type": "word",
+   "start": 12.56,
+   "end": 12.8
+  },
+  {
+   "text": "task.",
+   "type": "word",
+   "start": 12.88,
+   "end": 13.68
+  },
+  {
+   "text": "It",
+   "type": "word",
+   "start": 13.72,
+   "end": 13.76
+  },
+  {
+   "text": "has",
+   "type": "word",
+   "start": 13.84,
+   "end": 14
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 14.04,
+   "end": 14.08
+  },
+  {
+   "text": "be",
+   "type": "word",
+   "start": 14.16,
+   "end": 14.24
+  },
+  {
+   "text": "something",
+   "type": "word",
+   "start": 14.4,
+   "end": 14.56
+  },
+  {
+   "text": "big",
+   "type": "word",
+   "start": 14.72,
+   "end": 14.88
+  },
+  {
+   "text": "enough",
+   "type": "word",
+   "start": 14.96,
+   "end": 15.2
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 15.24,
+   "end": 15.28
+  },
+  {
+   "text": "keep",
+   "type": "word",
+   "start": 15.36,
+   "end": 15.44
+  },
+  {
+   "text": "him",
+   "type": "word",
+   "start": 15.52,
+   "end": 15.68
+  },
+  {
+   "text": "busy...",
+   "type": "word",
+   "start": 15.88,
+   "end": 16.8
+  },
+  {
+   "text": "until",
+   "type": "word",
+   "start": 16.88,
+   "end": 17.2
+  },
+  {
+   "text": "someone",
+   "type": "word",
+   "start": 17.28,
+   "end": 17.6
+  },
+  {
+   "text": "comes",
+   "type": "word",
+   "start": 17.68,
+   "end": 18.08
+  },
+  {
+   "text": "who",
+   "type": "word",
+   "start": 18.2,
+   "end": 18.32
+  },
+  {
+   "text": "knows",
+   "type": "word",
+   "start": 18.4,
+   "end": 18.56
+  },
+  {
+   "text": "how",
+   "type": "word",
+   "start": 18.64,
+   "end": 18.72
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 18.8,
+   "end": 18.88
+  },
+  {
+   "text": "bind",
+   "type": "word",
+   "start": 18.96,
+   "end": 19.2
+  },
+  {
+   "text": "him",
+   "type": "word",
+   "start": 19.28,
+   "end": 19.36
+  },
+  {
+   "text": "again.",
+   "type": "word",
+   "start": 19.56,
+   "end": 20.08
+  }
+ ]
+}

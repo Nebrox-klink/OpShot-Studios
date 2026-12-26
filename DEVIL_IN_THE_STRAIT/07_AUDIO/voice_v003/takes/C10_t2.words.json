@@ -1,0 +1,420 @@
+{
+ "generation_id": "ICWOSgYNjWjLx57RFfyZ",
+ "duration_secs": 25.04,
+ "voice": {
+  "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+  "name": "George - Warm, Captivating Storyteller",
+  "orb_url": "https://elevenlabsusercontent.com/database/premade_voice/JBFqnCBsd6RMkjVDRZzb/orb/thumbnail_64.webp?Expires=1798862400&KeyName=assets-cdn-key-1&Signature=MTOa2YqGmHPI8dF6RKHhFlGDmt0="
+ },
+ "prompt": "And so Old Erik went. He went down to Strømmene, stepped into the water, and began to bail. One scoop, then another, then faster. And it turned out that he had great strength. Once he really got going... the spray stood as high as the mountains. The whole strait roared white. And still the sea poured in from the fjord, as fast as he could throw it out.",
+ "words": [
+  {
+   "text": "And",
+   "type": "word",
+   "start": 0,
+   "end": 0.24
+  },
+  {
+   "text": "so",
+   "type": "word",
+   "start": 0.32,
+   "end": 0.56
+  },
+  {
+   "text": "Old",
+   "type": "word",
+   "start": 0.72,
+   "end": 0.96
+  },
+  {
+   "text": "Erik",
+   "type": "word",
+   "start": 1.04,
+   "end": 1.36
+  },
+  {
+   "text": "went.",
+   "type": "word",
+   "start": 1.44,
+   "end": 2.04
+  },
+  {
+   "text": "He",
+   "type": "word",
+   "start": 2.32,
+   "end": 2.48
+  },
+  {
+   "text": "went",
+   "type": "word",
+   "start": 2.6,
+   "end": 2.72
+  },
+  {
+   "text": "down",
+   "type": "word",
+   "start": 2.84,
+   "end": 2.96
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 3,
+   "end": 3.04
+  },
+  {
+   "text": "Strømmene,",
+   "type": "word",
+   "start": 3.12,
+   "end": 4
+  },
+  {
+   "text": "stepped",
+   "type": "word",
+   "start": 4.08,
+   "end": 4.4
+  },
+  {
+   "text": "into",
+   "type": "word",
+   "start": 4.52,
+   "end": 4.64
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 4.68,
+   "end": 4.72
+  },
+  {
+   "text": "water,",
+   "type": "word",
+   "start": 4.8,
+   "end": 5.36
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 5.44,
+   "end": 5.52
+  },
+  {
+   "text": "began",
+   "type": "word",
+   "start": 5.56,
+   "end": 5.92
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 6,
+   "end": 6.08
+  },
+  {
+   "text": "bail.",
+   "type": "word",
+   "start": 6.12,
+   "end": 6.8
+  },
+  {
+   "text": "One",
+   "type": "word",
+   "start": 7.12,
+   "end": 7.28
+  },
+  {
+   "text": "scoop,",
+   "type": "word",
+   "start": 7.36,
+   "end": 8
+  },
+  {
+   "text": "then",
+   "type": "word",
+   "start": 8.08,
+   "end": 8.16
+  },
+  {
+   "text": "another,",
+   "type": "word",
+   "start": 8.24,
+   "end": 8.96
+  },
+  {
+   "text": "then",
+   "type": "word",
+   "start": 9.04,
+   "end": 9.2
+  },
+  {
+   "text": "faster.",
+   "type": "word",
+   "start": 9.28,
+   "end": 10.08
+  },
+  {
+   "text": "And",
+   "type": "word",
+   "start": 10.32,
+   "end": 10.48
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 10.56,
+   "end": 10.64
+  },
+  {
+   "text": "turned",
+   "type": "word",
+   "start": 10.76,
+   "end": 10.88
+  },
+  {
+   "text": "out",
+   "type": "word",
+   "start": 10.96,
+   "end": 11.12
+  },
+  {
+   "text": "that",
+   "type": "word",
+   "start": 11.2,
+   "end": 11.28
+  },
+  {
+   "text": "he",
+   "type": "word",
+   "start": 11.36,
+   "end": 11.44
+  },
+  {
+   "text": "had",
+   "type": "word",
+   "start": 11.52,
+   "end": 11.68
+  },
+  {
+   "text": "great",
+   "type": "word",
+   "start": 11.76,
+   "end": 12
+  },
+  {
+   "text": "strength.",
+   "type": "word",
+   "start": 12.08,
+   "end": 12.92
+  },
+  {
+   "text": "Once",
+   "type": "word",
+   "start": 13.2,
+   "end": 13.44
+  },
+  {
+   "text": "he",
+   "type": "word",
+   "start": 13.52,
+   "end": 13.68
+  },
+  {
+   "text": "really",
+   "type": "word",
+   "start": 13.76,
+   "end": 14
+  },
+  {
+   "text": "got",
+   "type": "word",
+   "start": 14.12,
+   "end": 14.24
+  },
+  {
+   "text": "going...",
+   "type": "word",
+   "start": 14.44,
+   "end": 15.12
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 15.2,
+   "end": 15.28
+  },
+  {
+   "text": "spray",
+   "type": "word",
+   "start": 15.36,
+   "end": 15.76
+  },
+  {
+   "text": "stood",
+   "type": "word",
+   "start": 15.84,
+   "end": 16.08
+  },
+  {
+   "text": "as",
+   "type": "word",
+   "start": 16.2,
+   "end": 16.32
+  },
+  {
+   "text": "high",
+   "type": "word",
+   "start": 16.44,
+   "end": 16.56
+  },
+  {
+   "text": "as",
+   "type": "word",
+   "start": 16.64,
+   "end": 16.72
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 16.76,
+   "end": 16.8
+  },
+  {
+   "text": "mountains.",
+   "type": "word",
+   "start": 16.88,
+   "end": 17.84
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 17.92,
+   "end": 18
+  },
+  {
+   "text": "whole",
+   "type": "word",
+   "start": 18.12,
+   "end": 18.24
+  },
+  {
+   "text": "strait",
+   "type": "word",
+   "start": 18.4,
+   "end": 18.88
+  },
+  {
+   "text": "roared",
+   "type": "word",
+   "start": 19.04,
+   "end": 19.36
+  },
+  {
+   "text": "white.",
+   "type": "word",
+   "start": 19.52,
+   "end": 20.32
+  },
+  {
+   "text": "And",
+   "type": "word",
+   "start": 20.44,
+   "end": 20.56
+  },
+  {
+   "text": "still",
+   "type": "word",
+   "start": 20.64,
+   "end": 20.96
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 21.04,
+   "end": 21.2
+  },
+  {
+   "text": "sea",
+   "type": "word",
+   "start": 21.36,
+   "end": 21.52
+  },
+  {
+   "text": "poured",
+   "type": "word",
+   "start": 21.6,
+   "end": 21.92
+  },
+  {
+   "text": "in",
+   "type": "word",
+   "start": 22.04,
+   "end": 22.16
+  },
+  {
+   "text": "from",
+   "type": "word",
+   "start": 22.24,
+   "end": 22.32
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 22.4,
+   "end": 22.48
+  },
+  {
+   "text": "fjord,",
+   "type": "word",
+   "start": 22.52,
+   "end": 23.12
+  },
+  {
+   "text": "as",
+   "type": "word",
+   "start": 23.2,
+   "end": 23.28
+  },
+  {
+   "text": "fast",
+   "type": "word",
+   "start": 23.36,
+   "end": 23.68
+  },
+  {
+   "text": "as",
+   "type": "word",
+   "start": 23.76,
+   "end": 23.84
+  },
+  {
+   "text": "he",
+   "type": "word",
+   "start": 23.88,
+   "end": 23.92
+  },
+  {
+   "text": "could",
+   "type": "word",
+   "start": 24,
+   "end": 24.16
+  },
+  {
+   "text": "throw",
+   "type": "word",
+   "start": 24.28,
+   "end": 24.4
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 24.48,
+   "end": 24.56
+  },
+  {
+   "text": "out.",
+   "type": "word",
+   "start": 24.72,
+   "end": 25.12
+  }
+ ]
+}

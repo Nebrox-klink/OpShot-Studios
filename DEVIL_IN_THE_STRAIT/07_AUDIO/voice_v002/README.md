@@ -23,4 +23,4 @@ This is the same approved script as v001 (`../../01_SCRIPT/DS_script_v001.md`), 
 1. Run `audio_qc.py --gate` on the chunk takes.
 2. Run `split_chunks.py` to get N00…N17/E01/G01 line files, `line_manifest.json` and `preview.mp3`.
 
-**Superseded if script v002 is approved:** see `../voice_v003/` (same pipeline, legend-style script).
+**Superseded:** script v002 was approved on 26 Dec 2026 and voiced as `../voice_v003/` (same pipeline, legend-style script).

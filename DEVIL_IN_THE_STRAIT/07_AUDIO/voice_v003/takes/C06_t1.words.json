@@ -1,0 +1,66 @@
+{
+ "generation_id": "cSg7Emm8wln85JizkL99",
+ "duration_secs": 1.76,
+ "voice": {
+  "voice_id": "agL69Vji082CshT65Tcy",
+  "name": "Lance Blackwood - Sinister, Posh & British",
+  "orb_url": "https://elevenlabsusercontent.com/database/workspace/bfad24883ac04636b8b51cc683f75efb/voice/agL69Vji082CshT65Tcy/orb/thumbnail_64.webp?Expires=1798862400&KeyName=assets-cdn-key-1&Signature=mneKvWpsQ-Kcilb2RyRMvc0KBEk="
+ },
+ "prompt": "[calm, polite, eager] What work is there for me?",
+ "words": [
+  {
+   "text": "[calm,",
+   "type": "word",
+   "start": 0,
+   "end": 0.057
+  },
+  {
+   "text": "polite,",
+   "type": "word",
+   "start": 0.069,
+   "end": 0.103
+  },
+  {
+   "text": "eager]",
+   "type": "word",
+   "start": 0.114,
+   "end": 0.149
+  },
+  {
+   "text": "What",
+   "type": "word",
+   "start": 0.16,
+   "end": 0.32
+  },
+  {
+   "text": "work",
+   "type": "word",
+   "start": 0.48,
+   "end": 0.64
+  },
+  {
+   "text": "is",
+   "type": "word",
+   "start": 0.72,
+   "end": 0.8
+  },
+  {
+   "text": "there",
+   "type": "word",
+   "start": 0.88,
+   "end": 1.04
+  },
+  {
+   "text": "for",
+   "type": "word",
+   "start": 1.12,
+   "end": 1.2
+  },
+  {
+   "text": "me?",
+   "type": "word",
+   "start": 1.32,
+   "end": 1.76
+  }
+ ]
+}

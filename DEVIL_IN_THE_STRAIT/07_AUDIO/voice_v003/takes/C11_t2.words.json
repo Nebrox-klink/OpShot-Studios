@@ -1,0 +1,588 @@
+{
+ "generation_id": "DqC3PT81BykzCXTfZnMM",
+ "duration_secs": 32,
+ "voice": {
+  "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+  "name": "George - Warm, Captivating Storyteller",
+  "orb_url": "https://elevenlabsusercontent.com/database/premade_voice/JBFqnCBsd6RMkjVDRZzb/orb/thumbnail_64.webp?Expires=1798862400&KeyName=assets-cdn-key-1&Signature=MTOa2YqGmHPI8dF6RKHhFlGDmt0="
+ },
+ "prompt": "As the afternoon wore on, the priest came rowing home from church. When the boat came as far as Strømmene... he understood what was afoot. And so did the men at the oars. They wanted to turn back, but there was no other way home. They had to go through. So the priest gave an order. [pause] Steer as close to him as you can. The oarsmen pulled straight into the spray. Old Erik stood in the middle of the sound, thrashing at the water as hard as he could. The boat came closer, and closer.",
+ "words": [
+  {
+   "text": "As",
+   "type": "word",
+   "start": 0,
+   "end": 0.16
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 0.2,
+   "end": 0.24
+  },
+  {
+   "text": "afternoon",
+   "type": "word",
+   "start": 0.32,
+   "end": 0.8
+  },
+  {
+   "text": "wore",
+   "type": "word",
+   "start": 0.88,
+   "end": 1.12
+  },
+  {
+   "text": "on,",
+   "type": "word",
+   "start": 1.2,
+   "end": 1.68
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 1.76,
+   "end": 1.84
+  },
+  {
+   "text": "priest",
+   "type": "word",
+   "start": 1.92,
+   "end": 2.24
+  },
+  {
+   "text": "came",
+   "type": "word",
+   "start": 2.32,
+   "end": 2.56
+  },
+  {
+   "text": "rowing",
+   "type": "word",
+   "start": 2.64,
+   "end": 2.88
+  },
+  {
+   "text": "home",
+   "type": "word",
+   "start": 2.96,
+   "end": 3.2
+  },
+  {
+   "text": "from",
+   "type": "word",
+   "start": 3.28,
+   "end": 3.36
+  },
+  {
+   "text": "church.",
+   "type": "word",
+   "start": 3.52,
+   "end": 4
+  },
+  {
+   "text": "When",
+   "type": "word",
+   "start": 4.64,
+   "end": 4.72
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 4.8,
+   "end": 4.84
+  },
+  {
+   "text": "boat",
+   "type": "word",
+   "start": 4.88,
+   "end": 5.12
+  },
+  {
+   "text": "came",
+   "type": "word",
+   "start": 5.2,
+   "end": 5.36
+  },
+  {
+   "text": "as",
+   "type": "word",
+   "start": 5.44,
+   "end": 5.52
+  },
+  {
+   "text": "far",
+   "type": "word",
+   "start": 5.6,
+   "end": 5.76
+  },
+  {
+   "text": "as",
+   "type": "word",
+   "start": 5.84,
+   "end": 5.92
+  },
+  {
+   "text": "Strømmene...",
+   "type": "word",
+   "start": 6,
+   "end": 6.96
+  },
+  {
+   "text": "he",
+   "type": "word",
+   "start": 7.04,
+   "end": 7.12
+  },
+  {
+   "text": "understood",
+   "type": "word",
+   "start": 7.28,
+   "end": 7.76
+  },
+  {
+   "text": "what",
+   "type": "word",
+   "start": 7.84,
+   "end": 7.92
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 8,
+   "end": 8.08
+  },
+  {
+   "text": "afoot.",
+   "type": "word",
+   "start": 8.16,
+   "end": 8.84
+  },
+  {
+   "text": "And",
+   "type": "word",
+   "start": 9.12,
+   "end": 9.28
+  },
+  {
+   "text": "so",
+   "type": "word",
+   "start": 9.36,
+   "end": 9.52
+  },
+  {
+   "text": "did",
+   "type": "word",
+   "start": 9.6,
+   "end": 9.68
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 9.72,
+   "end": 9.76
+  },
+  {
+   "text": "men",
+   "type": "word",
+   "start": 9.84,
+   "end": 10
+  },
+  {
+   "text": "at",
+   "type": "word",
+   "start": 10.08,
+   "end": 10.16
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 10.2,
+   "end": 10.24
+  },
+  {
+   "text": "oars.",
+   "type": "word",
+   "start": 10.32,
+   "end": 10.8
+  },
+  {
+   "text": "They",
+   "type": "word",
+   "start": 11.28,
+   "end": 11.44
+  },
+  {
+   "text": "wanted",
+   "type": "word",
+   "start": 11.6,
+   "end": 11.76
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 11.8,
+   "end": 11.84
+  },
+  {
+   "text": "turn",
+   "type": "word",
+   "start": 11.92,
+   "end": 12.16
+  },
+  {
+   "text": "back,",
+   "type": "word",
+   "start": 12.24,
+   "end": 12.8
+  },
+  {
+   "text": "but",
+   "type": "word",
+   "start": 12.84,
+   "end": 12.88
+  },
+  {
+   "text": "there",
+   "type": "word",
+   "start": 12.96,
+   "end": 13.04
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 13.12,
+   "end": 13.2
+  },
+  {
+   "text": "no",
+   "type": "word",
+   "start": 13.28,
+   "end": 13.44
+  },
+  {
+   "text": "other",
+   "type": "word",
+   "start": 13.52,
+   "end": 13.6
+  },
+  {
+   "text": "way",
+   "type": "word",
+   "start": 13.68,
+   "end": 13.84
+  },
+  {
+   "text": "home.",
+   "type": "word",
+   "start": 13.92,
+   "end": 14.52
+  },
+  {
+   "text": "They",
+   "type": "word",
+   "start": 14.72,
+   "end": 14.88
+  },
+  {
+   "text": "had",
+   "type": "word",
+   "start": 14.96,
+   "end": 15.12
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 15.2,
+   "end": 15.24
+  },
+  {
+   "text": "go",
+   "type": "word",
+   "start": 15.28,
+   "end": 15.44
+  },
+  {
+   "text": "through.",
+   "type": "word",
+   "start": 15.52,
+   "end": 15.92
+  },
+  {
+   "text": "So",
+   "type": "word",
+   "start": 16.56,
+   "end": 16.72
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 16.8,
+   "end": 16.84
+  },
+  {
+   "text": "priest",
+   "type": "word",
+   "start": 16.88,
+   "end": 17.28
+  },
+  {
+   "text": "gave",
+   "type": "word",
+   "start": 17.36,
+   "end": 17.52
+  },
+  {
+   "text": "an",
+   "type": "word",
+   "start": 17.6,
+   "end": 17.68
+  },
+  {
+   "text": "order.",
+   "type": "word",
+   "start": 17.84,
+   "end": 18.08
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 18.8,
+   "end": 18.944
+  },
+  {
+   "text": "Steer",
+   "type": "word",
+   "start": 18.992,
+   "end": 19.2
+  },
+  {
+   "text": "as",
+   "type": "word",
+   "start": 19.28,
+   "end": 19.36
+  },
+  {
+   "text": "close",
+   "type": "word",
+   "start": 19.52,
+   "end": 19.76
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 19.84,
+   "end": 19.92
+  },
+  {
+   "text": "him",
+   "type": "word",
+   "start": 20,
+   "end": 20.08
+  },
+  {
+   "text": "as",
+   "type": "word",
+   "start": 20.12,
+   "end": 20.16
+  },
+  {
+   "text": "you",
+   "type": "word",
+   "start": 20.24,
+   "end": 20.32
+  },
+  {
+   "text": "can.",
+   "type": "word",
+   "start": 20.4,
+   "end": 20.8
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 21.36,
+   "end": 21.44
+  },
+  {
+   "text": "oarsmen",
+   "type": "word",
+   "start": 21.52,
+   "end": 22
+  },
+  {
+   "text": "pulled",
+   "type": "word",
+   "start": 22.08,
+   "end": 22.4
+  },
+  {
+   "text": "straight",
+   "type": "word",
+   "start": 22.48,
+   "end": 22.8
+  },
+  {
+   "text": "into",
+   "type": "word",
+   "start": 22.92,
+   "end": 23.04
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 23.08,
+   "end": 23.12
+  },
+  {
+   "text": "spray.",
+   "type": "word",
+   "start": 23.2,
+   "end": 24
+  },
+  {
+   "text": "Old",
+   "type": "word",
+   "start": 24.32,
+   "end": 24.56
+  },
+  {
+   "text": "Erik",
+   "type": "word",
+   "start": 24.64,
+   "end": 24.96
+  },
+  {
+   "text": "stood",
+   "type": "word",
+   "start": 25.04,
+   "end": 25.28
+  },
+  {
+   "text": "in",
+   "type": "word",
+   "start": 25.36,
+   "end": 25.4
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 25.44,
+   "end": 25.52
+  },
+  {
+   "text": "middle",
+   "type": "word",
+   "start": 25.6,
+   "end": 25.76
+  },
+  {
+   "text": "of",
+   "type": "word",
+   "start": 25.8,
+   "end": 25.84
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 25.92,
+   "end": 26
+  },
+  {
+   "text": "sound,",
+   "type": "word",
+   "start": 26.08,
+   "end": 26.72
+  },
+  {
+   "text": "thrashing",
+   "type": "word",
+   "start": 26.8,
+   "end": 27.2
+  },
+  {
+   "text": "at",
+   "type": "word",
+   "start": 27.28,
+   "end": 27.36
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 27.4,
+   "end": 27.44
+  },
+  {
+   "text": "water",
+   "type": "word",
+   "start": 27.52,
+   "end": 27.84
+  },
+  {
+   "text": "as",
+   "type": "word",
+   "start": 27.92,
+   "end": 28
+  },
+  {
+   "text": "hard",
+   "type": "word",
+   "start": 28.08,
+   "end": 28.32
+  },
+  {
+   "text": "as",
+   "type": "word",
+   "start": 28.36,
+   "end": 28.4
+  },
+  {
+   "text": "he",
+   "type": "word",
+   "start": 28.48,
+   "end": 28.56
+  },
+  {
+   "text": "could.",
+   "type": "word",
+   "start": 28.64,
+   "end": 29.24
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 29.52,
+   "end": 29.68
+  },
+  {
+   "text": "boat",
+   "type": "word",
+   "start": 29.8,
+   "end": 29.92
+  },
+  {
+   "text": "came",
+   "type": "word",
+   "start": 30,
+   "end": 30.24
+  },
+  {
+   "text": "closer,",
+   "type": "word",
+   "start": 30.32,
+   "end": 31.04
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 31.08,
+   "end": 31.12
+  },
+  {
+   "text": "closer.",
+   "type": "word",
+   "start": 31.28,
+   "end": 32.08
+  }
+ ]
+}

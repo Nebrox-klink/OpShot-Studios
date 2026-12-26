@@ -1,0 +1,12 @@
+{
+ "generation_id": "hEnDHsTW7A9XLpycDbFl",
+ "duration_secs": 34.98,
+ "voice": {
+  "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+  "name": "George - Warm, Captivating Storyteller",
+  "orb_url": "https://elevenlabsusercontent.com/database/premade_voice/JBFqnCBsd6RMkjVDRZzb/orb/thumbnail_64.webp?Expires=1798862400&KeyName=assets-cdn-key-1&Signature=MTOa2YqGmHPI8dF6RKHhFlGDmt0="
+ },
+ "prompt": "That Sunday, the priest was to preach in Skodje church, across the water. Everyone on the farm went along, every last one of them, save one girl, who was to stay at home. [pause] She watched the boats until they were small upon the water. Then the farm fell still. She went about her work: the fire, the water, the floor. Somewhere far off, the church bells began to ring. Then they stopped. And a deep silence settled over the farm. No one would be home for hours.",
+ "edit": "removed 0.30 s of digital silence at 11.75-12.05 s (scripted [pause]); gap 1.44 s -> 1.14 s",
+ "take": "C03_t2"
+}

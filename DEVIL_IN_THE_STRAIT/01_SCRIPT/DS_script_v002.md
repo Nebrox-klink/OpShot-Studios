@@ -1,6 +1,6 @@
-# SHE MADE THE DEVIL WORK: script v002, PROPOSED (26 Dec 2026)
+# SHE MADE THE DEVIL WORK: script v002, APPROVED (26 Dec 2026)
 
-**Status:** proposal, not approved. v001 (approved 18 Dec) stays the current script until the producer approves this one. Changes from v001: legend-style wording (fairy-tale and mysterious) and the TTS rules (no whisper tags; fewer [pause] tags and ellipses; no fragment runs). The story, the facts and the line ids are unchanged. Rules: `scripts/narration/script_style.json` and `narration_rules.json`; checked with `scripts/narration/script_check.py check DS_script_v002.md --base DS_script_v001.md --allow ../sources/source_transcription_v001.md ../DS_fact_ledger_v001.md`.
+**Status:** approved by the producer on 26 Dec 2026; replaces v001 (approved 18 Dec). Voiced as `../07_AUDIO/voice_v003/`. Changes from v001: legend-style wording (fairy-tale and mysterious) and the TTS rules (no whisper tags; fewer [pause] tags and ellipses; no fragment runs). The story, the facts and the line ids are unchanged. Rules: `scripts/narration/script_style.json` and `narration_rules.json`; checked with `scripts/narration/script_check.py check DS_script_v002.md --base DS_script_v001.md --allow ../sources/source_transcription_v001.md ../DS_fact_ledger_v001.md`.
 
 **Title (producer's choice):** "She Made the Devil Work for Her | Norwegian Legend Animated". Internal project name: THE DEVIL IN THE STRAIT.
 

@@ -1,0 +1,5102 @@
+[
+ {
+  "id": "N00",
+  "chunk": "C01",
+  "voice": "narrator",
+  "scene": "cold_open",
+  "chunk_start_s": 0.0,
+  "chunk_end_s": 33.411,
+  "duration_s": 33.411,
+  "opens_chunk": true,
+  "closes_chunk": true,
+  "film_lead_tail_s": null,
+  "text": "On a Sunday afternoon, some three hundred years ago, a small boat was rowing home from church along the coast of Sunnmøre, in western Norway. Ahead of it lay a narrow strait, and the water there was boiling white. The spray climbed the mountainsides, as high as the mountains themselves. The men at the oars wanted to turn back, but there was no other way home. And every man in that boat knew what was standing in the water. [pause] It had all begun that same morning... with a girl, and a book.",
+  "words": [
+   {
+    "tok": "on",
+    "start": 0.0,
+    "end": 0.16
+   },
+   {
+    "tok": "a",
+    "start": 0.2,
+    "end": 0.24
+   },
+   {
+    "tok": "sunday",
+    "start": 0.32,
+    "end": 0.64
+   },
+   {
+    "tok": "afternoon",
+    "start": 0.8,
+    "end": 1.52
+   },
+   {
+    "tok": "some",
+    "start": 1.6,
+    "end": 1.84
+   },
+   {
+    "tok": "three",
+    "start": 1.92,
+    "end": 2.08
+   },
+   {
+    "tok": "hundred",
+    "start": 2.16,
+    "end": 2.48
+   },
+   {
+    "tok": "years",
+    "start": 2.56,
+    "end": 2.72
+   },
+   {
+    "tok": "ago",
+    "start": 2.8,
+    "end": 3.36
+   },
+   {
+    "tok": "a",
+    "start": 3.44,
+    "end": 3.52
+   },
+   {
+    "tok": "small",
+    "start": 3.6,
+    "end": 3.84
+   },
+   {
+    "tok": "boat",
+    "start": 3.92,
+    "end": 4.24
+   },
+   {
+    "tok": "was",
+    "start": 4.32,
+    "end": 4.48
+   },
+   {
+    "tok": "rowing",
+    "start": 4.56,
+    "end": 4.88
+   },
+   {
+    "tok": "home",
+    "start": 5.0,
+    "end": 5.12
+   },
+   {
+    "tok": "from",
+    "start": 5.2,
+    "end": 5.28
+   },
+   {
+    "tok": "church",
+    "start": 5.44,
+    "end": 5.84
+   },
+   {
+    "tok": "along",
+    "start": 6.0,
+    "end": 6.24
+   },
+   {
+    "tok": "the",
+    "start": 6.32,
+    "end": 6.4
+   },
+   {
+    "tok": "coast",
+    "start": 6.44,
+    "end": 6.72
+   },
+   {
+    "tok": "of",
+    "start": 6.76,
+    "end": 6.8
+   },
+   {
+    "tok": "sunnmøre",
+    "start": 6.96,
+    "end": 7.6
+   },
+   {
+    "tok": "in",
+    "start": 7.68,
+    "end": 7.76
+   },
+   {
+    "tok": "western",
+    "start": 7.84,
+    "end": 8.16
+   },
+   {
+    "tok": "norway",
+    "start": 8.24,
+    "end": 9.08
+   },
+   {
+    "tok": "ahead",
+    "start": 9.44,
+    "end": 9.68
+   },
+   {
+    "tok": "of",
+    "start": 9.76,
+    "end": 9.8
+   },
+   {
+    "tok": "it",
+    "start": 9.84,
+    "end": 10.08
+   },
+   {
+    "tok": "lay",
+    "start": 10.16,
+    "end": 10.24
+   },
+   {
+    "tok": "a",
+    "start": 10.32,
+    "end": 10.4
+   },
+   {
+    "tok": "narrow",
+    "start": 10.44,
+    "end": 10.72
+   },
+   {
+    "tok": "strait",
+    "start": 10.88,
+    "end": 11.52
+   },
+   {
+    "tok": "and",
+    "start": 11.6,
+    "end": 11.68
+   },
+   {
+    "tok": "the",
+    "start": 11.76,
+    "end": 11.84
+   },
+   {
+    "tok": "water",
+    "start": 12.0,
+    "end": 12.16
+   },
+   {
+    "tok": "there",
+    "start": 12.24,
+    "end": 12.48
+   },
+   {
+    "tok": "was",
+    "start": 12.56,
+    "end": 12.72
+   },
+   {
+    "tok": "boiling",
+    "start": 12.8,
+    "end": 13.2
+   },
+   {
+    "tok": "white",
+    "start": 13.28,
+    "end": 14.16
+   },
+   {
+    "tok": "the",
+    "start": 14.24,
+    "end": 14.32
+   },
+   {
+    "tok": "spray",
+    "start": 14.4,
+    "end": 14.88
+   },
+   {
+    "tok": "climbed",
+    "start": 14.96,
+    "end": 15.28
+   },
+   {
+    "tok": "the",
+    "start": 15.36,
+    "end": 15.44
+   },
+   {
+    "tok": "mountainsides",
+    "start": 15.56,
+    "end": 16.48
+   },
+   {
+    "tok": "as",
+    "start": 16.6,
+    "end": 16.72
+   },
+   {
+    "tok": "high",
+    "start": 16.8,
+    "end": 17.04
+   },
+   {
+    "tok": "as",
+    "start": 17.12,
+    "end": 17.2
+   },
+   {
+    "tok": "the",
+    "start": 17.24,
+    "end": 17.28
+   },
+   {
+    "tok": "mountains",
+    "start": 17.36,
+    "end": 17.76
+   },
+   {
+    "tok": "themselves",
+    "start": 17.84,
+    "end": 19.2
+   },
+   {
+    "tok": "the",
+    "start": 19.24,
+    "end": 19.28
+   },
+   {
+    "tok": "men",
+    "start": 19.36,
+    "end": 19.52
+   },
+   {
+    "tok": "at",
+    "start": 19.56,
+    "end": 19.6
+   },
+   {
+    "tok": "the",
+    "start": 19.68,
+    "end": 19.76
+   },
+   {
+    "tok": "oars",
+    "start": 19.84,
+    "end": 20.24
+   },
+   {
+    "tok": "wanted",
+    "start": 20.36,
+    "end": 20.48
+   },
+   {
+    "tok": "to",
+    "start": 20.56,
+    "end": 20.64
+   },
+   {
+    "tok": "turn",
+    "start": 20.72,
+    "end": 20.96
+   },
+   {
+    "tok": "back",
+    "start": 21.12,
+    "end": 21.6
+   },
+   {
+    "tok": "but",
+    "start": 21.68,
+    "end": 21.76
+   },
+   {
+    "tok": "there",
+    "start": 21.8,
+    "end": 21.84
+   },
+   {
+    "tok": "was",
+    "start": 21.92,
+    "end": 22.08
+   },
+   {
+    "tok": "no",
+    "start": 22.16,
+    "end": 22.32
+   },
+   {
+    "tok": "other",
+    "start": 22.44,
+    "end": 22.56
+   },
+   {
+    "tok": "way",
+    "start": 22.68,
+    "end": 22.8
+   },
+   {
+    "tok": "home",
+    "start": 22.96,
+    "end": 23.68
+   },
+   {
+    "tok": "and",
+    "start": 23.8,
+    "end": 23.92
+   },
+   {
+    "tok": "every",
+    "start": 24.0,
+    "end": 24.24
+   },
+   {
+    "tok": "man",
+    "start": 24.32,
+    "end": 24.48
+   },
+   {
+    "tok": "in",
+    "start": 24.56,
+    "end": 24.64
+   },
+   {
+    "tok": "that",
+    "start": 24.72,
+    "end": 24.88
+   },
+   {
+    "tok": "boat",
+    "start": 24.96,
+    "end": 25.36
+   },
+   {
+    "tok": "knew",
+    "start": 25.44,
+    "end": 25.76
+   },
+   {
+    "tok": "what",
+    "start": 25.84,
+    "end": 25.92
+   },
+   {
+    "tok": "was",
+    "start": 26.0,
+    "end": 26.16
+   },
+   {
+    "tok": "standing",
+    "start": 26.36,
+    "end": 26.56
+   },
+   {
+    "tok": "in",
+    "start": 26.6,
+    "end": 26.64
+   },
+   {
+    "tok": "the",
+    "start": 26.72,
+    "end": 26.8
+   },
+   {
+    "tok": "water",
+    "start": 27.0,
+    "end": 27.227
+   },
+   {
+    "tok": "it",
+    "start": 28.56,
+    "end": 28.64
+   },
+   {
+    "tok": "had",
+    "start": 28.72,
+    "end": 28.8
+   },
+   {
+    "tok": "all",
+    "start": 28.88,
+    "end": 29.04
+   },
+   {
+    "tok": "begun",
+    "start": 29.12,
+    "end": 29.52
+   },
+   {
+    "tok": "that",
+    "start": 29.64,
+    "end": 29.76
+   },
+   {
+    "tok": "same",
+    "start": 29.84,
+    "end": 30.08
+   },
+   {
+    "tok": "morning",
+    "start": 30.16,
+    "end": 31.28
+   },
+   {
+    "tok": "with",
+    "start": 31.36,
+    "end": 31.44
+   },
+   {
+    "tok": "a",
+    "start": 31.48,
+    "end": 31.52
+   },
+   {
+    "tok": "girl",
+    "start": 31.6,
+    "end": 32.48
+   },
+   {
+    "tok": "and",
+    "start": 32.56,
+    "end": 32.64
+   },
+   {
+    "tok": "a",
+    "start": 32.72,
+    "end": 32.76
+   },
+   {
+    "tok": "book",
+    "start": 32.8,
+    "end": 33.44
+   }
+  ],
+  "sentences": [
+   [
+    "On a Sunday afternoon, some three hundred years ago, a small boat was rowing home from church along the coast of Sunnmøre, in western Norway.",
+    0.0,
+    9.08
+   ],
+   [
+    "Ahead of it lay a narrow strait, and the water there was boiling white.",
+    9.44,
+    14.16
+   ],
+   [
+    "The spray climbed the mountainsides, as high as the mountains themselves.",
+    14.24,
+    19.2
+   ],
+   [
+    "The men at the oars wanted to turn back, but there was no other way home.",
+    19.24,
+    23.68
+   ],
+   [
+    "And every man in that boat knew what was standing in the water.",
+    23.8,
+    27.227
+   ],
+   [
+    "It had all begun that same morning with a girl, and a book.",
+    28.56,
+    33.44
+   ]
+  ]
+ },
+ {
+  "id": "N01",
+  "chunk": "C02",
+  "voice": "narrator",
+  "scene": "chapter_1",
+  "chunk_start_s": 0.0,
+  "chunk_end_s": 27.4,
+  "duration_s": 27.4,
+  "opens_chunk": true,
+  "closes_chunk": false,
+  "film_lead_tail_s": null,
+  "text": "In those days, Sunnmøre was home to many learned priests. And it was said that some of those priests kept a book, one that no one else was ever meant to open. A black book. It held prayers on healing... and other things, darker things. Words to call upon the dead. Words to call upon the Devil. The old folk had one rule about that book. [pause] Don't touch it.",
+  "words": [
+   {
+    "tok": "in",
+    "start": 0.0,
+    "end": 0.16
+   },
+   {
+    "tok": "those",
+    "start": 0.24,
+    "end": 0.48
+   },
+   {
+    "tok": "days",
+    "start": 0.56,
+    "end": 1.12
+   },
+   {
+    "tok": "sunnmøre",
+    "start": 1.28,
+    "end": 1.84
+   },
+   {
+    "tok": "was",
+    "start": 1.92,
+    "end": 2.0
+   },
+   {
+    "tok": "home",
+    "start": 2.08,
+    "end": 2.32
+   },
+   {
+    "tok": "to",
+    "start": 2.44,
+    "end": 2.56
+   },
+   {
+    "tok": "many",
+    "start": 2.68,
+    "end": 2.8
+   },
+   {
+    "tok": "learned",
+    "start": 2.88,
+    "end": 3.28
+   },
+   {
+    "tok": "priests",
+    "start": 3.36,
+    "end": 4.4
+   },
+   {
+    "tok": "and",
+    "start": 4.48,
+    "end": 4.56
+   },
+   {
+    "tok": "it",
+    "start": 4.6,
+    "end": 4.64
+   },
+   {
+    "tok": "was",
+    "start": 4.72,
+    "end": 4.8
+   },
+   {
+    "tok": "said",
+    "start": 4.88,
+    "end": 5.12
+   },
+   {
+    "tok": "that",
+    "start": 5.2,
+    "end": 5.36
+   },
+   {
+    "tok": "some",
+    "start": 5.44,
+    "end": 5.52
+   },
+   {
+    "tok": "of",
+    "start": 5.6,
+    "end": 5.68
+   },
+   {
+    "tok": "those",
+    "start": 5.76,
+    "end": 5.92
+   },
+   {
+    "tok": "priests",
+    "start": 6.0,
+    "end": 6.56
+   },
+   {
+    "tok": "kept",
+    "start": 6.68,
+    "end": 6.8
+   },
+   {
+    "tok": "a",
+    "start": 6.88,
+    "end": 6.96
+   },
+   {
+    "tok": "book",
+    "start": 7.12,
+    "end": 7.76
+   },
+   {
+    "tok": "one",
+    "start": 7.84,
+    "end": 8.08
+   },
+   {
+    "tok": "that",
+    "start": 8.16,
+    "end": 8.24
+   },
+   {
+    "tok": "no",
+    "start": 8.4,
+    "end": 8.56
+   },
+   {
+    "tok": "one",
+    "start": 8.64,
+    "end": 8.72
+   },
+   {
+    "tok": "else",
+    "start": 8.88,
+    "end": 9.04
+   },
+   {
+    "tok": "was",
+    "start": 9.2,
+    "end": 9.36
+   },
+   {
+    "tok": "ever",
+    "start": 9.48,
+    "end": 9.6
+   },
+   {
+    "tok": "meant",
+    "start": 9.68,
+    "end": 9.84
+   },
+   {
+    "tok": "to",
+    "start": 9.92,
+    "end": 10.0
+   },
+   {
+    "tok": "open",
+    "start": 10.08,
+    "end": 10.96
+   },
+   {
+    "tok": "a",
+    "start": 11.04,
+    "end": 11.12
+   },
+   {
+    "tok": "black",
+    "start": 11.2,
+    "end": 11.52
+   },
+   {
+    "tok": "book",
+    "start": 11.6,
+    "end": 12.56
+   },
+   {
+    "tok": "it",
+    "start": 12.64,
+    "end": 12.72
+   },
+   {
+    "tok": "held",
+    "start": 12.8,
+    "end": 13.04
+   },
+   {
+    "tok": "prayers",
+    "start": 13.12,
+    "end": 13.52
+   },
+   {
+    "tok": "on",
+    "start": 13.6,
+    "end": 13.76
+   },
+   {
+    "tok": "healing",
+    "start": 13.8,
+    "end": 14.96
+   },
+   {
+    "tok": "and",
+    "start": 15.04,
+    "end": 15.12
+   },
+   {
+    "tok": "other",
+    "start": 15.2,
+    "end": 15.36
+   },
+   {
+    "tok": "things",
+    "start": 15.44,
+    "end": 16.32
+   },
+   {
+    "tok": "darker",
+    "start": 16.4,
+    "end": 16.8
+   },
+   {
+    "tok": "things",
+    "start": 17.04,
+    "end": 17.6
+   },
+   {
+    "tok": "words",
+    "start": 17.92,
+    "end": 18.4
+   },
+   {
+    "tok": "to",
+    "start": 18.48,
+    "end": 18.56
+   },
+   {
+    "tok": "call",
+    "start": 18.64,
+    "end": 18.8
+   },
+   {
+    "tok": "upon",
+    "start": 18.88,
+    "end": 19.12
+   },
+   {
+    "tok": "the",
+    "start": 19.2,
+    "end": 19.28
+   },
+   {
+    "tok": "dead",
+    "start": 19.44,
+    "end": 20.16
+   },
+   {
+    "tok": "words",
+    "start": 20.24,
+    "end": 20.64
+   },
+   {
+    "tok": "to",
+    "start": 20.72,
+    "end": 20.8
+   },
+   {
+    "tok": "call",
+    "start": 20.88,
+    "end": 21.04
+   },
+   {
+    "tok": "upon",
+    "start": 21.12,
+    "end": 21.36
+   },
+   {
+    "tok": "the",
+    "start": 21.4,
+    "end": 21.44
+   },
+   {
+    "tok": "devil",
+    "start": 21.6,
+    "end": 22.64
+   },
+   {
+    "tok": "the",
+    "start": 22.72,
+    "end": 22.8
+   },
+   {
+    "tok": "old",
+    "start": 22.88,
+    "end": 23.04
+   },
+   {
+    "tok": "folk",
+    "start": 23.12,
+    "end": 23.36
+   },
+   {
+    "tok": "had",
+    "start": 23.48,
+    "end": 23.6
+   },
+   {
+    "tok": "one",
+    "start": 23.68,
+    "end": 23.84
+   },
+   {
+    "tok": "rule",
+    "start": 23.92,
+    "end": 24.16
+   },
+   {
+    "tok": "about",
+    "start": 24.24,
+    "end": 24.48
+   },
+   {
+    "tok": "that",
+    "start": 24.6,
+    "end": 24.72
+   },
+   {
+    "tok": "book",
+    "start": 24.8,
+    "end": 25.12
+   },
+   {
+    "tok": "don't",
+    "start": 25.84,
+    "end": 26.16
+   },
+   {
+    "tok": "touch",
+    "start": 26.4,
+    "end": 26.64
+   },
+   {
+    "tok": "it",
+    "start": 26.72,
+    "end": 26.96
+   }
+  ],
+  "sentences": [
+   [
+    "In those days, Sunnmøre was home to many learned priests.",
+    0.0,
+    4.4
+   ],
+   [
+    "And it was said that some of those priests kept a book, one that no one else was ever meant to open.",
+    4.48,
+    10.96
+   ],
+   [
+    "A black book.",
+    11.04,
+    12.56
+   ],
+   [
+    "It held prayers on healing and other things, darker things.",
+    12.64,
+    17.6
+   ],
+   [
+    "Words to call upon the dead.",
+    17.92,
+    20.16
+   ],
+   [
+    "Words to call upon the Devil.",
+    20.24,
+    22.64
+   ],
+   [
+    "The old folk had one rule about that book.",
+    22.72,
+    25.12
+   ],
+   [
+    "Don't touch it.",
+    25.84,
+    26.96
+   ]
+  ]
+ },
+ {
+  "id": "N02",
+  "chunk": "C02",
+  "voice": "narrator",
+  "scene": "chapter_1",
+  "chunk_start_s": 27.4,
+  "chunk_end_s": 48.039,
+  "duration_s": 20.639,
+  "opens_chunk": false,
+  "closes_chunk": true,
+  "film_lead_tail_s": null,
+  "text": "Near the farm called Strømmen, there is a narrow sound between the mountains. People call it Strømmene: the currents. When the tide turns, the sea pours through it like a waterfall. And in the days when Peder Strøm was the priest of Borgund... the Black Book was there, on that farm, by that water.",
+  "words": [
+   {
+    "tok": "near",
+    "start": 0.44,
+    "end": 0.68
+   },
+   {
+    "tok": "the",
+    "start": 0.76,
+    "end": 0.84
+   },
+   {
+    "tok": "farm",
+    "start": 1.0,
+    "end": 1.16
+   },
+   {
+    "tok": "called",
+    "start": 1.24,
+    "end": 1.48
+   },
+   {
+    "tok": "strømmen",
+    "start": 1.56,
+    "end": 2.28
+   },
+   {
+    "tok": "there",
+    "start": 2.36,
+    "end": 2.44
+   },
+   {
+    "tok": "is",
+    "start": 2.48,
+    "end": 2.52
+   },
+   {
+    "tok": "a",
+    "start": 2.6,
+    "end": 2.68
+   },
+   {
+    "tok": "narrow",
+    "start": 2.76,
+    "end": 3.08
+   },
+   {
+    "tok": "sound",
+    "start": 3.16,
+    "end": 3.56
+   },
+   {
+    "tok": "between",
+    "start": 3.76,
+    "end": 3.96
+   },
+   {
+    "tok": "the",
+    "start": 4.0,
+    "end": 4.04
+   },
+   {
+    "tok": "mountains",
+    "start": 4.2,
+    "end": 4.96
+   },
+   {
+    "tok": "people",
+    "start": 5.24,
+    "end": 5.48
+   },
+   {
+    "tok": "call",
+    "start": 5.56,
+    "end": 5.72
+   },
+   {
+    "tok": "it",
+    "start": 5.8,
+    "end": 5.88
+   },
+   {
+    "tok": "strømmene",
+    "start": 6.12,
+    "end": 7.16
+   },
+   {
+    "tok": "the",
+    "start": 7.24,
+    "end": 7.32
+   },
+   {
+    "tok": "currents",
+    "start": 7.4,
+    "end": 8.28
+   },
+   {
+    "tok": "when",
+    "start": 8.6,
+    "end": 8.76
+   },
+   {
+    "tok": "the",
+    "start": 8.8,
+    "end": 8.84
+   },
+   {
+    "tok": "tide",
+    "start": 8.92,
+    "end": 9.24
+   },
+   {
+    "tok": "turns",
+    "start": 9.32,
+    "end": 9.96
+   },
+   {
+    "tok": "the",
+    "start": 10.04,
+    "end": 10.12
+   },
+   {
+    "tok": "sea",
+    "start": 10.2,
+    "end": 10.44
+   },
+   {
+    "tok": "pours",
+    "start": 10.52,
+    "end": 10.92
+   },
+   {
+    "tok": "through",
+    "start": 11.0,
+    "end": 11.16
+   },
+   {
+    "tok": "it",
+    "start": 11.24,
+    "end": 11.32
+   },
+   {
+    "tok": "like",
+    "start": 11.4,
+    "end": 11.48
+   },
+   {
+    "tok": "a",
+    "start": 11.52,
+    "end": 11.56
+   },
+   {
+    "tok": "waterfall",
+    "start": 11.64,
+    "end": 12.6
+   },
+   {
+    "tok": "and",
+    "start": 12.92,
+    "end": 13.0
+   },
+   {
+    "tok": "in",
+    "start": 13.08,
+    "end": 13.16
+   },
+   {
+    "tok": "the",
+    "start": 13.24,
+    "end": 13.32
+   },
+   {
+    "tok": "days",
+    "start": 13.48,
+    "end": 13.64
+   },
+   {
+    "tok": "when",
+    "start": 13.72,
+    "end": 13.8
+   },
+   {
+    "tok": "peder",
+    "start": 13.96,
+    "end": 14.28
+   },
+   {
+    "tok": "strøm",
+    "start": 14.36,
+    "end": 14.76
+   },
+   {
+    "tok": "was",
+    "start": 14.84,
+    "end": 15.0
+   },
+   {
+    "tok": "the",
+    "start": 15.04,
+    "end": 15.08
+   },
+   {
+    "tok": "priest",
+    "start": 15.16,
+    "end": 15.48
+   },
+   {
+    "tok": "of",
+    "start": 15.52,
+    "end": 15.56
+   },
+   {
+    "tok": "borgund",
+    "start": 15.64,
+    "end": 16.6
+   },
+   {
+    "tok": "the",
+    "start": 16.64,
+    "end": 16.68
+   },
+   {
+    "tok": "black",
+    "start": 16.76,
+    "end": 17.0
+   },
+   {
+    "tok": "book",
+    "start": 17.08,
+    "end": 17.32
+   },
+   {
+    "tok": "was",
+    "start": 17.4,
+    "end": 17.56
+   },
+   {
+    "tok": "there",
+    "start": 17.64,
+    "end": 18.28
+   },
+   {
+    "tok": "on",
+    "start": 18.36,
+    "end": 18.44
+   },
+   {
+    "tok": "that",
+    "start": 18.52,
+    "end": 18.68
+   },
+   {
+    "tok": "farm",
+    "start": 18.76,
+    "end": 19.4
+   },
+   {
+    "tok": "by",
+    "start": 19.48,
+    "end": 19.56
+   },
+   {
+    "tok": "that",
+    "start": 19.64,
+    "end": 19.8
+   },
+   {
+    "tok": "water",
+    "start": 19.88,
+    "end": 20.68
+   }
+  ],
+  "sentences": [
+   [
+    "Near the farm called Strømmen, there is a narrow sound between the mountains.",
+    0.44,
+    4.96
+   ],
+   [
+    "People call it Strømmene: the currents.",
+    5.24,
+    8.28
+   ],
+   [
+    "When the tide turns, the sea pours through it like a waterfall.",
+    8.6,
+    12.6
+   ],
+   [
+    "And in the days when Peder Strøm was the priest of Borgund the Black Book was there, on that farm, by that water.",
+    12.92,
+    20.68
+   ]
+  ]
+ },
+ {
+  "id": "N03",
+  "chunk": "C03",
+  "voice": "narrator",
+  "scene": "chapter_2",
+  "chunk_start_s": 0.0,
+  "chunk_end_s": 18.52,
+  "duration_s": 18.52,
+  "opens_chunk": true,
+  "closes_chunk": false,
+  "film_lead_tail_s": null,
+  "text": "That Sunday, the priest was to preach in Skodje church, across the water. Everyone on the farm went along, every last one of them, save one girl, who was to stay at home. [pause] She watched the boats until they were small upon the water. Then the farm fell still.",
+  "words": [
+   {
+    "tok": "that",
+    "start": 0.0,
+    "end": 0.24
+   },
+   {
+    "tok": "sunday",
+    "start": 0.32,
+    "end": 1.04
+   },
+   {
+    "tok": "the",
+    "start": 1.12,
+    "end": 1.2
+   },
+   {
+    "tok": "priest",
+    "start": 1.28,
+    "end": 1.52
+   },
+   {
+    "tok": "was",
+    "start": 1.6,
+    "end": 1.68
+   },
+   {
+    "tok": "to",
+    "start": 1.76,
+    "end": 1.84
+   },
+   {
+    "tok": "preach",
+    "start": 1.92,
+    "end": 2.16
+   },
+   {
+    "tok": "in",
+    "start": 2.24,
+    "end": 2.32
+   },
+   {
+    "tok": "skodje",
+    "start": 2.4,
+    "end": 2.88
+   },
+   {
+    "tok": "church",
+    "start": 2.96,
+    "end": 3.52
+   },
+   {
+    "tok": "across",
+    "start": 3.6,
+    "end": 3.84
+   },
+   {
+    "tok": "the",
+    "start": 3.92,
+    "end": 3.96
+   },
+   {
+    "tok": "water",
+    "start": 4.0,
+    "end": 4.48
+   },
+   {
+    "tok": "everyone",
+    "start": 5.2,
+    "end": 5.68
+   },
+   {
+    "tok": "on",
+    "start": 5.72,
+    "end": 5.76
+   },
+   {
+    "tok": "the",
+    "start": 5.8,
+    "end": 5.84
+   },
+   {
+    "tok": "farm",
+    "start": 5.92,
+    "end": 6.24
+   },
+   {
+    "tok": "went",
+    "start": 6.36,
+    "end": 6.48
+   },
+   {
+    "tok": "along",
+    "start": 6.68,
+    "end": 7.2
+   },
+   {
+    "tok": "every",
+    "start": 7.36,
+    "end": 7.52
+   },
+   {
+    "tok": "last",
+    "start": 7.68,
+    "end": 7.92
+   },
+   {
+    "tok": "one",
+    "start": 8.0,
+    "end": 8.08
+   },
+   {
+    "tok": "of",
+    "start": 8.16,
+    "end": 8.24
+   },
+   {
+    "tok": "them",
+    "start": 8.32,
+    "end": 8.8
+   },
+   {
+    "tok": "save",
+    "start": 8.88,
+    "end": 9.12
+   },
+   {
+    "tok": "one",
+    "start": 9.2,
+    "end": 9.36
+   },
+   {
+    "tok": "girl",
+    "start": 9.44,
+    "end": 10.0
+   },
+   {
+    "tok": "who",
+    "start": 10.04,
+    "end": 10.08
+   },
+   {
+    "tok": "was",
+    "start": 10.16,
+    "end": 10.24
+   },
+   {
+    "tok": "to",
+    "start": 10.32,
+    "end": 10.4
+   },
+   {
+    "tok": "stay",
+    "start": 10.48,
+    "end": 10.64
+   },
+   {
+    "tok": "at",
+    "start": 10.68,
+    "end": 10.72
+   },
+   {
+    "tok": "home",
+    "start": 10.8,
+    "end": 11.2
+   },
+   {
+    "tok": "she",
+    "start": 12.34,
+    "end": 12.5
+   },
+   {
+    "tok": "watched",
+    "start": 12.62,
+    "end": 12.82
+   },
+   {
+    "tok": "the",
+    "start": 12.86,
+    "end": 12.9
+   },
+   {
+    "tok": "boats",
+    "start": 12.98,
+    "end": 13.38
+   },
+   {
+    "tok": "until",
+    "start": 13.46,
+    "end": 13.7
+   },
+   {
+    "tok": "they",
+    "start": 13.78,
+    "end": 13.86
+   },
+   {
+    "tok": "were",
+    "start": 13.94,
+    "end": 14.02
+   },
+   {
+    "tok": "small",
+    "start": 14.1,
+    "end": 14.42
+   },
+   {
+    "tok": "upon",
+    "start": 14.5,
+    "end": 14.74
+   },
+   {
+    "tok": "the",
+    "start": 14.78,
+    "end": 14.82
+   },
+   {
+    "tok": "water",
+    "start": 14.9,
+    "end": 15.66
+   },
+   {
+    "tok": "then",
+    "start": 16.02,
+    "end": 16.34
+   },
+   {
+    "tok": "the",
+    "start": 16.58,
+    "end": 16.62
+   },
+   {
+    "tok": "farm",
+    "start": 16.66,
+    "end": 17.06
+   },
+   {
+    "tok": "fell",
+    "start": 17.14,
+    "end": 17.3
+   },
+   {
+    "tok": "still",
+    "start": 17.46,
+    "end": 18.3
+   }
+  ],
+  "sentences": [
+   [
+    "That Sunday, the priest was to preach in Skodje church, across the water.",
+    0.0,
+    4.48
+   ],
+   [
+    "Everyone on the farm went along, every last one of them, save one girl, who was to stay at home.",
+    5.2,
+    11.2
+   ],
+   [
+    "She watched the boats until they were small upon the water.",
+    12.34,
+    15.66
+   ],
+   [
+    "Then the farm fell still.",
+    16.02,
+    18.3
+   ]
+  ]
+ },
+ {
+  "id": "N04",
+  "chunk": "C03",
+  "voice": "narrator",
+  "scene": "chapter_2",
+  "chunk_start_s": 18.52,
+  "chunk_end_s": 35.004,
+  "duration_s": 16.484,
+  "opens_chunk": false,
+  "closes_chunk": true,
+  "film_lead_tail_s": null,
+  "text": "She went about her work: the fire, the water, the floor. Somewhere far off, the church bells began to ring. Then they stopped. And a deep silence settled over the farm. No one would be home for hours.",
+  "words": [
+   {
+    "tok": "she",
+    "start": 0.22,
+    "end": 0.38
+   },
+   {
+    "tok": "went",
+    "start": 0.46,
+    "end": 0.54
+   },
+   {
+    "tok": "about",
+    "start": 0.62,
+    "end": 0.86
+   },
+   {
+    "tok": "her",
+    "start": 0.94,
+    "end": 1.02
+   },
+   {
+    "tok": "work",
+    "start": 1.1,
+    "end": 1.82
+   },
+   {
+    "tok": "the",
+    "start": 1.9,
+    "end": 1.98
+   },
+   {
+    "tok": "fire",
+    "start": 2.06,
+    "end": 2.7
+   },
+   {
+    "tok": "the",
+    "start": 2.74,
+    "end": 2.78
+   },
+   {
+    "tok": "water",
+    "start": 2.86,
+    "end": 3.58
+   },
+   {
+    "tok": "the",
+    "start": 3.62,
+    "end": 3.66
+   },
+   {
+    "tok": "floor",
+    "start": 3.74,
+    "end": 4.22
+   },
+   {
+    "tok": "somewhere",
+    "start": 5.18,
+    "end": 5.66
+   },
+   {
+    "tok": "far",
+    "start": 5.74,
+    "end": 5.98
+   },
+   {
+    "tok": "off",
+    "start": 6.06,
+    "end": 6.54
+   },
+   {
+    "tok": "the",
+    "start": 6.62,
+    "end": 6.7
+   },
+   {
+    "tok": "church",
+    "start": 6.78,
+    "end": 7.02
+   },
+   {
+    "tok": "bells",
+    "start": 7.1,
+    "end": 7.42
+   },
+   {
+    "tok": "began",
+    "start": 7.46,
+    "end": 7.74
+   },
+   {
+    "tok": "to",
+    "start": 7.82,
+    "end": 7.9
+   },
+   {
+    "tok": "ring",
+    "start": 7.98,
+    "end": 8.74
+   },
+   {
+    "tok": "then",
+    "start": 9.18,
+    "end": 9.5
+   },
+   {
+    "tok": "they",
+    "start": 9.66,
+    "end": 9.82
+   },
+   {
+    "tok": "stopped",
+    "start": 9.9,
+    "end": 10.38
+   },
+   {
+    "tok": "and",
+    "start": 10.94,
+    "end": 11.02
+   },
+   {
+    "tok": "a",
+    "start": 11.1,
+    "end": 11.18
+   },
+   {
+    "tok": "deep",
+    "start": 11.26,
+    "end": 11.5
+   },
+   {
+    "tok": "silence",
+    "start": 11.58,
+    "end": 12.14
+   },
+   {
+    "tok": "settled",
+    "start": 12.3,
+    "end": 12.7
+   },
+   {
+    "tok": "over",
+    "start": 12.78,
+    "end": 12.86
+   },
+   {
+    "tok": "the",
+    "start": 12.94,
+    "end": 13.02
+   },
+   {
+    "tok": "farm",
+    "start": 13.1,
+    "end": 13.5
+   },
+   {
+    "tok": "no",
+    "start": 14.38,
+    "end": 14.54
+   },
+   {
+    "tok": "one",
+    "start": 14.62,
+    "end": 14.78
+   },
+   {
+    "tok": "would",
+    "start": 14.86,
+    "end": 14.94
+   },
+   {
+    "tok": "be",
+    "start": 15.02,
+    "end": 15.1
+   },
+   {
+    "tok": "home",
+    "start": 15.18,
+    "end": 15.42
+   },
+   {
+    "tok": "for",
+    "start": 15.5,
+    "end": 15.66
+   },
+   {
+    "tok": "hours",
+    "start": 15.74,
+    "end": 16.54
+   }
+  ],
+  "sentences": [
+   [
+    "She went about her work: the fire, the water, the floor.",
+    0.22,
+    4.22
+   ],
+   [
+    "Somewhere far off, the church bells began to ring.",
+    5.18,
+    8.74
+   ],
+   [
+    "Then they stopped.",
+    9.18,
+    10.38
+   ],
+   [
+    "And a deep silence settled over the farm.",
+    10.94,
+    13.5
+   ],
+   [
+    "No one would be home for hours.",
+    14.38,
+    16.54
+   ]
+  ]
+ },
+ {
+  "id": "N05",
+  "chunk": "C04",
+  "voice": "narrator",
+  "scene": "chapter_3",
+  "chunk_start_s": 0.0,
+  "chunk_end_s": 17.18,
+  "duration_s": 17.18,
+  "opens_chunk": true,
+  "closes_chunk": false,
+  "film_lead_tail_s": null,
+  "text": "How it came to pass, no one knows. Perhaps it lay where it should not have been. Perhaps she went looking. But somehow, the girl came upon the Black Book. It was heavier than she had thought, and its cover was cold to the touch. She opened it.",
+  "words": [
+   {
+    "tok": "how",
+    "start": 0.0,
+    "end": 0.2
+   },
+   {
+    "tok": "it",
+    "start": 0.24,
+    "end": 0.36
+   },
+   {
+    "tok": "came",
+    "start": 0.4,
+    "end": 0.61
+   },
+   {
+    "tok": "to",
+    "start": 0.64,
+    "end": 0.76
+   },
+   {
+    "tok": "pass",
+    "start": 0.8,
+    "end": 1.28
+   },
+   {
+    "tok": "no",
+    "start": 1.52,
+    "end": 1.68
+   },
+   {
+    "tok": "one",
+    "start": 1.76,
+    "end": 1.893
+   },
+   {
+    "tok": "knows",
+    "start": 1.92,
+    "end": 2.72
+   },
+   {
+    "tok": "perhaps",
+    "start": 3.04,
+    "end": 3.44
+   },
+   {
+    "tok": "it",
+    "start": 3.52,
+    "end": 3.6
+   },
+   {
+    "tok": "lay",
+    "start": 3.68,
+    "end": 3.92
+   },
+   {
+    "tok": "where",
+    "start": 4.0,
+    "end": 4.08
+   },
+   {
+    "tok": "it",
+    "start": 4.16,
+    "end": 4.24
+   },
+   {
+    "tok": "should",
+    "start": 4.32,
+    "end": 4.4
+   },
+   {
+    "tok": "not",
+    "start": 4.48,
+    "end": 4.64
+   },
+   {
+    "tok": "have",
+    "start": 4.72,
+    "end": 4.8
+   },
+   {
+    "tok": "been",
+    "start": 4.96,
+    "end": 5.6
+   },
+   {
+    "tok": "perhaps",
+    "start": 5.68,
+    "end": 6.16
+   },
+   {
+    "tok": "she",
+    "start": 6.24,
+    "end": 6.32
+   },
+   {
+    "tok": "went",
+    "start": 6.4,
+    "end": 6.48
+   },
+   {
+    "tok": "looking",
+    "start": 6.56,
+    "end": 7.44
+   },
+   {
+    "tok": "but",
+    "start": 7.52,
+    "end": 7.68
+   },
+   {
+    "tok": "somehow",
+    "start": 7.76,
+    "end": 8.533
+   },
+   {
+    "tok": "the",
+    "start": 8.587,
+    "end": 8.64
+   },
+   {
+    "tok": "girl",
+    "start": 8.8,
+    "end": 8.96
+   },
+   {
+    "tok": "came",
+    "start": 9.04,
+    "end": 9.2
+   },
+   {
+    "tok": "upon",
+    "start": 9.28,
+    "end": 9.6
+   },
+   {
+    "tok": "the",
+    "start": 9.68,
+    "end": 9.76
+   },
+   {
+    "tok": "black",
+    "start": 9.92,
+    "end": 10.08
+   },
+   {
+    "tok": "book",
+    "start": 10.16,
+    "end": 11.04
+   },
+   {
+    "tok": "it",
+    "start": 11.12,
+    "end": 11.2
+   },
+   {
+    "tok": "was",
+    "start": 11.28,
+    "end": 11.44
+   },
+   {
+    "tok": "heavier",
+    "start": 11.48,
+    "end": 11.76
+   },
+   {
+    "tok": "than",
+    "start": 11.84,
+    "end": 12.0
+   },
+   {
+    "tok": "she",
+    "start": 12.08,
+    "end": 12.16
+   },
+   {
+    "tok": "had",
+    "start": 12.24,
+    "end": 12.32
+   },
+   {
+    "tok": "thought",
+    "start": 12.4,
+    "end": 13.04
+   },
+   {
+    "tok": "and",
+    "start": 13.12,
+    "end": 13.2
+   },
+   {
+    "tok": "its",
+    "start": 13.32,
+    "end": 13.44
+   },
+   {
+    "tok": "cover",
+    "start": 13.6,
+    "end": 13.76
+   },
+   {
+    "tok": "was",
+    "start": 13.84,
+    "end": 14.08
+   },
+   {
+    "tok": "cold",
+    "start": 14.28,
+    "end": 14.48
+   },
+   {
+    "tok": "to",
+    "start": 14.52,
+    "end": 14.56
+   },
+   {
+    "tok": "the",
+    "start": 14.64,
+    "end": 14.72
+   },
+   {
+    "tok": "touch",
+    "start": 14.8,
+    "end": 15.76
+   },
+   {
+    "tok": "she",
+    "start": 15.84,
+    "end": 16.0
+   },
+   {
+    "tok": "opened",
+    "start": 16.08,
+    "end": 16.32
+   },
+   {
+    "tok": "it",
+    "start": 16.4,
+    "end": 17.12
+   }
+  ],
+  "sentences": [
+   [
+    "How it came to pass, no one knows.",
+    0.0,
+    2.72
+   ],
+   [
+    "Perhaps it lay where it should not have been.",
+    3.04,
+    5.6
+   ],
+   [
+    "Perhaps she went looking.",
+    5.68,
+    7.44
+   ],
+   [
+    "But somehow, the girl came upon the Black Book.",
+    7.52,
+    11.04
+   ],
+   [
+    "It was heavier than she had thought, and its cover was cold to the touch.",
+    11.12,
+    15.76
+   ],
+   [
+    "She opened it.",
+    15.84,
+    17.12
+   ]
+  ]
+ },
+ {
+  "id": "N06",
+  "chunk": "C04",
+  "voice": "narrator",
+  "scene": "chapter_3",
+  "chunk_start_s": 17.18,
+  "chunk_end_s": 37.642,
+  "duration_s": 20.462,
+  "opens_chunk": false,
+  "closes_chunk": true,
+  "film_lead_tail_s": null,
+  "text": "Its pages were filled with writing she could barely read: circles, signs, names. She turned them, one by one, and as fate would have it, she opened the book at one particular place. [pause] The page that tells how to set the Devil free. She read it, perhaps only to herself.",
+  "words": [
+   {
+    "tok": "its",
+    "start": 0.06,
+    "end": 0.18
+   },
+   {
+    "tok": "pages",
+    "start": 0.26,
+    "end": 0.66
+   },
+   {
+    "tok": "were",
+    "start": 0.78,
+    "end": 0.9
+   },
+   {
+    "tok": "filled",
+    "start": 1.06,
+    "end": 1.22
+   },
+   {
+    "tok": "with",
+    "start": 1.3,
+    "end": 1.38
+   },
+   {
+    "tok": "writing",
+    "start": 1.46,
+    "end": 1.86
+   },
+   {
+    "tok": "she",
+    "start": 1.94,
+    "end": 2.02
+   },
+   {
+    "tok": "could",
+    "start": 2.14,
+    "end": 2.26
+   },
+   {
+    "tok": "barely",
+    "start": 2.38,
+    "end": 2.58
+   },
+   {
+    "tok": "read",
+    "start": 2.66,
+    "end": 3.46
+   },
+   {
+    "tok": "circles",
+    "start": 3.62,
+    "end": 4.42
+   },
+   {
+    "tok": "signs",
+    "start": 4.5,
+    "end": 5.3
+   },
+   {
+    "tok": "names",
+    "start": 5.38,
+    "end": 6.22
+   },
+   {
+    "tok": "she",
+    "start": 6.5,
+    "end": 6.66
+   },
+   {
+    "tok": "turned",
+    "start": 6.74,
+    "end": 6.98
+   },
+   {
+    "tok": "them",
+    "start": 7.06,
+    "end": 7.46
+   },
+   {
+    "tok": "one",
+    "start": 7.54,
+    "end": 7.7
+   },
+   {
+    "tok": "by",
+    "start": 7.78,
+    "end": 7.94
+   },
+   {
+    "tok": "one",
+    "start": 8.02,
+    "end": 8.66
+   },
+   {
+    "tok": "and",
+    "start": 8.74,
+    "end": 9.06
+   },
+   {
+    "tok": "as",
+    "start": 9.22,
+    "end": 9.38
+   },
+   {
+    "tok": "fate",
+    "start": 9.42,
+    "end": 9.62
+   },
+   {
+    "tok": "would",
+    "start": 9.7,
+    "end": 9.78
+   },
+   {
+    "tok": "have",
+    "start": 9.86,
+    "end": 10.02
+   },
+   {
+    "tok": "it",
+    "start": 10.1,
+    "end": 10.5
+   },
+   {
+    "tok": "she",
+    "start": 10.58,
+    "end": 10.74
+   },
+   {
+    "tok": "opened",
+    "start": 10.82,
+    "end": 11.06
+   },
+   {
+    "tok": "the",
+    "start": 11.14,
+    "end": 11.22
+   },
+   {
+    "tok": "book",
+    "start": 11.38,
+    "end": 11.54
+   },
+   {
+    "tok": "at",
+    "start": 11.62,
+    "end": 11.7
+   },
+   {
+    "tok": "one",
+    "start": 11.78,
+    "end": 11.94
+   },
+   {
+    "tok": "particular",
+    "start": 12.02,
+    "end": 12.58
+   },
+   {
+    "tok": "place",
+    "start": 12.82,
+    "end": 13.14
+   },
+   {
+    "tok": "the",
+    "start": 14.18,
+    "end": 14.26
+   },
+   {
+    "tok": "page",
+    "start": 14.46,
+    "end": 14.66
+   },
+   {
+    "tok": "that",
+    "start": 14.74,
+    "end": 14.82
+   },
+   {
+    "tok": "tells",
+    "start": 14.9,
+    "end": 15.3
+   },
+   {
+    "tok": "how",
+    "start": 15.38,
+    "end": 15.54
+   },
+   {
+    "tok": "to",
+    "start": 15.62,
+    "end": 15.7
+   },
+   {
+    "tok": "set",
+    "start": 15.78,
+    "end": 15.94
+   },
+   {
+    "tok": "the",
+    "start": 16.02,
+    "end": 16.1
+   },
+   {
+    "tok": "devil",
+    "start": 16.18,
+    "end": 16.5
+   },
+   {
+    "tok": "free",
+    "start": 16.66,
+    "end": 17.38
+   },
+   {
+    "tok": "she",
+    "start": 17.78,
+    "end": 17.94
+   },
+   {
+    "tok": "read",
+    "start": 18.02,
+    "end": 18.1
+   },
+   {
+    "tok": "it",
+    "start": 18.18,
+    "end": 18.66
+   },
+   {
+    "tok": "perhaps",
+    "start": 18.74,
+    "end": 19.22
+   },
+   {
+    "tok": "only",
+    "start": 19.3,
+    "end": 19.46
+   },
+   {
+    "tok": "to",
+    "start": 19.54,
+    "end": 19.62
+   },
+   {
+    "tok": "herself",
+    "start": 19.66,
+    "end": 20.5
+   }
+  ],
+  "sentences": [
+   [
+    "Its pages were filled with writing she could barely read: circles, signs, names.",
+    0.06,
+    6.22
+   ],
+   [
+    "She turned them, one by one, and as fate would have it, she opened the book at one particular place.",
+    6.5,
+    13.14
+   ],
+   [
+    "The page that tells how to set the Devil free.",
+    14.18,
+    17.38
+   ],
+   [
+    "She read it, perhaps only to herself.",
+    17.78,
+    20.5
+   ]
+  ]
+ },
+ {
+  "id": "N07",
+  "chunk": "C05",
+  "voice": "narrator",
+  "scene": "chapter_4",
+  "chunk_start_s": 0.0,
+  "chunk_end_s": 17.476,
+  "duration_s": 17.476,
+  "opens_chunk": true,
+  "closes_chunk": true,
+  "film_lead_tail_s": null,
+  "text": "She had scarcely finished... when she was no longer alone. In Norway, he was known as Old Erik. He came without fire, without smoke, without a scream. He was simply there, standing in the room. And he asked her a single question.",
+  "words": [
+   {
+    "tok": "she",
+    "start": 0.0,
+    "end": 0.16
+   },
+   {
+    "tok": "had",
+    "start": 0.24,
+    "end": 0.4
+   },
+   {
+    "tok": "scarcely",
+    "start": 0.48,
+    "end": 0.96
+   },
+   {
+    "tok": "finished",
+    "start": 1.12,
+    "end": 2.0
+   },
+   {
+    "tok": "when",
+    "start": 2.08,
+    "end": 2.16
+   },
+   {
+    "tok": "she",
+    "start": 2.24,
+    "end": 2.32
+   },
+   {
+    "tok": "was",
+    "start": 2.4,
+    "end": 2.48
+   },
+   {
+    "tok": "no",
+    "start": 2.56,
+    "end": 2.72
+   },
+   {
+    "tok": "longer",
+    "start": 2.8,
+    "end": 3.12
+   },
+   {
+    "tok": "alone",
+    "start": 3.36,
+    "end": 3.68
+   },
+   {
+    "tok": "in",
+    "start": 4.56,
+    "end": 4.72
+   },
+   {
+    "tok": "norway",
+    "start": 4.8,
+    "end": 5.44
+   },
+   {
+    "tok": "he",
+    "start": 5.52,
+    "end": 5.6
+   },
+   {
+    "tok": "was",
+    "start": 5.68,
+    "end": 5.76
+   },
+   {
+    "tok": "known",
+    "start": 5.84,
+    "end": 6.08
+   },
+   {
+    "tok": "as",
+    "start": 6.16,
+    "end": 6.24
+   },
+   {
+    "tok": "old",
+    "start": 6.4,
+    "end": 6.64
+   },
+   {
+    "tok": "erik",
+    "start": 6.72,
+    "end": 7.4
+   },
+   {
+    "tok": "he",
+    "start": 7.68,
+    "end": 7.84
+   },
+   {
+    "tok": "came",
+    "start": 8.0,
+    "end": 8.16
+   },
+   {
+    "tok": "without",
+    "start": 8.32,
+    "end": 8.48
+   },
+   {
+    "tok": "fire",
+    "start": 8.56,
+    "end": 9.28
+   },
+   {
+    "tok": "without",
+    "start": 9.44,
+    "end": 9.6
+   },
+   {
+    "tok": "smoke",
+    "start": 9.68,
+    "end": 10.4
+   },
+   {
+    "tok": "without",
+    "start": 10.56,
+    "end": 10.72
+   },
+   {
+    "tok": "a",
+    "start": 10.76,
+    "end": 10.8
+   },
+   {
+    "tok": "scream",
+    "start": 10.88,
+    "end": 11.72
+   },
+   {
+    "tok": "he",
+    "start": 12.0,
+    "end": 12.16
+   },
+   {
+    "tok": "was",
+    "start": 12.24,
+    "end": 12.32
+   },
+   {
+    "tok": "simply",
+    "start": 12.44,
+    "end": 12.72
+   },
+   {
+    "tok": "there",
+    "start": 12.8,
+    "end": 13.52
+   },
+   {
+    "tok": "standing",
+    "start": 13.6,
+    "end": 14.08
+   },
+   {
+    "tok": "in",
+    "start": 14.12,
+    "end": 14.16
+   },
+   {
+    "tok": "the",
+    "start": 14.24,
+    "end": 14.28
+   },
+   {
+    "tok": "room",
+    "start": 14.32,
+    "end": 15.0
+   },
+   {
+    "tok": "and",
+    "start": 15.28,
+    "end": 15.44
+   },
+   {
+    "tok": "he",
+    "start": 15.52,
+    "end": 15.6
+   },
+   {
+    "tok": "asked",
+    "start": 15.68,
+    "end": 15.92
+   },
+   {
+    "tok": "her",
+    "start": 16.04,
+    "end": 16.16
+   },
+   {
+    "tok": "a",
+    "start": 16.24,
+    "end": 16.32
+   },
+   {
+    "tok": "single",
+    "start": 16.48,
+    "end": 16.64
+   },
+   {
+    "tok": "question",
+    "start": 16.72,
+    "end": 17.52
+   }
+  ],
+  "sentences": [
+   [
+    "She had scarcely finished when she was no longer alone.",
+    0.0,
+    3.68
+   ],
+   [
+    "In Norway, he was known as Old Erik.",
+    4.56,
+    7.4
+   ],
+   [
+    "He came without fire, without smoke, without a scream.",
+    7.68,
+    11.72
+   ],
+   [
+    "He was simply there, standing in the room.",
+    12.0,
+    15.0
+   ],
+   [
+    "And he asked her a single question.",
+    15.28,
+    17.52
+   ]
+  ]
+ },
+ {
+  "id": "E01",
+  "chunk": "C06",
+  "voice": "devil",
+  "scene": "chapter_4",
+  "chunk_start_s": 0.0,
+  "chunk_end_s": 1.802,
+  "duration_s": 1.802,
+  "opens_chunk": true,
+  "closes_chunk": true,
+  "film_lead_tail_s": null,
+  "text": "[calm, polite, eager] What work is there for me?",
+  "words": [
+   {
+    "tok": "what",
+    "start": 0.16,
+    "end": 0.32
+   },
+   {
+    "tok": "work",
+    "start": 0.48,
+    "end": 0.64
+   },
+   {
+    "tok": "is",
+    "start": 0.72,
+    "end": 0.8
+   },
+   {
+    "tok": "there",
+    "start": 0.88,
+    "end": 1.04
+   },
+   {
+    "tok": "for",
+    "start": 1.12,
+    "end": 1.2
+   },
+   {
+    "tok": "me",
+    "start": 1.32,
+    "end": 1.76
+   }
+  ],
+  "sentences": [
+   [
+    "What work is there for me?",
+    0.16,
+    1.76
+   ]
+  ]
+ },
+ {
+  "id": "N08",
+  "chunk": "C07",
+  "voice": "narrator",
+  "scene": "chapter_4",
+  "chunk_start_s": 0.0,
+  "chunk_end_s": 20.271,
+  "duration_s": 20.271,
+  "opens_chunk": true,
+  "closes_chunk": true,
+  "film_lead_tail_s": null,
+  "text": "For that, it is said, is his nature. The moment someone sets him free, he wants work, and he wants it at once. And whoever freed him must give it to him. [pause] But it cannot be just any task. It has to be something big enough to keep him busy... until someone comes who knows how to bind him again.",
+  "words": [
+   {
+    "tok": "for",
+    "start": 0.0,
+    "end": 0.24
+   },
+   {
+    "tok": "that",
+    "start": 0.44,
+    "end": 0.8
+   },
+   {
+    "tok": "it",
+    "start": 0.84,
+    "end": 0.88
+   },
+   {
+    "tok": "is",
+    "start": 0.96,
+    "end": 1.04
+   },
+   {
+    "tok": "said",
+    "start": 1.12,
+    "end": 1.6
+   },
+   {
+    "tok": "is",
+    "start": 1.68,
+    "end": 1.76
+   },
+   {
+    "tok": "his",
+    "start": 1.84,
+    "end": 1.92
+   },
+   {
+    "tok": "nature",
+    "start": 2.0,
+    "end": 2.48
+   },
+   {
+    "tok": "the",
+    "start": 3.04,
+    "end": 3.12
+   },
+   {
+    "tok": "moment",
+    "start": 3.2,
+    "end": 3.52
+   },
+   {
+    "tok": "someone",
+    "start": 3.68,
+    "end": 3.84
+   },
+   {
+    "tok": "sets",
+    "start": 3.92,
+    "end": 4.16
+   },
+   {
+    "tok": "him",
+    "start": 4.28,
+    "end": 4.4
+   },
+   {
+    "tok": "free",
+    "start": 4.56,
+    "end": 4.96
+   },
+   {
+    "tok": "he",
+    "start": 5.04,
+    "end": 5.12
+   },
+   {
+    "tok": "wants",
+    "start": 5.2,
+    "end": 5.36
+   },
+   {
+    "tok": "work",
+    "start": 5.44,
+    "end": 6.08
+   },
+   {
+    "tok": "and",
+    "start": 6.12,
+    "end": 6.16
+   },
+   {
+    "tok": "he",
+    "start": 6.24,
+    "end": 6.32
+   },
+   {
+    "tok": "wants",
+    "start": 6.4,
+    "end": 6.64
+   },
+   {
+    "tok": "it",
+    "start": 6.72,
+    "end": 6.8
+   },
+   {
+    "tok": "at",
+    "start": 6.88,
+    "end": 6.96
+   },
+   {
+    "tok": "once",
+    "start": 7.12,
+    "end": 7.76
+   },
+   {
+    "tok": "and",
+    "start": 8.0,
+    "end": 8.16
+   },
+   {
+    "tok": "whoever",
+    "start": 8.24,
+    "end": 8.48
+   },
+   {
+    "tok": "freed",
+    "start": 8.56,
+    "end": 8.8
+   },
+   {
+    "tok": "him",
+    "start": 8.88,
+    "end": 9.12
+   },
+   {
+    "tok": "must",
+    "start": 9.28,
+    "end": 9.6
+   },
+   {
+    "tok": "give",
+    "start": 9.68,
+    "end": 9.76
+   },
+   {
+    "tok": "it",
+    "start": 9.84,
+    "end": 9.92
+   },
+   {
+    "tok": "to",
+    "start": 10.0,
+    "end": 10.08
+   },
+   {
+    "tok": "him",
+    "start": 10.2,
+    "end": 10.347
+   },
+   {
+    "tok": "but",
+    "start": 11.44,
+    "end": 11.52
+   },
+   {
+    "tok": "it",
+    "start": 11.6,
+    "end": 11.68
+   },
+   {
+    "tok": "cannot",
+    "start": 11.84,
+    "end": 12.0
+   },
+   {
+    "tok": "be",
+    "start": 12.04,
+    "end": 12.08
+   },
+   {
+    "tok": "just",
+    "start": 12.24,
+    "end": 12.48
+   },
+   {
+    "tok": "any",
+    "start": 12.56,
+    "end": 12.8
+   },
+   {
+    "tok": "task",
+    "start": 12.88,
+    "end": 13.68
+   },
+   {
+    "tok": "it",
+    "start": 13.76,
+    "end": 13.84
+   },
+   {
+    "tok": "has",
+    "start": 13.92,
+    "end": 14.0
+   },
+   {
+    "tok": "to",
+    "start": 14.08,
+    "end": 14.12
+   },
+   {
+    "tok": "be",
+    "start": 14.16,
+    "end": 14.24
+   },
+   {
+    "tok": "something",
+    "start": 14.44,
+    "end": 14.64
+   },
+   {
+    "tok": "big",
+    "start": 14.8,
+    "end": 14.96
+   },
+   {
+    "tok": "enough",
+    "start": 15.04,
+    "end": 15.28
+   },
+   {
+    "tok": "to",
+    "start": 15.32,
+    "end": 15.36
+   },
+   {
+    "tok": "keep",
+    "start": 15.44,
+    "end": 15.52
+   },
+   {
+    "tok": "him",
+    "start": 15.6,
+    "end": 15.76
+   },
+   {
+    "tok": "busy",
+    "start": 15.96,
+    "end": 16.88
+   },
+   {
+    "tok": "until",
+    "start": 16.96,
+    "end": 17.28
+   },
+   {
+    "tok": "someone",
+    "start": 17.36,
+    "end": 17.68
+   },
+   {
+    "tok": "comes",
+    "start": 17.76,
+    "end": 18.16
+   },
+   {
+    "tok": "who",
+    "start": 18.32,
+    "end": 18.48
+   },
+   {
+    "tok": "knows",
+    "start": 18.56,
+    "end": 18.8
+   },
+   {
+    "tok": "how",
+    "start": 18.88,
+    "end": 18.96
+   },
+   {
+    "tok": "to",
+    "start": 19.04,
+    "end": 19.12
+   },
+   {
+    "tok": "bind",
+    "start": 19.2,
+    "end": 19.44
+   },
+   {
+    "tok": "him",
+    "start": 19.52,
+    "end": 19.6
+   },
+   {
+    "tok": "again",
+    "start": 19.8,
+    "end": 20.32
+   }
+  ],
+  "sentences": [
+   [
+    "For that, it is said, is his nature.",
+    0.0,
+    2.48
+   ],
+   [
+    "The moment someone sets him free, he wants work, and he wants it at once.",
+    3.04,
+    7.76
+   ],
+   [
+    "And whoever freed him must give it to him.",
+    8.0,
+    10.347
+   ],
+   [
+    "But it cannot be just any task.",
+    11.44,
+    13.68
+   ],
+   [
+    "It has to be something big enough to keep him busy until someone comes who knows how to bind him again.",
+    13.76,
+    20.32
+   ]
+  ]
+ },
+ {
+  "id": "N09",
+  "chunk": "C08",
+  "voice": "narrator",
+  "scene": "chapter_5",
+  "chunk_start_s": 0.0,
+  "chunk_end_s": 15.647,
+  "duration_s": 15.647,
+  "opens_chunk": true,
+  "closes_chunk": true,
+  "film_lead_tail_s": null,
+  "text": "The girl did not scream, and she did not run. The legend tells that she was clever, and that she knew how the Devil had to be handled. She thought of the one thing beyond the door that never, ever ends. [pause] The sea.",
+  "words": [
+   {
+    "tok": "the",
+    "start": 0.0,
+    "end": 0.16
+   },
+   {
+    "tok": "girl",
+    "start": 0.32,
+    "end": 0.48
+   },
+   {
+    "tok": "did",
+    "start": 0.56,
+    "end": 0.72
+   },
+   {
+    "tok": "not",
+    "start": 0.84,
+    "end": 0.96
+   },
+   {
+    "tok": "scream",
+    "start": 1.04,
+    "end": 1.84
+   },
+   {
+    "tok": "and",
+    "start": 1.92,
+    "end": 2.0
+   },
+   {
+    "tok": "she",
+    "start": 2.08,
+    "end": 2.16
+   },
+   {
+    "tok": "did",
+    "start": 2.24,
+    "end": 2.4
+   },
+   {
+    "tok": "not",
+    "start": 2.48,
+    "end": 2.72
+   },
+   {
+    "tok": "run",
+    "start": 2.8,
+    "end": 3.44
+   },
+   {
+    "tok": "the",
+    "start": 3.76,
+    "end": 3.92
+   },
+   {
+    "tok": "legend",
+    "start": 4.12,
+    "end": 4.32
+   },
+   {
+    "tok": "tells",
+    "start": 4.36,
+    "end": 4.72
+   },
+   {
+    "tok": "that",
+    "start": 4.8,
+    "end": 4.88
+   },
+   {
+    "tok": "she",
+    "start": 4.96,
+    "end": 5.04
+   },
+   {
+    "tok": "was",
+    "start": 5.16,
+    "end": 5.28
+   },
+   {
+    "tok": "clever",
+    "start": 5.36,
+    "end": 6.0
+   },
+   {
+    "tok": "and",
+    "start": 6.08,
+    "end": 6.16
+   },
+   {
+    "tok": "that",
+    "start": 6.24,
+    "end": 6.32
+   },
+   {
+    "tok": "she",
+    "start": 6.44,
+    "end": 6.56
+   },
+   {
+    "tok": "knew",
+    "start": 6.64,
+    "end": 6.88
+   },
+   {
+    "tok": "how",
+    "start": 6.96,
+    "end": 7.12
+   },
+   {
+    "tok": "the",
+    "start": 7.2,
+    "end": 7.28
+   },
+   {
+    "tok": "devil",
+    "start": 7.36,
+    "end": 7.68
+   },
+   {
+    "tok": "had",
+    "start": 7.76,
+    "end": 7.84
+   },
+   {
+    "tok": "to",
+    "start": 7.92,
+    "end": 7.96
+   },
+   {
+    "tok": "be",
+    "start": 8.0,
+    "end": 8.08
+   },
+   {
+    "tok": "handled",
+    "start": 8.16,
+    "end": 9.28
+   },
+   {
+    "tok": "she",
+    "start": 9.36,
+    "end": 9.52
+   },
+   {
+    "tok": "thought",
+    "start": 9.6,
+    "end": 9.84
+   },
+   {
+    "tok": "of",
+    "start": 9.88,
+    "end": 9.92
+   },
+   {
+    "tok": "the",
+    "start": 10.0,
+    "end": 10.16
+   },
+   {
+    "tok": "one",
+    "start": 10.28,
+    "end": 10.4
+   },
+   {
+    "tok": "thing",
+    "start": 10.48,
+    "end": 10.8
+   },
+   {
+    "tok": "beyond",
+    "start": 10.88,
+    "end": 11.2
+   },
+   {
+    "tok": "the",
+    "start": 11.24,
+    "end": 11.28
+   },
+   {
+    "tok": "door",
+    "start": 11.36,
+    "end": 11.84
+   },
+   {
+    "tok": "that",
+    "start": 11.96,
+    "end": 12.08
+   },
+   {
+    "tok": "never",
+    "start": 12.16,
+    "end": 12.68
+   },
+   {
+    "tok": "ever",
+    "start": 12.72,
+    "end": 13.04
+   },
+   {
+    "tok": "ends",
+    "start": 13.2,
+    "end": 13.707
+   },
+   {
+    "tok": "the",
+    "start": 14.72,
+    "end": 14.8
+   },
+   {
+    "tok": "sea",
+    "start": 14.88,
+    "end": 15.68
+   }
+  ],
+  "sentences": [
+   [
+    "The girl did not scream, and she did not run.",
+    0.0,
+    3.44
+   ],
+   [
+    "The legend tells that she was clever, and that she knew how the Devil had to be handled.",
+    3.76,
+    9.28
+   ],
+   [
+    "She thought of the one thing beyond the door that never, ever ends.",
+    9.36,
+    13.707
+   ],
+   [
+    "The sea.",
+    14.72,
+    15.68
+   ]
+  ]
+ },
+ {
+  "id": "G01",
+  "chunk": "C09",
+  "voice": "girl",
+  "scene": "chapter_5",
+  "chunk_start_s": 0.0,
+  "chunk_end_s": 3.553,
+  "duration_s": 3.553,
+  "opens_chunk": true,
+  "closes_chunk": true,
+  "film_lead_tail_s": null,
+  "text": "[steady, a little shaky] Go down to the strait... and bail it dry.",
+  "words": [
+   {
+    "tok": "go",
+    "start": 0.16,
+    "end": 0.32
+   },
+   {
+    "tok": "down",
+    "start": 0.4,
+    "end": 0.64
+   },
+   {
+    "tok": "to",
+    "start": 0.68,
+    "end": 0.72
+   },
+   {
+    "tok": "the",
+    "start": 0.8,
+    "end": 0.88
+   },
+   {
+    "tok": "strait",
+    "start": 0.96,
+    "end": 1.72
+   },
+   {
+    "tok": "and",
+    "start": 2.0,
+    "end": 2.16
+   },
+   {
+    "tok": "bail",
+    "start": 2.32,
+    "end": 2.56
+   },
+   {
+    "tok": "it",
+    "start": 2.64,
+    "end": 2.72
+   },
+   {
+    "tok": "dry",
+    "start": 2.96,
+    "end": 3.36
+   }
+  ],
+  "sentences": [
+   [
+    "Go down to the strait and bail it dry.",
+    0.16,
+    3.36
+   ]
+  ]
+ },
+ {
+  "id": "N10",
+  "chunk": "C10",
+  "voice": "narrator",
+  "scene": "chapter_5",
+  "chunk_start_s": 0.0,
+  "chunk_end_s": 25.313,
+  "duration_s": 25.313,
+  "opens_chunk": true,
+  "closes_chunk": true,
+  "film_lead_tail_s": null,
+  "text": "And so Old Erik went. He went down to Strømmene, stepped into the water, and began to bail. One scoop, then another, then faster. And it turned out that he had great strength. Once he really got going... the spray stood as high as the mountains. The whole strait roared white. And still the sea poured in from the fjord, as fast as he could throw it out.",
+  "words": [
+   {
+    "tok": "and",
+    "start": 0.0,
+    "end": 0.24
+   },
+   {
+    "tok": "so",
+    "start": 0.32,
+    "end": 0.56
+   },
+   {
+    "tok": "old",
+    "start": 0.8,
+    "end": 1.04
+   },
+   {
+    "tok": "erik",
+    "start": 1.12,
+    "end": 1.44
+   },
+   {
+    "tok": "went",
+    "start": 1.52,
+    "end": 2.12
+   },
+   {
+    "tok": "he",
+    "start": 2.4,
+    "end": 2.56
+   },
+   {
+    "tok": "went",
+    "start": 2.68,
+    "end": 2.8
+   },
+   {
+    "tok": "down",
+    "start": 2.92,
+    "end": 3.04
+   },
+   {
+    "tok": "to",
+    "start": 3.12,
+    "end": 3.16
+   },
+   {
+    "tok": "strømmene",
+    "start": 3.2,
+    "end": 4.08
+   },
+   {
+    "tok": "stepped",
+    "start": 4.16,
+    "end": 4.48
+   },
+   {
+    "tok": "into",
+    "start": 4.6,
+    "end": 4.72
+   },
+   {
+    "tok": "the",
+    "start": 4.76,
+    "end": 4.8
+   },
+   {
+    "tok": "water",
+    "start": 4.88,
+    "end": 5.44
+   },
+   {
+    "tok": "and",
+    "start": 5.52,
+    "end": 5.6
+   },
+   {
+    "tok": "began",
+    "start": 5.68,
+    "end": 6.0
+   },
+   {
+    "tok": "to",
+    "start": 6.08,
+    "end": 6.16
+   },
+   {
+    "tok": "bail",
+    "start": 6.24,
+    "end": 6.64
+   },
+   {
+    "tok": "one",
+    "start": 7.2,
+    "end": 7.36
+   },
+   {
+    "tok": "scoop",
+    "start": 7.44,
+    "end": 8.08
+   },
+   {
+    "tok": "then",
+    "start": 8.16,
+    "end": 8.24
+   },
+   {
+    "tok": "another",
+    "start": 8.32,
+    "end": 9.04
+   },
+   {
+    "tok": "then",
+    "start": 9.12,
+    "end": 9.28
+   },
+   {
+    "tok": "faster",
+    "start": 9.36,
+    "end": 10.16
+   },
+   {
+    "tok": "and",
+    "start": 10.4,
+    "end": 10.56
+   },
+   {
+    "tok": "it",
+    "start": 10.64,
+    "end": 10.72
+   },
+   {
+    "tok": "turned",
+    "start": 10.88,
+    "end": 11.04
+   },
+   {
+    "tok": "out",
+    "start": 11.12,
+    "end": 11.28
+   },
+   {
+    "tok": "that",
+    "start": 11.32,
+    "end": 11.36
+   },
+   {
+    "tok": "he",
+    "start": 11.44,
+    "end": 11.6
+   },
+   {
+    "tok": "had",
+    "start": 11.68,
+    "end": 11.84
+   },
+   {
+    "tok": "great",
+    "start": 12.0,
+    "end": 12.16
+   },
+   {
+    "tok": "strength",
+    "start": 12.24,
+    "end": 13.04
+   },
+   {
+    "tok": "once",
+    "start": 13.28,
+    "end": 13.52
+   },
+   {
+    "tok": "he",
+    "start": 13.6,
+    "end": 13.76
+   },
+   {
+    "tok": "really",
+    "start": 13.84,
+    "end": 14.08
+   },
+   {
+    "tok": "got",
+    "start": 14.16,
+    "end": 14.32
+   },
+   {
+    "tok": "going",
+    "start": 14.56,
+    "end": 15.12
+   },
+   {
+    "tok": "the",
+    "start": 15.2,
+    "end": 15.28
+   },
+   {
+    "tok": "spray",
+    "start": 15.4,
+    "end": 15.76
+   },
+   {
+    "tok": "stood",
+    "start": 15.84,
+    "end": 16.08
+   },
+   {
+    "tok": "as",
+    "start": 16.2,
+    "end": 16.32
+   },
+   {
+    "tok": "high",
+    "start": 16.4,
+    "end": 16.64
+   },
+   {
+    "tok": "as",
+    "start": 16.72,
+    "end": 16.8
+   },
+   {
+    "tok": "the",
+    "start": 16.84,
+    "end": 16.88
+   },
+   {
+    "tok": "mountains",
+    "start": 16.96,
+    "end": 17.72
+   },
+   {
+    "tok": "the",
+    "start": 17.92,
+    "end": 18.08
+   },
+   {
+    "tok": "whole",
+    "start": 18.16,
+    "end": 18.4
+   },
+   {
+    "tok": "strait",
+    "start": 18.56,
+    "end": 19.04
+   },
+   {
+    "tok": "roared",
+    "start": 19.12,
+    "end": 19.52
+   },
+   {
+    "tok": "white",
+    "start": 19.6,
+    "end": 20.24
+   },
+   {
+    "tok": "and",
+    "start": 20.48,
+    "end": 20.72
+   },
+   {
+    "tok": "still",
+    "start": 20.8,
+    "end": 21.12
+   },
+   {
+    "tok": "the",
+    "start": 21.2,
+    "end": 21.36
+   },
+   {
+    "tok": "sea",
+    "start": 21.52,
+    "end": 21.68
+   },
+   {
+    "tok": "poured",
+    "start": 21.76,
+    "end": 22.08
+   },
+   {
+    "tok": "in",
+    "start": 22.16,
+    "end": 22.32
+   },
+   {
+    "tok": "from",
+    "start": 22.4,
+    "end": 22.48
+   },
+   {
+    "tok": "the",
+    "start": 22.56,
+    "end": 22.64
+   },
+   {
+    "tok": "fjord",
+    "start": 22.68,
+    "end": 23.28
+   },
+   {
+    "tok": "as",
+    "start": 23.36,
+    "end": 23.44
+   },
+   {
+    "tok": "fast",
+    "start": 23.6,
+    "end": 23.84
+   },
+   {
+    "tok": "as",
+    "start": 23.92,
+    "end": 24.0
+   },
+   {
+    "tok": "he",
+    "start": 24.08,
+    "end": 24.16
+   },
+   {
+    "tok": "could",
+    "start": 24.28,
+    "end": 24.4
+   },
+   {
+    "tok": "throw",
+    "start": 24.52,
+    "end": 24.64
+   },
+   {
+    "tok": "it",
+    "start": 24.68,
+    "end": 24.72
+   },
+   {
+    "tok": "out",
+    "start": 24.8,
+    "end": 25.36
+   }
+  ],
+  "sentences": [
+   [
+    "And so Old Erik went.",
+    0.0,
+    2.12
+   ],
+   [
+    "He went down to Strømmene, stepped into the water, and began to bail.",
+    2.4,
+    6.64
+   ],
+   [
+    "One scoop, then another, then faster.",
+    7.2,
+    10.16
+   ],
+   [
+    "And it turned out that he had great strength.",
+    10.4,
+    13.04
+   ],
+   [
+    "Once he really got going the spray stood as high as the mountains.",
+    13.28,
+    17.72
+   ],
+   [
+    "The whole strait roared white.",
+    17.92,
+    20.24
+   ],
+   [
+    "And still the sea poured in from the fjord, as fast as he could throw it out.",
+    20.48,
+    25.36
+   ]
+  ]
+ },
+ {
+  "id": "N11",
+  "chunk": "C11",
+  "voice": "narrator",
+  "scene": "chapter_6",
+  "chunk_start_s": 0.0,
+  "chunk_end_s": 11.08,
+  "duration_s": 11.08,
+  "opens_chunk": true,
+  "closes_chunk": false,
+  "film_lead_tail_s": null,
+  "text": "As the afternoon wore on, the priest came rowing home from church. When the boat came as far as Strømmene... he understood what was afoot. And so did the men at the oars.",
+  "words": [
+   {
+    "tok": "as",
+    "start": 0.0,
+    "end": 0.16
+   },
+   {
+    "tok": "the",
+    "start": 0.2,
+    "end": 0.24
+   },
+   {
+    "tok": "afternoon",
+    "start": 0.32,
+    "end": 0.8
+   },
+   {
+    "tok": "wore",
+    "start": 0.88,
+    "end": 1.12
+   },
+   {
+    "tok": "on",
+    "start": 1.2,
+    "end": 1.76
+   },
+   {
+    "tok": "the",
+    "start": 1.84,
+    "end": 1.92
+   },
+   {
+    "tok": "priest",
+    "start": 2.0,
+    "end": 2.24
+   },
+   {
+    "tok": "came",
+    "start": 2.32,
+    "end": 2.56
+   },
+   {
+    "tok": "rowing",
+    "start": 2.64,
+    "end": 2.96
+   },
+   {
+    "tok": "home",
+    "start": 3.08,
+    "end": 3.2
+   },
+   {
+    "tok": "from",
+    "start": 3.28,
+    "end": 3.44
+   },
+   {
+    "tok": "church",
+    "start": 3.52,
+    "end": 4.0
+   },
+   {
+    "tok": "when",
+    "start": 4.56,
+    "end": 4.64
+   },
+   {
+    "tok": "the",
+    "start": 4.72,
+    "end": 4.76
+   },
+   {
+    "tok": "boat",
+    "start": 4.8,
+    "end": 5.04
+   },
+   {
+    "tok": "came",
+    "start": 5.12,
+    "end": 5.28
+   },
+   {
+    "tok": "as",
+    "start": 5.36,
+    "end": 5.44
+   },
+   {
+    "tok": "far",
+    "start": 5.52,
+    "end": 5.68
+   },
+   {
+    "tok": "as",
+    "start": 5.76,
+    "end": 5.84
+   },
+   {
+    "tok": "strømmene",
+    "start": 5.92,
+    "end": 6.96
+   },
+   {
+    "tok": "he",
+    "start": 7.04,
+    "end": 7.12
+   },
+   {
+    "tok": "understood",
+    "start": 7.28,
+    "end": 7.76
+   },
+   {
+    "tok": "what",
+    "start": 7.84,
+    "end": 7.92
+   },
+   {
+    "tok": "was",
+    "start": 8.0,
+    "end": 8.08
+   },
+   {
+    "tok": "afoot",
+    "start": 8.16,
+    "end": 8.84
+   },
+   {
+    "tok": "and",
+    "start": 9.12,
+    "end": 9.28
+   },
+   {
+    "tok": "so",
+    "start": 9.36,
+    "end": 9.52
+   },
+   {
+    "tok": "did",
+    "start": 9.6,
+    "end": 9.68
+   },
+   {
+    "tok": "the",
+    "start": 9.72,
+    "end": 9.76
+   },
+   {
+    "tok": "men",
+    "start": 9.84,
+    "end": 10.0
+   },
+   {
+    "tok": "at",
+    "start": 10.04,
+    "end": 10.08
+   },
+   {
+    "tok": "the",
+    "start": 10.16,
+    "end": 10.24
+   },
+   {
+    "tok": "oars",
+    "start": 10.32,
+    "end": 10.96
+   }
+  ],
+  "sentences": [
+   [
+    "As the afternoon wore on, the priest came rowing home from church.",
+    0.0,
+    4.0
+   ],
+   [
+    "When the boat came as far as Strømmene he understood what was afoot.",
+    4.56,
+    8.84
+   ],
+   [
+    "And so did the men at the oars.",
+    9.12,
+    10.96
+   ]
+  ]
+ },
+ {
+  "id": "N12",
+  "chunk": "C11",
+  "voice": "narrator",
+  "scene": "chapter_6",
+  "chunk_start_s": 11.08,
+  "chunk_end_s": 20.92,
+  "duration_s": 9.84,
+  "opens_chunk": false,
+  "closes_chunk": false,
+  "film_lead_tail_s": 0.0,
+  "text": "They wanted to turn back, but there was no other way home. They had to go through. So the priest gave an order. [pause] Steer as close to him as you can.",
+  "words": [
+   {
+    "tok": "they",
+    "start": 0.12,
+    "end": 0.28
+   },
+   {
+    "tok": "wanted",
+    "start": 0.44,
+    "end": 0.6
+   },
+   {
+    "tok": "to",
+    "start": 0.68,
+    "end": 0.76
+   },
+   {
+    "tok": "turn",
+    "start": 0.88,
+    "end": 1.0
+   },
+   {
+    "tok": "back",
+    "start": 1.08,
+    "end": 1.72
+   },
+   {
+    "tok": "but",
+    "start": 1.76,
+    "end": 1.8
+   },
+   {
+    "tok": "there",
+    "start": 1.88,
+    "end": 1.96
+   },
+   {
+    "tok": "was",
+    "start": 2.04,
+    "end": 2.12
+   },
+   {
+    "tok": "no",
+    "start": 2.2,
+    "end": 2.36
+   },
+   {
+    "tok": "other",
+    "start": 2.44,
+    "end": 2.52
+   },
+   {
+    "tok": "way",
+    "start": 2.6,
+    "end": 2.76
+   },
+   {
+    "tok": "home",
+    "start": 2.84,
+    "end": 3.44
+   },
+   {
+    "tok": "they",
+    "start": 3.64,
+    "end": 3.88
+   },
+   {
+    "tok": "had",
+    "start": 4.0,
+    "end": 4.12
+   },
+   {
+    "tok": "to",
+    "start": 4.16,
+    "end": 4.2
+   },
+   {
+    "tok": "go",
+    "start": 4.28,
+    "end": 4.44
+   },
+   {
+    "tok": "through",
+    "start": 4.52,
+    "end": 5.16
+   },
+   {
+    "tok": "so",
+    "start": 5.48,
+    "end": 5.56
+   },
+   {
+    "tok": "the",
+    "start": 5.64,
+    "end": 5.72
+   },
+   {
+    "tok": "priest",
+    "start": 5.8,
+    "end": 6.12
+   },
+   {
+    "tok": "gave",
+    "start": 6.2,
+    "end": 6.36
+   },
+   {
+    "tok": "an",
+    "start": 6.44,
+    "end": 6.52
+   },
+   {
+    "tok": "order",
+    "start": 6.68,
+    "end": 6.92
+   },
+   {
+    "tok": "steer",
+    "start": 7.752,
+    "end": 7.96
+   },
+   {
+    "tok": "as",
+    "start": 8.04,
+    "end": 8.12
+   },
+   {
+    "tok": "close",
+    "start": 8.28,
+    "end": 8.52
+   },
+   {
+    "tok": "to",
+    "start": 8.6,
+    "end": 8.68
+   },
+   {
+    "tok": "him",
+    "start": 8.76,
+    "end": 8.84
+   },
+   {
+    "tok": "as",
+    "start": 8.88,
+    "end": 8.92
+   },
+   {
+    "tok": "you",
+    "start": 9.0,
+    "end": 9.08
+   },
+   {
+    "tok": "can",
+    "start": 9.16,
+    "end": 9.56
+   }
+  ],
+  "sentences": [
+   [
+    "They wanted to turn back, but there was no other way home.",
+    0.12,
+    3.44
+   ],
+   [
+    "They had to go through.",
+    3.64,
+    5.16
+   ],
+   [
+    "So the priest gave an order.",
+    5.48,
+    6.92
+   ],
+   [
+    "Steer as close to him as you can.",
+    7.752,
+    9.56
+   ]
+  ]
+ },
+ {
+  "id": "N13",
+  "chunk": "C11",
+  "voice": "narrator",
+  "scene": "chapter_6",
+  "chunk_start_s": 20.92,
+  "chunk_end_s": 31.713,
+  "duration_s": 10.793,
+  "opens_chunk": false,
+  "closes_chunk": true,
+  "film_lead_tail_s": null,
+  "text": "The oarsmen pulled straight into the spray. Old Erik stood in the middle of the sound, thrashing at the water as hard as he could. The boat came closer, and closer.",
+  "words": [
+   {
+    "tok": "the",
+    "start": 0.28,
+    "end": 0.36
+   },
+   {
+    "tok": "oarsmen",
+    "start": 0.44,
+    "end": 0.92
+   },
+   {
+    "tok": "pulled",
+    "start": 1.0,
+    "end": 1.24
+   },
+   {
+    "tok": "straight",
+    "start": 1.4,
+    "end": 1.72
+   },
+   {
+    "tok": "into",
+    "start": 1.84,
+    "end": 1.96
+   },
+   {
+    "tok": "the",
+    "start": 2.0,
+    "end": 2.04
+   },
+   {
+    "tok": "spray",
+    "start": 2.12,
+    "end": 2.6
+   },
+   {
+    "tok": "old",
+    "start": 3.08,
+    "end": 3.32
+   },
+   {
+    "tok": "erik",
+    "start": 3.4,
+    "end": 3.72
+   },
+   {
+    "tok": "stood",
+    "start": 3.8,
+    "end": 4.04
+   },
+   {
+    "tok": "in",
+    "start": 4.12,
+    "end": 4.16
+   },
+   {
+    "tok": "the",
+    "start": 4.2,
+    "end": 4.28
+   },
+   {
+    "tok": "middle",
+    "start": 4.36,
+    "end": 4.52
+   },
+   {
+    "tok": "of",
+    "start": 4.56,
+    "end": 4.6
+   },
+   {
+    "tok": "the",
+    "start": 4.68,
+    "end": 4.76
+   },
+   {
+    "tok": "sound",
+    "start": 4.84,
+    "end": 5.4
+   },
+   {
+    "tok": "thrashing",
+    "start": 5.48,
+    "end": 5.96
+   },
+   {
+    "tok": "at",
+    "start": 6.0,
+    "end": 6.04
+   },
+   {
+    "tok": "the",
+    "start": 6.12,
+    "end": 6.2
+   },
+   {
+    "tok": "water",
+    "start": 6.28,
+    "end": 6.6
+   },
+   {
+    "tok": "as",
+    "start": 6.68,
+    "end": 6.76
+   },
+   {
+    "tok": "hard",
+    "start": 6.84,
+    "end": 7.08
+   },
+   {
+    "tok": "as",
+    "start": 7.16,
+    "end": 7.2
+   },
+   {
+    "tok": "he",
+    "start": 7.24,
+    "end": 7.32
+   },
+   {
+    "tok": "could",
+    "start": 7.4,
+    "end": 8.0
+   },
+   {
+    "tok": "the",
+    "start": 8.28,
+    "end": 8.36
+   },
+   {
+    "tok": "boat",
+    "start": 8.44,
+    "end": 8.68
+   },
+   {
+    "tok": "came",
+    "start": 8.76,
+    "end": 9.0
+   },
+   {
+    "tok": "closer",
+    "start": 9.08,
+    "end": 9.8
+   },
+   {
+    "tok": "and",
+    "start": 9.88,
+    "end": 9.96
+   },
+   {
+    "tok": "closer",
+    "start": 10.04,
+    "end": 10.84
+   }
+  ],
+  "sentences": [
+   [
+    "The oarsmen pulled straight into the spray.",
+    0.28,
+    2.6
+   ],
+   [
+    "Old Erik stood in the middle of the sound, thrashing at the water as hard as he could.",
+    3.08,
+    8.0
+   ],
+   [
+    "The boat came closer, and closer.",
+    8.28,
+    10.84
+   ]
+  ]
+ },
+ {
+  "id": "N14",
+  "chunk": "C12",
+  "voice": "narrator",
+  "scene": "chapter_7",
+  "chunk_start_s": 0.0,
+  "chunk_end_s": 13.322,
+  "duration_s": 13.322,
+  "opens_chunk": true,
+  "closes_chunk": true,
+  "film_lead_tail_s": null,
+  "text": "Then the priest rose to his feet in the boat, and began to bind the Devil. [pause] How it was done, no one could say. No one in that boat ever told. But one thing is certain: he was bound.",
+  "words": [
+   {
+    "tok": "then",
+    "start": 0.0,
+    "end": 0.24
+   },
+   {
+    "tok": "the",
+    "start": 0.32,
+    "end": 0.4
+   },
+   {
+    "tok": "priest",
+    "start": 0.48,
+    "end": 0.8
+   },
+   {
+    "tok": "rose",
+    "start": 0.96,
+    "end": 1.2
+   },
+   {
+    "tok": "to",
+    "start": 1.28,
+    "end": 1.32
+   },
+   {
+    "tok": "his",
+    "start": 1.36,
+    "end": 1.52
+   },
+   {
+    "tok": "feet",
+    "start": 1.6,
+    "end": 1.84
+   },
+   {
+    "tok": "in",
+    "start": 1.88,
+    "end": 1.92
+   },
+   {
+    "tok": "the",
+    "start": 1.96,
+    "end": 2.0
+   },
+   {
+    "tok": "boat",
+    "start": 2.08,
+    "end": 2.64
+   },
+   {
+    "tok": "and",
+    "start": 2.72,
+    "end": 2.8
+   },
+   {
+    "tok": "began",
+    "start": 2.933,
+    "end": 3.2
+   },
+   {
+    "tok": "to",
+    "start": 3.32,
+    "end": 3.44
+   },
+   {
+    "tok": "bind",
+    "start": 3.64,
+    "end": 3.84
+   },
+   {
+    "tok": "the",
+    "start": 3.88,
+    "end": 3.92
+   },
+   {
+    "tok": "devil",
+    "start": 4.0,
+    "end": 4.427
+   },
+   {
+    "tok": "how",
+    "start": 5.52,
+    "end": 5.6
+   },
+   {
+    "tok": "it",
+    "start": 5.68,
+    "end": 5.76
+   },
+   {
+    "tok": "was",
+    "start": 5.84,
+    "end": 5.92
+   },
+   {
+    "tok": "done",
+    "start": 6.0,
+    "end": 6.48
+   },
+   {
+    "tok": "no",
+    "start": 6.56,
+    "end": 6.64
+   },
+   {
+    "tok": "one",
+    "start": 6.72,
+    "end": 6.88
+   },
+   {
+    "tok": "could",
+    "start": 6.96,
+    "end": 7.04
+   },
+   {
+    "tok": "say",
+    "start": 7.12,
+    "end": 7.52
+   },
+   {
+    "tok": "no",
+    "start": 8.08,
+    "end": 8.24
+   },
+   {
+    "tok": "one",
+    "start": 8.32,
+    "end": 8.4
+   },
+   {
+    "tok": "in",
+    "start": 8.48,
+    "end": 8.56
+   },
+   {
+    "tok": "that",
+    "start": 8.64,
+    "end": 8.72
+   },
+   {
+    "tok": "boat",
+    "start": 8.8,
+    "end": 9.12
+   },
+   {
+    "tok": "ever",
+    "start": 9.24,
+    "end": 9.36
+   },
+   {
+    "tok": "told",
+    "start": 9.44,
+    "end": 9.92
+   },
+   {
+    "tok": "but",
+    "start": 10.4,
+    "end": 10.56
+   },
+   {
+    "tok": "one",
+    "start": 10.64,
+    "end": 10.8
+   },
+   {
+    "tok": "thing",
+    "start": 10.88,
+    "end": 11.04
+   },
+   {
+    "tok": "is",
+    "start": 11.12,
+    "end": 11.2
+   },
+   {
+    "tok": "certain",
+    "start": 11.24,
+    "end": 12.08
+   },
+   {
+    "tok": "he",
+    "start": 12.16,
+    "end": 12.32
+   },
+   {
+    "tok": "was",
+    "start": 12.4,
+    "end": 12.56
+   },
+   {
+    "tok": "bound",
+    "start": 12.8,
+    "end": 13.36
+   }
+  ],
+  "sentences": [
+   [
+    "Then the priest rose to his feet in the boat, and began to bind the Devil.",
+    0.0,
+    4.427
+   ],
+   [
+    "How it was done, no one could say.",
+    5.52,
+    7.52
+   ],
+   [
+    "No one in that boat ever told.",
+    8.08,
+    9.92
+   ],
+   [
+    "But one thing is certain: he was bound.",
+    10.4,
+    13.36
+   ]
+  ]
+ },
+ {
+  "id": "N15",
+  "chunk": "C13",
+  "voice": "narrator",
+  "scene": "ending",
+  "chunk_start_s": 0.0,
+  "chunk_end_s": 6.0,
+  "duration_s": 6.0,
+  "opens_chunk": true,
+  "closes_chunk": false,
+  "film_lead_tail_s": null,
+  "text": "For Old Erik has never been seen there since. [pause] At least... not in those parts.",
+  "words": [
+   {
+    "tok": "for",
+    "start": 0.0,
+    "end": 0.24
+   },
+   {
+    "tok": "old",
+    "start": 0.32,
+    "end": 0.48
+   },
+   {
+    "tok": "erik",
+    "start": 0.56,
+    "end": 0.96
+   },
+   {
+    "tok": "has",
+    "start": 1.04,
+    "end": 1.2
+   },
+   {
+    "tok": "never",
+    "start": 1.36,
+    "end": 1.52
+   },
+   {
+    "tok": "been",
+    "start": 1.6,
+    "end": 1.76
+   },
+   {
+    "tok": "seen",
+    "start": 1.84,
+    "end": 2.08
+   },
+   {
+    "tok": "there",
+    "start": 2.16,
+    "end": 2.4
+   },
+   {
+    "tok": "since",
+    "start": 2.64,
+    "end": 2.907
+   },
+   {
+    "tok": "at",
+    "start": 3.68,
+    "end": 3.76
+   },
+   {
+    "tok": "least",
+    "start": 3.84,
+    "end": 4.64
+   },
+   {
+    "tok": "not",
+    "start": 4.72,
+    "end": 4.8
+   },
+   {
+    "tok": "in",
+    "start": 4.88,
+    "end": 4.96
+   },
+   {
+    "tok": "those",
+    "start": 5.08,
+    "end": 5.2
+   },
+   {
+    "tok": "parts",
+    "start": 5.28,
+    "end": 5.76
+   }
+  ],
+  "sentences": [
+   [
+    "For Old Erik has never been seen there since.",
+    0.0,
+    2.907
+   ],
+   [
+    "At least not in those parts.",
+    3.68,
+    5.76
+   ]
+  ]
+ },
+ {
+  "id": "N16",
+  "chunk": "C13",
+  "voice": "narrator",
+  "scene": "ending",
+  "chunk_start_s": 6.0,
+  "chunk_end_s": 37.64,
+  "duration_s": 31.64,
+  "opens_chunk": false,
+  "closes_chunk": false,
+  "film_lead_tail_s": 0.0,
+  "text": "Today, the tide still pours through Strømmene, twice a day, like a waterfall. This legend was written down in a book of Norwegian legends in 1888. It is one of many tales, told all over Norway, about the very same mistake: someone who opened the Black Book, and could not close what came out. So if you ever find an old black book... don't read it alone. And if you already have, make sure you have a very, very big job ready.",
+  "words": [
+   {
+    "tok": "today",
+    "start": 0.24,
+    "end": 0.96
+   },
+   {
+    "tok": "the",
+    "start": 1.04,
+    "end": 1.12
+   },
+   {
+    "tok": "tide",
+    "start": 1.16,
+    "end": 1.44
+   },
+   {
+    "tok": "still",
+    "start": 1.52,
+    "end": 1.84
+   },
+   {
+    "tok": "pours",
+    "start": 1.92,
+    "end": 2.32
+   },
+   {
+    "tok": "through",
+    "start": 2.4,
+    "end": 2.56
+   },
+   {
+    "tok": "strømmene",
+    "start": 2.64,
+    "end": 3.44
+   },
+   {
+    "tok": "twice",
+    "start": 3.52,
+    "end": 3.76
+   },
+   {
+    "tok": "a",
+    "start": 3.84,
+    "end": 3.88
+   },
+   {
+    "tok": "day",
+    "start": 3.92,
+    "end": 4.48
+   },
+   {
+    "tok": "like",
+    "start": 4.56,
+    "end": 4.64
+   },
+   {
+    "tok": "a",
+    "start": 4.68,
+    "end": 4.72
+   },
+   {
+    "tok": "waterfall",
+    "start": 4.8,
+    "end": 5.96
+   },
+   {
+    "tok": "this",
+    "start": 6.48,
+    "end": 6.72
+   },
+   {
+    "tok": "legend",
+    "start": 6.8,
+    "end": 7.12
+   },
+   {
+    "tok": "was",
+    "start": 7.24,
+    "end": 7.36
+   },
+   {
+    "tok": "written",
+    "start": 7.52,
+    "end": 7.68
+   },
+   {
+    "tok": "down",
+    "start": 7.8,
+    "end": 7.92
+   },
+   {
+    "tok": "in",
+    "start": 8.0,
+    "end": 8.08
+   },
+   {
+    "tok": "a",
+    "start": 8.12,
+    "end": 8.16
+   },
+   {
+    "tok": "book",
+    "start": 8.24,
+    "end": 8.4
+   },
+   {
+    "tok": "of",
+    "start": 8.48,
+    "end": 8.56
+   },
+   {
+    "tok": "norwegian",
+    "start": 8.64,
+    "end": 9.12
+   },
+   {
+    "tok": "legends",
+    "start": 9.2,
+    "end": 9.68
+   },
+   {
+    "tok": "in",
+    "start": 9.76,
+    "end": 9.92
+   },
+   {
+    "tok": "1888",
+    "start": 10.04,
+    "end": 11.44
+   },
+   {
+    "tok": "it",
+    "start": 11.52,
+    "end": 11.6
+   },
+   {
+    "tok": "is",
+    "start": 11.68,
+    "end": 11.76
+   },
+   {
+    "tok": "one",
+    "start": 11.84,
+    "end": 11.92
+   },
+   {
+    "tok": "of",
+    "start": 12.0,
+    "end": 12.08
+   },
+   {
+    "tok": "many",
+    "start": 12.16,
+    "end": 12.4
+   },
+   {
+    "tok": "tales",
+    "start": 12.48,
+    "end": 13.04
+   },
+   {
+    "tok": "told",
+    "start": 13.08,
+    "end": 13.44
+   },
+   {
+    "tok": "all",
+    "start": 13.52,
+    "end": 13.68
+   },
+   {
+    "tok": "over",
+    "start": 13.76,
+    "end": 13.92
+   },
+   {
+    "tok": "norway",
+    "start": 14.0,
+    "end": 14.64
+   },
+   {
+    "tok": "about",
+    "start": 14.76,
+    "end": 14.88
+   },
+   {
+    "tok": "the",
+    "start": 14.96,
+    "end": 15.04
+   },
+   {
+    "tok": "very",
+    "start": 15.12,
+    "end": 15.36
+   },
+   {
+    "tok": "same",
+    "start": 15.52,
+    "end": 15.68
+   },
+   {
+    "tok": "mistake",
+    "start": 15.76,
+    "end": 16.88
+   },
+   {
+    "tok": "someone",
+    "start": 16.96,
+    "end": 17.28
+   },
+   {
+    "tok": "who",
+    "start": 17.36,
+    "end": 17.52
+   },
+   {
+    "tok": "opened",
+    "start": 17.6,
+    "end": 17.92
+   },
+   {
+    "tok": "the",
+    "start": 17.96,
+    "end": 18.0
+   },
+   {
+    "tok": "black",
+    "start": 18.16,
+    "end": 18.32
+   },
+   {
+    "tok": "book",
+    "start": 18.4,
+    "end": 18.96
+   },
+   {
+    "tok": "and",
+    "start": 19.04,
+    "end": 19.12
+   },
+   {
+    "tok": "could",
+    "start": 19.2,
+    "end": 19.36
+   },
+   {
+    "tok": "not",
+    "start": 19.48,
+    "end": 19.6
+   },
+   {
+    "tok": "close",
+    "start": 19.68,
+    "end": 20.08
+   },
+   {
+    "tok": "what",
+    "start": 20.2,
+    "end": 20.32
+   },
+   {
+    "tok": "came",
+    "start": 20.44,
+    "end": 20.56
+   },
+   {
+    "tok": "out",
+    "start": 20.64,
+    "end": 21.44
+   },
+   {
+    "tok": "so",
+    "start": 21.52,
+    "end": 21.84
+   },
+   {
+    "tok": "if",
+    "start": 21.92,
+    "end": 22.0
+   },
+   {
+    "tok": "you",
+    "start": 22.08,
+    "end": 22.16
+   },
+   {
+    "tok": "ever",
+    "start": 22.32,
+    "end": 22.48
+   },
+   {
+    "tok": "find",
+    "start": 22.64,
+    "end": 22.8
+   },
+   {
+    "tok": "an",
+    "start": 22.88,
+    "end": 22.96
+   },
+   {
+    "tok": "old",
+    "start": 23.04,
+    "end": 23.28
+   },
+   {
+    "tok": "black",
+    "start": 23.36,
+    "end": 23.6
+   },
+   {
+    "tok": "book",
+    "start": 23.68,
+    "end": 24.48
+   },
+   {
+    "tok": "don't",
+    "start": 24.56,
+    "end": 24.8
+   },
+   {
+    "tok": "read",
+    "start": 24.88,
+    "end": 24.96
+   },
+   {
+    "tok": "it",
+    "start": 25.04,
+    "end": 25.12
+   },
+   {
+    "tok": "alone",
+    "start": 25.36,
+    "end": 26.08
+   },
+   {
+    "tok": "and",
+    "start": 26.16,
+    "end": 26.24
+   },
+   {
+    "tok": "if",
+    "start": 26.32,
+    "end": 26.4
+   },
+   {
+    "tok": "you",
+    "start": 26.48,
+    "end": 26.56
+   },
+   {
+    "tok": "already",
+    "start": 26.64,
+    "end": 27.04
+   },
+   {
+    "tok": "have",
+    "start": 27.12,
+    "end": 27.76
+   },
+   {
+    "tok": "make",
+    "start": 27.84,
+    "end": 28.08
+   },
+   {
+    "tok": "sure",
+    "start": 28.2,
+    "end": 28.32
+   },
+   {
+    "tok": "you",
+    "start": 28.4,
+    "end": 28.48
+   },
+   {
+    "tok": "have",
+    "start": 28.56,
+    "end": 28.64
+   },
+   {
+    "tok": "a",
+    "start": 28.72,
+    "end": 28.8
+   },
+   {
+    "tok": "very",
+    "start": 28.88,
+    "end": 29.52
+   },
+   {
+    "tok": "very",
+    "start": 29.68,
+    "end": 29.84
+   },
+   {
+    "tok": "big",
+    "start": 30.0,
+    "end": 30.16
+   },
+   {
+    "tok": "job",
+    "start": 30.24,
+    "end": 30.56
+   },
+   {
+    "tok": "ready",
+    "start": 30.76,
+    "end": 31.6
+   }
+  ],
+  "sentences": [
+   [
+    "Today, the tide still pours through Strømmene, twice a day, like a waterfall.",
+    0.24,
+    5.96
+   ],
+   [
+    "This legend was written down in a book of Norwegian legends in 1888.",
+    6.48,
+    11.44
+   ],
+   [
+    "It is one of many tales, told all over Norway, about the very same mistake: someone who opened the Black Book, and could not close what came out.",
+    11.52,
+    21.44
+   ],
+   [
+    "So if you ever find an old black book don't read it alone.",
+    21.52,
+    26.08
+   ],
+   [
+    "And if you already have, make sure you have a very, very big job ready.",
+    26.16,
+    31.6
+   ]
+  ]
+ },
+ {
+  "id": "N17",
+  "chunk": "C13",
+  "voice": "narrator",
+  "scene": "ending",
+  "chunk_start_s": 37.64,
+  "chunk_end_s": 42.266,
+  "duration_s": 4.626,
+  "opens_chunk": false,
+  "closes_chunk": true,
+  "film_lead_tail_s": null,
+  "text": "Subscribe to The Black Book Tales, for more dark legends, animated.",
+  "words": [
+   {
+    "tok": "subscribe",
+    "start": 0.04,
+    "end": 0.6
+   },
+   {
+    "tok": "to",
+    "start": 0.68,
+    "end": 0.76
+   },
+   {
+    "tok": "the",
+    "start": 0.813,
+    "end": 0.867
+   },
+   {
+    "tok": "black",
+    "start": 0.92,
+    "end": 1.16
+   },
+   {
+    "tok": "book",
+    "start": 1.24,
+    "end": 1.4
+   },
+   {
+    "tok": "tales",
+    "start": 1.48,
+    "end": 2.04
+   },
+   {
+    "tok": "for",
+    "start": 2.12,
+    "end": 2.2
+   },
+   {
+    "tok": "more",
+    "start": 2.36,
+    "end": 2.6
+   },
+   {
+    "tok": "dark",
+    "start": 2.68,
+    "end": 2.92
+   },
+   {
+    "tok": "legends",
+    "start": 3.0,
+    "end": 3.72
+   },
+   {
+    "tok": "animated",
+    "start": 4.04,
+    "end": 4.68
+   }
+  ],
+  "sentences": [
+   [
+    "Subscribe to The Black Book Tales, for more dark legends, animated.",
+    0.04,
+    4.68
+   ]
+  ]
+ }
+]

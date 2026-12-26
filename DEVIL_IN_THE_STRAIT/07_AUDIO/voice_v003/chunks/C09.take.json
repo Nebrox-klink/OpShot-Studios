@@ -1,0 +1,11 @@
+{
+ "generation_id": "PN7ppegfndUFYJrwi0z1",
+ "duration_secs": 3.52,
+ "voice": {
+  "voice_id": "cQWdyYIWaFhWoQVFHxTW",
+  "name": "Sash - Young Birmingham Woman",
+  "orb_url": "https://elevenlabsusercontent.com/database/workspace/a4d7c96f8f0d496591e9c6d1af7af586/voice/cQWdyYIWaFhWoQVFHxTW/orb/thumbnail_64.webp?Expires=1798862400&KeyName=assets-cdn-key-1&Signature=fm4tiOKOXJA_4zStlHUdYQ0Xrrs="
+ },
+ "prompt": "[steady, a little shaky] Go down to the strait... and bail it dry.",
+ "take": "C09_t1"
+}

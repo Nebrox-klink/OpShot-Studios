@@ -1,0 +1,606 @@
+{
+ "generation_id": "O6HyvAV2myDlP3uGGiGN",
+ "duration_secs": 37.68,
+ "voice": {
+  "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+  "name": "George - Warm, Captivating Storyteller",
+  "orb_url": "https://elevenlabsusercontent.com/database/premade_voice/JBFqnCBsd6RMkjVDRZzb/orb/thumbnail_64.webp?Expires=1798862400&KeyName=assets-cdn-key-1&Signature=MTOa2YqGmHPI8dF6RKHhFlGDmt0="
+ },
+ "prompt": "How it came to pass, no one knows. Perhaps it lay where it should not have been. Perhaps she went looking. But somehow, the girl came upon the Black Book. It was heavier than she had thought, and its cover was cold to the touch. She opened it. Its pages were filled with writing she could barely read: circles, signs, names. She turned them, one by one, and as fate would have it, she opened the book at one particular place. [pause] The page that tells how to set the Devil free. She read it, perhaps only to herself.",
+ "words": [
+  {
+   "text": "How",
+   "type": "word",
+   "start": 0,
+   "end": 0.2
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 0.24,
+   "end": 0.36
+  },
+  {
+   "text": "came",
+   "type": "word",
+   "start": 0.4,
+   "end": 0.61
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 0.64,
+   "end": 0.76
+  },
+  {
+   "text": "pass,",
+   "type": "word",
+   "start": 0.8,
+   "end": 1.28
+  },
+  {
+   "text": "no",
+   "type": "word",
+   "start": 1.52,
+   "end": 1.68
+  },
+  {
+   "text": "one",
+   "type": "word",
+   "start": 1.76,
+   "end": 1.893
+  },
+  {
+   "text": "knows.",
+   "type": "word",
+   "start": 1.92,
+   "end": 2.48
+  },
+  {
+   "text": "Perhaps",
+   "type": "word",
+   "start": 3.04,
+   "end": 3.44
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 3.52,
+   "end": 3.6
+  },
+  {
+   "text": "lay",
+   "type": "word",
+   "start": 3.68,
+   "end": 3.92
+  },
+  {
+   "text": "where",
+   "type": "word",
+   "start": 4,
+   "end": 4.08
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 4.16,
+   "end": 4.24
+  },
+  {
+   "text": "should",
+   "type": "word",
+   "start": 4.32,
+   "end": 4.48
+  },
+  {
+   "text": "not",
+   "type": "word",
+   "start": 4.56,
+   "end": 4.64
+  },
+  {
+   "text": "have",
+   "type": "word",
+   "start": 4.72,
+   "end": 4.8
+  },
+  {
+   "text": "been.",
+   "type": "word",
+   "start": 4.88,
+   "end": 5.68
+  },
+  {
+   "text": "Perhaps",
+   "type": "word",
+   "start": 5.76,
+   "end": 6.24
+  },
+  {
+   "text": "she",
+   "type": "word",
+   "start": 6.32,
+   "end": 6.4
+  },
+  {
+   "text": "went",
+   "type": "word",
+   "start": 6.48,
+   "end": 6.56
+  },
+  {
+   "text": "looking.",
+   "type": "word",
+   "start": 6.64,
+   "end": 7.6
+  },
+  {
+   "text": "But",
+   "type": "word",
+   "start": 7.68,
+   "end": 7.76
+  },
+  {
+   "text": "somehow,",
+   "type": "word",
+   "start": 7.84,
+   "end": 8.613
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 8.667,
+   "end": 8.72
+  },
+  {
+   "text": "girl",
+   "type": "word",
+   "start": 8.88,
+   "end": 9.04
+  },
+  {
+   "text": "came",
+   "type": "word",
+   "start": 9.12,
+   "end": 9.28
+  },
+  {
+   "text": "upon",
+   "type": "word",
+   "start": 9.36,
+   "end": 9.68
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 9.76,
+   "end": 9.84
+  },
+  {
+   "text": "Black",
+   "type": "word",
+   "start": 9.96,
+   "end": 10.08
+  },
+  {
+   "text": "Book.",
+   "type": "word",
+   "start": 10.16,
+   "end": 11.12
+  },
+  {
+   "text": "It",
+   "type": "word",
+   "start": 11.2,
+   "end": 11.28
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 11.36,
+   "end": 11.52
+  },
+  {
+   "text": "heavier",
+   "type": "word",
+   "start": 11.56,
+   "end": 11.92
+  },
+  {
+   "text": "than",
+   "type": "word",
+   "start": 12,
+   "end": 12.08
+  },
+  {
+   "text": "she",
+   "type": "word",
+   "start": 12.16,
+   "end": 12.24
+  },
+  {
+   "text": "had",
+   "type": "word",
+   "start": 12.32,
+   "end": 12.4
+  },
+  {
+   "text": "thought,",
+   "type": "word",
+   "start": 12.48,
+   "end": 13.12
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 13.16,
+   "end": 13.2
+  },
+  {
+   "text": "its",
+   "type": "word",
+   "start": 13.28,
+   "end": 13.44
+  },
+  {
+   "text": "cover",
+   "type": "word",
+   "start": 13.52,
+   "end": 13.84
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 13.96,
+   "end": 14.08
+  },
+  {
+   "text": "cold",
+   "type": "word",
+   "start": 14.28,
+   "end": 14.48
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 14.52,
+   "end": 14.56
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 14.64,
+   "end": 14.72
+  },
+  {
+   "text": "touch.",
+   "type": "word",
+   "start": 14.8,
+   "end": 15.84
+  },
+  {
+   "text": "She",
+   "type": "word",
+   "start": 15.92,
+   "end": 16.08
+  },
+  {
+   "text": "opened",
+   "type": "word",
+   "start": 16.16,
+   "end": 16.4
+  },
+  {
+   "text": "it.",
+   "type": "word",
+   "start": 16.48,
+   "end": 17.2
+  },
+  {
+   "text": "Its",
+   "type": "word",
+   "start": 17.28,
+   "end": 17.44
+  },
+  {
+   "text": "pages",
+   "type": "word",
+   "start": 17.52,
+   "end": 17.92
+  },
+  {
+   "text": "were",
+   "type": "word",
+   "start": 18,
+   "end": 18.16
+  },
+  {
+   "text": "filled",
+   "type": "word",
+   "start": 18.24,
+   "end": 18.48
+  },
+  {
+   "text": "with",
+   "type": "word",
+   "start": 18.56,
+   "end": 18.64
+  },
+  {
+   "text": "writing",
+   "type": "word",
+   "start": 18.72,
+   "end": 19.12
+  },
+  {
+   "text": "she",
+   "type": "word",
+   "start": 19.2,
+   "end": 19.28
+  },
+  {
+   "text": "could",
+   "type": "word",
+   "start": 19.4,
+   "end": 19.52
+  },
+  {
+   "text": "barely",
+   "type": "word",
+   "start": 19.64,
+   "end": 19.92
+  },
+  {
+   "text": "read:",
+   "type": "word",
+   "start": 20.12,
+   "end": 20.8
+  },
+  {
+   "text": "circles,",
+   "type": "word",
+   "start": 20.88,
+   "end": 21.68
+  },
+  {
+   "text": "signs,",
+   "type": "word",
+   "start": 21.76,
+   "end": 22.56
+  },
+  {
+   "text": "names.",
+   "type": "word",
+   "start": 22.64,
+   "end": 23.52
+  },
+  {
+   "text": "She",
+   "type": "word",
+   "start": 23.84,
+   "end": 24.08
+  },
+  {
+   "text": "turned",
+   "type": "word",
+   "start": 24.24,
+   "end": 24.4
+  },
+  {
+   "text": "them,",
+   "type": "word",
+   "start": 24.48,
+   "end": 24.8
+  },
+  {
+   "text": "one",
+   "type": "word",
+   "start": 24.88,
+   "end": 25.04
+  },
+  {
+   "text": "by",
+   "type": "word",
+   "start": 25.12,
+   "end": 25.28
+  },
+  {
+   "text": "one,",
+   "type": "word",
+   "start": 25.36,
+   "end": 26
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 26.08,
+   "end": 26.32
+  },
+  {
+   "text": "as",
+   "type": "word",
+   "start": 26.56,
+   "end": 26.72
+  },
+  {
+   "text": "fate",
+   "type": "word",
+   "start": 26.8,
+   "end": 26.96
+  },
+  {
+   "text": "would",
+   "type": "word",
+   "start": 27.04,
+   "end": 27.2
+  },
+  {
+   "text": "have",
+   "type": "word",
+   "start": 27.28,
+   "end": 27.36
+  },
+  {
+   "text": "it,",
+   "type": "word",
+   "start": 27.44,
+   "end": 27.84
+  },
+  {
+   "text": "she",
+   "type": "word",
+   "start": 27.92,
+   "end": 28.08
+  },
+  {
+   "text": "opened",
+   "type": "word",
+   "start": 28.16,
+   "end": 28.4
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 28.48,
+   "end": 28.56
+  },
+  {
+   "text": "book",
+   "type": "word",
+   "start": 28.68,
+   "end": 28.8
+  },
+  {
+   "text": "at",
+   "type": "word",
+   "start": 28.88,
+   "end": 29.04
+  },
+  {
+   "text": "one",
+   "type": "word",
+   "start": 29.12,
+   "end": 29.2
+  },
+  {
+   "text": "particular",
+   "type": "word",
+   "start": 29.28,
+   "end": 29.84
+  },
+  {
+   "text": "place.",
+   "type": "word",
+   "start": 29.92,
+   "end": 30.88
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 31.36,
+   "end": 31.456
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 31.488,
+   "end": 31.52
+  },
+  {
+   "text": "page",
+   "type": "word",
+   "start": 31.6,
+   "end": 31.92
+  },
+  {
+   "text": "that",
+   "type": "word",
+   "start": 32,
+   "end": 32.16
+  },
+  {
+   "text": "tells",
+   "type": "word",
+   "start": 32.24,
+   "end": 32.56
+  },
+  {
+   "text": "how",
+   "type": "word",
+   "start": 32.64,
+   "end": 32.8
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 32.88,
+   "end": 32.96
+  },
+  {
+   "text": "set",
+   "type": "word",
+   "start": 33.04,
+   "end": 33.2
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 33.24,
+   "end": 33.28
+  },
+  {
+   "text": "Devil",
+   "type": "word",
+   "start": 33.44,
+   "end": 33.68
+  },
+  {
+   "text": "free.",
+   "type": "word",
+   "start": 33.84,
+   "end": 34.64
+  },
+  {
+   "text": "She",
+   "type": "word",
+   "start": 35.04,
+   "end": 35.2
+  },
+  {
+   "text": "read",
+   "type": "word",
+   "start": 35.28,
+   "end": 35.36
+  },
+  {
+   "text": "it,",
+   "type": "word",
+   "start": 35.44,
+   "end": 35.92
+  },
+  {
+   "text": "perhaps",
+   "type": "word",
+   "start": 36.16,
+   "end": 36.4
+  },
+  {
+   "text": "only",
+   "type": "word",
+   "start": 36.48,
+   "end": 36.72
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 36.8,
+   "end": 36.84
+  },
+  {
+   "text": "herself.",
+   "type": "word",
+   "start": 36.88,
+   "end": 37.76
+  }
+ ]
+}

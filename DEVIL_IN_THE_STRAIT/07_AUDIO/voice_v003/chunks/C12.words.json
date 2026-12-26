@@ -1,0 +1,242 @@
+[
+ {
+  "text": "Then",
+  "type": "word",
+  "start": 0,
+  "end": 0.24
+ },
+ {
+  "text": "the",
+  "type": "word",
+  "start": 0.32,
+  "end": 0.4
+ },
+ {
+  "text": "priest",
+  "type": "word",
+  "start": 0.48,
+  "end": 0.8
+ },
+ {
+  "text": "rose",
+  "type": "word",
+  "start": 0.96,
+  "end": 1.2
+ },
+ {
+  "text": "to",
+  "type": "word",
+  "start": 1.28,
+  "end": 1.32
+ },
+ {
+  "text": "his",
+  "type": "word",
+  "start": 1.36,
+  "end": 1.52
+ },
+ {
+  "text": "feet",
+  "type": "word",
+  "start": 1.6,
+  "end": 1.84
+ },
+ {
+  "text": "in",
+  "type": "word",
+  "start": 1.88,
+  "end": 1.92
+ },
+ {
+  "text": "the",
+  "type": "word",
+  "start": 1.96,
+  "end": 2
+ },
+ {
+  "text": "boat,",
+  "type": "word",
+  "start": 2.08,
+  "end": 2.64
+ },
+ {
+  "text": "and",
+  "type": "word",
+  "start": 2.72,
+  "end": 2.8
+ },
+ {
+  "text": "began",
+  "type": "word",
+  "start": 2.933,
+  "end": 3.2
+ },
+ {
+  "text": "to",
+  "type": "word",
+  "start": 3.32,
+  "end": 3.44
+ },
+ {
+  "text": "bind",
+  "type": "word",
+  "start": 3.64,
+  "end": 3.84
+ },
+ {
+  "text": "the",
+  "type": "word",
+  "start": 3.88,
+  "end": 3.92
+ },
+ {
+  "text": "Devil.",
+  "type": "word",
+  "start": 4,
+  "end": 4.427
+ },
+ {
+  "text": "[pause]",
+  "type": "word",
+  "start": 4.453,
+  "end": 5.44
+ },
+ {
+  "text": "How",
+  "type": "word",
+  "start": 5.52,
+  "end": 5.6
+ },
+ {
+  "text": "it",
+  "type": "word",
+  "start": 5.68,
+  "end": 5.76
+ },
+ {
+  "text": "was",
+  "type": "word",
+  "start": 5.84,
+  "end": 5.92
+ },
+ {
+  "text": "done,",
+  "type": "word",
+  "start": 6,
+  "end": 6.48
+ },
+ {
+  "text": "no",
+  "type": "word",
+  "start": 6.56,
+  "end": 6.64
+ },
+ {
+  "text": "one",
+  "type": "word",
+  "start": 6.72,
+  "end": 6.88
+ },
+ {
+  "text": "could",
+  "type": "word",
+  "start": 6.96,
+  "end": 7.04
+ },
+ {
+  "text": "say.",
+  "type": "word",
+  "start": 7.12,
+  "end": 7.52
+ },
+ {
+  "text": "No",
+  "type": "word",
+  "start": 8.08,
+  "end": 8.24
+ },
+ {
+  "text": "one",
+  "type": "word",
+  "start": 8.32,
+  "end": 8.4
+ },
+ {
+  "text": "in",
+  "type": "word",
+  "start": 8.48,
+  "end": 8.56
+ },
+ {
+  "text": "that",
+  "type": "word",
+  "start": 8.64,
+  "end": 8.72
+ },
+ {
+  "text": "boat",
+  "type": "word",
+  "start": 8.8,
+  "end": 9.12
+ },
+ {
+  "text": "ever",
+  "type": "word",
+  "start": 9.24,
+  "end": 9.36
+ },
+ {
+  "text": "told.",
+  "type": "word",
+  "start": 9.44,
+  "end": 9.92
+ },
+ {
+  "text": "But",
+  "type": "word",
+  "start": 10.4,
+  "end": 10.56
+ },
+ {
+  "text": "one",
+  "type": "word",
+  "start": 10.64,
+  "end": 10.8
+ },
+ {
+  "text": "thing",
+  "type": "word",
+  "start": 10.88,
+  "end": 11.04
+ },
+ {
+  "text": "is",
+  "type": "word",
+  "start": 11.12,
+  "end": 11.2
+ },
+ {
+  "text": "certain:",
+  "type": "word",
+  "start": 11.24,
+  "end": 12.08
+ },
+ {
+  "text": "he",
+  "type": "word",
+  "start": 12.16,
+  "end": 12.32
+ },
+ {
+  "text": "was",
+  "type": "word",
+  "start": 12.4,
+  "end": 12.56
+ },
+ {
+  "text": "bound.",
+  "type": "word",
+  "start": 12.8,
+  "end": 13.36
+ }
+]

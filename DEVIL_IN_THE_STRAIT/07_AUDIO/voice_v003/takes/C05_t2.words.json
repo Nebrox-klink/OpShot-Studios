@@ -1,0 +1,264 @@
+{
+ "generation_id": "NxF71nwDMYW9vGG8188N",
+ "duration_secs": 17.44,
+ "voice": {
+  "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+  "name": "George - Warm, Captivating Storyteller",
+  "orb_url": "https://elevenlabsusercontent.com/database/premade_voice/JBFqnCBsd6RMkjVDRZzb/orb/thumbnail_64.webp?Expires=1798862400&KeyName=assets-cdn-key-1&Signature=MTOa2YqGmHPI8dF6RKHhFlGDmt0="
+ },
+ "prompt": "She had scarcely finished... when she was no longer alone. In Norway, he was known as Old Erik. He came without fire, without smoke, without a scream. He was simply there, standing in the room. And he asked her a single question.",
+ "words": [
+  {
+   "text": "She",
+   "type": "word",
+   "start": 0,
+   "end": 0.16
+  },
+  {
+   "text": "had",
+   "type": "word",
+   "start": 0.24,
+   "end": 0.4
+  },
+  {
+   "text": "scarcely",
+   "type": "word",
+   "start": 0.48,
+   "end": 0.96
+  },
+  {
+   "text": "finished...",
+   "type": "word",
+   "start": 1.12,
+   "end": 2
+  },
+  {
+   "text": "when",
+   "type": "word",
+   "start": 2.08,
+   "end": 2.16
+  },
+  {
+   "text": "she",
+   "type": "word",
+   "start": 2.24,
+   "end": 2.32
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 2.4,
+   "end": 2.48
+  },
+  {
+   "text": "no",
+   "type": "word",
+   "start": 2.56,
+   "end": 2.72
+  },
+  {
+   "text": "longer",
+   "type": "word",
+   "start": 2.8,
+   "end": 3.12
+  },
+  {
+   "text": "alone.",
+   "type": "word",
+   "start": 3.36,
+   "end": 3.68
+  },
+  {
+   "text": "In",
+   "type": "word",
+   "start": 4.56,
+   "end": 4.72
+  },
+  {
+   "text": "Norway,",
+   "type": "word",
+   "start": 4.8,
+   "end": 5.44
+  },
+  {
+   "text": "he",
+   "type": "word",
+   "start": 5.52,
+   "end": 5.6
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 5.68,
+   "end": 5.76
+  },
+  {
+   "text": "known",
+   "type": "word",
+   "start": 5.84,
+   "end": 6.08
+  },
+  {
+   "text": "as",
+   "type": "word",
+   "start": 6.16,
+   "end": 6.24
+  },
+  {
+   "text": "Old",
+   "type": "word",
+   "start": 6.4,
+   "end": 6.64
+  },
+  {
+   "text": "Erik.",
+   "type": "word",
+   "start": 6.72,
+   "end": 7.4
+  },
+  {
+   "text": "He",
+   "type": "word",
+   "start": 7.68,
+   "end": 7.84
+  },
+  {
+   "text": "came",
+   "type": "word",
+   "start": 8,
+   "end": 8.16
+  },
+  {
+   "text": "without",
+   "type": "word",
+   "start": 8.32,
+   "end": 8.48
+  },
+  {
+   "text": "fire,",
+   "type": "word",
+   "start": 8.56,
+   "end": 9.28
+  },
+  {
+   "text": "without",
+   "type": "word",
+   "start": 9.44,
+   "end": 9.6
+  },
+  {
+   "text": "smoke,",
+   "type": "word",
+   "start": 9.68,
+   "end": 10.4
+  },
+  {
+   "text": "without",
+   "type": "word",
+   "start": 10.56,
+   "end": 10.72
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 10.76,
+   "end": 10.8
+  },
+  {
+   "text": "scream.",
+   "type": "word",
+   "start": 10.88,
+   "end": 11.72
+  },
+  {
+   "text": "He",
+   "type": "word",
+   "start": 12,
+   "end": 12.16
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 12.24,
+   "end": 12.32
+  },
+  {
+   "text": "simply",
+   "type": "word",
+   "start": 12.44,
+   "end": 12.72
+  },
+  {
+   "text": "there,",
+   "type": "word",
+   "start": 12.8,
+   "end": 13.52
+  },
+  {
+   "text": "standing",
+   "type": "word",
+   "start": 13.6,
+   "end": 14.08
+  },
+  {
+   "text": "in",
+   "type": "word",
+   "start": 14.12,
+   "end": 14.16
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 14.24,
+   "end": 14.28
+  },
+  {
+   "text": "room.",
+   "type": "word",
+   "start": 14.32,
+   "end": 15
+  },
+  {
+   "text": "And",
+   "type": "word",
+   "start": 15.28,
+   "end": 15.44
+  },
+  {
+   "text": "he",
+   "type": "word",
+   "start": 15.52,
+   "end": 15.6
+  },
+  {
+   "text": "asked",
+   "type": "word",
+   "start": 15.68,
+   "end": 15.92
+  },
+  {
+   "text": "her",
+   "type": "word",
+   "start": 16.04,
+   "end": 16.16
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 16.24,
+   "end": 16.32
+  },
+  {
+   "text": "single",
+   "type": "word",
+   "start": 16.48,
+   "end": 16.64
+  },
+  {
+   "text": "question.",
+   "type": "word",
+   "start": 16.72,
+   "end": 17.52
+  }
+ ]
+}
