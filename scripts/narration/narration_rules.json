@@ -1,0 +1,64 @@
+{
+  "_doc": "Narration rules for every ElevenLabs eleven_v4 voiceover in this repo. Read by tts_prep.py (text) and split_chunks.py (assembly). See README.md for why each value is what it is.",
+  "model_id": "eleven_v4",
+
+  "tags": {
+    "_doc": "eleven_v4 audio tags are [words in brackets]; a tag holds until the next tag. Only whitelisted tags reach the TTS. Everything else is removed. Banned words are removed even if a whitelisted tag contains them.",
+    "allowed": {
+      "narrator": ["warmly", "dramatically", "serious", "seriously", "ominous", "ominously", "curious", "nervous", "excited", "surprised", "sad", "pause"],
+      "character": ["warmly", "dramatically", "serious", "curious", "nervous", "excited", "surprised", "sad", "calm", "polite", "eager", "steady", "a little shaky", "firm", "menacing", "angry", "pause"]
+    },
+    "banned_words": ["whisper", "whispers", "whispering", "whispered", "hush", "hushed", "murmur", "murmuring", "breath", "breathy", "breathless", "breathing", "asmr", "quiet", "quieter", "very quiet", "barely", "soft", "softly", "low", "close", "intimate", "under his breath", "under her breath", "sigh", "sighs", "exhale", "exhales", "slowly", "tense", "hviske", "hvisker", "hviskende", "hvisking", "stille", "lavt"]
+  },
+
+  "stage_directions": {
+    "_doc": "Stage directions written outside brackets, e.g. (whispers), *whispering*, (hvisker). They are removed, never spoken and never passed as tags.",
+    "patterns": ["\\((?:[^()]*?)\\)", "\\*[^*\\n]+\\*", "_[^_\\n]+_"]
+  },
+
+  "pauses": {
+    "_doc": "Pause tags inside a chunk break the flow. [long pause] and [beat] become [pause]; at most max_per_chunk [pause] tags per started per_chars characters of chunk are kept (the last ones, which are usually the payoff), the rest are removed. A pause at the very start or end of a chunk is always removed. Silence between chunks is added in assembly, not by tags.",
+    "max_per_chunk": 1,
+    "per_chars": 500,
+    "rename": {"long pause": "pause", "beat": "pause", "short pause": "pause"}
+  },
+
+  "ellipses": {
+    "_doc": "An ellipsis is a long thoughtful pause on eleven_v4. At most max_per_chunk per started per_chars characters are kept (the last ones). Others become a comma before a lower-case word, or a full stop before a capital.",
+    "max_per_chunk": 1,
+    "per_chars": 500
+  },
+
+  "fragments": {
+    "_doc": "Lint only (the words are the script's): a sentence of max_words words or fewer is a fragment; more than max_run fragments in a row fails, because runs of fragments read as staccato.",
+    "max_words": 3,
+    "max_run": 1
+  },
+
+  "chunking": {
+    "_doc": "Lines are voiced in chunks, not one by one: consecutive lines of the same voice and scene are joined into one paragraph and generated in one call, so intonation carries across sentences. eleven_v4 has no previous_text/next_text parameter (checked with creative_get_model_schema), so a whole scene in one call is the only way to give the model context. A chunk is closed at a voice change, a scene change, or when adding the next line would pass max_chars.",
+    "max_chars": 2200,
+    "min_chars_warn": 250
+  },
+
+  "voice_settings": {
+    "_doc": "Set on the TTS node with creative_update_node(model_parameters={voice_id, voice_settings}) before creative_run_flow_nodes. Schema (creative_get_model_schema, eleven_v4): stability 0-1, default 0.5, '0.7 and up for steadier, more consistent takes'; similarity 0-1, 'about 0.85 keeps the read closer to the selected voice'. v001 of every project used the defaults (no voice_settings sent).",
+    "narrator": {"stability": 0.7, "similarity": 0.85},
+    "character": {"stability": 0.55, "similarity": 0.85}
+  },
+
+  "assembly": {
+    "_doc": "Splitting chunk audio back into per-line files and joining for previews. No silenceremove anywhere: the natural pause between sentences inside a chunk is kept as recorded. Lines are cut in the middle of the gap between the last word of one line and the first word of the next (word timings from creative_get_flow_run_status), with short fades so cuts never click.",
+    "fade_ms": 12,
+    "gap_between_chunks_s": 0.7,
+    "gap_voice_change_s": 0.35,
+    "gap_scene_break_s": 1.2,
+    "film_lead_tail_inside_chunk_s": 0.0
+  },
+
+  "qc": {
+    "_doc": "audio_qc.py thresholds. Calibrated on The Midnight Mass voice v003: lines tagged hushed / barely above a whisper / sharp, low scored 0.7-2.6 s of whisper-like audio; untagged lines scored 0.4 s or less.",
+    "max_whisper_s_per_line": 0.6,
+    "max_internal_pause_s": 1.3
+  }
+}
